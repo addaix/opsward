@@ -94,3 +94,15 @@ def test_fixture_svg_is_current():
     card = load_card(FIXTURE)
     assert svg_path(FIXTURE).read_text() == render_card(card)
     assert card_status(card).state == "fresh"
+
+
+def test_style_block_has_dashed_box_tabular_and_on_ink_icon_classes():
+    css = style_block("fa")
+    assert ".fa .dashb{fill:none" in css and ".fa .tnum{" in css and ".fa .ico.oninks{" in css
+
+
+def test_icons_include_the_atlas_set():
+    from opsward.svgkit import ICONS
+
+    for name in ("scan-face", "bell-ring", "smartphone", "server", "laptop", "terminal", "download"):
+        assert ICONS[name].startswith("<"), name
