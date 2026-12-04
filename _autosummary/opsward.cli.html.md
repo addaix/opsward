@@ -4,21 +4,69 @@ CLI dispatch for opsward.
 
 ### Functions
 
-| [`diagnose`](#opsward.cli.diagnose)(\*project_roots[, format, verbose, ...])   | Diagnose the AI agent setup of one or more projects.                                                   |
-|------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------|
-| [`eval_`](#opsward.cli.eval_)(project_root, \*[, judge, samples, ...])      | Report-only evals of a project's agent setup: an LLM judge of CLAUDE.md, and golden tasks.             |
-| [`find`](#opsward.cli.find)(query, \*project_roots[, kinds, ...])          | Find assets (skills, agents, docs) across one or more projects by QUERY.                               |
-| [`fleet`](#opsward.cli.fleet)(\*project_roots[, under, depth, ...])         | Diagnose many projects at once and roll the results up into one fleet report.                          |
-| [`generate`](#opsward.cli.generate)(\*project_roots[, write, format, ...])     | Generate missing AI setup artifacts for one or more projects.                                          |
-| [`install_skills`](#opsward.cli.install_skills)([target, global_install, ...])       | Install opsward's Claude Code skills (and agents) into a project or globally.                          |
-| [`lint`](#opsward.cli.lint)(\*project_roots[, validators, format])         | Check skill specs and the hooks config: pass or fail, no score (exit 1 on any finding).                |
-| [`maintain`](#opsward.cli.maintain)(\*project_roots[, format])                 | Check for stale references, out-of-sync docs, and other drift.                                         |
-| [`memory_audit`](#opsward.cli.memory_audit)([kinds, format])                       | List auto-memories that hold fleet-wide rules, and propose who should own each.                        |
-| [`new`](#opsward.cli.new)(title[, write, project_root, status, ...])      | Allocate the next numbered ADR for TITLE (dry run unless --write; never overwrites).                   |
-| [`note`](#opsward.cli.note)(text[, write, project_root])                   | Append TEXT as a dated one-line decision (a Y-statement) to decisions/log.md (dry run unless --write). |
-| [`portability`](#opsward.cli.portability)(\*project_roots[, format])              | Show which agent hosts find project instructions, and how renders drift from AGENTS.md.                |
-| [`recommend`](#opsward.cli.recommend)(\*project_roots[, format])                | Recommend ecosystem skills based on the project's tech stack.                                          |
-| [`weekly`](#opsward.cli.weekly)([days, format, no_save])                     | Print the agent setup's five numbers over the last DAYS, and one proposed change.                      |
+| [`cards_ack`](#opsward.cli.cards_ack)(\*targets)                              | Record that each card still holds for its primitive as it is now, and redraw it.                       |
+|----------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------|
+| [`cards_check`](#opsward.cli.cards_check)(\*targets[, source, format])          | Report cards out of step with their primitive; exit 1 if any fails.                                    |
+| [`cards_ls`](#opsward.cli.cards_ls)(\*targets[, format])                     | List primitive cards: state, kind, name and file.                                                      |
+| [`cards_render`](#opsward.cli.cards_render)(\*targets)                           | Write each card's SVG beside its JSON (card.json -> card.svg).                                         |
+| [`diagnose`](#opsward.cli.diagnose)(\*project_roots[, format, verbose, ...]) | Diagnose the AI agent setup of one or more projects.                                                   |
+| [`eval_`](#opsward.cli.eval_)(project_root, \*[, judge, samples, ...])    | Report-only evals of a project's agent setup: an LLM judge of CLAUDE.md, and golden tasks.             |
+| [`find`](#opsward.cli.find)(query, \*project_roots[, kinds, ...])        | Find assets (skills, agents, docs) across one or more projects by QUERY.                               |
+| [`fleet`](#opsward.cli.fleet)(\*project_roots[, under, depth, ...])       | Diagnose many projects at once and roll the results up into one fleet report.                          |
+| [`generate`](#opsward.cli.generate)(\*project_roots[, write, format, ...])   | Generate missing AI setup artifacts for one or more projects.                                          |
+| [`install_skills`](#opsward.cli.install_skills)([target, global_install, ...])     | Install opsward's Claude Code skills (and agents) into a project or globally.                          |
+| [`lint`](#opsward.cli.lint)(\*project_roots[, validators, format])       | Check skill specs and the hooks config: pass or fail, no score (exit 1 on any finding).                |
+| [`maintain`](#opsward.cli.maintain)(\*project_roots[, format])               | Check for stale references, out-of-sync docs, and other drift.                                         |
+| [`memory_audit`](#opsward.cli.memory_audit)([kinds, format])                     | List auto-memories that hold fleet-wide rules, and propose who should own each.                        |
+| [`new`](#opsward.cli.new)(title[, write, project_root, status, ...])    | Allocate the next numbered ADR for TITLE (dry run unless --write; never overwrites).                   |
+| [`note`](#opsward.cli.note)(text[, write, project_root])                 | Append TEXT as a dated one-line decision (a Y-statement) to decisions/log.md (dry run unless --write). |
+| [`portability`](#opsward.cli.portability)(\*project_roots[, format])            | Show which agent hosts find project instructions, and how renders drift from AGENTS.md.                |
+| [`recommend`](#opsward.cli.recommend)(\*project_roots[, format])              | Recommend ecosystem skills based on the project's tech stack.                                          |
+| [`weekly`](#opsward.cli.weekly)([days, format, no_save])                   | Print the agent setup's five numbers over the last DAYS, and one proposed change.                      |
+
+### opsward.cli.cards_ack(\*targets)
+
+Record that each card still holds for its primitive as it is now, and redraw it.
+
+Run it after reading the primitive and updating the card if it needed it; the
+fingerprint written then is what `opsward cards check` compares. An invalid card is
+refused (exit 2) and left untouched.
+
+* **Parameters:**
+  **targets** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – card files, directories, or card names
+
+### opsward.cli.cards_check(\*targets, source='', format='text')
+
+Report cards out of step with their primitive; exit 1 if any fails.
+
+Failing states: stale (the primitive’s description, headings or docstring changed
+since the card was acknowledged), unreviewed, unrendered (the SVG is missing or was
+drawn from other JSON), missing-source, duplicate-name, invalid. Advice only:
+re-render (an older renderer drew it), re-ack (an older fingerprint algorithm).
+
+* **Parameters:**
+  * **targets** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – card files, directories, or card names
+  * **source** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – only the cards that list this file among their sources
+  * **format** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – output format — ‘text’ or ‘json’
+
+### opsward.cli.cards_ls(\*targets, format='text')
+
+List primitive cards: state, kind, name and file.
+
+A target is a card file, a directory holding cards (a repository, a skills folder),
+or a card’s name; none means every card behind this machine’s installed skills,
+agents and hooks.
+
+* **Parameters:**
+  * **targets** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – card files, directories, or card names
+  * **format** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – output format — ‘text’ or ‘json’
+
+### opsward.cli.cards_render(\*targets)
+
+Write each card’s SVG beside its JSON (card.json -> card.svg).
+
+* **Parameters:**
+  **targets** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – card files, directories, or card names
 
 ### opsward.cli.diagnose(\*project_roots, format='text', verbose=False, min_score=80)
 

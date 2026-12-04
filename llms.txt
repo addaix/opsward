@@ -9,6 +9,7 @@
 - [API reference](api.html.md): | &#96;opsward&#96;   | Diagnose, generate, and maintain the AI agent setup of your projects.   |
 - [opsward](_autosummary/opsward.html.md): Diagnose, generate, and maintain the AI agent setup of your projects.
 - [opsward.base](_autosummary/opsward.base.html.md): All dataclasses and type definitions for opsward.
+- [opsward.cards](_autosummary/opsward.cards.html.md): Primitive cards: a visual one-page summary of one agent primitive, kept in sync with it.
 - [opsward.cli](_autosummary/opsward.cli.html.md): CLI dispatch for opsward.
 - [opsward.data](_autosummary/opsward.data.html.md): Bundled package resources for opsward, accessed via &#96;importlib.resources.files("opsward.data")&#96;.
 - [opsward.data.templates](_autosummary/opsward.data.templates.html.md): Generation templates organized by target project type.
@@ -26,10 +27,12 @@
 - [opsward.score](_autosummary/opsward.score.html.md): Pure scoring functions. ScanResult -&gt; DiagnosisReport.
 - [opsward.security](_autosummary/opsward.security.html.md): Security advisories (opsward#17, gap 5): “valid” is not “safe to ship”.
 - [opsward.subagents](_autosummary/opsward.subagents.html.md): Reuse a skill as a subagent: declare it in the skill, generate the twin, check the sync.
+- [opsward.svgcard](_autosummary/opsward.svgcard.html.md): Draw a primitive card as one self-contained SVG, with &#96;opsward.svgkit&#96;.
+- [opsward.svgkit](_autosummary/opsward.svgkit.html.md): A small kit for self-contained, phone-first SVG infographics, in light and dark.
 - [opsward.util](_autosummary/opsward.util.html.md): Shared helpers for opsward.
 - [opsward.weekly](_autosummary/opsward.weekly.html.md): The weekly look: the agent setup’s five numbers, against last week, and one proposed change.
 - [For AI agents](ai-agents.html.md): &#96;opsward&#96; ships artifacts for coding agents alongside its code. This page lists
-- [About this build](about-this-build.html.md): This documentation was built on &#42;&#42;2026-11-24 01:19 UTC&#42;&#42; from commit &lt;a href="https://github.com/add...
+- [About this build](about-this-build.html.md): This documentation was built on &#42;&#42;2026-12-04 10:24 UTC&#42;&#42; from commit &lt;a href="https://github.com/add...
 
 ## Optional
 

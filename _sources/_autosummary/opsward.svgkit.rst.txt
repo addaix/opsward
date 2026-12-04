@@ -1,0 +1,32 @@
+opsward.svgkit
+==============
+
+.. automodule:: opsward.svgkit
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      KIND_COLOURS
+      TOKENS
+      ICONS
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      caps
+      caps_width
+      chips
+      esc
+      fit_size
+      icon
+      rich
+      style_block
+      text
+      text_width
+      wrap
+      wrap_name
+      wrap_path
+   

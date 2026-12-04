@@ -1,4 +1,4 @@
-> built 2026-11-24 01:19 UTC from e9c82cd (main) · opsward 0.0.46. Details: build_info.json
+> built 2026-12-04 10:24 UTC from 60a2db1 (main) · opsward 0.0.47. Details: build_info.json
 
 # index.html.md
 
@@ -124,6 +124,19 @@ opsward memory-audit --kinds feedback,user --format json
 ```
 
 The scope test is a heuristic (it looks for habit wording and for the project’s own name). In Python, `opsward.memory_audit.audit(classify=...)` takes a judge instead, and `similarity=` takes another duplicate measure.
+
+### Primitive cards
+
+A card is a one-page visual summary of one skill, subagent, hook or group of them, for the person who owns the setup: what it does, what fires it, its steps, what it reads and returns, what calls it and what it hands off to. Its source is a small `card.json` beside the primitive (`<name>.card.json` beside an agent or hook file); the SVG drawn from it sits beside it and is committed, so a README or `SKILL.md` links it by relative path and it shows on any Git host, light or dark, at phone width.
+
+```bash
+opsward cards render skills/my-skill          # card.json -> card.svg
+opsward cards ack my-skill                    # "this card holds for the primitive as it is now"
+opsward cards check                           # every card behind ~/.claude's skills, agents, hooks
+opsward cards ls --format json
+```
+
+`check` exits 1 when a card fails: `stale` (the primitive’s description, headings or docstring changed since the last `ack`), `unreviewed`, `unrendered` (the SVG is missing or was drawn from other JSON), `missing-source`, `duplicate-name` or `invalid` (the JSON breaks `opsward/data/card.schema.json`); `re-render` (an older renderer drew it) and `re-ack` (an older fingerprint algorithm) are advice. Prose edits do not flag a card. `--source FILE` limits the check to the cards that list FILE, which is what an editor hook asks after an edit. In Python, `opsward.svgcard.render_card(card)` draws one, and a drawing that should look like the same family builds on `opsward.svgkit` (`KIND_COLOURS`, `TOKENS`, a scoped `style_block`, text measuring and wrapping, icons, chips). Decision record: [0013]().
 
 ### Output Formats
 
@@ -449,6 +462,219 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 A skill found in .claude/skills/.
 
 
+# _autosummary/opsward.cards.html.md
+
+# opsward.cards
+
+Primitive cards: a visual one-page summary of one agent primitive, kept in sync with it.
+
+A *primitive* is a skill, a subagent, a hook, or a named group of them. Its card says, for
+a human, what it does and how it fits: the job, what fires it, its steps, what it reads
+and returns, what calls it and what it hands off to. The card’s source is a small JSON
+file kept **next to the primitive**, so the two change in the same diff:
+
+- `card.json` in a skill’s directory (beside `SKILL.md`);
+- `<name>.card.json` beside an agent or hook file (`agents/x.md`, `hooks/x.py`).
+
+The SVG drawn from it ([`opsward.svgcard`](_autosummary/opsward.svgcard.html.md#module-opsward.svgcard)) sits beside it (`card.svg` /
+`<name>.card.svg`) and is committed, so a README or `SKILL.md` links it by relative
+path and it shows on any Git host. The JSON is the single source of truth; never edit
+the SVG. Schema: `opsward/data/card.schema.json`. A card’s `name` is its id, so names
+must be unique across every card a check sees.
+
+**Staying in sync.** The card lists its primitive’s files (`sources`, relative to the
+card, inside its repository). Their *fingerprint* (algorithm `fp1`) is a hash, in
+order, of each source’s path and the part of it that says what the primitive does:
+
+- a Markdown file: its frontmatter `description` (block-scalar indicators and quotes
+  removed, whitespace collapsed), then every heading outside code fences (ATX `#`
+  headings and setext headings), each stripped;
+- a Python file: its module docstring;
+- anything else: the whole text.
+
+`ack` records the fingerprint after someone has checked that the card still holds (and
+redraws the SVG, whose footer shows the date). `check` classifies every card:
+
+| state            | fails   | meaning                                               |
+|------------------|---------|-------------------------------------------------------|
+| `fresh`          | no      | in step with its primitive and its SVG                |
+| `re-render`      | no      | the SVG was drawn by an older renderer: run `render`  |
+| `re-ack`         | no      | acknowledged under an older fingerprint algorithm     |
+| `stale`          | yes     | the primitive changed since the card was acknowledged |
+| `unreviewed`     | yes     | never acknowledged                                    |
+| `unrendered`     | yes     | the SVG is missing or was drawn from other JSON       |
+| `missing-source` | yes     | a source is gone, or points outside the repository    |
+| `duplicate-name` | yes     | another card has the same name                        |
+| `invalid`        | yes     | not JSON, or breaks the schema                        |
+
+Publishing a card elsewhere is the caller’s business: [`iter_cards()`](_autosummary/opsward.cards.html.md#opsward.cards.iter_cards) and
+[`svg_path()`](_autosummary/opsward.cards.html.md#opsward.cards.svg_path) give a publisher what it needs. Decision record:
+`misc/docs/decisions/0013-primitive-cards.md`.
+
+### Module Attributes
+
+| [`CARD_GLOBS`](_autosummary/opsward.cards.html.md#opsward.cards.CARD_GLOBS)      | the root itself, skill directories one level down, and the usual layouts of a repository.   |
+|------------------------------------------------------------------|---------------------------------------------------------------------------------------------|
+| [`SCHEMA_KEYWORDS`](_autosummary/opsward.cards.html.md#opsward.cards.SCHEMA_KEYWORDS) | The JSON Schema keywords the built-in validator implements; the schema may use no other.    |
+
+### Functions
+
+| [`ack_card`](_autosummary/opsward.cards.html.md#opsward.cards.ack_card)(card, \*[, today, render])   | Record that the card holds for its primitive as it is now, write the JSON back, and redraw the SVG (its footer shows the date).                              |
+|----------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`card_files`](_autosummary/opsward.cards.html.md#opsward.cards.card_files)(\*roots)                   | Every card file under `roots`: card files themselves, or directories searched in the layouts of [`CARD_GLOBS`](_autosummary/opsward.cards.html.md#opsward.cards.CARD_GLOBS). |
+| [`card_status`](_autosummary/opsward.cards.html.md#opsward.cards.card_status)(card)                     | Classify one card against its primitive and its SVG.                                                                                                         |
+| [`cards_for_source`](_autosummary/opsward.cards.html.md#opsward.cards.cards_for_source)(source, \*roots)     | The cards that list `source` among their sources.                                                                                                            |
+| [`find_card`](_autosummary/opsward.cards.html.md#opsward.cards.find_card)(name, \*roots)              | The card file of the primitive called `name`.                                                                                                                |
+| [`fingerprint`](_autosummary/opsward.cards.html.md#opsward.cards.fingerprint)(card)                     | `fp1:` and a short hash over the fingerprints of the card's `sources`.                                                                                       |
+| [`installed_roots`](_autosummary/opsward.cards.html.md#opsward.cards.installed_roots)([config_dir])         | Where an agent home's installed primitives really live: each skill's directory, and the card file beside each installed agent or hook file.                  |
+| [`iter_cards`](_autosummary/opsward.cards.html.md#opsward.cards.iter_cards)(\*roots)                   | Load every card under `roots` (default: this machine's installed primitives).                                                                                |
+| [`load_card`](_autosummary/opsward.cards.html.md#opsward.cards.load_card)(path)                       | The card's JSON with `_path` set; a file that is not a JSON object loads as `{"_path": ..., "_error": ...}`, which every status reports as `invalid`.        |
+| [`render_card_file`](_autosummary/opsward.cards.html.md#opsward.cards.render_card_file)(card, \*[, render])  | Write the card's SVG beside its JSON and return its path.                                                                                                    |
+| [`source_fingerprint`](_autosummary/opsward.cards.html.md#opsward.cards.source_fingerprint)(path, text)        | The part of a primitive's file that says what the primitive does.                                                                                            |
+| [`statuses`](_autosummary/opsward.cards.html.md#opsward.cards.statuses)(cards)                       | [`card_status()`](_autosummary/opsward.cards.html.md#opsward.cards.card_status) over many cards, plus `duplicate-name` across them.                                           |
+| [`svg_path`](_autosummary/opsward.cards.html.md#opsward.cards.svg_path)(card_path)                   | `card.json` -> `card.svg`; `x.card.json` -> `x.card.svg`.                                                                                                    |
+| [`validate_card`](_autosummary/opsward.cards.html.md#opsward.cards.validate_card)(card)                   | Problems with a card, as sentences; empty when it is valid.                                                                                                  |
+
+### Classes
+
+| [`CardStatus`](_autosummary/opsward.cards.html.md#opsward.cards.CardStatus)(name, path, state[, note])   | Where one card stands against its primitive.   |
+|------------------------------------------------------------------------------------------|------------------------------------------------|
+
+### opsward.cards.CARD_GLOBS *= ('card.json', '\*.card.json', '\*/card.json', 'skills/\*/card.json', 'agents/\*.card.json', 'hooks/\*.card.json', '.claude/skills/\*/card.json', '.claude/agents/\*.card.json', '\*/data/skills/\*/card.json')*
+
+the root itself, skill directories
+one level down, and the usual layouts of a repository.
+
+* **Type:**
+  Where cards sit under a directory given as a root
+
+### *class* opsward.cards.CardStatus(name, path, state, note='')
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+Where one card stands against its primitive.
+
+### opsward.cards.SCHEMA_KEYWORDS *= frozenset({'$id', '$schema', 'additionalProperties', 'anyOf', 'const', 'description', 'enum', 'items', 'maxItems', 'maxLength', 'minItems', 'pattern', 'properties', 'required', 'title', 'type'})*
+
+The JSON Schema keywords the built-in validator implements; the schema may use no other.
+
+### opsward.cards.ack_card(card, , today=None, render=None)
+
+Record that the card holds for its primitive as it is now, write the JSON back,
+and redraw the SVG (its footer shows the date). Raises `ValueError` on an invalid
+card, before writing anything.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### opsward.cards.card_files(\*roots)
+
+Every card file under `roots`: card files themselves, or directories searched
+in the layouts of [`CARD_GLOBS`](_autosummary/opsward.cards.html.md#opsward.cards.CARD_GLOBS).
+
+* **Return type:**
+  [`Iterator`](https://docs.python.org/3/library/typing.html#typing.Iterator)[[`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)]
+
+### opsward.cards.card_status(card)
+
+Classify one card against its primitive and its SVG.
+
+* **Return type:**
+  [`CardStatus`](_autosummary/opsward.cards.html.md#opsward.cards.CardStatus)
+
+### opsward.cards.cards_for_source(source, \*roots)
+
+The cards that list `source` among their sources.
+
+* **Return type:**
+  [`Iterator`](https://docs.python.org/3/library/typing.html#typing.Iterator)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
+
+### opsward.cards.find_card(name, \*roots)
+
+The card file of the primitive called `name`.
+
+* **Return type:**
+  [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)
+
+### opsward.cards.fingerprint(card)
+
+`fp1:` and a short hash over the fingerprints of the card’s `sources`.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### opsward.cards.installed_roots(config_dir=None)
+
+Where an agent home’s installed primitives really live: each skill’s directory,
+and the card file beside each installed agent or hook file.
+
+Installed entries are often symlinks into the repositories that own them, so this is
+how to find every card on a machine without knowing where each repository is.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)]
+
+### opsward.cards.iter_cards(\*roots)
+
+Load every card under `roots` (default: this machine’s installed primitives).
+
+* **Return type:**
+  [`Iterator`](https://docs.python.org/3/library/typing.html#typing.Iterator)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
+
+### opsward.cards.load_card(path)
+
+The card’s JSON with `_path` set; a file that is not a JSON object loads as
+`{"_path": ..., "_error": ...}`, which every status reports as `invalid`.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### opsward.cards.render_card_file(card, , render=None)
+
+Write the card’s SVG beside its JSON and return its path.
+
+* **Return type:**
+  [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)
+
+### opsward.cards.source_fingerprint(path, text)
+
+The part of a primitive’s file that says what the primitive does.
+
+```pycon
+>>> source_fingerprint("SKILL.md", "---\ndescription: >-\n  Do X.\n---\n# T\nprose\n## Step")
+'Do X.\n# T\n## Step'
+```
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### opsward.cards.statuses(cards)
+
+[`card_status()`](_autosummary/opsward.cards.html.md#opsward.cards.card_status) over many cards, plus `duplicate-name` across them.
+
+* **Return type:**
+  [`Iterator`](https://docs.python.org/3/library/typing.html#typing.Iterator)[[`CardStatus`](_autosummary/opsward.cards.html.md#opsward.cards.CardStatus)]
+
+### opsward.cards.svg_path(card_path)
+
+`card.json` -> `card.svg`; `x.card.json` -> `x.card.svg`.
+
+* **Return type:**
+  [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)
+
+### opsward.cards.validate_card(card)
+
+Problems with a card, as sentences; empty when it is valid.
+
+```pycon
+>>> validate_card({"card": 1})[:1]
+["card: missing 'kind'"]
+```
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+
 # _autosummary/opsward.cli.html.md
 
 # opsward.cli
@@ -457,21 +683,69 @@ CLI dispatch for opsward.
 
 ### Functions
 
-| [`diagnose`](_autosummary/opsward.cli.html.md#opsward.cli.diagnose)(\*project_roots[, format, verbose, ...])   | Diagnose the AI agent setup of one or more projects.                                                   |
-|------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------|
-| [`eval_`](_autosummary/opsward.cli.html.md#opsward.cli.eval_)(project_root, \*[, judge, samples, ...])      | Report-only evals of a project's agent setup: an LLM judge of CLAUDE.md, and golden tasks.             |
-| [`find`](_autosummary/opsward.cli.html.md#opsward.cli.find)(query, \*project_roots[, kinds, ...])          | Find assets (skills, agents, docs) across one or more projects by QUERY.                               |
-| [`fleet`](_autosummary/opsward.cli.html.md#opsward.cli.fleet)(\*project_roots[, under, depth, ...])         | Diagnose many projects at once and roll the results up into one fleet report.                          |
-| [`generate`](_autosummary/opsward.cli.html.md#opsward.cli.generate)(\*project_roots[, write, format, ...])     | Generate missing AI setup artifacts for one or more projects.                                          |
-| [`install_skills`](_autosummary/opsward.cli.html.md#opsward.cli.install_skills)([target, global_install, ...])       | Install opsward's Claude Code skills (and agents) into a project or globally.                          |
-| [`lint`](_autosummary/opsward.cli.html.md#opsward.cli.lint)(\*project_roots[, validators, format])         | Check skill specs and the hooks config: pass or fail, no score (exit 1 on any finding).                |
-| [`maintain`](_autosummary/opsward.cli.html.md#opsward.cli.maintain)(\*project_roots[, format])                 | Check for stale references, out-of-sync docs, and other drift.                                         |
-| [`memory_audit`](_autosummary/opsward.cli.html.md#opsward.cli.memory_audit)([kinds, format])                       | List auto-memories that hold fleet-wide rules, and propose who should own each.                        |
-| [`new`](_autosummary/opsward.cli.html.md#opsward.cli.new)(title[, write, project_root, status, ...])      | Allocate the next numbered ADR for TITLE (dry run unless --write; never overwrites).                   |
-| [`note`](_autosummary/opsward.cli.html.md#opsward.cli.note)(text[, write, project_root])                   | Append TEXT as a dated one-line decision (a Y-statement) to decisions/log.md (dry run unless --write). |
-| [`portability`](_autosummary/opsward.cli.html.md#opsward.cli.portability)(\*project_roots[, format])              | Show which agent hosts find project instructions, and how renders drift from AGENTS.md.                |
-| [`recommend`](_autosummary/opsward.cli.html.md#opsward.cli.recommend)(\*project_roots[, format])                | Recommend ecosystem skills based on the project's tech stack.                                          |
-| [`weekly`](_autosummary/opsward.cli.html.md#opsward.cli.weekly)([days, format, no_save])                     | Print the agent setup's five numbers over the last DAYS, and one proposed change.                      |
+| [`cards_ack`](_autosummary/opsward.cli.html.md#opsward.cli.cards_ack)(\*targets)                              | Record that each card still holds for its primitive as it is now, and redraw it.                       |
+|----------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------|
+| [`cards_check`](_autosummary/opsward.cli.html.md#opsward.cli.cards_check)(\*targets[, source, format])          | Report cards out of step with their primitive; exit 1 if any fails.                                    |
+| [`cards_ls`](_autosummary/opsward.cli.html.md#opsward.cli.cards_ls)(\*targets[, format])                     | List primitive cards: state, kind, name and file.                                                      |
+| [`cards_render`](_autosummary/opsward.cli.html.md#opsward.cli.cards_render)(\*targets)                           | Write each card's SVG beside its JSON (card.json -> card.svg).                                         |
+| [`diagnose`](_autosummary/opsward.cli.html.md#opsward.cli.diagnose)(\*project_roots[, format, verbose, ...]) | Diagnose the AI agent setup of one or more projects.                                                   |
+| [`eval_`](_autosummary/opsward.cli.html.md#opsward.cli.eval_)(project_root, \*[, judge, samples, ...])    | Report-only evals of a project's agent setup: an LLM judge of CLAUDE.md, and golden tasks.             |
+| [`find`](_autosummary/opsward.cli.html.md#opsward.cli.find)(query, \*project_roots[, kinds, ...])        | Find assets (skills, agents, docs) across one or more projects by QUERY.                               |
+| [`fleet`](_autosummary/opsward.cli.html.md#opsward.cli.fleet)(\*project_roots[, under, depth, ...])       | Diagnose many projects at once and roll the results up into one fleet report.                          |
+| [`generate`](_autosummary/opsward.cli.html.md#opsward.cli.generate)(\*project_roots[, write, format, ...])   | Generate missing AI setup artifacts for one or more projects.                                          |
+| [`install_skills`](_autosummary/opsward.cli.html.md#opsward.cli.install_skills)([target, global_install, ...])     | Install opsward's Claude Code skills (and agents) into a project or globally.                          |
+| [`lint`](_autosummary/opsward.cli.html.md#opsward.cli.lint)(\*project_roots[, validators, format])       | Check skill specs and the hooks config: pass or fail, no score (exit 1 on any finding).                |
+| [`maintain`](_autosummary/opsward.cli.html.md#opsward.cli.maintain)(\*project_roots[, format])               | Check for stale references, out-of-sync docs, and other drift.                                         |
+| [`memory_audit`](_autosummary/opsward.cli.html.md#opsward.cli.memory_audit)([kinds, format])                     | List auto-memories that hold fleet-wide rules, and propose who should own each.                        |
+| [`new`](_autosummary/opsward.cli.html.md#opsward.cli.new)(title[, write, project_root, status, ...])    | Allocate the next numbered ADR for TITLE (dry run unless --write; never overwrites).                   |
+| [`note`](_autosummary/opsward.cli.html.md#opsward.cli.note)(text[, write, project_root])                 | Append TEXT as a dated one-line decision (a Y-statement) to decisions/log.md (dry run unless --write). |
+| [`portability`](_autosummary/opsward.cli.html.md#opsward.cli.portability)(\*project_roots[, format])            | Show which agent hosts find project instructions, and how renders drift from AGENTS.md.                |
+| [`recommend`](_autosummary/opsward.cli.html.md#opsward.cli.recommend)(\*project_roots[, format])              | Recommend ecosystem skills based on the project's tech stack.                                          |
+| [`weekly`](_autosummary/opsward.cli.html.md#opsward.cli.weekly)([days, format, no_save])                   | Print the agent setup's five numbers over the last DAYS, and one proposed change.                      |
+
+### opsward.cli.cards_ack(\*targets)
+
+Record that each card still holds for its primitive as it is now, and redraw it.
+
+Run it after reading the primitive and updating the card if it needed it; the
+fingerprint written then is what `opsward cards check` compares. An invalid card is
+refused (exit 2) and left untouched.
+
+* **Parameters:**
+  **targets** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – card files, directories, or card names
+
+### opsward.cli.cards_check(\*targets, source='', format='text')
+
+Report cards out of step with their primitive; exit 1 if any fails.
+
+Failing states: stale (the primitive’s description, headings or docstring changed
+since the card was acknowledged), unreviewed, unrendered (the SVG is missing or was
+drawn from other JSON), missing-source, duplicate-name, invalid. Advice only:
+re-render (an older renderer drew it), re-ack (an older fingerprint algorithm).
+
+* **Parameters:**
+  * **targets** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – card files, directories, or card names
+  * **source** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – only the cards that list this file among their sources
+  * **format** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – output format — ‘text’ or ‘json’
+
+### opsward.cli.cards_ls(\*targets, format='text')
+
+List primitive cards: state, kind, name and file.
+
+A target is a card file, a directory holding cards (a repository, a skills folder),
+or a card’s name; none means every card behind this machine’s installed skills,
+agents and hooks.
+
+* **Parameters:**
+  * **targets** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – card files, directories, or card names
+  * **format** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – output format — ‘text’ or ‘json’
+
+### opsward.cli.cards_render(\*targets)
+
+Write each card’s SVG beside its JSON (card.json -> card.svg).
+
+* **Parameters:**
+  **targets** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – card files, directories, or card names
 
 ### opsward.cli.diagnose(\*project_roots, format='text', verbose=False, min_score=80)
 
@@ -1167,26 +1441,29 @@ Diagnose, generate, and maintain the AI agent setup of your projects.
 
 ### Modules
 
-| [`base`](_autosummary/opsward.base.html.md#module-opsward.base)                                           | All dataclasses and type definitions for opsward.                                                |
-|---------------------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------|
-| [`cli`](_autosummary/opsward.cli.html.md#module-opsward.cli)                                             | CLI dispatch for opsward.                                                                        |
-| [`data`](_autosummary/opsward.data.html.md#module-opsward.data)                                           | Bundled package resources for opsward, accessed via `importlib.resources.files("opsward.data")`. |
-| [`decisions`](_autosummary/opsward.decisions.html.md#module-opsward.decisions)                                 | Decision capture: numbered ADRs, the one-line decision log, and their drift.                     |
-| [`discover`](_autosummary/opsward.discover.html.md#module-opsward.discover)                                   | Optional cross-repo asset discovery, delegating to the `toolery` package.                        |
-| [`evals`](_autosummary/opsward.evals.html.md#module-opsward.evals)                                         | Eval harness (opsward#17, gap 3): opt-in, report-only quality signals beyond the rubric.         |
-| [`fleet`](_autosummary/opsward.fleet.html.md#opsward.fleet)(roots, \*[, diagnose_root, check_dirs])        | Diagnose every root and aggregate.                                                               |
-| [`generate`](_autosummary/opsward.generate.html.md#opsward.generate)(scan_result, \*[, agents_md, hooks])     | Determine which artifacts are missing, render templates, return files to create.                 |
-| [`lint`](_autosummary/opsward.lint.html.md#module-opsward.lint)                                           | Schema lint (opsward#17, gap 2): spec and config violations, pass or fail, no score.             |
-| [`maintain`](_autosummary/opsward.maintain.html.md#opsward.maintain)(scan_result, \*[, previous_report, ...]) | Detect maintenance issues and return suggestions.                                                |
-| [`memory_audit`](_autosummary/opsward.memory_audit.html.md#module-opsward.memory_audit)                           | Memory audit: fleet-wide rules stranded in project-local auto-memory, and who should own them.   |
-| [`portability`](_autosummary/opsward.portability.html.md#module-opsward.portability)                             | Multi-host portability: which agent hosts a repo satisfies, and canonical↔render drift.          |
-| [`recommend`](_autosummary/opsward.recommend.html.md#module-opsward.recommend)                                 | Recommend skills from the ecosystem based on project tech stack.                                 |
-| [`scan`](_autosummary/opsward.scan.html.md#opsward.scan)(project_root, \*[, claude_config_dir])           | Scan *project_root* and return a ScanResult.                                                     |
-| [`score`](_autosummary/opsward.score.html.md#module-opsward.score)                                         | Pure scoring functions.                                                                          |
-| [`security`](_autosummary/opsward.security.html.md#module-opsward.security)                                   | Security advisories (opsward#17, gap 5): "valid" is not "safe to ship".                          |
-| [`subagents`](_autosummary/opsward.subagents.html.md#module-opsward.subagents)                                 | Reuse a skill as a subagent: declare it in the skill, generate the twin, check the sync.         |
-| [`util`](_autosummary/opsward.util.html.md#module-opsward.util)                                           | Shared helpers for opsward.                                                                      |
-| [`weekly`](_autosummary/opsward.weekly.html.md#module-opsward.weekly)                                       | The weekly look: the agent setup's five numbers, against last week, and one proposed change.     |
+| [`base`](_autosummary/opsward.base.html.md#module-opsward.base)                                           | All dataclasses and type definitions for opsward.                                                                                            |
+|---------------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------|
+| [`cards`](_autosummary/opsward.cards.html.md#module-opsward.cards)                                         | Primitive cards: a visual one-page summary of one agent primitive, kept in sync with it.                                                     |
+| [`cli`](_autosummary/opsward.cli.html.md#module-opsward.cli)                                             | CLI dispatch for opsward.                                                                                                                    |
+| [`data`](_autosummary/opsward.data.html.md#module-opsward.data)                                           | Bundled package resources for opsward, accessed via `importlib.resources.files("opsward.data")`.                                             |
+| [`decisions`](_autosummary/opsward.decisions.html.md#module-opsward.decisions)                                 | Decision capture: numbered ADRs, the one-line decision log, and their drift.                                                                 |
+| [`discover`](_autosummary/opsward.discover.html.md#module-opsward.discover)                                   | Optional cross-repo asset discovery, delegating to the `toolery` package.                                                                    |
+| [`evals`](_autosummary/opsward.evals.html.md#module-opsward.evals)                                         | Eval harness (opsward#17, gap 3): opt-in, report-only quality signals beyond the rubric.                                                     |
+| [`fleet`](_autosummary/opsward.fleet.html.md#opsward.fleet)(roots, \*[, diagnose_root, check_dirs])        | Diagnose every root and aggregate.                                                                                                           |
+| [`generate`](_autosummary/opsward.generate.html.md#opsward.generate)(scan_result, \*[, agents_md, hooks])     | Determine which artifacts are missing, render templates, return files to create.                                                             |
+| [`lint`](_autosummary/opsward.lint.html.md#module-opsward.lint)                                           | Schema lint (opsward#17, gap 2): spec and config violations, pass or fail, no score.                                                         |
+| [`maintain`](_autosummary/opsward.maintain.html.md#opsward.maintain)(scan_result, \*[, previous_report, ...]) | Detect maintenance issues and return suggestions.                                                                                            |
+| [`memory_audit`](_autosummary/opsward.memory_audit.html.md#module-opsward.memory_audit)                           | Memory audit: fleet-wide rules stranded in project-local auto-memory, and who should own them.                                               |
+| [`portability`](_autosummary/opsward.portability.html.md#module-opsward.portability)                             | Multi-host portability: which agent hosts a repo satisfies, and canonical↔render drift.                                                      |
+| [`recommend`](_autosummary/opsward.recommend.html.md#module-opsward.recommend)                                 | Recommend skills from the ecosystem based on project tech stack.                                                                             |
+| [`scan`](_autosummary/opsward.scan.html.md#opsward.scan)(project_root, \*[, claude_config_dir])           | Scan *project_root* and return a ScanResult.                                                                                                 |
+| [`score`](_autosummary/opsward.score.html.md#module-opsward.score)                                         | Pure scoring functions.                                                                                                                      |
+| [`security`](_autosummary/opsward.security.html.md#module-opsward.security)                                   | Security advisories (opsward#17, gap 5): "valid" is not "safe to ship".                                                                      |
+| [`subagents`](_autosummary/opsward.subagents.html.md#module-opsward.subagents)                                 | Reuse a skill as a subagent: declare it in the skill, generate the twin, check the sync.                                                     |
+| [`svgcard`](_autosummary/opsward.svgcard.html.md#module-opsward.svgcard)                                     | Draw a primitive card as one self-contained SVG, with [`opsward.svgkit`](_autosummary/opsward.svgkit.html.md#module-opsward.svgkit). |
+| [`svgkit`](_autosummary/opsward.svgkit.html.md#module-opsward.svgkit)                                       | A small kit for self-contained, phone-first SVG infographics, in light and dark.                                                             |
+| [`util`](_autosummary/opsward.util.html.md#module-opsward.util)                                           | Shared helpers for opsward.                                                                                                                  |
+| [`weekly`](_autosummary/opsward.weekly.html.md#module-opsward.weekly)                                       | The weekly look: the agent setup's five numbers, against last week, and one proposed change.                                                 |
 
 
 # _autosummary/opsward.lint.html.md
@@ -2319,6 +2596,232 @@ Counts by state, for the diagnosis note.
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`int`](https://docs.python.org/3/builtins/functions.html#int)]
 
 
+# _autosummary/opsward.svgcard.html.md
+
+# opsward.svgcard
+
+Draw a primitive card as one self-contained SVG, with [`opsward.svgkit`](_autosummary/opsward.svgkit.html.md#module-opsward.svgkit).
+
+The composition, top to bottom: a header tinted in the kind’s colour (a group’s header
+carries a stripe in its members’ colours) with the kind, the name and the job; a group’s
+parts as tiles; *how it fits*, a funnel from what calls it, into the name, out to what it
+hands off to; what fires it; its steps as numbered nodes on a line (a conditional step
+dashed); what it reads and returns; what it does not do; where it lives, and the date the
+card was last checked against its primitive.
+
+Drawn 420 units wide (`width`/`height` set, so a page without CSS shows it at that
+size; `viewBox` scales it to a column). Five text sizes, none under 13 units (10.6 px
+at phone width). Every class sits under the root class `pc`, and the ids derive from
+the name, so several cards inline in one page do not interfere.
+
+The SVG carries a *stamp*, `<!-- opsward card <hash> render <n> -->`: the hash of the
+card JSON it was drawn from, and [`RENDER_VERSION`](_autosummary/opsward.svgcard.html.md#opsward.svgcard.RENDER_VERSION). A check compares stamps, never
+bytes, so a newer renderer reads as “re-render” (advice), not as a broken card.
+
+### Module Attributes
+
+| [`RENDER_VERSION`](_autosummary/opsward.svgcard.html.md#opsward.svgcard.RENDER_VERSION)   | Bump when the drawing changes, so committed cards read as "re-render" (not failing).   |
+|-------------------------------------------------------------------|----------------------------------------------------------------------------------------|
+
+### Functions
+
+| [`card_hash`](_autosummary/opsward.svgcard.html.md#opsward.svgcard.card_hash)(card)   | A short hash of the card's content (keys starting with `_` left out).   |
+|--------------------------------------------------------------------|-------------------------------------------------------------------------|
+| [`read_stamp`](_autosummary/opsward.svgcard.html.md#opsward.svgcard.read_stamp)(svg)   | `(card hash, render version)` from an SVG drawn here, else `None`.      |
+| [`render_card`](_autosummary/opsward.svgcard.html.md#opsward.svgcard.render_card)(card) | The SVG of one valid card (its JSON as a mapping).                      |
+
+### opsward.svgcard.RENDER_VERSION *= 1*
+
+Bump when the drawing changes, so committed cards read as “re-render” (not failing).
+
+### opsward.svgcard.card_hash(card)
+
+A short hash of the card’s content (keys starting with `_` left out).
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### opsward.svgcard.read_stamp(svg)
+
+`(card hash, render version)` from an SVG drawn here, else `None`.
+
+* **Return type:**
+  [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`int`](https://docs.python.org/3/builtins/functions.html#int)]]
+
+### opsward.svgcard.render_card(card)
+
+The SVG of one valid card (its JSON as a mapping). Pure and deterministic.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+
+# _autosummary/opsward.svgkit.html.md
+
+# opsward.svgkit
+
+A small kit for self-contained, phone-first SVG infographics, in light and dark.
+
+What a drawing needs when it must render the same as an `<img>` in a README, inline in
+a page, or opened alone: no script, no `foreignObject`, no external image, no web font
+(an `<img>` cannot load one, so the faces are system stacks), a `<style>` that themes
+itself with `prefers-color-scheme`, and text wrapped by the program, since SVG does not
+wrap. Primitive cards ([`opsward.svgcard`](_autosummary/opsward.svgcard.html.md#module-opsward.svgcard)) are drawn with it, and so can any drawing
+that should look like the same family (a map of the agents that links to their cards).
+
+- **Colour:** [`KIND_COLOURS`](_autosummary/opsward.svgkit.html.md#opsward.svgkit.KIND_COLOURS) (a skill, an agent, a hook, a group always look the
+  same) and the neutral [`TOKENS`](_autosummary/opsward.svgkit.html.md#opsward.svgkit.TOKENS); [`style_block()`](_autosummary/opsward.svgkit.html.md#opsward.svgkit.style_block) emits them as classes, scoped
+  under one root class so two drawings inlined in one page cannot restyle each other.
+- **Text:** [`text_width()`](_autosummary/opsward.svgkit.html.md#opsward.svgkit.text_width) from a measured per-character table
+  (`data/char_widths.json`: the widest of the common system faces, measured in a
+  browser), [`wrap()`](_autosummary/opsward.svgkit.html.md#opsward.svgkit.wrap) (no one-word last line, over-long words broken),
+  [`wrap_path()`](_autosummary/opsward.svgkit.html.md#opsward.svgkit.wrap_path), [`wrap_name()`](_autosummary/opsward.svgkit.html.md#opsward.svgkit.wrap_name), [`fit_size()`](_autosummary/opsward.svgkit.html.md#opsward.svgkit.fit_size), and [`esc()`](_autosummary/opsward.svgkit.html.md#opsward.svgkit.esc), which also
+  > drops the characters XML 1.0 forbids.
+- **Marks:** `text()`, [`caps()`](_autosummary/opsward.svgkit.html.md#opsward.svgkit.caps), `icon()` (Lucide), [`chips()`](_autosummary/opsward.svgkit.html.md#opsward.svgkit.chips).
+
+Nothing here knows about cards. Standard library only.
+
+### Module Attributes
+
+| [`KIND_COLOURS`](_autosummary/opsward.svgkit.html.md#opsward.svgkit.KIND_COLOURS)   | (light text/stroke, dark text/stroke, light tint, dark tint).                                                                                                            |
+|-----------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`TOKENS`](_autosummary/opsward.svgkit.html.md#opsward.svgkit.TOKENS)         | ground, text, muted text, hairline, strong line, chip fill, soft fill.                                                                                                   |
+| [`ICONS`](_autosummary/opsward.svgkit.html.md#opsward.svgkit.ICONS)          | Copyright (c) for portions of Lucide are held by Cole Bemis 2013-2022 as part of Feather (MIT); all other copyright (c) for Lucide are held by Lucide Contributors 2022. |
+
+### Functions
+
+| [`caps`](_autosummary/opsward.svgkit.html.md#opsward.svgkit.caps)(x, y, s, \*, size, cls)                 | A capitals label (700, tracked).                                               |
+|-----------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------|
+| `caps_width`(text, size)                                                                      |                                                                                |
+| [`chips`](_autosummary/opsward.svgkit.html.md#opsward.svgkit.chips)(items, x0, y0, width, \*[, size, ...]) | Chips laid left to right, wrapping; an item is a name or `{name, note}`.       |
+| [`esc`](_autosummary/opsward.svgkit.html.md#opsward.svgkit.esc)(s)                                       | Escape for XML text or attributes, dropping characters XML 1.0 forbids.        |
+| [`fit_size`](_autosummary/opsward.svgkit.html.md#opsward.svgkit.fit_size)(text, width, size, \*[, face, ...]) | The largest size up to `size` (down to `floor` of it) at which `text` fits.    |
+| `icon`(name, x, y, size, cls)                                                                 |                                                                                |
+| [`rich`](_autosummary/opsward.svgkit.html.md#opsward.svgkit.rich)(s)                                      | Text content with `backticked` spans set in mono.                              |
+| [`style_block`](_autosummary/opsward.svgkit.html.md#opsward.svgkit.style_block)(scope, \*[, tokens])             | The `<style>` element: every rule under `.{scope}`, the root's class.          |
+| `text`(x, y, s, \*, size, cls[, weight, ...])                                                 |                                                                                |
+| [`text_width`](_autosummary/opsward.svgkit.html.md#opsward.svgkit.text_width)(text, size[, face, weight])       | Estimated rendered width; backticked spans count as mono at `CODE_EM`.         |
+| [`wrap`](_autosummary/opsward.svgkit.html.md#opsward.svgkit.wrap)(text, width, size[, face, weight])      | Greedy word wrap that avoids a one-word last line when a narrower measure can. |
+| [`wrap_name`](_autosummary/opsward.svgkit.html.md#opsward.svgkit.wrap_name)(name, width, size)                 | Wrap a monospace identifier, breaking only after `_`, `-`, `.` or `/`.         |
+| [`wrap_path`](_autosummary/opsward.svgkit.html.md#opsward.svgkit.wrap_path)(path, width, size)                 | Wrap a monospace path list, breaking only after `/` or a space.                |
+
+### opsward.svgkit.ICONS *= {'ban': '<circle cx="12" cy="12" r="10"/><path d="M4.929 4.929 19.07 19.071"/>', 'book-open': '<path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/>', 'bot': '<path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/>', 'boxes': '<path d="M2.97 12.92A2 2 0 0 0 2 14.63v3.24a2 2 0 0 0 .97 1.71l3 1.8a2 2 0 0 0 2.06 0L12 19v-5.5l-5-3-4.03 2.42Z"/><path d="m7 16.5-4.74-2.85"/><path d="m7 16.5 5-3"/><path d="M7 16.5v5.17"/><path d="M12 13.5V19l3.97 2.38a2 2 0 0 0 2.06 0l3-1.8a2 2 0 0 0 .97-1.71v-3.24a2 2 0 0 0-.97-1.71L17 10.5l-5 3Z"/><path d="m17 16.5-5-3"/><path d="m17 16.5 4.74-2.85"/><path d="M17 16.5v5.17"/><path d="M7.97 4.42A2 2 0 0 0 7 6.13v4.37l5 3 5-3V6.13a2 2 0 0 0-.97-1.71l-3-1.8a2 2 0 0 0-2.06 0l-3 1.8Z"/><path d="M12 8 7.26 5.15"/><path d="m12 8 4.74-2.85"/><path d="M12 13.5V8"/>', 'lock': '<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>', 'log-in': '<path d="m10 17 5-5-5-5"/><path d="M15 12H3"/><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/>', 'log-out': '<path d="m16 17 5-5-5-5"/><path d="M21 12H9"/><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>', 'zap': '<path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/>'}*
+
+Copyright (c) for portions of
+Lucide are held by Cole Bemis 2013-2022 as part of Feather (MIT); all other copyright
+(c) for Lucide are held by Lucide Contributors 2022. Permission to use, copy, modify,
+and/or distribute this software for any purpose with or without fee is hereby granted,
+provided that the above copyright notice and this permission notice appear in all copies.
+
+* **Type:**
+  Lucide icons, 24x24 stroke paths. Lucide is ISC-licensed
+
+### opsward.svgkit.KIND_COLOURS *= {'agent': ('#6537c4', '#b8a3ff', '#eee8fb', '#231b3b'), 'group': ('#334155', '#c3ccd8', '#e8ecf1', '#1e252e'), 'hook': ('#9a4a05', '#f0b25c', '#fbecd9', '#30220e'), 'skill': ('#0b6e5f', '#5fd4bf', '#e2f1ed', '#0f2c28')}*
+
+(light text/stroke, dark text/stroke, light tint, dark tint). Colour always
+comes with an icon and a word, never alone.
+
+* **Type:**
+  Per kind
+
+### opsward.svgkit.TOKENS *= {'dark': {'bg': '#121315', 'border': '#2b2c31', 'chip': '#191a1d', 'fg': '#ececef', 'mut': '#a3a4ae', 'soft': '#1c1d21', 'strong': '#6e6f7a'}, 'light': {'bg': '#fcfcfb', 'border': '#e3e3e7', 'chip': '#ffffff', 'fg': '#17181b', 'mut': '#5c5d66', 'soft': '#f1f1f3', 'strong': '#8b8c96'}}*
+
+ground, text, muted text, hairline, strong line, chip fill,
+soft fill. Muted text passes 5.4:1 on every fill; `strong` is for graphic lines (3:1).
+
+* **Type:**
+  Neutral tokens per theme
+
+### opsward.svgkit.caps(x, y, s, , size, cls)
+
+A capitals label (700, tracked).
+
+### opsward.svgkit.chips(items, x0, y0, width, , size=15, note_size=13, h=28, gap=6, pad=10, face='mono', center=False)
+
+Chips laid left to right, wrapping; an item is a name or `{name, note}`.
+
+Returns (elements, bottom y, the width of each row). A name with a space is set in
+sans; a note follows it in muted sans.
+
+### opsward.svgkit.esc(s)
+
+Escape for XML text or attributes, dropping characters XML 1.0 forbids.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### opsward.svgkit.fit_size(text, width, size, , face='mono', weight=700, floor=0.6)
+
+The largest size up to `size` (down to `floor` of it) at which `text` fits.
+
+* **Return type:**
+  [`float`](https://docs.python.org/3/builtins/functions.html#float)
+
+### opsward.svgkit.rich(s)
+
+Text content with `backticked` spans set in mono.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### opsward.svgkit.style_block(scope, , tokens={'dark': {'bg': '#121315', 'border': '#2b2c31', 'chip': '#191a1d', 'fg': '#ececef', 'mut': '#a3a4ae', 'soft': '#1c1d21', 'strong': '#6e6f7a'}, 'light': {'bg': '#fcfcfb', 'border': '#e3e3e7', 'chip': '#ffffff', 'fg': '#17181b', 'mut': '#5c5d66', 'soft': '#f1f1f3', 'strong': '#8b8c96'}})
+
+The `<style>` element: every rule under `.{scope}`, the root’s class.
+
+```pycon
+>>> '.pc .fg{' in style_block('pc')
+True
+```
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### opsward.svgkit.text_width(text, size, face='sans', weight=400)
+
+Estimated rendered width; backticked spans count as mono at `CODE_EM`.
+
+```pycon
+>>> text_width("abc", 10, "mono") == 3 * MONO_ADVANCE * 10
+True
+```
+
+* **Return type:**
+  [`float`](https://docs.python.org/3/builtins/functions.html#float)
+
+### opsward.svgkit.wrap(text, width, size, face='sans', weight=400)
+
+Greedy word wrap that avoids a one-word last line when a narrower measure can.
+
+```pycon
+>>> wrap("one two three", 1000, 10)
+['one two three']
+>>> all(text_width(x, 15) <= 100 for x in wrap("w" * 60, 100, 15))
+True
+```
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+### opsward.svgkit.wrap_name(name, width, size)
+
+Wrap a monospace identifier, breaking only after `_`, `-`, `.` or `/`.
+
+```pycon
+>>> wrap_name("prior_art_nudge.py", 103, 13.5)
+['prior_art_', 'nudge.py']
+```
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+### opsward.svgkit.wrap_path(path, width, size)
+
+Wrap a monospace path list, breaking only after `/` or a space.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+
 # _autosummary/opsward.util.html.md
 
 # opsward.util
@@ -2640,18 +3143,16 @@ Saves this run’s numbers to `history` (`$OPSWARD_WEEKLY_DIR`, else
 
 # About this build
 
-This documentation was built on **2026-11-24 01:19 UTC** from commit <a href="https://github.com/addaix/opsward/commit/e9c82cd74ccbfe727cc79659f6eb6bf5f90db225"><code>e9c82cd</code></a> on branch <code>main</code>, for **opsward 0.0.46** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-04 10:24 UTC** from commit <a href="https://github.com/addaix/opsward/commit/60a2db1b64e8752637251169bb5fcf5ee77aa881"><code>60a2db1</code></a> on branch <code>main</code>, for **opsward 0.0.47** (from <code>pyproject.toml</code>).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.0.46) is behind the latest release on PyPI (0.0.47): `pip install opsward` gives newer code than these docs describe.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                                                                                                                                       |
 |---------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/addaix/opsward/commit/e9c82cd74ccbfe727cc79659f6eb6bf5f90db225"><code>e9c82cd74ccbfe727cc79659f6eb6bf5f90db225</code></a> |
+| Commit              | <a href="https://github.com/addaix/opsward/commit/60a2db1b64e8752637251169bb5fcf5ee77aa881"><code>60a2db1b64e8752637251169bb5fcf5ee77aa881</code></a> |
 | Branch              | <code>main</code>                                                                                                                                     |
 | Tags at this commit | none                                                                                                                                                  |
 | Working tree        | clean                                                                                                                                                 |
@@ -2662,9 +3163,9 @@ The documentation and the package may be misaligned:
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>addaix/opsward</code>                                                                |
-| Run          | <a href="https://github.com/addaix/opsward/actions/runs/45303990172">45303990172</a>       |
+| Run          | <a href="https://github.com/addaix/opsward/actions/runs/47315420066">47315420066</a>       |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>e9c82cd74ccbfe727cc79659f6eb6bf5f90db225</code> (in the history of the built commit) |
+| Event commit | <code>60a2db1b64e8752637251169bb5fcf5ee77aa881</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -2689,13 +3190,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/opsward/0.0.47/">0.0.47</a>, newer than the documented version (0.0.46).
+Latest release: <a href="https://pypi.org/project/opsward/0.0.47/">0.0.47</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/opsward && cd opsward
-git checkout e9c82cd74ccbfe727cc79659f6eb6bf5f90db225
+git checkout 60a2db1b64e8752637251169bb5fcf5ee77aa881
 pip install "epythet==0.2.25"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

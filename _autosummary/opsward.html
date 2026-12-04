@@ -67,6 +67,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l1 current"><a class="reference internal" href="../api.html">API reference</a><ul class="current">
 <li class="toctree-l2 current"><a class="current reference internal" href="#">opsward</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="opsward.base.html">opsward.base</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.cards.html">opsward.cards</a></li>
 <li class="toctree-l3"><a class="reference internal" href="opsward.cli.html">opsward.cli</a></li>
 <li class="toctree-l3"><a class="reference internal" href="opsward.data.html">opsward.data</a><ul>
 <li class="toctree-l4"><a class="reference internal" href="opsward.data.templates.html">opsward.data.templates</a></li>
@@ -86,6 +87,8 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l3"><a class="reference internal" href="opsward.score.html">opsward.score</a></li>
 <li class="toctree-l3"><a class="reference internal" href="opsward.security.html">opsward.security</a></li>
 <li class="toctree-l3"><a class="reference internal" href="opsward.subagents.html">opsward.subagents</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.svgcard.html">opsward.svgcard</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.svgkit.html">opsward.svgkit</a></li>
 <li class="toctree-l3"><a class="reference internal" href="opsward.util.html">opsward.util</a></li>
 <li class="toctree-l3"><a class="reference internal" href="opsward.weekly.html">opsward.weekly</a></li>
 </ul>
@@ -139,58 +142,67 @@ data-aria-dark="Switch to auto color mode">
 <tr class="row-odd"><td><p><a class="reference internal" href="opsward.base.html#module-opsward.base" title="opsward.base"><code class="xref py py-obj docutils literal notranslate"><span class="pre">base</span></code></a></p></td>
 <td><p>All dataclasses and type definitions for opsward.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="opsward.cli.html#module-opsward.cli" title="opsward.cli"><code class="xref py py-obj docutils literal notranslate"><span class="pre">cli</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="opsward.cards.html#module-opsward.cards" title="opsward.cards"><code class="xref py py-obj docutils literal notranslate"><span class="pre">cards</span></code></a></p></td>
+<td><p>Primitive cards: a visual one-page summary of one agent primitive, kept in sync with it.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="opsward.cli.html#module-opsward.cli" title="opsward.cli"><code class="xref py py-obj docutils literal notranslate"><span class="pre">cli</span></code></a></p></td>
 <td><p>CLI dispatch for opsward.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="opsward.data.html#module-opsward.data" title="opsward.data"><code class="xref py py-obj docutils literal notranslate"><span class="pre">data</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="opsward.data.html#module-opsward.data" title="opsward.data"><code class="xref py py-obj docutils literal notranslate"><span class="pre">data</span></code></a></p></td>
 <td><p>Bundled package resources for opsward, accessed via <code class="docutils literal notranslate"><span class="pre">importlib.resources.files(&quot;opsward.data&quot;)</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="opsward.decisions.html#module-opsward.decisions" title="opsward.decisions"><code class="xref py py-obj docutils literal notranslate"><span class="pre">decisions</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="opsward.decisions.html#module-opsward.decisions" title="opsward.decisions"><code class="xref py py-obj docutils literal notranslate"><span class="pre">decisions</span></code></a></p></td>
 <td><p>Decision capture: numbered ADRs, the one-line decision log, and their drift.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="opsward.discover.html#module-opsward.discover" title="opsward.discover"><code class="xref py py-obj docutils literal notranslate"><span class="pre">discover</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="opsward.discover.html#module-opsward.discover" title="opsward.discover"><code class="xref py py-obj docutils literal notranslate"><span class="pre">discover</span></code></a></p></td>
 <td><p>Optional cross-repo asset discovery, delegating to the <code class="docutils literal notranslate"><span class="pre">toolery</span></code> package.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="opsward.evals.html#module-opsward.evals" title="opsward.evals"><code class="xref py py-obj docutils literal notranslate"><span class="pre">evals</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="opsward.evals.html#module-opsward.evals" title="opsward.evals"><code class="xref py py-obj docutils literal notranslate"><span class="pre">evals</span></code></a></p></td>
 <td><p>Eval harness (opsward#17, gap 3): opt-in, report-only quality signals beyond the rubric.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="opsward.fleet.html#opsward.fleet" title="opsward.fleet"><code class="xref py py-obj docutils literal notranslate"><span class="pre">fleet</span></code></a>(roots, *[, diagnose_root, check_dirs])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="opsward.fleet.html#opsward.fleet" title="opsward.fleet"><code class="xref py py-obj docutils literal notranslate"><span class="pre">fleet</span></code></a>(roots, *[, diagnose_root, check_dirs])</p></td>
 <td><p>Diagnose every root and aggregate.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="opsward.generate.html#opsward.generate" title="opsward.generate"><code class="xref py py-obj docutils literal notranslate"><span class="pre">generate</span></code></a>(scan_result, *[, agents_md, hooks])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="opsward.generate.html#opsward.generate" title="opsward.generate"><code class="xref py py-obj docutils literal notranslate"><span class="pre">generate</span></code></a>(scan_result, *[, agents_md, hooks])</p></td>
 <td><p>Determine which artifacts are missing, render templates, return files to create.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="opsward.lint.html#module-opsward.lint" title="opsward.lint"><code class="xref py py-obj docutils literal notranslate"><span class="pre">lint</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="opsward.lint.html#module-opsward.lint" title="opsward.lint"><code class="xref py py-obj docutils literal notranslate"><span class="pre">lint</span></code></a></p></td>
 <td><p>Schema lint (opsward#17, gap 2): spec and config violations, pass or fail, no score.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="opsward.maintain.html#opsward.maintain" title="opsward.maintain"><code class="xref py py-obj docutils literal notranslate"><span class="pre">maintain</span></code></a>(scan_result, *[, previous_report, ...])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="opsward.maintain.html#opsward.maintain" title="opsward.maintain"><code class="xref py py-obj docutils literal notranslate"><span class="pre">maintain</span></code></a>(scan_result, *[, previous_report, ...])</p></td>
 <td><p>Detect maintenance issues and return suggestions.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="opsward.memory_audit.html#module-opsward.memory_audit" title="opsward.memory_audit"><code class="xref py py-obj docutils literal notranslate"><span class="pre">memory_audit</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="opsward.memory_audit.html#module-opsward.memory_audit" title="opsward.memory_audit"><code class="xref py py-obj docutils literal notranslate"><span class="pre">memory_audit</span></code></a></p></td>
 <td><p>Memory audit: fleet-wide rules stranded in project-local auto-memory, and who should own them.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="opsward.portability.html#module-opsward.portability" title="opsward.portability"><code class="xref py py-obj docutils literal notranslate"><span class="pre">portability</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="opsward.portability.html#module-opsward.portability" title="opsward.portability"><code class="xref py py-obj docutils literal notranslate"><span class="pre">portability</span></code></a></p></td>
 <td><p>Multi-host portability: which agent hosts a repo satisfies, and canonical↔render drift.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="opsward.recommend.html#module-opsward.recommend" title="opsward.recommend"><code class="xref py py-obj docutils literal notranslate"><span class="pre">recommend</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="opsward.recommend.html#module-opsward.recommend" title="opsward.recommend"><code class="xref py py-obj docutils literal notranslate"><span class="pre">recommend</span></code></a></p></td>
 <td><p>Recommend skills from the ecosystem based on project tech stack.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="opsward.scan.html#opsward.scan" title="opsward.scan"><code class="xref py py-obj docutils literal notranslate"><span class="pre">scan</span></code></a>(project_root, *[, claude_config_dir])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="opsward.scan.html#opsward.scan" title="opsward.scan"><code class="xref py py-obj docutils literal notranslate"><span class="pre">scan</span></code></a>(project_root, *[, claude_config_dir])</p></td>
 <td><p>Scan <em>project_root</em> and return a ScanResult.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="opsward.score.html#module-opsward.score" title="opsward.score"><code class="xref py py-obj docutils literal notranslate"><span class="pre">score</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="opsward.score.html#module-opsward.score" title="opsward.score"><code class="xref py py-obj docutils literal notranslate"><span class="pre">score</span></code></a></p></td>
 <td><p>Pure scoring functions.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="opsward.security.html#module-opsward.security" title="opsward.security"><code class="xref py py-obj docutils literal notranslate"><span class="pre">security</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="opsward.security.html#module-opsward.security" title="opsward.security"><code class="xref py py-obj docutils literal notranslate"><span class="pre">security</span></code></a></p></td>
 <td><p>Security advisories (opsward#17, gap 5): &quot;valid&quot; is not &quot;safe to ship&quot;.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="opsward.subagents.html#module-opsward.subagents" title="opsward.subagents"><code class="xref py py-obj docutils literal notranslate"><span class="pre">subagents</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="opsward.subagents.html#module-opsward.subagents" title="opsward.subagents"><code class="xref py py-obj docutils literal notranslate"><span class="pre">subagents</span></code></a></p></td>
 <td><p>Reuse a skill as a subagent: declare it in the skill, generate the twin, check the sync.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="opsward.util.html#module-opsward.util" title="opsward.util"><code class="xref py py-obj docutils literal notranslate"><span class="pre">util</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="opsward.svgcard.html#module-opsward.svgcard" title="opsward.svgcard"><code class="xref py py-obj docutils literal notranslate"><span class="pre">svgcard</span></code></a></p></td>
+<td><p>Draw a primitive card as one self-contained SVG, with <a class="reference internal" href="opsward.svgkit.html#module-opsward.svgkit" title="opsward.svgkit"><code class="xref py py-mod docutils literal notranslate"><span class="pre">opsward.svgkit</span></code></a>.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="opsward.svgkit.html#module-opsward.svgkit" title="opsward.svgkit"><code class="xref py py-obj docutils literal notranslate"><span class="pre">svgkit</span></code></a></p></td>
+<td><p>A small kit for self-contained, phone-first SVG infographics, in light and dark.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="opsward.util.html#module-opsward.util" title="opsward.util"><code class="xref py py-obj docutils literal notranslate"><span class="pre">util</span></code></a></p></td>
 <td><p>Shared helpers for opsward.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="opsward.weekly.html#module-opsward.weekly" title="opsward.weekly"><code class="xref py py-obj docutils literal notranslate"><span class="pre">weekly</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="opsward.weekly.html#module-opsward.weekly" title="opsward.weekly"><code class="xref py py-obj docutils literal notranslate"><span class="pre">weekly</span></code></a></p></td>
 <td><p>The weekly look: the agent setup's five numbers, against last week, and one proposed change.</p></td>
 </tr>
 </tbody>
@@ -238,7 +250,7 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=eb4c61eb"></script>
+      <script src="../_static/documentation_options.js?v=4f34e5f2"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

@@ -67,6 +67,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l1"><a class="reference internal" href="api.html">API reference</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="_autosummary/opsward.html">opsward</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/opsward.base.html">opsward.base</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/opsward.cards.html">opsward.cards</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/opsward.cli.html">opsward.cli</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/opsward.data.html">opsward.data</a><ul>
 <li class="toctree-l4"><a class="reference internal" href="_autosummary/opsward.data.templates.html">opsward.data.templates</a></li>
@@ -86,6 +87,8 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/opsward.score.html">opsward.score</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/opsward.security.html">opsward.security</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/opsward.subagents.html">opsward.subagents</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/opsward.svgcard.html">opsward.svgcard</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/opsward.svgkit.html">opsward.svgkit</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/opsward.util.html">opsward.util</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/opsward.weekly.html">opsward.weekly</a></li>
 </ul>
@@ -113,6 +116,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#fleet">Fleet</a></li>
 <li><a class="reference internal" href="#weekly-look">Weekly look</a></li>
 <li><a class="reference internal" href="#memory-audit">Memory audit</a></li>
+<li><a class="reference internal" href="#primitive-cards">Primitive cards</a></li>
 <li><a class="reference internal" href="#output-formats">Output Formats</a></li>
 </ul>
 </li>
@@ -260,6 +264,17 @@ skill templates, and agents — only what’s missing, never overwrites existing
 </span></pre></div>
 </div>
 <p>The scope test is a heuristic (it looks for habit wording and for the project’s own name). In Python, <code class="docutils literal notranslate"><span class="pre">opsward.memory_audit.audit(classify=...)</span></code> takes a judge instead, and <code class="docutils literal notranslate"><span class="pre">similarity=</span></code> takes another duplicate measure.</p>
+</section>
+<section id="primitive-cards">
+<h3>Primitive cards<a class="headerlink" href="#primitive-cards" title="Link to this heading">#</a></h3>
+<p>A card is a one-page visual summary of one skill, subagent, hook or group of them, for the person who owns the setup: what it does, what fires it, its steps, what it reads and returns, what calls it and what it hands off to. Its source is a small <code class="docutils literal notranslate"><span class="pre">card.json</span></code> beside the primitive (<code class="docutils literal notranslate"><span class="pre">&lt;name&gt;.card.json</span></code> beside an agent or hook file); the SVG drawn from it sits beside it and is committed, so a README or <code class="docutils literal notranslate"><span class="pre">SKILL.md</span></code> links it by relative path and it shows on any Git host, light or dark, at phone width.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">opsward<span class="w"> </span>cards<span class="w"> </span>render<span class="w"> </span>skills/my-skill<span class="w">          </span><span class="c1"># card.json -&gt; card.svg</span>
+</span><span data-line="2">opsward<span class="w"> </span>cards<span class="w"> </span>ack<span class="w"> </span>my-skill<span class="w">                    </span><span class="c1"># "this card holds for the primitive as it is now"</span>
+</span><span data-line="3">opsward<span class="w"> </span>cards<span class="w"> </span>check<span class="w">                           </span><span class="c1"># every card behind ~/.claude's skills, agents, hooks</span>
+</span><span data-line="4">opsward<span class="w"> </span>cards<span class="w"> </span>ls<span class="w"> </span>--format<span class="w"> </span>json
+</span></pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">check</span></code> exits 1 when a card fails: <code class="docutils literal notranslate"><span class="pre">stale</span></code> (the primitive’s description, headings or docstring changed since the last <code class="docutils literal notranslate"><span class="pre">ack</span></code>), <code class="docutils literal notranslate"><span class="pre">unreviewed</span></code>, <code class="docutils literal notranslate"><span class="pre">unrendered</span></code> (the SVG is missing or was drawn from other JSON), <code class="docutils literal notranslate"><span class="pre">missing-source</span></code>, <code class="docutils literal notranslate"><span class="pre">duplicate-name</span></code> or <code class="docutils literal notranslate"><span class="pre">invalid</span></code> (the JSON breaks <code class="docutils literal notranslate"><span class="pre">opsward/data/card.schema.json</span></code>); <code class="docutils literal notranslate"><span class="pre">re-render</span></code> (an older renderer drew it) and <code class="docutils literal notranslate"><span class="pre">re-ack</span></code> (an older fingerprint algorithm) are advice. Prose edits do not flag a card. <code class="docutils literal notranslate"><span class="pre">--source</span> <span class="pre">FILE</span></code> limits the check to the cards that list FILE, which is what an editor hook asks after an edit. In Python, <code class="docutils literal notranslate"><span class="pre">opsward.svgcard.render_card(card)</span></code> draws one, and a drawing that should look like the same family builds on <code class="docutils literal notranslate"><span class="pre">opsward.svgkit</span></code> (<code class="docutils literal notranslate"><span class="pre">KIND_COLOURS</span></code>, <code class="docutils literal notranslate"><span class="pre">TOKENS</span></code>, a scoped <code class="docutils literal notranslate"><span class="pre">style_block</span></code>, text measuring and wrapping, icons, chips). Decision record: <a class="reference external" href="https://github.com/addaix/opsward/blob/HEAD/misc/docs/decisions/0013-primitive-cards.md"><span class="xref myst">0013</span></a>.</p>
 </section>
 <section id="output-formats">
 <h3>Output Formats<a class="headerlink" href="#output-formats" title="Link to this heading">#</a></h3>
@@ -523,7 +538,7 @@ known_issues.md, and content quality.</p>
 </section>
 </section>
 
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-11-24 01:19 UTC from <a href="https://github.com/addaix/opsward/commit/e9c82cd74ccbfe727cc79659f6eb6bf5f90db225">e9c82cd</a> (main) · opsward 0.0.46 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-04 10:24 UTC from <a href="https://github.com/addaix/opsward/commit/60a2db1b64e8752637251169bb5fcf5ee77aa881">60a2db1</a> (main) · opsward 0.0.47 · <a href="about-this-build.html">about this build</a></p>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
     <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
@@ -558,7 +573,7 @@ known_issues.md, and content quality.</p>
     </div>
   </div>
 </footer>
-      <script src="_static/documentation_options.js?v=eb4c61eb"></script>
+      <script src="_static/documentation_options.js?v=4f34e5f2"></script>
       <script src="_static/doctools.js?v=fd6eb6e6"></script>
       <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="_static/clipboard.min.js?v=a7894cd8"></script>

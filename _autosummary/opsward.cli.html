@@ -2,7 +2,7 @@
 <html lang="en" data-accent-color="crimson" data-content_root="../">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>opsward.cli - opsward</title><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="opsward.data" href="opsward.data.html" /><link rel="prev" title="opsward.base" href="opsward.base.html" /><script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>opsward.cli - opsward</title><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="opsward.data" href="opsward.data.html" /><link rel="prev" title="opsward.cards" href="opsward.cards.html" /><script>
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
   </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=d88b86f9" />
@@ -67,6 +67,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l1 current"><a class="reference internal" href="../api.html">API reference</a><ul class="current">
 <li class="toctree-l2 current"><a class="reference internal" href="opsward.html">opsward</a><ul class="current">
 <li class="toctree-l3"><a class="reference internal" href="opsward.base.html">opsward.base</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.cards.html">opsward.cards</a></li>
 <li class="toctree-l3 current"><a class="current reference internal" href="#">opsward.cli</a></li>
 <li class="toctree-l3"><a class="reference internal" href="opsward.data.html">opsward.data</a><ul>
 <li class="toctree-l4"><a class="reference internal" href="opsward.data.templates.html">opsward.data.templates</a></li>
@@ -86,6 +87,8 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l3"><a class="reference internal" href="opsward.score.html">opsward.score</a></li>
 <li class="toctree-l3"><a class="reference internal" href="opsward.security.html">opsward.security</a></li>
 <li class="toctree-l3"><a class="reference internal" href="opsward.subagents.html">opsward.subagents</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.svgcard.html">opsward.svgcard</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.svgkit.html">opsward.svgkit</a></li>
 <li class="toctree-l3"><a class="reference internal" href="opsward.util.html">opsward.util</a></li>
 <li class="toctree-l3"><a class="reference internal" href="opsward.weekly.html">opsward.weekly</a></li>
 </ul>
@@ -105,6 +108,10 @@ data-aria-dark="Switch to auto color mode">
       <i class="i-lucide close"></i>
     </button>
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#opsward.cli.cards_ack"><code class="docutils literal notranslate"><span class="pre">cards_ack()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.cli.cards_check"><code class="docutils literal notranslate"><span class="pre">cards_check()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.cli.cards_ls"><code class="docutils literal notranslate"><span class="pre">cards_ls()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.cli.cards_render"><code class="docutils literal notranslate"><span class="pre">cards_render()</span></code></a></li>
 <li><a class="reference internal" href="#opsward.cli.diagnose"><code class="docutils literal notranslate"><span class="pre">diagnose()</span></code></a></li>
 <li><a class="reference internal" href="#opsward.cli.eval_"><code class="docutils literal notranslate"><span class="pre">eval_()</span></code></a></li>
 <li><a class="reference internal" href="#opsward.cli.find"><code class="docutils literal notranslate"><span class="pre">find()</span></code></a></li>
@@ -164,6 +171,18 @@ data-aria-dark="Switch to auto color mode">
 <div class="table-wrapper autosummary longtable docutils container">
 <table class="autosummary longtable docutils align-default">
 <tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.cli.cards_ack" title="opsward.cli.cards_ack"><code class="xref py py-obj docutils literal notranslate"><span class="pre">cards_ack</span></code></a>(*targets)</p></td>
+<td><p>Record that each card still holds for its primitive as it is now, and redraw it.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.cli.cards_check" title="opsward.cli.cards_check"><code class="xref py py-obj docutils literal notranslate"><span class="pre">cards_check</span></code></a>(*targets[, source, format])</p></td>
+<td><p>Report cards out of step with their primitive; exit 1 if any fails.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.cli.cards_ls" title="opsward.cli.cards_ls"><code class="xref py py-obj docutils literal notranslate"><span class="pre">cards_ls</span></code></a>(*targets[, format])</p></td>
+<td><p>List primitive cards: state, kind, name and file.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.cli.cards_render" title="opsward.cli.cards_render"><code class="xref py py-obj docutils literal notranslate"><span class="pre">cards_render</span></code></a>(*targets)</p></td>
+<td><p>Write each card's SVG beside its JSON (card.json -&gt; card.svg).</p></td>
+</tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#opsward.cli.diagnose" title="opsward.cli.diagnose"><code class="xref py py-obj docutils literal notranslate"><span class="pre">diagnose</span></code></a>(*project_roots[, format, verbose, ...])</p></td>
 <td><p>Diagnose the AI agent setup of one or more projects.</p></td>
 </tr>
@@ -209,6 +228,67 @@ data-aria-dark="Switch to auto color mode">
 </tbody>
 </table>
 </div>
+<dl class="py function">
+<dt class="sig sig-object py" id="opsward.cli.cards_ack">
+<span class="sig-prename descclassname"><span class="pre">opsward.cli.</span></span><span class="sig-name descname"><span class="pre">cards_ack</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">targets</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/cli.html#cards_ack"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.cli.cards_ack" title="Link to this definition">#</a></dt>
+<dd><p>Record that each card still holds for its primitive as it is now, and redraw it.</p>
+<p>Run it after reading the primitive and updating the card if it needed it; the
+fingerprint written then is what <code class="code docutils literal notranslate"><span class="pre">opsward</span> <span class="pre">cards</span> <span class="pre">check</span></code> compares. An invalid card is
+refused (exit 2) and left untouched.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>targets</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – card files, directories, or card names</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="opsward.cli.cards_check">
+<span class="sig-prename descclassname"><span class="pre">opsward.cli.</span></span><span class="sig-name descname"><span class="pre">cards_check</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">targets</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">source</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">format</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'text'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/cli.html#cards_check"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.cli.cards_check" title="Link to this definition">#</a></dt>
+<dd><p>Report cards out of step with their primitive; exit 1 if any fails.</p>
+<p>Failing states: stale (the primitive’s description, headings or docstring changed
+since the card was acknowledged), unreviewed, unrendered (the SVG is missing or was
+drawn from other JSON), missing-source, duplicate-name, invalid. Advice only:
+re-render (an older renderer drew it), re-ack (an older fingerprint algorithm).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>targets</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – card files, directories, or card names</p></li>
+<li><p><strong>source</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – only the cards that list this file among their sources</p></li>
+<li><p><strong>format</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – output format — ‘text’ or ‘json’</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="opsward.cli.cards_ls">
+<span class="sig-prename descclassname"><span class="pre">opsward.cli.</span></span><span class="sig-name descname"><span class="pre">cards_ls</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">targets</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">format</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'text'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/cli.html#cards_ls"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.cli.cards_ls" title="Link to this definition">#</a></dt>
+<dd><p>List primitive cards: state, kind, name and file.</p>
+<p>A target is a card file, a directory holding cards (a repository, a skills folder),
+or a card’s name; none means every card behind this machine’s installed skills,
+agents and hooks.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>targets</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – card files, directories, or card names</p></li>
+<li><p><strong>format</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – output format — ‘text’ or ‘json’</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="opsward.cli.cards_render">
+<span class="sig-prename descclassname"><span class="pre">opsward.cli.</span></span><span class="sig-name descname"><span class="pre">cards_render</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">targets</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/cli.html#cards_render"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.cli.cards_render" title="Link to this definition">#</a></dt>
+<dd><p>Write each card’s SVG beside its JSON (card.json -&gt; card.svg).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>targets</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – card files, directories, or card names</p>
+</dd>
+</dl>
+</dd></dl>
+
 <dl class="py function">
 <dt class="sig sig-object py" id="opsward.cli.diagnose">
 <span class="sig-prename descclassname"><span class="pre">opsward.cli.</span></span><span class="sig-name descname"><span class="pre">diagnose</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">project_roots</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">format</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'text'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">verbose</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_score</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">80</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/cli.html#diagnose"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.cli.diagnose" title="Link to this definition">#</a></dt>
@@ -475,10 +555,10 @@ yours to pick.</p>
   </svg>
   <span>Back to top</span>
 </button><div class="navigation flex print:hidden"><div class="navigation-prev">
-    <a href="opsward.base.html">
+    <a href="opsward.cards.html">
       <i class="i-lucide chevron-left"></i>
       <div class="page-info">
-        <span>Previous</span><div class="title">opsward.base</div></div>
+        <span>Previous</span><div class="title">opsward.cards</div></div>
     </a>
   </div><div class="navigation-next">
     <a href="opsward.data.html">
@@ -509,7 +589,7 @@ yours to pick.</p>
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=eb4c61eb"></script>
+      <script src="../_static/documentation_options.js?v=4f34e5f2"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

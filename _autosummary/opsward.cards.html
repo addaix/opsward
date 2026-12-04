@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en" data-accent-color="crimson" data-content_root="../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>opsward.cards - opsward</title><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="opsward.cli" href="opsward.cli.html" /><link rel="prev" title="opsward.base" href="opsward.base.html" /><script>
+    function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
+    setColorMode(localStorage._theme||"auto");
+  </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=d88b86f9" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx_autodoc_typehints.css?v=057ac668" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+}
+</style>
+    
+  <meta property="og:type" content="website"/><meta property="og:title" content="opsward.cards"/>
+    <meta name="twitter:card" content="summary"/>
+  
+<link rel="alternate" type="text/markdown" href="opsward.cards.html.md">
+<link rel="describedby" href="../llms.txt" type="text/markdown">
+</head>
+<body><div class="sy-head">
+  <div class="sy-head-blur"></div>
+  <div class="sy-head-inner sy-container mx-auto">
+    <a class="sy-head-brand" href="../index.html">
+      
+      
+      <strong>opsward</strong>
+    </a>
+    <div class="sy-head-nav" id="head-nav">
+      <nav class="sy-head-links"></nav>
+      <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../search.html" method="get">
+  <input type="text" name="q" placeholder="Search" />
+  <kbd>/</kbd>
+</form><div class="sy-head-socials">
+  <a href="https://github.com/addaix/opsward" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div></div>
+    </div>
+    <div class="sy-head-actions flex items-center shrink-0 print:hidden"><button class="js-theme theme-switch flex items-center"
+data-aria-auto="Switch to light color mode"
+data-aria-light="Switch to dark color mode"
+data-aria-dark="Switch to auto color mode">
+<i class="i-lucide theme-icon"></i>
+</button><button class="md:hidden flex items-center js-menu" aria-label="Menu" type="button" aria-controls="head-nav" aria-expanded="false">
+        <div class="hamburger">
+          <span class="hamburger_1"></span>
+          <span class="hamburger_2"></span>
+          <span class="hamburger_3"></span>
+        </div>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="sy-page sy-container flex mx-auto">
+  <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
+    <div class="sy-lside-inner md:sticky">
+      <div class="sy-scrollbar p-6">
+        <div class="globaltoc" data-expand-depth="0"><ul class="current">
+<li class="toctree-l1 current"><a class="reference internal" href="../api.html">API reference</a><ul class="current">
+<li class="toctree-l2 current"><a class="reference internal" href="opsward.html">opsward</a><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="opsward.base.html">opsward.base</a></li>
+<li class="toctree-l3 current"><a class="current reference internal" href="#">opsward.cards</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.cli.html">opsward.cli</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.data.html">opsward.data</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="opsward.data.templates.html">opsward.data.templates</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.decisions.html">opsward.decisions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.discover.html">opsward.discover</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.evals.html">opsward.evals</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.fleet.html">opsward.fleet</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.generate.html">opsward.generate</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.lint.html">opsward.lint</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.maintain.html">opsward.maintain</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.memory_audit.html">opsward.memory_audit</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.portability.html">opsward.portability</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.recommend.html">opsward.recommend</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.scan.html">opsward.scan</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.score.html">opsward.score</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.security.html">opsward.security</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.subagents.html">opsward.subagents</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.svgcard.html">opsward.svgcard</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.svgkit.html">opsward.svgkit</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.util.html">opsward.util</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.weekly.html">opsward.weekly</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../ai-agents.html">For AI agents</a></li>
+</ul>
+
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="lside-overlay js-menu" role="button" aria-label="Close left sidebar" aria-controls="lside" aria-expanded="false"></div>
+  <aside id="rside" class="sy-rside pb-3 w-64 shrink-0 order-last">
+    <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
+      <i class="i-lucide close"></i>
+    </button>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#opsward.cards.CARD_GLOBS"><code class="docutils literal notranslate"><span class="pre">CARD_GLOBS</span></code></a></li>
+<li><a class="reference internal" href="#opsward.cards.CardStatus"><code class="docutils literal notranslate"><span class="pre">CardStatus</span></code></a></li>
+<li><a class="reference internal" href="#opsward.cards.SCHEMA_KEYWORDS"><code class="docutils literal notranslate"><span class="pre">SCHEMA_KEYWORDS</span></code></a></li>
+<li><a class="reference internal" href="#opsward.cards.ack_card"><code class="docutils literal notranslate"><span class="pre">ack_card()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.cards.card_files"><code class="docutils literal notranslate"><span class="pre">card_files()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.cards.card_status"><code class="docutils literal notranslate"><span class="pre">card_status()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.cards.cards_for_source"><code class="docutils literal notranslate"><span class="pre">cards_for_source()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.cards.find_card"><code class="docutils literal notranslate"><span class="pre">find_card()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.cards.fingerprint"><code class="docutils literal notranslate"><span class="pre">fingerprint()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.cards.installed_roots"><code class="docutils literal notranslate"><span class="pre">installed_roots()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.cards.iter_cards"><code class="docutils literal notranslate"><span class="pre">iter_cards()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.cards.load_card"><code class="docutils literal notranslate"><span class="pre">load_card()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.cards.render_card_file"><code class="docutils literal notranslate"><span class="pre">render_card_file()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.cards.source_fingerprint"><code class="docutils literal notranslate"><span class="pre">source_fingerprint()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.cards.statuses"><code class="docutils literal notranslate"><span class="pre">statuses()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.cards.svg_path"><code class="docutils literal notranslate"><span class="pre">svg_path()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.cards.validate_card"><code class="docutils literal notranslate"><span class="pre">validate_card()</span></code></a></li>
+</ul>
+</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+  </aside>
+  <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
+  <main class="sy-main w-full max-sm:max-w-full print:pt-6">
+<div class="sy-breadcrumbs" role="navigation">
+  <div class="sy-breadcrumbs-inner flex items-center">
+    <div class="md:hidden mr-3">
+      <button class="js-menu" aria-label="Menu" type="button" aria-controls="lside" aria-expanded="false">
+        <i class="i-lucide menu"></i>
+      </button>
+    </div>
+    <ol class="flex-1" itemscope itemtype="https://schema.org/BreadcrumbList"><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../index.html"><span itemprop="name">opsward</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="1" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../api.html"><span itemprop="name">API reference</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="2" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="opsward.html"><span itemprop="name">opsward</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="3" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <strong itemprop="name">opsward.cards</strong>
+        <meta itemprop="position" content="4" />
+      </li></ol>
+    <div class="xl:hidden ml-1">
+      <button class="js-menu" aria-label="Show table of contents" type="button" aria-controls="rside"
+        aria-expanded="false">
+        <i class="i-lucide outdent"></i>
+      </button>
+    </div>
+  </div>
+</div><div class="flex flex-col break-words justify-between">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue dark-code" role="main">
+          <section id="module-opsward.cards">
+<span id="opsward-cards"></span><h1>opsward.cards<a class="headerlink" href="#module-opsward.cards" title="Link to this heading">#</a></h1>
+<p>Primitive cards: a visual one-page summary of one agent primitive, kept in sync with it.</p>
+<p>A <em>primitive</em> is a skill, a subagent, a hook, or a named group of them. Its card says, for
+a human, what it does and how it fits: the job, what fires it, its steps, what it reads
+and returns, what calls it and what it hands off to. The card’s source is a small JSON
+file kept <strong>next to the primitive</strong>, so the two change in the same diff:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">card.json</span></code> in a skill’s directory (beside <code class="docutils literal notranslate"><span class="pre">SKILL.md</span></code>);</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">&lt;name&gt;.card.json</span></code> beside an agent or hook file (<code class="docutils literal notranslate"><span class="pre">agents/x.md</span></code>, <code class="docutils literal notranslate"><span class="pre">hooks/x.py</span></code>).</p></li>
+</ul>
+<p>The SVG drawn from it (<a class="reference internal" href="opsward.svgcard.html#module-opsward.svgcard" title="opsward.svgcard"><code class="xref py py-mod docutils literal notranslate"><span class="pre">opsward.svgcard</span></code></a>) sits beside it (<code class="docutils literal notranslate"><span class="pre">card.svg</span></code> /
+<code class="docutils literal notranslate"><span class="pre">&lt;name&gt;.card.svg</span></code>) and is committed, so a README or <code class="docutils literal notranslate"><span class="pre">SKILL.md</span></code> links it by relative
+path and it shows on any Git host. The JSON is the single source of truth; never edit
+the SVG. Schema: <code class="docutils literal notranslate"><span class="pre">opsward/data/card.schema.json</span></code>. A card’s <code class="docutils literal notranslate"><span class="pre">name</span></code> is its id, so names
+must be unique across every card a check sees.</p>
+<p><strong>Staying in sync.</strong> The card lists its primitive’s files (<code class="docutils literal notranslate"><span class="pre">sources</span></code>, relative to the
+card, inside its repository). Their <em>fingerprint</em> (algorithm <code class="docutils literal notranslate"><span class="pre">fp1</span></code>) is a hash, in
+order, of each source’s path and the part of it that says what the primitive does:</p>
+<ul class="simple">
+<li><p>a Markdown file: its frontmatter <code class="docutils literal notranslate"><span class="pre">description</span></code> (block-scalar indicators and quotes
+removed, whitespace collapsed), then every heading outside code fences (ATX <code class="docutils literal notranslate"><span class="pre">#</span></code>
+headings and setext headings), each stripped;</p></li>
+<li><p>a Python file: its module docstring;</p></li>
+<li><p>anything else: the whole text.</p></li>
+</ul>
+<p><code class="docutils literal notranslate"><span class="pre">ack</span></code> records the fingerprint after someone has checked that the card still holds (and
+redraws the SVG, whose footer shows the date). <code class="docutils literal notranslate"><span class="pre">check</span></code> classifies every card:</p>
+<div class="table-wrapper docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>state</p></th>
+<th class="head"><p>fails</p></th>
+<th class="head"><p>meaning</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">fresh</span></code></p></td>
+<td><p>no</p></td>
+<td><p>in step with its primitive and its SVG</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">re-render</span></code></p></td>
+<td><p>no</p></td>
+<td><p>the SVG was drawn by an older renderer: run <code class="docutils literal notranslate"><span class="pre">render</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">re-ack</span></code></p></td>
+<td><p>no</p></td>
+<td><p>acknowledged under an older fingerprint algorithm</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">stale</span></code></p></td>
+<td><p>yes</p></td>
+<td><p>the primitive changed since the card was acknowledged</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">unreviewed</span></code></p></td>
+<td><p>yes</p></td>
+<td><p>never acknowledged</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">unrendered</span></code></p></td>
+<td><p>yes</p></td>
+<td><p>the SVG is missing or was drawn from other JSON</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">missing-source</span></code></p></td>
+<td><p>yes</p></td>
+<td><p>a source is gone, or points outside the repository</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">duplicate-name</span></code></p></td>
+<td><p>yes</p></td>
+<td><p>another card has the same name</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">invalid</span></code></p></td>
+<td><p>yes</p></td>
+<td><p>not JSON, or breaks the schema</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Publishing a card elsewhere is the caller’s business: <a class="reference internal" href="#opsward.cards.iter_cards" title="opsward.cards.iter_cards"><code class="xref py py-func docutils literal notranslate"><span class="pre">iter_cards()</span></code></a> and
+<a class="reference internal" href="#opsward.cards.svg_path" title="opsward.cards.svg_path"><code class="xref py py-func docutils literal notranslate"><span class="pre">svg_path()</span></code></a> give a publisher what it needs. Decision record:
+<code class="docutils literal notranslate"><span class="pre">misc/docs/decisions/0013-primitive-cards.md</span></code>.</p>
+<p class="rubric">Module Attributes</p>
+<div class="table-wrapper autosummary longtable docutils container">
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.cards.CARD_GLOBS" title="opsward.cards.CARD_GLOBS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">CARD_GLOBS</span></code></a></p></td>
+<td><p>the root itself, skill directories one level down, and the usual layouts of a repository.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.cards.SCHEMA_KEYWORDS" title="opsward.cards.SCHEMA_KEYWORDS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SCHEMA_KEYWORDS</span></code></a></p></td>
+<td><p>The JSON Schema keywords the built-in validator implements; the schema may use no other.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p class="rubric">Functions</p>
+<div class="table-wrapper autosummary longtable docutils container">
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.cards.ack_card" title="opsward.cards.ack_card"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ack_card</span></code></a>(card, *[, today, render])</p></td>
+<td><p>Record that the card holds for its primitive as it is now, write the JSON back, and redraw the SVG (its footer shows the date).</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.cards.card_files" title="opsward.cards.card_files"><code class="xref py py-obj docutils literal notranslate"><span class="pre">card_files</span></code></a>(*roots)</p></td>
+<td><p>Every card file under <code class="docutils literal notranslate"><span class="pre">roots</span></code>: card files themselves, or directories searched in the layouts of <a class="reference internal" href="#opsward.cards.CARD_GLOBS" title="opsward.cards.CARD_GLOBS"><code class="xref py py-data docutils literal notranslate"><span class="pre">CARD_GLOBS</span></code></a>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.cards.card_status" title="opsward.cards.card_status"><code class="xref py py-obj docutils literal notranslate"><span class="pre">card_status</span></code></a>(card)</p></td>
+<td><p>Classify one card against its primitive and its SVG.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.cards.cards_for_source" title="opsward.cards.cards_for_source"><code class="xref py py-obj docutils literal notranslate"><span class="pre">cards_for_source</span></code></a>(source, *roots)</p></td>
+<td><p>The cards that list <code class="docutils literal notranslate"><span class="pre">source</span></code> among their sources.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.cards.find_card" title="opsward.cards.find_card"><code class="xref py py-obj docutils literal notranslate"><span class="pre">find_card</span></code></a>(name, *roots)</p></td>
+<td><p>The card file of the primitive called <code class="docutils literal notranslate"><span class="pre">name</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.cards.fingerprint" title="opsward.cards.fingerprint"><code class="xref py py-obj docutils literal notranslate"><span class="pre">fingerprint</span></code></a>(card)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">fp1:</span></code> and a short hash over the fingerprints of the card's <code class="docutils literal notranslate"><span class="pre">sources</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.cards.installed_roots" title="opsward.cards.installed_roots"><code class="xref py py-obj docutils literal notranslate"><span class="pre">installed_roots</span></code></a>([config_dir])</p></td>
+<td><p>Where an agent home's installed primitives really live: each skill's directory, and the card file beside each installed agent or hook file.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.cards.iter_cards" title="opsward.cards.iter_cards"><code class="xref py py-obj docutils literal notranslate"><span class="pre">iter_cards</span></code></a>(*roots)</p></td>
+<td><p>Load every card under <code class="docutils literal notranslate"><span class="pre">roots</span></code> (default: this machine's installed primitives).</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.cards.load_card" title="opsward.cards.load_card"><code class="xref py py-obj docutils literal notranslate"><span class="pre">load_card</span></code></a>(path)</p></td>
+<td><p>The card's JSON with <code class="docutils literal notranslate"><span class="pre">_path</span></code> set; a file that is not a JSON object loads as <code class="docutils literal notranslate"><span class="pre">{&quot;_path&quot;:</span> <span class="pre">...,</span> <span class="pre">&quot;_error&quot;:</span> <span class="pre">...}</span></code>, which every status reports as <code class="docutils literal notranslate"><span class="pre">invalid</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.cards.render_card_file" title="opsward.cards.render_card_file"><code class="xref py py-obj docutils literal notranslate"><span class="pre">render_card_file</span></code></a>(card, *[, render])</p></td>
+<td><p>Write the card's SVG beside its JSON and return its path.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.cards.source_fingerprint" title="opsward.cards.source_fingerprint"><code class="xref py py-obj docutils literal notranslate"><span class="pre">source_fingerprint</span></code></a>(path, text)</p></td>
+<td><p>The part of a primitive's file that says what the primitive does.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.cards.statuses" title="opsward.cards.statuses"><code class="xref py py-obj docutils literal notranslate"><span class="pre">statuses</span></code></a>(cards)</p></td>
+<td><p><a class="reference internal" href="#opsward.cards.card_status" title="opsward.cards.card_status"><code class="xref py py-func docutils literal notranslate"><span class="pre">card_status()</span></code></a> over many cards, plus <code class="docutils literal notranslate"><span class="pre">duplicate-name</span></code> across them.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.cards.svg_path" title="opsward.cards.svg_path"><code class="xref py py-obj docutils literal notranslate"><span class="pre">svg_path</span></code></a>(card_path)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">card.json</span></code> -&gt; <code class="docutils literal notranslate"><span class="pre">card.svg</span></code>; <code class="docutils literal notranslate"><span class="pre">x.card.json</span></code> -&gt; <code class="docutils literal notranslate"><span class="pre">x.card.svg</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.cards.validate_card" title="opsward.cards.validate_card"><code class="xref py py-obj docutils literal notranslate"><span class="pre">validate_card</span></code></a>(card)</p></td>
+<td><p>Problems with a card, as sentences; empty when it is valid.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p class="rubric">Classes</p>
+<div class="table-wrapper autosummary longtable docutils container">
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.cards.CardStatus" title="opsward.cards.CardStatus"><code class="xref py py-obj docutils literal notranslate"><span class="pre">CardStatus</span></code></a>(name, path, state[, note])</p></td>
+<td><p>Where one card stands against its primitive.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<dl class="py data">
+<dt class="sig sig-object py" id="opsward.cards.CARD_GLOBS">
+<span class="sig-prename descclassname"><span class="pre">opsward.cards.</span></span><span class="sig-name descname"><span class="pre">CARD_GLOBS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">('card.json',</span> <span class="pre">'*.card.json',</span> <span class="pre">'*/card.json',</span> <span class="pre">'skills/*/card.json',</span> <span class="pre">'agents/*.card.json',</span> <span class="pre">'hooks/*.card.json',</span> <span class="pre">'.claude/skills/*/card.json',</span> <span class="pre">'.claude/agents/*.card.json',</span> <span class="pre">'*/data/skills/*/card.json')</span></span><a class="headerlink" href="#opsward.cards.CARD_GLOBS" title="Link to this definition">#</a></dt>
+<dd><p>the root itself, skill directories
+one level down, and the usual layouts of a repository.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Where cards sit under a directory given as a root</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="opsward.cards.CardStatus">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">opsward.cards.</span></span><span class="sig-name descname"><span class="pre">CardStatus</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">state</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">note</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/cards.html#CardStatus"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.cards.CardStatus" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
+<p>Where one card stands against its primitive.</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="opsward.cards.SCHEMA_KEYWORDS">
+<span class="sig-prename descclassname"><span class="pre">opsward.cards.</span></span><span class="sig-name descname"><span class="pre">SCHEMA_KEYWORDS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">frozenset({'$id',</span> <span class="pre">'$schema',</span> <span class="pre">'additionalProperties',</span> <span class="pre">'anyOf',</span> <span class="pre">'const',</span> <span class="pre">'description',</span> <span class="pre">'enum',</span> <span class="pre">'items',</span> <span class="pre">'maxItems',</span> <span class="pre">'maxLength',</span> <span class="pre">'minItems',</span> <span class="pre">'pattern',</span> <span class="pre">'properties',</span> <span class="pre">'required',</span> <span class="pre">'title',</span> <span class="pre">'type'})</span></span><a class="headerlink" href="#opsward.cards.SCHEMA_KEYWORDS" title="Link to this definition">#</a></dt>
+<dd><p>The JSON Schema keywords the built-in validator implements; the schema may use no other.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="opsward.cards.ack_card">
+<span class="sig-prename descclassname"><span class="pre">opsward.cards.</span></span><span class="sig-name descname"><span class="pre">ack_card</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">card</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">today</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">render</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/cards.html#ack_card"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.cards.ack_card" title="Link to this definition">#</a></dt>
+<dd><p>Record that the card holds for its primitive as it is now, write the JSON back,
+and redraw the SVG (its footer shows the date). Raises <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> on an invalid
+card, before writing anything.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="opsward.cards.card_files">
+<span class="sig-prename descclassname"><span class="pre">opsward.cards.</span></span><span class="sig-name descname"><span class="pre">card_files</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">roots</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/cards.html#card_files"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.cards.card_files" title="Link to this definition">#</a></dt>
+<dd><p>Every card file under <code class="docutils literal notranslate"><span class="pre">roots</span></code>: card files themselves, or directories searched
+in the layouts of <a class="reference internal" href="#opsward.cards.CARD_GLOBS" title="opsward.cards.CARD_GLOBS"><code class="xref py py-data docutils literal notranslate"><span class="pre">CARD_GLOBS</span></code></a>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Iterator" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Iterator</span></code></a>[<a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Path</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="opsward.cards.card_status">
+<span class="sig-prename descclassname"><span class="pre">opsward.cards.</span></span><span class="sig-name descname"><span class="pre">card_status</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">card</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/cards.html#card_status"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.cards.card_status" title="Link to this definition">#</a></dt>
+<dd><p>Classify one card against its primitive and its SVG.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#opsward.cards.CardStatus" title="opsward.cards.CardStatus"><code class="xref py py-class docutils literal notranslate"><span class="pre">CardStatus</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="opsward.cards.cards_for_source">
+<span class="sig-prename descclassname"><span class="pre">opsward.cards.</span></span><span class="sig-name descname"><span class="pre">cards_for_source</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">source</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">roots</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/cards.html#cards_for_source"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.cards.cards_for_source" title="Link to this definition">#</a></dt>
+<dd><p>The cards that list <code class="docutils literal notranslate"><span class="pre">source</span></code> among their sources.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Iterator" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Iterator</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="opsward.cards.find_card">
+<span class="sig-prename descclassname"><span class="pre">opsward.cards.</span></span><span class="sig-name descname"><span class="pre">find_card</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">roots</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/cards.html#find_card"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.cards.find_card" title="Link to this definition">#</a></dt>
+<dd><p>The card file of the primitive called <code class="docutils literal notranslate"><span class="pre">name</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Path</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="opsward.cards.fingerprint">
+<span class="sig-prename descclassname"><span class="pre">opsward.cards.</span></span><span class="sig-name descname"><span class="pre">fingerprint</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">card</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/cards.html#fingerprint"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.cards.fingerprint" title="Link to this definition">#</a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">fp1:</span></code> and a short hash over the fingerprints of the card’s <code class="docutils literal notranslate"><span class="pre">sources</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="opsward.cards.installed_roots">
+<span class="sig-prename descclassname"><span class="pre">opsward.cards.</span></span><span class="sig-name descname"><span class="pre">installed_roots</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">config_dir</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/cards.html#installed_roots"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.cards.installed_roots" title="Link to this definition">#</a></dt>
+<dd><p>Where an agent home’s installed primitives really live: each skill’s directory,
+and the card file beside each installed agent or hook file.</p>
+<p>Installed entries are often symlinks into the repositories that own them, so this is
+how to find every card on a machine without knowing where each repository is.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Path</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="opsward.cards.iter_cards">
+<span class="sig-prename descclassname"><span class="pre">opsward.cards.</span></span><span class="sig-name descname"><span class="pre">iter_cards</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">roots</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/cards.html#iter_cards"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.cards.iter_cards" title="Link to this definition">#</a></dt>
+<dd><p>Load every card under <code class="docutils literal notranslate"><span class="pre">roots</span></code> (default: this machine’s installed primitives).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Iterator" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Iterator</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="opsward.cards.load_card">
+<span class="sig-prename descclassname"><span class="pre">opsward.cards.</span></span><span class="sig-name descname"><span class="pre">load_card</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/cards.html#load_card"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.cards.load_card" title="Link to this definition">#</a></dt>
+<dd><p>The card’s JSON with <code class="docutils literal notranslate"><span class="pre">_path</span></code> set; a file that is not a JSON object loads as
+<code class="docutils literal notranslate"><span class="pre">{&quot;_path&quot;:</span> <span class="pre">...,</span> <span class="pre">&quot;_error&quot;:</span> <span class="pre">...}</span></code>, which every status reports as <code class="docutils literal notranslate"><span class="pre">invalid</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="opsward.cards.render_card_file">
+<span class="sig-prename descclassname"><span class="pre">opsward.cards.</span></span><span class="sig-name descname"><span class="pre">render_card_file</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">card</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">render</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/cards.html#render_card_file"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.cards.render_card_file" title="Link to this definition">#</a></dt>
+<dd><p>Write the card’s SVG beside its JSON and return its path.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Path</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="opsward.cards.source_fingerprint">
+<span class="sig-prename descclassname"><span class="pre">opsward.cards.</span></span><span class="sig-name descname"><span class="pre">source_fingerprint</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">text</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/cards.html#source_fingerprint"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.cards.source_fingerprint" title="Link to this definition">#</a></dt>
+<dd><p>The part of a primitive’s file that says what the primitive does.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">source_fingerprint</span><span class="p">(</span><span class="s2">"SKILL.md"</span><span class="p">,</span> <span class="s2">"---</span><span class="se">\n</span><span class="s2">description: &gt;-</span><span class="se">\n</span><span class="s2">  Do X.</span><span class="se">\n</span><span class="s2">---</span><span class="se">\n</span><span class="s2"># T</span><span class="se">\n</span><span class="s2">prose</span><span class="se">\n</span><span class="s2">## Step"</span><span class="p">)</span>
+</span><span data-line="2"><span class="go">'Do X.\n# T\n## Step'</span>
+</span></pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="opsward.cards.statuses">
+<span class="sig-prename descclassname"><span class="pre">opsward.cards.</span></span><span class="sig-name descname"><span class="pre">statuses</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">cards</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/cards.html#statuses"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.cards.statuses" title="Link to this definition">#</a></dt>
+<dd><p><a class="reference internal" href="#opsward.cards.card_status" title="opsward.cards.card_status"><code class="xref py py-func docutils literal notranslate"><span class="pre">card_status()</span></code></a> over many cards, plus <code class="docutils literal notranslate"><span class="pre">duplicate-name</span></code> across them.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Iterator" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Iterator</span></code></a>[<a class="reference internal" href="#opsward.cards.CardStatus" title="opsward.cards.CardStatus"><code class="xref py py-class docutils literal notranslate"><span class="pre">CardStatus</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="opsward.cards.svg_path">
+<span class="sig-prename descclassname"><span class="pre">opsward.cards.</span></span><span class="sig-name descname"><span class="pre">svg_path</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">card_path</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/cards.html#svg_path"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.cards.svg_path" title="Link to this definition">#</a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">card.json</span></code> -&gt; <code class="docutils literal notranslate"><span class="pre">card.svg</span></code>; <code class="docutils literal notranslate"><span class="pre">x.card.json</span></code> -&gt; <code class="docutils literal notranslate"><span class="pre">x.card.svg</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Path</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="opsward.cards.validate_card">
+<span class="sig-prename descclassname"><span class="pre">opsward.cards.</span></span><span class="sig-name descname"><span class="pre">validate_card</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">card</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/cards.html#validate_card"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.cards.validate_card" title="Link to this definition">#</a></dt>
+<dd><p>Problems with a card, as sentences; empty when it is valid.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">validate_card</span><span class="p">({</span><span class="s2">"card"</span><span class="p">:</span> <span class="mi">1</span><span class="p">})[:</span><span class="mi">1</span><span class="p">]</span>
+</span><span data-line="2"><span class="go">["card: missing 'kind'"]</span>
+</span></pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
+
+        </article><button class="back-to-top" type="button">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+  </svg>
+  <span>Back to top</span>
+</button><div class="navigation flex print:hidden"><div class="navigation-prev">
+    <a href="opsward.base.html">
+      <i class="i-lucide chevron-left"></i>
+      <div class="page-info">
+        <span>Previous</span><div class="title">opsward.base</div></div>
+    </a>
+  </div><div class="navigation-next">
+    <a href="opsward.cli.html">
+      <div class="page-info">
+        <span>Next</span>
+        <div class="title">opsward.cli</div>
+      </div>
+      <i class="i-lucide chevron-right"></i>
+    </a>
+  </div></div></div>
+    </div>
+  </main>
+</div>
+<footer class="sy-foot">
+  <div class="sy-foot-inner sy-container mx-auto">
+    <div class="sy-foot-reserved md:flex justify-between items-center">
+      <div class="sy-foot-copyright">
+  <p>
+    Made with
+    
+    <a href="https://shibuya.lepture.com">Shibuya theme</a>.
+  </p>
+</div>
+      <div class="sy-foot-socials">
+  <a href="https://github.com/addaix/opsward" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
+    </div>
+  </div>
+</footer>
+      <script src="../_static/documentation_options.js?v=4f34e5f2"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../_static/copybutton.js?v=fd10adb8"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script></body>
+</html>

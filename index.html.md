@@ -121,6 +121,19 @@ opsward memory-audit --kinds feedback,user --format json
 
 The scope test is a heuristic (it looks for habit wording and for the project’s own name). In Python, `opsward.memory_audit.audit(classify=...)` takes a judge instead, and `similarity=` takes another duplicate measure.
 
+### Primitive cards
+
+A card is a one-page visual summary of one skill, subagent, hook or group of them, for the person who owns the setup: what it does, what fires it, its steps, what it reads and returns, what calls it and what it hands off to. Its source is a small `card.json` beside the primitive (`<name>.card.json` beside an agent or hook file); the SVG drawn from it sits beside it and is committed, so a README or `SKILL.md` links it by relative path and it shows on any Git host, light or dark, at phone width.
+
+```bash
+opsward cards render skills/my-skill          # card.json -> card.svg
+opsward cards ack my-skill                    # "this card holds for the primitive as it is now"
+opsward cards check                           # every card behind ~/.claude's skills, agents, hooks
+opsward cards ls --format json
+```
+
+`check` exits 1 when a card fails: `stale` (the primitive’s description, headings or docstring changed since the last `ack`), `unreviewed`, `unrendered` (the SVG is missing or was drawn from other JSON), `missing-source`, `duplicate-name` or `invalid` (the JSON breaks `opsward/data/card.schema.json`); `re-render` (an older renderer drew it) and `re-ack` (an older fingerprint algorithm) are advice. Prose edits do not flag a card. `--source FILE` limits the check to the cards that list FILE, which is what an editor hook asks after an edit. In Python, `opsward.svgcard.render_card(card)` draws one, and a drawing that should look like the same family builds on `opsward.svgkit` (`KIND_COLOURS`, `TOKENS`, a scoped `style_block`, text measuring and wrapping, icons, chips). Decision record: [0013]().
+
 ### Output Formats
 
 All CLI commands support `--format json` for machine-parseable output:

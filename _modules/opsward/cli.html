@@ -64,6 +64,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l1"><a class="reference internal" href="../../api.html">API reference</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../_autosummary/opsward.html">opsward</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/opsward.base.html">opsward.base</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../_autosummary/opsward.cards.html">opsward.cards</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/opsward.cli.html">opsward.cli</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/opsward.data.html">opsward.data</a><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../_autosummary/opsward.data.templates.html">opsward.data.templates</a></li>
@@ -83,6 +84,8 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/opsward.score.html">opsward.score</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/opsward.security.html">opsward.security</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/opsward.subagents.html">opsward.subagents</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../_autosummary/opsward.svgcard.html">opsward.svgcard</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../_autosummary/opsward.svgkit.html">opsward.svgkit</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/opsward.util.html">opsward.util</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/opsward.weekly.html">opsward.weekly</a></li>
 </ul>
@@ -974,22 +977,162 @@ data-aria-dark="Switch to auto color mode">
 
 </span><span data-line="796">
 </span><span data-line="797">
-</span><span data-line="798"><span class="c1"># The SSOT of the CLI surface: a name -&gt; command mapping, with one nested group.</span>
-</span><span data-line="799"><span class="n">_dispatch_funcs</span> <span class="o">=</span> <span class="p">{</span>
-</span><span data-line="800">    <span class="s2">"diagnose"</span><span class="p">:</span> <span class="n">diagnose</span><span class="p">,</span>
-</span><span data-line="801">    <span class="s2">"generate"</span><span class="p">:</span> <span class="n">generate</span><span class="p">,</span>
-</span><span data-line="802">    <span class="s2">"maintain"</span><span class="p">:</span> <span class="n">maintain</span><span class="p">,</span>
-</span><span data-line="803">    <span class="s2">"recommend"</span><span class="p">:</span> <span class="n">recommend</span><span class="p">,</span>
-</span><span data-line="804">    <span class="s2">"install-skills"</span><span class="p">:</span> <span class="n">install_skills</span><span class="p">,</span>
-</span><span data-line="805">    <span class="s2">"find"</span><span class="p">:</span> <span class="n">find</span><span class="p">,</span>
-</span><span data-line="806">    <span class="s2">"fleet"</span><span class="p">:</span> <span class="n">fleet</span><span class="p">,</span>
-</span><span data-line="807">    <span class="s2">"lint"</span><span class="p">:</span> <span class="n">lint</span><span class="p">,</span>
-</span><span data-line="808">    <span class="s2">"portability"</span><span class="p">:</span> <span class="n">portability</span><span class="p">,</span>
-</span><span data-line="809">    <span class="s2">"eval"</span><span class="p">:</span> <span class="n">eval_</span><span class="p">,</span>
-</span><span data-line="810">    <span class="s2">"weekly"</span><span class="p">:</span> <span class="n">weekly</span><span class="p">,</span>
-</span><span data-line="811">    <span class="s2">"memory-audit"</span><span class="p">:</span> <span class="n">memory_audit</span><span class="p">,</span>
-</span><span data-line="812">    <span class="s2">"decision"</span><span class="p">:</span> <span class="p">[</span><span class="n">new</span><span class="p">,</span> <span class="n">note</span><span class="p">],</span>
-</span><span data-line="813"><span class="p">}</span>
+</span><span data-line="798"><span class="k">def</span><span class="w"> </span><span class="nf">_card_targets</span><span class="p">(</span><span class="n">targets</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">:</span>
+</span><span data-line="799"><span class="w">    </span><span class="sd">"""Card files for CLI targets: card files, directories holding cards, or card names.</span>
+</span><span data-line="800">
+</span><span data-line="801"><span class="sd">    No target means every card behind this machine's installed skills, agents and hooks.</span>
+</span><span data-line="802"><span class="sd">    A target that yields no card is a usage error (exit 2), never a silent pass.</span>
+</span><span data-line="803"><span class="sd">    """</span>
+</span><span data-line="804">    <span class="kn">from</span><span class="w"> </span><span class="nn">opsward.cards</span><span class="w"> </span><span class="kn">import</span> <span class="n">card_files</span><span class="p">,</span> <span class="n">find_card</span><span class="p">,</span> <span class="n">installed_roots</span>
+</span><span data-line="805">
+</span><span data-line="806">    <span class="k">if</span> <span class="ow">not</span> <span class="n">targets</span><span class="p">:</span>
+</span><span data-line="807">        <span class="k">return</span> <span class="nb">list</span><span class="p">(</span><span class="n">card_files</span><span class="p">(</span><span class="o">*</span><span class="n">installed_roots</span><span class="p">()))</span>
+</span><span data-line="808">    <span class="n">paths</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span data-line="809">    <span class="k">for</span> <span class="n">target</span> <span class="ow">in</span> <span class="n">targets</span><span class="p">:</span>
+</span><span data-line="810">        <span class="n">found</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">card_files</span><span class="p">(</span><span class="n">target</span><span class="p">))</span> <span class="k">if</span> <span class="n">Path</span><span class="p">(</span><span class="n">target</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">()</span> <span class="k">else</span> <span class="p">[]</span>
+</span><span data-line="811">        <span class="k">if</span> <span class="ow">not</span> <span class="n">found</span><span class="p">:</span>
+</span><span data-line="812">            <span class="k">try</span><span class="p">:</span>
+</span><span data-line="813">                <span class="n">found</span> <span class="o">=</span> <span class="p">[</span><span class="n">find_card</span><span class="p">(</span><span class="n">target</span><span class="p">)]</span>
+</span><span data-line="814">            <span class="k">except</span> <span class="ne">LookupError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+</span><span data-line="815">                <span class="n">exists</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">target</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">()</span>
+</span><span data-line="816">                <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Error: no card in </span><span class="si">{</span><span class="n">target</span><span class="si">}</span><span class="s2">"</span> <span class="k">if</span> <span class="n">exists</span> <span class="k">else</span> <span class="sa">f</span><span class="s2">"Error: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">file</span><span class="o">=</span><span class="n">sys</span><span class="o">.</span><span class="n">stderr</span><span class="p">)</span>
+</span><span data-line="817">                <span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+</span><span data-line="818">        <span class="n">paths</span> <span class="o">+=</span> <span class="n">found</span>
+</span><span data-line="819">    <span class="k">return</span> <span class="nb">list</span><span class="p">(</span><span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">(</span><span class="n">paths</span><span class="p">))</span>
+</span><span data-line="820">
+</span><span data-line="821">
+<div class="viewcode-block" id="cards_ls">
+<a class="viewcode-back" href="../../_autosummary/opsward.cli.html#opsward.cli.cards_ls">[docs]</a>
+</span><span data-line="822"><span class="k">def</span><span class="w"> </span><span class="nf">cards_ls</span><span class="p">(</span><span class="o">*</span><span class="n">targets</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="nb">format</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"text"</span><span class="p">):</span>
+</span><span data-line="823"><span class="w">    </span><span class="sd">"""List primitive cards: state, kind, name and file.</span>
+</span><span data-line="824">
+</span><span data-line="825"><span class="sd">    A target is a card file, a directory holding cards (a repository, a skills folder),</span>
+</span><span data-line="826"><span class="sd">    or a card's name; none means every card behind this machine's installed skills,</span>
+</span><span data-line="827"><span class="sd">    agents and hooks.</span>
+</span><span data-line="828">
+</span><span data-line="829"><span class="sd">    :param targets: card files, directories, or card names</span>
+</span><span data-line="830"><span class="sd">    :param format: output format — 'text' or 'json'</span>
+</span><span data-line="831"><span class="sd">    """</span>
+</span><span data-line="832">    <span class="kn">from</span><span class="w"> </span><span class="nn">opsward.cards</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_card</span><span class="p">,</span> <span class="n">statuses</span>
+</span><span data-line="833">
+</span><span data-line="834">    <span class="n">cards</span> <span class="o">=</span> <span class="p">[</span><span class="n">load_card</span><span class="p">(</span><span class="n">p</span><span class="p">)</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">_card_targets</span><span class="p">(</span><span class="n">targets</span><span class="p">)]</span>
+</span><span data-line="835">    <span class="n">rows</span> <span class="o">=</span> <span class="p">[</span>
+</span><span data-line="836">        <span class="p">{</span><span class="s2">"name"</span><span class="p">:</span> <span class="n">st</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="s2">"kind"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">c</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"kind"</span><span class="p">,</span> <span class="s2">"?"</span><span class="p">)),</span> <span class="s2">"state"</span><span class="p">:</span> <span class="n">st</span><span class="o">.</span><span class="n">state</span><span class="p">,</span>
+</span><span data-line="837">         <span class="s2">"path"</span><span class="p">:</span> <span class="n">st</span><span class="o">.</span><span class="n">path</span><span class="p">,</span> <span class="s2">"tagline"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">c</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"tagline"</span><span class="p">,</span> <span class="s2">""</span><span class="p">))}</span>
+</span><span data-line="838">        <span class="k">for</span> <span class="n">c</span><span class="p">,</span> <span class="n">st</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">cards</span><span class="p">,</span> <span class="n">statuses</span><span class="p">(</span><span class="n">cards</span><span class="p">))</span>
+</span><span data-line="839">    <span class="p">]</span>
+</span><span data-line="840">    <span class="k">if</span> <span class="nb">format</span> <span class="o">==</span> <span class="s2">"json"</span><span class="p">:</span>
+</span><span data-line="841">        <span class="nb">print</span><span class="p">(</span><span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">rows</span><span class="p">,</span> <span class="n">indent</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">ensure_ascii</span><span class="o">=</span><span class="kc">False</span><span class="p">))</span>
+</span><span data-line="842">    <span class="k">else</span><span class="p">:</span>
+</span><span data-line="843">        <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">rows</span><span class="p">:</span>
+</span><span data-line="844">            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">r</span><span class="p">[</span><span class="s1">'state'</span><span class="p">]</span><span class="si">:</span><span class="s2">&lt;14</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">r</span><span class="p">[</span><span class="s1">'kind'</span><span class="p">]</span><span class="si">:</span><span class="s2">&lt;6</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">r</span><span class="p">[</span><span class="s1">'name'</span><span class="p">]</span><span class="si">:</span><span class="s2">&lt;24</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">r</span><span class="p">[</span><span class="s1">'path'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span></div>
+
+</span><span data-line="845">
+</span><span data-line="846">
+<div class="viewcode-block" id="cards_check">
+<a class="viewcode-back" href="../../_autosummary/opsward.cli.html#opsward.cli.cards_check">[docs]</a>
+</span><span data-line="847"><span class="k">def</span><span class="w"> </span><span class="nf">cards_check</span><span class="p">(</span><span class="o">*</span><span class="n">targets</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">source</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span> <span class="nb">format</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"text"</span><span class="p">):</span>
+</span><span data-line="848"><span class="w">    </span><span class="sd">"""Report cards out of step with their primitive; exit 1 if any fails.</span>
+</span><span data-line="849">
+</span><span data-line="850"><span class="sd">    Failing states: stale (the primitive's description, headings or docstring changed</span>
+</span><span data-line="851"><span class="sd">    since the card was acknowledged), unreviewed, unrendered (the SVG is missing or was</span>
+</span><span data-line="852"><span class="sd">    drawn from other JSON), missing-source, duplicate-name, invalid. Advice only:</span>
+</span><span data-line="853"><span class="sd">    re-render (an older renderer drew it), re-ack (an older fingerprint algorithm).</span>
+</span><span data-line="854">
+</span><span data-line="855"><span class="sd">    :param targets: card files, directories, or card names</span>
+</span><span data-line="856"><span class="sd">    :param source: only the cards that list this file among their sources</span>
+</span><span data-line="857"><span class="sd">    :param format: output format — 'text' or 'json'</span>
+</span><span data-line="858"><span class="sd">    """</span>
+</span><span data-line="859">    <span class="kn">from</span><span class="w"> </span><span class="nn">opsward.cards</span><span class="w"> </span><span class="kn">import</span> <span class="n">cards_for_source</span><span class="p">,</span> <span class="n">load_card</span><span class="p">,</span> <span class="n">statuses</span>
+</span><span data-line="860">
+</span><span data-line="861">    <span class="n">paths</span> <span class="o">=</span> <span class="n">_card_targets</span><span class="p">(</span><span class="n">targets</span><span class="p">)</span>
+</span><span data-line="862">    <span class="n">cards</span> <span class="o">=</span> <span class="p">[</span><span class="n">load_card</span><span class="p">(</span><span class="n">p</span><span class="p">)</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">paths</span><span class="p">]</span>
+</span><span data-line="863">    <span class="n">found</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">statuses</span><span class="p">(</span><span class="n">cards</span><span class="p">))</span>
+</span><span data-line="864">    <span class="k">if</span> <span class="n">source</span><span class="p">:</span>
+</span><span data-line="865">        <span class="n">wanted</span> <span class="o">=</span> <span class="p">{</span><span class="n">c</span><span class="p">[</span><span class="s2">"_path"</span><span class="p">]</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">cards_for_source</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="o">*</span><span class="n">paths</span><span class="p">)}</span>
+</span><span data-line="866">        <span class="n">found</span> <span class="o">=</span> <span class="p">[</span><span class="n">s</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">found</span> <span class="k">if</span> <span class="n">s</span><span class="o">.</span><span class="n">path</span> <span class="ow">in</span> <span class="n">wanted</span><span class="p">]</span>
+</span><span data-line="867">    <span class="n">bad</span> <span class="o">=</span> <span class="p">[</span><span class="n">s</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">found</span> <span class="k">if</span> <span class="n">s</span><span class="o">.</span><span class="n">failing</span><span class="p">]</span>
+</span><span data-line="868">    <span class="k">if</span> <span class="nb">format</span> <span class="o">==</span> <span class="s2">"json"</span><span class="p">:</span>
+</span><span data-line="869">        <span class="nb">print</span><span class="p">(</span><span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">([</span><span class="nb">dict</span><span class="p">(</span><span class="n">asdict</span><span class="p">(</span><span class="n">s</span><span class="p">),</span> <span class="n">failing</span><span class="o">=</span><span class="n">s</span><span class="o">.</span><span class="n">failing</span><span class="p">)</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">found</span><span class="p">],</span> <span class="n">indent</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">ensure_ascii</span><span class="o">=</span><span class="kc">False</span><span class="p">))</span>
+</span><span data-line="870">    <span class="k">else</span><span class="p">:</span>
+</span><span data-line="871">        <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">found</span><span class="p">:</span>
+</span><span data-line="872">            <span class="k">if</span> <span class="n">s</span><span class="o">.</span><span class="n">state</span> <span class="o">!=</span> <span class="s2">"fresh"</span><span class="p">:</span>
+</span><span data-line="873">                <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">s</span><span class="o">.</span><span class="n">state</span><span class="si">:</span><span class="s2">&lt;14</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">s</span><span class="o">.</span><span class="n">name</span><span class="si">:</span><span class="s2">&lt;24</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">s</span><span class="o">.</span><span class="n">note</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span data-line="874">        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">found</span><span class="p">)</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nb">len</span><span class="p">(</span><span class="n">bad</span><span class="p">)</span><span class="si">}</span><span class="s2"> of </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">found</span><span class="p">)</span><span class="si">}</span><span class="s2"> cards pass"</span><span class="p">)</span>
+</span><span data-line="875">    <span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="mi">1</span> <span class="k">if</span> <span class="n">bad</span> <span class="k">else</span> <span class="mi">0</span><span class="p">)</span></div>
+
+</span><span data-line="876">
+</span><span data-line="877">
+<div class="viewcode-block" id="cards_render">
+<a class="viewcode-back" href="../../_autosummary/opsward.cli.html#opsward.cli.cards_render">[docs]</a>
+</span><span data-line="878"><span class="k">def</span><span class="w"> </span><span class="nf">cards_render</span><span class="p">(</span><span class="o">*</span><span class="n">targets</span><span class="p">:</span> <span class="nb">str</span><span class="p">):</span>
+</span><span data-line="879"><span class="w">    </span><span class="sd">"""Write each card's SVG beside its JSON (card.json -&gt; card.svg).</span>
+</span><span data-line="880">
+</span><span data-line="881"><span class="sd">    :param targets: card files, directories, or card names</span>
+</span><span data-line="882"><span class="sd">    """</span>
+</span><span data-line="883">    <span class="kn">from</span><span class="w"> </span><span class="nn">opsward.cards</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_card</span><span class="p">,</span> <span class="n">render_card_file</span>
+</span><span data-line="884">
+</span><span data-line="885">    <span class="n">failed</span> <span class="o">=</span> <span class="kc">False</span>
+</span><span data-line="886">    <span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="n">_card_targets</span><span class="p">(</span><span class="n">targets</span><span class="p">):</span>
+</span><span data-line="887">        <span class="k">try</span><span class="p">:</span>
+</span><span data-line="888">            <span class="nb">print</span><span class="p">(</span><span class="n">render_card_file</span><span class="p">(</span><span class="n">load_card</span><span class="p">(</span><span class="n">path</span><span class="p">)))</span>
+</span><span data-line="889">        <span class="k">except</span> <span class="ne">ValueError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+</span><span data-line="890">            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Error: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">file</span><span class="o">=</span><span class="n">sys</span><span class="o">.</span><span class="n">stderr</span><span class="p">)</span>
+</span><span data-line="891">            <span class="n">failed</span> <span class="o">=</span> <span class="kc">True</span>
+</span><span data-line="892">    <span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="mi">2</span> <span class="k">if</span> <span class="n">failed</span> <span class="k">else</span> <span class="mi">0</span><span class="p">)</span></div>
+
+</span><span data-line="893">
+</span><span data-line="894">
+<div class="viewcode-block" id="cards_ack">
+<a class="viewcode-back" href="../../_autosummary/opsward.cli.html#opsward.cli.cards_ack">[docs]</a>
+</span><span data-line="895"><span class="k">def</span><span class="w"> </span><span class="nf">cards_ack</span><span class="p">(</span><span class="o">*</span><span class="n">targets</span><span class="p">:</span> <span class="nb">str</span><span class="p">):</span>
+</span><span data-line="896"><span class="w">    </span><span class="sd">"""Record that each card still holds for its primitive as it is now, and redraw it.</span>
+</span><span data-line="897">
+</span><span data-line="898"><span class="sd">    Run it after reading the primitive and updating the card if it needed it; the</span>
+</span><span data-line="899"><span class="sd">    fingerprint written then is what `opsward cards check` compares. An invalid card is</span>
+</span><span data-line="900"><span class="sd">    refused (exit 2) and left untouched.</span>
+</span><span data-line="901">
+</span><span data-line="902"><span class="sd">    :param targets: card files, directories, or card names</span>
+</span><span data-line="903"><span class="sd">    """</span>
+</span><span data-line="904">    <span class="kn">from</span><span class="w"> </span><span class="nn">opsward.cards</span><span class="w"> </span><span class="kn">import</span> <span class="n">ack_card</span><span class="p">,</span> <span class="n">load_card</span>
+</span><span data-line="905">
+</span><span data-line="906">    <span class="k">if</span> <span class="ow">not</span> <span class="n">targets</span><span class="p">:</span>
+</span><span data-line="907">        <span class="nb">print</span><span class="p">(</span><span class="s2">"Error: name the cards to acknowledge"</span><span class="p">,</span> <span class="n">file</span><span class="o">=</span><span class="n">sys</span><span class="o">.</span><span class="n">stderr</span><span class="p">)</span>
+</span><span data-line="908">        <span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+</span><span data-line="909">    <span class="n">failed</span> <span class="o">=</span> <span class="kc">False</span>
+</span><span data-line="910">    <span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="n">_card_targets</span><span class="p">(</span><span class="n">targets</span><span class="p">):</span>
+</span><span data-line="911">        <span class="k">try</span><span class="p">:</span>
+</span><span data-line="912">            <span class="n">card</span> <span class="o">=</span> <span class="n">ack_card</span><span class="p">(</span><span class="n">load_card</span><span class="p">(</span><span class="n">path</span><span class="p">))</span>
+</span><span data-line="913">            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">card</span><span class="p">[</span><span class="s1">'name'</span><span class="p">]</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">card</span><span class="p">[</span><span class="s1">'reviewed'</span><span class="p">][</span><span class="s1">'fingerprint'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span data-line="914">        <span class="k">except</span> <span class="ne">ValueError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+</span><span data-line="915">            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Error: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">file</span><span class="o">=</span><span class="n">sys</span><span class="o">.</span><span class="n">stderr</span><span class="p">)</span>
+</span><span data-line="916">            <span class="n">failed</span> <span class="o">=</span> <span class="kc">True</span>
+</span><span data-line="917">    <span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="mi">2</span> <span class="k">if</span> <span class="n">failed</span> <span class="k">else</span> <span class="mi">0</span><span class="p">)</span></div>
+
+</span><span data-line="918">
+</span><span data-line="919">
+</span><span data-line="920"><span class="c1"># The SSOT of the CLI surface: a name -&gt; command mapping, with nested groups.</span>
+</span><span data-line="921"><span class="n">_dispatch_funcs</span> <span class="o">=</span> <span class="p">{</span>
+</span><span data-line="922">    <span class="s2">"diagnose"</span><span class="p">:</span> <span class="n">diagnose</span><span class="p">,</span>
+</span><span data-line="923">    <span class="s2">"generate"</span><span class="p">:</span> <span class="n">generate</span><span class="p">,</span>
+</span><span data-line="924">    <span class="s2">"maintain"</span><span class="p">:</span> <span class="n">maintain</span><span class="p">,</span>
+</span><span data-line="925">    <span class="s2">"recommend"</span><span class="p">:</span> <span class="n">recommend</span><span class="p">,</span>
+</span><span data-line="926">    <span class="s2">"install-skills"</span><span class="p">:</span> <span class="n">install_skills</span><span class="p">,</span>
+</span><span data-line="927">    <span class="s2">"find"</span><span class="p">:</span> <span class="n">find</span><span class="p">,</span>
+</span><span data-line="928">    <span class="s2">"fleet"</span><span class="p">:</span> <span class="n">fleet</span><span class="p">,</span>
+</span><span data-line="929">    <span class="s2">"lint"</span><span class="p">:</span> <span class="n">lint</span><span class="p">,</span>
+</span><span data-line="930">    <span class="s2">"portability"</span><span class="p">:</span> <span class="n">portability</span><span class="p">,</span>
+</span><span data-line="931">    <span class="s2">"eval"</span><span class="p">:</span> <span class="n">eval_</span><span class="p">,</span>
+</span><span data-line="932">    <span class="s2">"weekly"</span><span class="p">:</span> <span class="n">weekly</span><span class="p">,</span>
+</span><span data-line="933">    <span class="s2">"memory-audit"</span><span class="p">:</span> <span class="n">memory_audit</span><span class="p">,</span>
+</span><span data-line="934">    <span class="s2">"decision"</span><span class="p">:</span> <span class="p">[</span><span class="n">new</span><span class="p">,</span> <span class="n">note</span><span class="p">],</span>
+</span><span data-line="935">    <span class="s2">"cards"</span><span class="p">:</span> <span class="p">{</span>
+</span><span data-line="936">        <span class="s2">"ls"</span><span class="p">:</span> <span class="n">cards_ls</span><span class="p">,</span>
+</span><span data-line="937">        <span class="s2">"check"</span><span class="p">:</span> <span class="n">cards_check</span><span class="p">,</span>
+</span><span data-line="938">        <span class="s2">"render"</span><span class="p">:</span> <span class="n">cards_render</span><span class="p">,</span>
+</span><span data-line="939">        <span class="s2">"ack"</span><span class="p">:</span> <span class="n">cards_ack</span><span class="p">,</span>
+</span><span data-line="940">    <span class="p">},</span>
+</span><span data-line="941"><span class="p">}</span>
 </span></pre></div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
@@ -1017,7 +1160,7 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </footer>
-      <script src="../../_static/documentation_options.js?v=eb4c61eb"></script>
+      <script src="../../_static/documentation_options.js?v=4f34e5f2"></script>
       <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>

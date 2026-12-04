@@ -8,6 +8,10 @@ opsward.cli
 
    .. autosummary::
    
+      cards_ack
+      cards_check
+      cards_ls
+      cards_render
       diagnose
       eval_
       find

@@ -11,6 +11,7 @@
    :recursive:
 
    base
+   cards
    cli
    data
    decisions
@@ -27,5 +28,7 @@
    score
    security
    subagents
+   svgcard
+   svgkit
    util
    weekly
