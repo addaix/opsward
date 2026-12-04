@@ -1,13 +1,15 @@
 """Tests for opsward.svgcard: the card SVG is self-contained, themed, and fits its column."""
 
 import json
+import re
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import pytest
 
 from opsward.cards import card_status, load_card, svg_path
-from opsward.svgcard import CW, STYLES, render_card, style_block, text_width, wrap
+from opsward.svgcard import CW, read_stamp, render_card
+from opsward.svgkit import style_block, text_width, wrap
 
 FIXTURE = Path(__file__).parent / "fixtures" / "cards_project" / "skills" / "demo" / "card.json"
 NS = "{http://www.w3.org/2000/svg}"
@@ -41,17 +43,19 @@ GROUP = _card(
 )
 
 
-@pytest.mark.parametrize("style", sorted(STYLES))
 @pytest.mark.parametrize("card", [_card(), GROUP], ids=["skill", "group"])
-def test_render_is_self_contained_svg(card, style):
-    svg = render_card(card, style=style)
+def test_render_is_self_contained_svg(card):
+    svg = render_card(card)
     root = ET.fromstring(svg)  # well-formed XML
     assert root.tag == NS + "svg" and root.get("role") == "img"
     assert root.get("viewBox").startswith("0 0 420 ")
-    for banned in ("<script", "foreignObject", "href=", "@import", "url("):
+    for banned in ("<script", "foreignObject", "href=", "@import"):
         assert banned not in svg
+    assert all(ref.startswith("url(#") for ref in re.findall(r"url\([^)]*\)", svg))  # internal only
     assert "prefers-color-scheme:dark" in svg
-    assert render_card(card, style=style) == svg  # deterministic
+    assert render_card(card) == svg  # deterministic
+    assert root.get("width") == "420" and root.get("class") == "pc"
+    assert read_stamp(svg)[1] >= 1
 
 
 def test_kind_and_name_are_in_the_title():
@@ -66,15 +70,27 @@ def test_wrap_keeps_lines_inside_the_column():
     assert len(wrap("short", CW, 15)) == 1
 
 
-def test_style_block_exposes_kind_classes():
-    css = style_block()
+def test_style_block_is_scoped_and_exposes_kind_classes():
+    css = style_block("pc")
     for kind in ("skill", "agent", "hook", "group"):
-        assert f".k-{kind}{{" in css and f".kt-{kind}{{" in css
+        assert f".pc .k-{kind}{{" in css and f".pc .kt-{kind}{{" in css
+    assert "}text{" not in css and "}.card{" not in css  # nothing unscoped
+
+
+def test_two_cards_have_distinct_ids():
+    a, b = render_card(_card()), render_card(GROUP)
+    ids = lambda s: {e.get("id") for e in ET.fromstring(s).iter() if e.get("id")}
+    assert not ids(a) & ids(b)
+
+
+def test_hostile_text_still_makes_wellformed_xml():
+    card = _card(tagline="<&> \"quotes\" " + "W" * 200, name="x" * 40)
+    ET.fromstring(render_card(card))
 
 
 def test_fixture_svg_is_current():
     """The committed fixture SVG is what the renderer draws (re-render it after a change:
-    python -m opsward cards render tests/fixtures/cards_project/skills)."""
+    python -m opsward cards ack tests/fixtures/cards_project/skills)."""
     card = load_card(FIXTURE)
     assert svg_path(FIXTURE).read_text() == render_card(card)
-    assert card_status(card, render=render_card).state == "fresh"
+    assert card_status(card).state == "fresh"

@@ -130,7 +130,7 @@ opsward cards check                           # every card behind ~/.claude's sk
 opsward cards ls --format json
 ```
 
-`check` exits 1 when a card is `stale` (the primitive's description, headings or docstring changed since the last `ack`), `unreviewed`, `missing-source`, `unrendered` (the SVG is not what the JSON draws) or `invalid` (the JSON breaks `opsward/data/card.schema.json`). Prose edits do not flag a card. In Python, `opsward.svgcard.render_card(card, style=...)` draws one (`fieldcard` or `specimen`), and drawings that should look like the same family import `TOKENS`, `KIND_COLOURS` and `style_block` from it. Decision record: [0013](misc/docs/decisions/0013-primitive-cards.md).
+`check` exits 1 when a card fails: `stale` (the primitive's description, headings or docstring changed since the last `ack`), `unreviewed`, `unrendered` (the SVG is missing or was drawn from other JSON), `missing-source`, `duplicate-name` or `invalid` (the JSON breaks `opsward/data/card.schema.json`); `re-render` (an older renderer drew it) and `re-ack` (an older fingerprint algorithm) are advice. Prose edits do not flag a card. `--source FILE` limits the check to the cards that list FILE, which is what an editor hook asks after an edit. In Python, `opsward.svgcard.render_card(card)` draws one, and a drawing that should look like the same family builds on `opsward.svgkit` (`KIND_COLOURS`, `TOKENS`, a scoped `style_block`, text measuring and wrapping, icons, chips). Decision record: [0013](misc/docs/decisions/0013-primitive-cards.md).
 
 ### Output Formats
 

@@ -31,7 +31,8 @@
     "name": {
       "type": "string",
       "pattern": "^[a-z0-9][a-z0-9_.-]*$",
-      "description": "The primitive's name, as it is invoked. Also the card's id: annals meta item=card:<name>."
+      "description": "The primitive's name, as it is invoked. Also the card's id, so it must be unique among the cards a check sees.",
+      "maxLength": 40
     },
     "tagline": {
       "type": "string",
@@ -247,9 +248,11 @@
       "type": "array",
       "minItems": 1,
       "items": {
-        "type": "string"
+        "type": "string",
+        "pattern": "[^/].*",
+        "maxLength": 200
       },
-      "description": "The primitive's files, relative to this card file. Their fingerprint (frontmatter description, headings, a module docstring) is what the staleness check compares."
+      "description": "The primitive's files, relative to this card file and inside its repository. Their fingerprint (frontmatter description and headings of Markdown, a Python module's docstring, any other file whole) is what the staleness check compares."
     },
     "reviewed": {
       "type": "object",
@@ -264,10 +267,10 @@
         },
         "date": {
           "type": "string",
-          "format": "date"
+          "pattern": "\\d{4}-\\d{2}-\\d{2}"
         }
       },
-      "description": "Written by `opsward cards ack` (or render on first run): the sources' fingerprint when someone last confirmed the card still holds."
+      "description": "Written by `opsward cards ack`: the sources' fingerprint (algorithm-prefixed, e.g. fp1:...) and the date someone last confirmed the card still holds."
     }
   }
 }

@@ -799,6 +799,7 @@ def _card_targets(targets) -> list:
     """Card files for CLI targets: card files, directories holding cards, or card names.
 
     No target means every card behind this machine's installed skills, agents and hooks.
+    A target that yields no card is a usage error (exit 2), never a silent pass.
     """
     from opsward.cards import card_files, find_card, installed_roots
 
@@ -806,67 +807,71 @@ def _card_targets(targets) -> list:
         return list(card_files(*installed_roots()))
     paths = []
     for target in targets:
-        if Path(target).exists():
-            paths += list(card_files(target))
-        else:
+        found = list(card_files(target)) if Path(target).exists() else []
+        if not found:
             try:
-                paths.append(find_card(target))
+                found = [find_card(target)]
             except LookupError as e:
-                print(f"Error: {e}", file=sys.stderr)
+                exists = Path(target).exists()
+                print(f"Error: no card in {target}" if exists else f"Error: {e}", file=sys.stderr)
                 sys.exit(2)
+        paths += found
     return list(dict.fromkeys(paths))
 
 
 def cards_ls(*targets: str, format: str = "text"):
-    """List primitive cards: name, kind, state and file.
+    """List primitive cards: state, kind, name and file.
 
-    A target is a card file, a directory holding cards, or a card's name; none means
-    every card behind this machine's installed skills, agents and hooks.
-
-    :param targets: card files, directories, or card names
-    :param format: output format — 'text' or 'json'
-    """
-    from opsward.cards import card_status, load_card
-    from opsward.svgcard import render_card
-
-    rows = []
-    for path in _card_targets(targets):
-        card = load_card(path)
-        st = card_status(card, render=render_card)
-        rows.append(
-            {"name": st.name, "kind": card.get("kind", "?"), "state": st.state,
-             "path": str(path), "tagline": card.get("tagline", "")}
-        )
-    if format == "json":
-        print(json.dumps(rows, indent=2))
-    else:
-        for r in rows:
-            print(f"{r['state']:<14} {r['kind']:<6} {r['name']:<24} {r['path']}")
-
-
-def cards_check(*targets: str, format: str = "text"):
-    """Report cards out of step with their primitive; exit 1 if any is.
-
-    States: fresh, stale (the primitive's description, headings or docstring changed
-    since the card was acknowledged), unreviewed, missing-source, unrendered (the SVG is
-    not what the JSON renders), invalid (the JSON breaks the schema).
+    A target is a card file, a directory holding cards (a repository, a skills folder),
+    or a card's name; none means every card behind this machine's installed skills,
+    agents and hooks.
 
     :param targets: card files, directories, or card names
     :param format: output format — 'text' or 'json'
     """
     from opsward.cards import load_card, statuses
-    from opsward.svgcard import render_card
 
-    found = list(
-        statuses((load_card(p) for p in _card_targets(targets)), render=render_card)
-    )
-    bad = [s for s in found if s.state != "fresh"]
+    cards = [load_card(p) for p in _card_targets(targets)]
+    rows = [
+        {"name": st.name, "kind": str(c.get("kind", "?")), "state": st.state,
+         "path": st.path, "tagline": str(c.get("tagline", ""))}
+        for c, st in zip(cards, statuses(cards))
+    ]
     if format == "json":
-        print(json.dumps([asdict(s) for s in found], indent=2))
+        print(json.dumps(rows, indent=2, ensure_ascii=False))
     else:
-        for s in bad:
-            print(f"{s.state:<14} {s.name:<24} {s.note}")
-        print(f"{len(found) - len(bad)} of {len(found)} cards fresh")
+        for r in rows:
+            print(f"{r['state']:<14} {r['kind']:<6} {r['name']:<24} {r['path']}")
+
+
+def cards_check(*targets: str, source: str = "", format: str = "text"):
+    """Report cards out of step with their primitive; exit 1 if any fails.
+
+    Failing states: stale (the primitive's description, headings or docstring changed
+    since the card was acknowledged), unreviewed, unrendered (the SVG is missing or was
+    drawn from other JSON), missing-source, duplicate-name, invalid. Advice only:
+    re-render (an older renderer drew it), re-ack (an older fingerprint algorithm).
+
+    :param targets: card files, directories, or card names
+    :param source: only the cards that list this file among their sources
+    :param format: output format — 'text' or 'json'
+    """
+    from opsward.cards import cards_for_source, load_card, statuses
+
+    paths = _card_targets(targets)
+    cards = [load_card(p) for p in paths]
+    found = list(statuses(cards))
+    if source:
+        wanted = {c["_path"] for c in cards_for_source(source, *paths)}
+        found = [s for s in found if s.path in wanted]
+    bad = [s for s in found if s.failing]
+    if format == "json":
+        print(json.dumps([dict(asdict(s), failing=s.failing) for s in found], indent=2, ensure_ascii=False))
+    else:
+        for s in found:
+            if s.state != "fresh":
+                print(f"{s.state:<14} {s.name:<24} {s.note}")
+        print(f"{len(found) - len(bad)} of {len(found)} cards pass")
     sys.exit(1 if bad else 0)
 
 
@@ -877,32 +882,39 @@ def cards_render(*targets: str):
     """
     from opsward.cards import load_card, render_card_file
 
+    failed = False
     for path in _card_targets(targets):
         try:
             print(render_card_file(load_card(path)))
         except ValueError as e:
             print(f"Error: {e}", file=sys.stderr)
-            sys.exit(2)
+            failed = True
+    sys.exit(2 if failed else 0)
 
 
 def cards_ack(*targets: str):
-    """Record that each card still holds for its primitive as it is now.
+    """Record that each card still holds for its primitive as it is now, and redraw it.
 
     Run it after reading the primitive and updating the card if it needed it; the
-    fingerprint written then is what `opsward cards check` compares. Re-renders the SVG,
-    whose footer shows the review date.
+    fingerprint written then is what `opsward cards check` compares. An invalid card is
+    refused (exit 2) and left untouched.
 
     :param targets: card files, directories, or card names
     """
-    from opsward.cards import ack_card, load_card, render_card_file
+    from opsward.cards import ack_card, load_card
 
     if not targets:
         print("Error: name the cards to acknowledge", file=sys.stderr)
         sys.exit(2)
+    failed = False
     for path in _card_targets(targets):
-        card = ack_card(load_card(path))
-        render_card_file(card)  # the stamp on the card is the review date
-        print(f"{card['name']}: {card['reviewed']['fingerprint']}")
+        try:
+            card = ack_card(load_card(path))
+            print(f"{card['name']}: {card['reviewed']['fingerprint']}")
+        except ValueError as e:
+            print(f"Error: {e}", file=sys.stderr)
+            failed = True
+    sys.exit(2 if failed else 0)
 
 
 # The SSOT of the CLI surface: a name -> command mapping, with nested groups.

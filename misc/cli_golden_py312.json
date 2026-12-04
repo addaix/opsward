@@ -725,7 +725,7 @@
       ],
       "returncode": 0,
       "stderr": "",
-      "stdout": "usage: opsward cards [-h] {ls,check,render,ack} ...\n\npositional arguments:\n  {ls,check,render,ack}\n    ls                  List primitive cards: name, kind, state and file. A target is a card file,\n                        a directory holding cards, or a card's name; none means every card behind\n                        this machine's installed skills, agents and hooks. :param targets: card\n                        files, directories, or card names :param format: output format — 'text' or\n                        'json'\n    check               Report cards out of step with their primitive; exit 1 if any is. States:\n                        fresh, stale (the primitive's description, headings or docstring changed\n                        since the card was acknowledged), unreviewed, missing-source, unrendered\n                        (the SVG is not what the JSON renders), invalid (the JSON breaks the\n                        schema). :param targets: card files, directories, or card names :param\n                        format: output format — 'text' or 'json'\n    render              Write each card's SVG beside its JSON (card.json -> card.svg). :param\n                        targets: card files, directories, or card names\n    ack                 Record that each card still holds for its primitive as it is now. Run it\n                        after reading the primitive and updating the card if it needed it; the\n                        fingerprint written then is what `opsward cards check` compares. Re-\n                        renders the SVG, whose footer shows the review date. :param targets: card\n                        files, directories, or card names\n\noptions:\n  -h, --help            show this help message and exit\n",
+      "stdout": "usage: opsward cards [-h] {ls,check,render,ack} ...\n\npositional arguments:\n  {ls,check,render,ack}\n    ls                  List primitive cards: state, kind, name and file. A target is a card file,\n                        a directory holding cards (a repository, a skills folder), or a card's\n                        name; none means every card behind this machine's installed skills, agents\n                        and hooks. :param targets: card files, directories, or card names :param\n                        format: output format — 'text' or 'json'\n    check               Report cards out of step with their primitive; exit 1 if any fails.\n                        Failing states: stale (the primitive's description, headings or docstring\n                        changed since the card was acknowledged), unreviewed, unrendered (the SVG\n                        is missing or was drawn from other JSON), missing-source, duplicate-name,\n                        invalid. Advice only: re-render (an older renderer drew it), re-ack (an\n                        older fingerprint algorithm). :param targets: card files, directories, or\n                        card names :param source: only the cards that list this file among their\n                        sources :param format: output format — 'text' or 'json'\n    render              Write each card's SVG beside its JSON (card.json -> card.svg). :param\n                        targets: card files, directories, or card names\n    ack                 Record that each card still holds for its primitive as it is now, and\n                        redraw it. Run it after reading the primitive and updating the card if it\n                        needed it; the fingerprint written then is what `opsward cards check`\n                        compares. An invalid card is refused (exit 2) and left untouched. :param\n                        targets: card files, directories, or card names\n\noptions:\n  -h, --help            show this help message and exit\n",
       "tier": 3,
       "usage": "usage: opsward cards [-h] {ls,check,render,ack} ..."
     },
@@ -737,7 +737,7 @@
       ],
       "returncode": 0,
       "stderr": "",
-      "stdout": "usage: opsward cards ls [-h] [-f FORMAT] [targets ...]\n\nList primitive cards: name, kind, state and file.\n\nA target is a card file, a directory holding cards, or a card's name; none means\nevery card behind this machine's installed skills, agents and hooks.\n\n:param targets: card files, directories, or card names\n:param format: output format — 'text' or 'json'\n\npositional arguments:\n  targets               -\n\noptions:\n  -h, --help            show this help message and exit\n  -f FORMAT, --format FORMAT\n                        'text'\n",
+      "stdout": "usage: opsward cards ls [-h] [-f FORMAT] [targets ...]\n\nList primitive cards: state, kind, name and file.\n\nA target is a card file, a directory holding cards (a repository, a skills folder),\nor a card's name; none means every card behind this machine's installed skills,\nagents and hooks.\n\n:param targets: card files, directories, or card names\n:param format: output format — 'text' or 'json'\n\npositional arguments:\n  targets               -\n\noptions:\n  -h, --help            show this help message and exit\n  -f FORMAT, --format FORMAT\n                        'text'\n",
       "tier": 3,
       "usage": "usage: opsward cards ls [-h] [-f FORMAT] [targets ...]"
     },
@@ -749,9 +749,9 @@
       ],
       "returncode": 0,
       "stderr": "",
-      "stdout": "usage: opsward cards check [-h] [-f FORMAT] [targets ...]\n\nReport cards out of step with their primitive; exit 1 if any is.\n\nStates: fresh, stale (the primitive's description, headings or docstring changed\nsince the card was acknowledged), unreviewed, missing-source, unrendered (the SVG is\nnot what the JSON renders), invalid (the JSON breaks the schema).\n\n:param targets: card files, directories, or card names\n:param format: output format — 'text' or 'json'\n\npositional arguments:\n  targets               -\n\noptions:\n  -h, --help            show this help message and exit\n  -f FORMAT, --format FORMAT\n                        'text'\n",
+      "stdout": "usage: opsward cards check [-h] [-s SOURCE] [-f FORMAT] [targets ...]\n\nReport cards out of step with their primitive; exit 1 if any fails.\n\nFailing states: stale (the primitive's description, headings or docstring changed\nsince the card was acknowledged), unreviewed, unrendered (the SVG is missing or was\ndrawn from other JSON), missing-source, duplicate-name, invalid. Advice only:\nre-render (an older renderer drew it), re-ack (an older fingerprint algorithm).\n\n:param targets: card files, directories, or card names\n:param source: only the cards that list this file among their sources\n:param format: output format — 'text' or 'json'\n\npositional arguments:\n  targets               -\n\noptions:\n  -h, --help            show this help message and exit\n  -s SOURCE, --source SOURCE\n                        ''\n  -f FORMAT, --format FORMAT\n                        'text'\n",
       "tier": 3,
-      "usage": "usage: opsward cards check [-h] [-f FORMAT] [targets ...]"
+      "usage": "usage: opsward cards check [-h] [-s SOURCE] [-f FORMAT] [targets ...]"
     },
     {
       "argv": [
@@ -773,7 +773,7 @@
       ],
       "returncode": 0,
       "stderr": "",
-      "stdout": "usage: opsward cards ack [-h] [targets ...]\n\nRecord that each card still holds for its primitive as it is now.\n\nRun it after reading the primitive and updating the card if it needed it; the\nfingerprint written then is what `opsward cards check` compares. Re-renders the SVG,\nwhose footer shows the review date.\n\n:param targets: card files, directories, or card names\n\npositional arguments:\n  targets     -\n\noptions:\n  -h, --help  show this help message and exit\n",
+      "stdout": "usage: opsward cards ack [-h] [targets ...]\n\nRecord that each card still holds for its primitive as it is now, and redraw it.\n\nRun it after reading the primitive and updating the card if it needed it; the\nfingerprint written then is what `opsward cards check` compares. An invalid card is\nrefused (exit 2) and left untouched.\n\n:param targets: card files, directories, or card names\n\npositional arguments:\n  targets     -\n\noptions:\n  -h, --help  show this help message and exit\n",
       "tier": 3,
       "usage": "usage: opsward cards ack [-h] [targets ...]"
     },
@@ -785,7 +785,7 @@
       ],
       "returncode": 0,
       "stderr": "",
-      "stdout": "1 of 1 cards fresh\n",
+      "stdout": "1 of 1 cards pass\n",
       "tier": 1,
       "usage": ""
     },

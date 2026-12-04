@@ -27,6 +27,11 @@ candidates:
   pillow     | MIT-CMU | 0 deps | native | 5.6 MB | overkill               | avoid
   jinja2     | BSD | 1 dep  | pure | 135 kB | overkill for one template  | avoid
   satori (npm) | MPL-2.0 | 11 deps | 27 MB | overkill (HTML to SVG)     | avoid
+fleet searches for the drawing layer (no fleet package draws SVG or lays out text):
+  ir discover packages "generate svg diagram from yaml spec" -> ij, kroki (a diagram-as-text service)
+  ir discover packages "infographic card render html" -> nw, idrop (unrelated)
+  ir discover skills "diagram svg render from spec" -> loomun-render, shaping-dev-imaging, cutan-style (media renderers)
+  rg for hand-rolled text measuring -> three ad hoc copies outside packages (an app-icon script, a book figure kit, a lyric-video scene)
 decision on layout: f-string SVG plus a committed per-character width table (measured once in a
   browser), so wrapping at run time is stdlib only.
 ```

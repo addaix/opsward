@@ -5,6 +5,8 @@ import json
 import pytest
 
 from opsward.cards import (
+    SCHEMA_KEYWORDS,
+    _SCHEMA_PATH,
     ack_card,
     card_files,
     card_status,
@@ -12,7 +14,8 @@ from opsward.cards import (
     fingerprint,
     find_card,
     load_card,
-    render_card_file,
+    source_fingerprint,
+    statuses,
     svg_path,
     validate_card,
 )
@@ -49,6 +52,7 @@ def _card(**over):
 
 @pytest.fixture
 def skill_dir(tmp_path):
+    (tmp_path / ".git").mkdir()
     d = tmp_path / "skills" / "demo"
     d.mkdir(parents=True)
     (d / "SKILL.md").write_text(SKILL_MD)
@@ -79,6 +83,7 @@ def test_lifecycle_unreviewed_fresh_stale(skill_dir):
     card = load_card(skill_dir / "card.json")
     assert card_status(card).state == "unreviewed"
     ack_card(card, today="2026-12-04")
+    assert svg_path(card["_path"]).is_file()
     card = load_card(skill_dir / "card.json")
     assert card["reviewed"]["date"] == "2026-12-04"
     assert card_status(card).state == "fresh"
@@ -103,6 +108,7 @@ def test_headings_inside_code_fences_do_not_count(skill_dir):
 
 
 def test_python_source_fingerprints_its_docstring(tmp_path):
+    (tmp_path / ".git").mkdir()
     hook = tmp_path / "h.py"
     hook.write_text('"""Block X."""\nx = 1\n')
     (tmp_path / "h.card.json").write_text(
@@ -115,13 +121,100 @@ def test_python_source_fingerprints_its_docstring(tmp_path):
     assert card_status(card).state == "stale"
 
 
-def test_missing_source_and_unrendered(skill_dir):
+def test_unrendered_rerender_and_missing_source(skill_dir):
     card = ack_card(load_card(skill_dir / "card.json"))
-    assert card_status(card, render=lambda c: "<svg/>").state == "unrendered"
-    render_card_file(card, render=lambda c: "<svg/>")
-    assert card_status(card, render=lambda c: "<svg/>").state == "fresh"
+    assert card_status(card).state == "fresh"
+    svg = svg_path(card["_path"])
+    svg.write_text("<svg/>")
+    assert card_status(card).state == "unrendered"
+    ack_card(card)
+    svg.write_text(svg.read_text().replace(" render 1 -->", " render 0 -->"))
+    st = card_status(card)
+    assert st.state == "re-render" and not st.failing
     (skill_dir / "SKILL.md").unlink()
     assert card_status(card).state == "missing-source"
+
+
+def test_sources_must_stay_in_the_repository(skill_dir, tmp_path):
+    card = load_card(skill_dir / "card.json")
+    card["sources"] = ["../../../outside.md"]
+    (tmp_path.parent / "outside.md").write_text("# x")
+    assert card_status(card).state == "missing-source"
+    with pytest.raises(ValueError):
+        ack_card(card)
+
+
+def test_broken_cards_are_invalid_not_crashes(tmp_path):
+    for i, body in enumerate(["[1, 2]", "not json", '{"name": null}', '{"card": true}']):
+        p = tmp_path / f"x{i}.card.json"
+        p.write_text(body)
+        card = load_card(p)
+        assert card_status(card).state == "invalid"
+        with pytest.raises(ValueError):
+            ack_card(card)
+        assert p.read_text() == body  # untouched
+
+
+def test_control_characters_are_invalid():
+    assert any("control" in p for p in validate_card(_card(tagline="a\x01b")))
+    assert validate_card(_card(name="abc\n"))  # fullmatch, not match
+
+
+def test_duplicate_names(skill_dir, tmp_path):
+    other = tmp_path / "agents"
+    other.mkdir()
+    (other / "demo.md").write_text("# d")
+    (other / "demo.card.json").write_text(json.dumps(_card(sources=["demo.md"])))
+    cards = [load_card(p) for p in card_files(tmp_path)]
+    assert {s.state for s in statuses(cards)} == {"duplicate-name"}
+    with pytest.raises(LookupError):
+        find_card("demo", tmp_path)
+
+
+def test_ack_is_atomic_and_refuses_unencodable(skill_dir):
+    p = skill_dir / "card.json"
+    before = p.read_text()
+    card = load_card(p)
+    card["tagline"] = "a\ud800"
+    with pytest.raises(ValueError):
+        ack_card(card)
+    assert p.read_text() == before
+
+
+def test_fingerprint_reads_yaml_and_markdown_variants():
+    fp = source_fingerprint
+    assert fp("a.md", "---\ndescription: >-\n  Do X\n  now.\n---\n") == "Do X now."
+    assert fp("a.md", '---\ndescription: "Do X."\n---\n') == "Do X."
+    assert fp("a.md", "\ufeff---\ndescription: Do X.\n---\n") == "Do X."
+    assert fp("a.md", "Title\n=====\n\nbody") == "\nTitle"
+    assert fp("a.md", "```\n~~~\n# not\n```\n# yes") == "\n# yes"
+    assert fp("a.md", "a\r\n# h\r\n") == "\n# h"
+
+
+def test_fingerprint_is_algorithm_tagged(skill_dir):
+    card = ack_card(load_card(skill_dir / "card.json"))
+    assert card["reviewed"]["fingerprint"].startswith("fp1:")
+    card["reviewed"]["fingerprint"] = "fp0:abc"
+    st = card_status(card)
+    assert st.state == "re-ack" and not st.failing
+
+
+def test_schema_uses_only_supported_keywords():
+    def walk(node):
+        if isinstance(node, dict):
+            for key, value in node.items():
+                yield key
+                if key == "properties":
+                    for sub in value.values():
+                        yield from walk(sub)
+                else:
+                    yield from walk(value)
+        elif isinstance(node, list):
+            for item in node:
+                yield from walk(item)
+
+    used = set(walk(json.loads(_SCHEMA_PATH.read_text())))
+    assert used <= SCHEMA_KEYWORDS, used - SCHEMA_KEYWORDS
 
 
 def test_cards_for_source(skill_dir, tmp_path):
