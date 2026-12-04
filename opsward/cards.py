@@ -63,14 +63,21 @@ from typing import Callable, Iterable, Iterator, Mapping, Optional
 CARD_FILE = "card.json"
 CARD_SUFFIX = ".card.json"
 FINGERPRINT_ALGORITHM = "fp1"
-FAILING = frozenset({"stale", "unreviewed", "unrendered", "missing-source", "duplicate-name", "invalid"})
+FAILING = frozenset(
+    {"stale", "unreviewed", "unrendered", "missing-source", "duplicate-name", "invalid"}
+)
 ADVICE = frozenset({"re-render", "re-ack"})
 #: Where cards sit under a directory given as a root: the root itself, skill directories
 #: one level down, and the usual layouts of a repository.
 CARD_GLOBS = (
-    CARD_FILE, "*" + CARD_SUFFIX, "*/" + CARD_FILE,
-    "skills/*/" + CARD_FILE, "agents/*" + CARD_SUFFIX, "hooks/*" + CARD_SUFFIX,
-    ".claude/skills/*/" + CARD_FILE, ".claude/agents/*" + CARD_SUFFIX,
+    CARD_FILE,
+    "*" + CARD_SUFFIX,
+    "*/" + CARD_FILE,
+    "skills/*/" + CARD_FILE,
+    "agents/*" + CARD_SUFFIX,
+    "hooks/*" + CARD_SUFFIX,
+    ".claude/skills/*/" + CARD_FILE,
+    ".claude/agents/*" + CARD_SUFFIX,
     "*/data/skills/*/" + CARD_FILE,
 )
 
@@ -81,11 +88,26 @@ _SETEXT = re.compile(r"^\s{0,3}(=+|-+)\s*$")
 _DESCRIPTION = re.compile(r"^description:[ \t]*(.*?)(?=^\S|\Z)", re.S | re.M)
 _NOT_TEXT = re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f\ud800-\udfff]")
 #: The JSON Schema keywords the built-in validator implements; the schema may use no other.
-SCHEMA_KEYWORDS = frozenset({
-    "$schema", "$id", "title", "description", "type", "required", "additionalProperties",
-    "properties", "items", "minItems", "maxItems", "maxLength", "pattern", "enum", "const",
-    "anyOf",
-})
+SCHEMA_KEYWORDS = frozenset(
+    {
+        "$schema",
+        "$id",
+        "title",
+        "description",
+        "type",
+        "required",
+        "additionalProperties",
+        "properties",
+        "items",
+        "minItems",
+        "maxItems",
+        "maxLength",
+        "pattern",
+        "enum",
+        "const",
+        "anyOf",
+    }
+)
 
 
 @dataclass(frozen=True)
@@ -111,7 +133,9 @@ def card_files(*roots: str | Path) -> Iterator[Path]:
     seen: set[Path] = set()
     for root in roots:
         root = Path(root).expanduser()
-        found = [root] if root.is_file() else [p for g in CARD_GLOBS for p in root.glob(g)]
+        found = (
+            [root] if root.is_file() else [p for g in CARD_GLOBS for p in root.glob(g)]
+        )
         for path in sorted(found):
             try:
                 real = path.resolve()
@@ -156,7 +180,10 @@ def load_card(path: str | Path) -> dict:
     ``{"_path": ..., "_error": ...}``, which every status reports as ``invalid``."""
     try:
         card = json.loads(Path(path).read_text(encoding="utf-8"))
-    except (OSError, ValueError) as e:  # JSONDecodeError and UnicodeDecodeError are ValueErrors
+    except (
+        OSError,
+        ValueError,
+    ) as e:  # JSONDecodeError and UnicodeDecodeError are ValueErrors
         return {"_path": str(path), "_error": f"not readable as JSON: {e}"}
     if not isinstance(card, dict):
         return {"_path": str(path), "_error": "not a JSON object"}
@@ -178,11 +205,17 @@ def svg_path(card_path: str | Path) -> Path:
 
 def find_card(name: str, *roots: str | Path) -> Path:
     """The card file of the primitive called ``name``."""
-    found = [p for p in card_files(*(roots or installed_roots())) if load_card(p).get("name") == name]
+    found = [
+        p
+        for p in card_files(*(roots or installed_roots()))
+        if load_card(p).get("name") == name
+    ]
     if not found:
         raise LookupError(f"no card named {name!r}; `opsward cards ls` lists them")
     if len(found) > 1:
-        raise LookupError(f"{len(found)} cards are named {name!r}: " + ", ".join(map(str, found)))
+        raise LookupError(
+            f"{len(found)} cards are named {name!r}: " + ", ".join(map(str, found))
+        )
     return found[0]
 
 
@@ -210,7 +243,9 @@ def _check(value, schema: Mapping, where: str) -> Iterator[str]:
             typed = [e for s, e in branches if _type_ok(value, s.get("type"))]
             yield (typed or [branches[0][1]])[0][0]
         return
-    if "const" in schema and (value != schema["const"] or type(value) is not type(schema["const"])):
+    if "const" in schema and (
+        value != schema["const"] or type(value) is not type(schema["const"])
+    ):
         yield f"{where}: must be {schema['const']!r}"
     if "enum" in schema and value not in schema["enum"]:
         yield f"{where}: {value!r} is not one of {', '.join(map(str, schema['enum']))}"
@@ -227,8 +262,10 @@ def _check(value, schema: Mapping, where: str) -> Iterator[str]:
             yield f"{where}: holds a control character"
     elif kind == "array":
         if not schema.get("minItems", 0) <= len(value) <= schema.get("maxItems", 10**9):
-            yield (f"{where}: {len(value)} items, between {schema.get('minItems', 0)}"
-                   f" and {schema.get('maxItems', 'any')}")
+            yield (
+                f"{where}: {len(value)} items, between {schema.get('minItems', 0)}"
+                f" and {schema.get('maxItems', 'any')}"
+            )
         for i, item in enumerate(value):
             yield from _check(item, schema.get("items", {}), f"{where}[{i}]")
     elif kind == "object":
@@ -277,7 +314,7 @@ def _markdown_fingerprint(text: str) -> str:
     if text.startswith("---"):
         end = text.find("\n---", 3)
         if end != -1:
-            description, body = _description(text[3:end]), text[end + 4:]
+            description, body = _description(text[3:end]), text[end + 4 :]
     headings, fence, previous = [], None, ""
     for line in body.splitlines():
         m = _FENCE.match(line)
@@ -343,8 +380,14 @@ def fingerprint(card: Mapping) -> str:
     digest = hashlib.sha256()
     for rel in card["sources"]:
         path = base / rel
-        text = path.read_text(encoding="utf-8", errors="replace") if path.is_file() else "<missing>"
-        digest.update(f"{rel}\0{source_fingerprint(path, text)}\0".encode("utf-8", "replace"))
+        text = (
+            path.read_text(encoding="utf-8", errors="replace")
+            if path.is_file()
+            else "<missing>"
+        )
+        digest.update(
+            f"{rel}\0{source_fingerprint(path, text)}\0".encode("utf-8", "replace")
+        )
     return f"{FINGERPRINT_ALGORITHM}:{digest.hexdigest()[:16]}"
 
 
@@ -361,19 +404,39 @@ def card_status(card: Mapping) -> CardStatus:
         return CardStatus(name, path, "missing-source", "; ".join(missing))
     reviewed = card.get("reviewed")
     if not reviewed:
-        return CardStatus(name, path, "unreviewed", f"check it, then: opsward cards ack {name}")
+        return CardStatus(
+            name, path, "unreviewed", f"check it, then: opsward cards ack {name}"
+        )
     algorithm, _, _ = reviewed["fingerprint"].partition(":")
     if algorithm != FINGERPRINT_ALGORITHM:
-        return CardStatus(name, path, "re-ack", f"acknowledged under {algorithm or 'an older'} fingerprint: opsward cards ack {name}")
+        return CardStatus(
+            name,
+            path,
+            "re-ack",
+            f"acknowledged under {algorithm or 'an older'} fingerprint: opsward cards ack {name}",
+        )
     if reviewed["fingerprint"] != fingerprint(card):
-        return CardStatus(name, path, "stale",
-                          f"the primitive changed since {reviewed['date']}: update the card, then opsward cards ack {name}")
+        return CardStatus(
+            name,
+            path,
+            "stale",
+            f"the primitive changed since {reviewed['date']}: update the card, then opsward cards ack {name}",
+        )
     svg = svg_path(path)
-    stamp = read_stamp(svg.read_text(encoding="utf-8", errors="replace")) if svg.is_file() else None
+    stamp = (
+        read_stamp(svg.read_text(encoding="utf-8", errors="replace"))
+        if svg.is_file()
+        else None
+    )
     if stamp is None or stamp[0] != card_hash(card):
         return CardStatus(name, path, "unrendered", f"run: opsward cards render {name}")
     if stamp[1] < RENDER_VERSION:
-        return CardStatus(name, path, "re-render", f"drawn by an older renderer: opsward cards render {name}")
+        return CardStatus(
+            name,
+            path,
+            "re-render",
+            f"drawn by an older renderer: opsward cards render {name}",
+        )
     return CardStatus(name, path, "fresh")
 
 
@@ -384,8 +447,12 @@ def statuses(cards: Iterable[Mapping]) -> Iterator[CardStatus]:
     for card in cards:
         st = card_status(card)
         if counts.get(card.get("name"), 0) > 1 and st.state != "invalid":
-            st = CardStatus(st.name, st.path, "duplicate-name",
-                            f"{counts[card['name']]} cards are named {st.name!r}")
+            st = CardStatus(
+                st.name,
+                st.path,
+                "duplicate-name",
+                f"{counts[card['name']]} cards are named {st.name!r}",
+            )
         yield st
 
 
@@ -407,7 +474,9 @@ def _require_valid(card: Mapping) -> None:
         raise ValueError(f"{card['_path']}: " + "; ".join(problems))
 
 
-def render_card_file(card: Mapping, *, render: Optional[Callable[[Mapping], str]] = None) -> Path:
+def render_card_file(
+    card: Mapping, *, render: Optional[Callable[[Mapping], str]] = None
+) -> Path:
     """Write the card's SVG beside its JSON and return its path."""
     if render is None:
         from opsward.svgcard import render_card as render
@@ -417,8 +486,12 @@ def render_card_file(card: Mapping, *, render: Optional[Callable[[Mapping], str]
     return out
 
 
-def ack_card(card: dict, *, today: Optional[str] = None,
-             render: Optional[Callable[[Mapping], str]] = None) -> dict:
+def ack_card(
+    card: dict,
+    *,
+    today: Optional[str] = None,
+    render: Optional[Callable[[Mapping], str]] = None,
+) -> dict:
     """Record that the card holds for its primitive as it is now, write the JSON back,
     and redraw the SVG (its footer shows the date). Raises ``ValueError`` on an invalid
     card, before writing anything."""
@@ -431,7 +504,9 @@ def ack_card(card: dict, *, today: Optional[str] = None,
         "date": today or datetime.date.today().isoformat(),
     }
     data = {k: v for k, v in card.items() if not k.startswith("_")}
-    _atomic_write(Path(card["_path"]), json.dumps(data, indent=2, ensure_ascii=False) + "\n")
+    _atomic_write(
+        Path(card["_path"]), json.dumps(data, indent=2, ensure_ascii=False) + "\n"
+    )
     render_card_file(card, render=render)
     return card
 
@@ -443,5 +518,8 @@ def cards_for_source(source: str | Path, *roots: str | Path) -> Iterator[dict]:
         if "_error" in card or not isinstance(card.get("sources"), list):
             continue
         base = Path(card["_path"]).parent
-        if any(isinstance(s, str) and (base / s).resolve() == target for s in card["sources"]):
+        if any(
+            isinstance(s, str) and (base / s).resolve() == target
+            for s in card["sources"]
+        ):
             yield card

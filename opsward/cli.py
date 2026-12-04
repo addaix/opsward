@@ -813,7 +813,10 @@ def _card_targets(targets) -> list:
                 found = [find_card(target)]
             except LookupError as e:
                 exists = Path(target).exists()
-                print(f"Error: no card in {target}" if exists else f"Error: {e}", file=sys.stderr)
+                print(
+                    f"Error: no card in {target}" if exists else f"Error: {e}",
+                    file=sys.stderr,
+                )
                 sys.exit(2)
         paths += found
     return list(dict.fromkeys(paths))
@@ -833,8 +836,13 @@ def cards_ls(*targets: str, format: str = "text"):
 
     cards = [load_card(p) for p in _card_targets(targets)]
     rows = [
-        {"name": st.name, "kind": str(c.get("kind", "?")), "state": st.state,
-         "path": st.path, "tagline": str(c.get("tagline", ""))}
+        {
+            "name": st.name,
+            "kind": str(c.get("kind", "?")),
+            "state": st.state,
+            "path": st.path,
+            "tagline": str(c.get("tagline", "")),
+        }
         for c, st in zip(cards, statuses(cards))
     ]
     if format == "json":
@@ -866,7 +874,13 @@ def cards_check(*targets: str, source: str = "", format: str = "text"):
         found = [s for s in found if s.path in wanted]
     bad = [s for s in found if s.failing]
     if format == "json":
-        print(json.dumps([dict(asdict(s), failing=s.failing) for s in found], indent=2, ensure_ascii=False))
+        print(
+            json.dumps(
+                [dict(asdict(s), failing=s.failing) for s in found],
+                indent=2,
+                ensure_ascii=False,
+            )
+        )
     else:
         for s in found:
             if s.state != "fresh":

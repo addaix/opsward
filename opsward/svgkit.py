@@ -30,7 +30,9 @@ from pathlib import Path
 from typing import Iterable, Mapping
 
 # ------------------------------------------------------------------------- type
-SANS = "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif"
+SANS = (
+    "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif"
+)
 MONO = "ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace"
 FONTS = {"sans": SANS, "mono": MONO}
 CAPS_TRACK = 0.08  # em of letter-spacing on capitals labels
@@ -52,10 +54,24 @@ KIND_ICON = {"skill": "book-open", "agent": "bot", "hook": "zap", "group": "boxe
 #: Neutral tokens per theme: ground, text, muted text, hairline, strong line, chip fill,
 #: soft fill. Muted text passes 5.4:1 on every fill; ``strong`` is for graphic lines (3:1).
 TOKENS = {
-    "light": dict(bg="#fcfcfb", fg="#17181b", mut="#5c5d66", border="#e3e3e7",
-                  strong="#8b8c96", chip="#ffffff", soft="#f1f1f3"),
-    "dark": dict(bg="#121315", fg="#ececef", mut="#a3a4ae", border="#2b2c31",
-                 strong="#6e6f7a", chip="#191a1d", soft="#1c1d21"),
+    "light": dict(
+        bg="#fcfcfb",
+        fg="#17181b",
+        mut="#5c5d66",
+        border="#e3e3e7",
+        strong="#8b8c96",
+        chip="#ffffff",
+        soft="#f1f1f3",
+    ),
+    "dark": dict(
+        bg="#121315",
+        fg="#ececef",
+        mut="#a3a4ae",
+        border="#2b2c31",
+        strong="#6e6f7a",
+        chip="#191a1d",
+        soft="#1c1d21",
+    ),
 }
 
 
@@ -69,8 +85,10 @@ def _theme_rules(s: str, t: Mapping, mode: int) -> str:
         f"{s}.ico.fgs{{stroke:{t['fg']}}}{s}.ico.muts{{stroke:{t['mut']}}}",
     ]
     for k, v in KIND_COLOURS.items():
-        rules.append(f"{s}.k-{k}{{fill:{v[mode]}}}{s}.ks-{k}{{stroke:{v[mode]}}}"
-                     f"{s}.kt-{k}{{fill:{v[2 + mode]}}}{s}.kf-{k}{{fill:{v[mode]}}}")
+        rules.append(
+            f"{s}.k-{k}{{fill:{v[mode]}}}{s}.ks-{k}{{stroke:{v[mode]}}}"
+            f"{s}.kt-{k}{{fill:{v[2 + mode]}}}{s}.kf-{k}{{fill:{v[mode]}}}"
+        )
     rules.append(f"{s}.onk{{fill:{ON_KIND[mode]}}}")
     return "".join(rules)
 
@@ -103,7 +121,9 @@ def _widths() -> dict:
 def _table(face: str, weight: int) -> dict:
     if face.endswith("-i"):
         return _widths()[face[:-2] + "-italic"]
-    return _widths()[face + ("" if weight < 600 else "-semibold" if weight < 700 else "-bold")]
+    return _widths()[
+        face + ("" if weight < 600 else "-semibold" if weight < 700 else "-bold")
+    ]
 
 
 def _advance(s: str, size: float, face: str, weight: int) -> float:
@@ -120,7 +140,9 @@ def text_width(text: str, size: float, face: str = "sans", weight: int = 400) ->
     True
     """
     return sum(
-        _advance(seg, size * CODE_EM, "mono", 400) if i % 2 else _advance(seg, size, face, weight)
+        _advance(seg, size * CODE_EM, "mono", 400)
+        if i % 2
+        else _advance(seg, size, face, weight)
         for i, seg in enumerate(text.split("`"))
     )
 
@@ -129,7 +151,9 @@ def caps_width(text: str, size: float) -> float:
     return _advance(text.upper(), size, "sans", 700) + len(text) * CAPS_TRACK * size
 
 
-def _break_word(word: str, width: float, size: float, face: str, weight: int) -> list[str]:
+def _break_word(
+    word: str, width: float, size: float, face: str, weight: int
+) -> list[str]:
     """Cut a word wider than the column into pieces that fit."""
     pieces, cur = [], ""
     for ch in word:
@@ -144,8 +168,11 @@ def _break_word(word: str, width: float, size: float, face: str, weight: int) ->
 def _greedy(text: str, width: float, size: float, face: str, weight: int) -> list[str]:
     lines, cur = [], ""
     for word in text.split():
-        for piece in (_break_word(word, width, size, face, weight)
-                      if text_width(word, size, face, weight) > width else [word]):
+        for piece in (
+            _break_word(word, width, size, face, weight)
+            if text_width(word, size, face, weight) > width
+            else [word]
+        ):
             cand = f"{cur} {piece}" if cur else piece
             if cur and text_width(cand, size, face, weight) > width:
                 lines.append(cur)
@@ -162,7 +189,9 @@ def _greedy(text: str, width: float, size: float, face: str, weight: int) -> lis
     return out
 
 
-def wrap(text: str, width: float, size: float, face: str = "sans", weight: int = 400) -> list[str]:
+def wrap(
+    text: str, width: float, size: float, face: str = "sans", weight: int = 400
+) -> list[str]:
     """Greedy word wrap that avoids a one-word last line when a narrower measure can.
 
     >>> wrap("one two three", 1000, 10)
@@ -204,8 +233,15 @@ def wrap_name(name: str, width: float, size: float) -> list[str]:
     return _wrap_tokens(re.findall(r"[^_./-]*[_./-]?", name), width, size)
 
 
-def fit_size(text: str, width: float, size: float, *, face: str = "mono",
-             weight: int = 700, floor: float = 0.6) -> float:
+def fit_size(
+    text: str,
+    width: float,
+    size: float,
+    *,
+    face: str = "mono",
+    weight: int = 700,
+    floor: float = 0.6,
+) -> float:
     """The largest size up to ``size`` (down to ``floor`` of it) at which ``text`` fits."""
     w = text_width(text, size, face, weight)
     return round(size if w <= width else max(size * floor, size * width / w), 1)
@@ -223,24 +259,38 @@ def esc(s: str) -> str:
 def rich(s: str) -> str:
     """Text content with `backticked` spans set in mono."""
     return "".join(
-        f'<tspan class="mono" font-size="{CODE_EM * 100:.0f}%">{esc(p)}</tspan>' if i % 2 else esc(p)
+        f'<tspan class="mono" font-size="{CODE_EM * 100:.0f}%">{esc(p)}</tspan>'
+        if i % 2
+        else esc(p)
         for i, p in enumerate(s.split("`"))
     )
 
 
-def text(x, y, s, *, size, cls, weight=400, anchor=None, track=None, italic=False, raw=False):
+def text(
+    x, y, s, *, size, cls, weight=400, anchor=None, track=None, italic=False, raw=False
+):
     attrs = f' font-weight="{weight}"' if weight != 400 else ""
     attrs += f' text-anchor="{anchor}"' if anchor else ""
     attrs += f' letter-spacing="{track}"' if track else ""
     attrs += ' font-style="italic"' if italic else ""
-    return (f'<text x="{x:.1f}" y="{y:.1f}" font-size="{size}"{attrs} class="{cls}">'
-            f'{s if raw else rich(s)}</text>')
+    return (
+        f'<text x="{x:.1f}" y="{y:.1f}" font-size="{size}"{attrs} class="{cls}">'
+        f"{s if raw else rich(s)}</text>"
+    )
 
 
 def caps(x, y, s, *, size, cls):
     """A capitals label (700, tracked)."""
-    return text(x, y, esc(s.upper()), size=size, weight=700, cls=cls,
-                track=f"{CAPS_TRACK}em", raw=True)
+    return text(
+        x,
+        y,
+        esc(s.upper()),
+        size=size,
+        weight=700,
+        cls=cls,
+        track=f"{CAPS_TRACK}em",
+        raw=True,
+    )
 
 
 #: Lucide icons, 24x24 stroke paths. Lucide is ISC-licensed: Copyright (c) for portions of
@@ -261,12 +311,26 @@ ICONS = {
 
 
 def icon(name: str, x: float, y: float, size: float, cls: str) -> str:
-    return (f'<g class="ico {cls}" transform="translate({x:.1f} {y:.1f}) '
-            f'scale({size / 24:.4f})">{ICONS[name]}</g>')
+    return (
+        f'<g class="ico {cls}" transform="translate({x:.1f} {y:.1f}) '
+        f'scale({size / 24:.4f})">{ICONS[name]}</g>'
+    )
 
 
-def chips(items, x0, y0, width, *, size=15, note_size=13, h=28, gap=6, pad=10,
-          face="mono", center=False):
+def chips(
+    items,
+    x0,
+    y0,
+    width,
+    *,
+    size=15,
+    note_size=13,
+    h=28,
+    gap=6,
+    pad=10,
+    face="mono",
+    center=False,
+):
     """Chips laid left to right, wrapping; an item is a name or ``{name, note}``.
 
     Returns (elements, bottom y, the width of each row). A name with a space is set in
@@ -290,13 +354,17 @@ def chips(items, x0, y0, width, *, size=15, note_size=13, h=28, gap=6, pad=10,
     for row, rw in rows:
         x = x0 + ((width - rw) / 2 if center else 0)
         for name, note, f, w in row:
-            els.append(f'<rect class="chip" x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" '
-                       f'height="{h}" rx="{h / 2 if center else 6}" stroke-width="1"/>')
+            els.append(
+                f'<rect class="chip" x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" '
+                f'height="{h}" rx="{h / 2 if center else 6}" stroke-width="1"/>'
+            )
             t = f'<tspan class="{f} fg">{esc(name)}</tspan>'
             if note:
                 t += f'<tspan class="sans mut" font-size="{note_size}"> {esc(note)}</tspan>'
-            els.append(f'<text x="{x + pad:.1f}" y="{y + h / 2 + size * 0.35:.1f}" '
-                       f'font-size="{size}">{t}</text>')
+            els.append(
+                f'<text x="{x + pad:.1f}" y="{y + h / 2 + size * 0.35:.1f}" '
+                f'font-size="{size}">{t}</text>'
+            )
             x += w + gap
         y += h + gap
     return els, y - gap, [rw for _, rw in rows]
