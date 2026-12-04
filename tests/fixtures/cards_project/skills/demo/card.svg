@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="pc" width="420" height="837" viewBox="0 0 420 837" role="img" aria-labelledby="pc-demo-t pc-demo-d"><!-- opsward card b147410ad6193b92 render 1 --><title id="pc-demo-t">demo (skill)</title><desc id="pc-demo-d">A fixture skill with a card.</desc><style>.pc text{font-family:system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif}.pc .sans{font-family:system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif}.pc .mono{font-family:ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace}.pc .ico{fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.pc .card{fill:#fcfcfb;stroke:#e3e3e7}.pc .fg{fill:#17181b}.pc .mut{fill:#5c5d66}.pc .rule{stroke:#e3e3e7}.pc .rule2{stroke:#8b8c96}.pc .chip{fill:#ffffff;stroke:#e3e3e7}.pc .soft{fill:#f1f1f3}.pc .ink{fill:#17181b}.pc .onink{fill:#fcfcfb}.pc .arrow{fill:#8b8c96}.pc .ico.fgs{stroke:#17181b}.pc .ico.muts{stroke:#5c5d66}.pc .k-skill{fill:#0b6e5f}.pc .ks-skill{stroke:#0b6e5f}.pc .kt-skill{fill:#e2f1ed}.pc .kf-skill{fill:#0b6e5f}.pc .k-agent{fill:#6537c4}.pc .ks-agent{stroke:#6537c4}.pc .kt-agent{fill:#eee8fb}.pc .kf-agent{fill:#6537c4}.pc .k-hook{fill:#9a4a05}.pc .ks-hook{stroke:#9a4a05}.pc .kt-hook{fill:#fbecd9}.pc .kf-hook{fill:#9a4a05}.pc .k-group{fill:#334155}.pc .ks-group{stroke:#334155}.pc .kt-group{fill:#e8ecf1}.pc .kf-group{fill:#334155}.pc .onk{fill:#ffffff}@media (prefers-color-scheme:dark){.pc .card{fill:#121315;stroke:#2b2c31}.pc .fg{fill:#ececef}.pc .mut{fill:#a3a4ae}.pc .rule{stroke:#2b2c31}.pc .rule2{stroke:#6e6f7a}.pc .chip{fill:#191a1d;stroke:#2b2c31}.pc .soft{fill:#1c1d21}.pc .ink{fill:#ececef}.pc .onink{fill:#121315}.pc .arrow{fill:#6e6f7a}.pc .ico.fgs{stroke:#ececef}.pc .ico.muts{stroke:#a3a4ae}.pc .k-skill{fill:#5fd4bf}.pc .ks-skill{stroke:#5fd4bf}.pc .kt-skill{fill:#0f2c28}.pc .kf-skill{fill:#5fd4bf}.pc .k-agent{fill:#b8a3ff}.pc .ks-agent{stroke:#b8a3ff}.pc .kt-agent{fill:#231b3b}.pc .kf-agent{fill:#b8a3ff}.pc .k-hook{fill:#f0b25c}.pc .ks-hook{stroke:#f0b25c}.pc .kt-hook{fill:#30220e}.pc .kf-hook{fill:#f0b25c}.pc .k-group{fill:#c3ccd8}.pc .ks-group{stroke:#c3ccd8}.pc .kt-group{fill:#1e252e}.pc .kf-group{fill:#c3ccd8}.pc .onk{fill:#111214}}</style><rect class="card" x="0.5" y="0.5" width="419" height="836" rx="14" stroke-width="1"/>
+<clipPath id="pc-demo-clip"><rect x="0.5" y="0.5" width="419" height="158" rx="14"/></clipPath>
+<g clip-path="url(#pc-demo-clip)"><rect class="kt-skill" x="0" y="0" width="420" height="144.0"/>
+</g>
+<g class="ico ks-skill" transform="translate(20.0 29.0) scale(0.6667)"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></g>
+<text x="42.0" y="42.0" font-size="13" font-weight="700" letter-spacing="0.08em" class="sans k-skill">SKILL</text>
+<text x="20.0" y="82.0" font-size="26" font-weight="700" class="mono fg">demo</text>
+<text x="20.0" y="114.0" font-size="17" class="sans fg">A fixture skill with a card.</text>
+<text x="20.0" y="166.0" font-size="13" font-weight="700" letter-spacing="0.08em" class="sans mut">HOW IT FITS</text>
+<line class="rule" x1="123.3" x2="400" y1="161.5" y2="161.5" stroke-width="1"/>
+<rect class="chip" x="172.9" y="184.0" width="74.2" height="28" rx="14.0" stroke-width="1"/>
+<text x="182.9" y="203.2" font-size="15"><tspan class="mono fg">pytest</tspan></text>
+<path class="rule2" fill="none" stroke-width="1.5" d="M180.9 218.0 L179.9 256.0 M239.1 218.0 L240.1 256.0"/>
+<text x="210.0" y="240.0" font-size="13" text-anchor="middle" font-style="italic" class="sans mut">call it</text>
+<path class="arrow" d="M205.0 251.0 L215.0 251.0 L210.0 258.0 Z"/>
+<rect class="kf-skill" x="173.9" y="260.0" width="72.1" height="32" rx="16"/>
+<text x="210.0" y="281.0" font-size="15" font-weight="700" text-anchor="middle" class="mono onk">demo</text>
+<path class="rule2" fill="none" stroke-width="1.5" d="M179.9 294.0 L152.3 334.0 M240.1 294.0 L267.7 334.0"/>
+<text x="210.0" y="318.0" font-size="13" text-anchor="middle" font-style="italic" class="sans mut">hands off to</text>
+<path class="arrow" d="M205.0 331.0 L215.0 331.0 L210.0 338.0 Z"/>
+<rect class="chip" x="144.3" y="340.0" width="131.4" height="28" rx="14.0" stroke-width="1"/>
+<text x="154.3" y="359.2" font-size="15"><tspan class="mono fg">nothing</tspan><tspan class="sans mut" font-size="13"> it stops</tspan></text>
+<text x="20.0" y="402.0" font-size="13" font-weight="700" letter-spacing="0.08em" class="sans mut">FIRES WHEN</text>
+<line class="rule" x1="124.2" x2="400" y1="397.5" y2="397.5" stroke-width="1"/>
+<rect class="kf-skill" x="20" y="416.0" width="6" height="6"/>
+<text x="38.0" y="426.0" font-size="16" class="sans fg">the tests run</text>
+<text x="20.0" y="471.0" font-size="13" font-weight="700" letter-spacing="0.08em" class="sans mut">WHAT IT DOES</text>
+<line class="rule" x1="140.1" x2="400" y1="466.5" y2="466.5" stroke-width="1"/>
+<line class="ks-skill" x1="32" x2="32" y1="495.5" y2="551.5" stroke-width="2.5"/>
+<circle class="kf-skill" cx="32" cy="495.5" r="12"/>
+<text x="32.0" y="500.1" font-size="13" font-weight="700" text-anchor="middle" class="sans onk">1</text>
+<text x="60.0" y="501.0" font-size="16" font-weight="700" class="sans fg">Look</text>
+<text x="60.0" y="523.0" font-size="15" class="sans mut">read the input</text>
+<circle class="kf-skill" cx="32" cy="551.5" r="12"/>
+<text x="32.0" y="556.1" font-size="13" font-weight="700" text-anchor="middle" class="sans onk">2</text>
+<text x="60.0" y="557.0" font-size="16" font-weight="700" class="sans fg">Answer</text>
+<text x="20.0" y="599.0" font-size="13" font-weight="700" letter-spacing="0.08em" class="sans mut">IN AND OUT</text>
+<line class="rule" x1="118.6" x2="400" y1="594.5" y2="594.5" stroke-width="1"/>
+<g class="ico muts" transform="translate(20.0 610.0) scale(0.6667)"><path d="m10 17 5-5-5-5"/><path d="M15 12H3"/><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/></g>
+<text x="42.0" y="623.0" font-size="13" font-style="italic" class="sans mut">reads</text>
+<text x="20.0" y="647.0" font-size="15" class="sans fg">the input</text>
+<g class="ico muts" transform="translate(220.5 610.0) scale(0.6667)"><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/></g>
+<text x="242.5" y="623.0" font-size="13" font-style="italic" class="sans mut">returns</text>
+<text x="220.5" y="647.0" font-size="15" class="sans fg">an answer</text>
+<line class="rule" x1="210.0" x2="210.0" y1="609.0" y2="661.0" stroke-width="1"/>
+<text x="20.0" y="685.0" font-size="13" font-weight="700" letter-spacing="0.08em" class="sans mut">DOES NOT</text>
+<line class="rule" x1="107.4" x2="400" y1="680.5" y2="680.5" stroke-width="1"/>
+<g class="ico muts" transform="translate(20.0 695.0) scale(0.7083)"><circle cx="12" cy="12" r="10"/><path d="M4.929 4.929 19.07 19.071"/></g>
+<text x="48.0" y="709.0" font-size="15" class="sans fg">Never writes anything.</text>
+<line class="rule" x1="20" x2="400" y1="747.0" y2="747.0" stroke-width="1"/>
+<text x="20.0" y="771.0" font-size="13" font-weight="700" letter-spacing="0.08em" class="sans mut">LIVES IN</text>
+<text x="400.0" y="771.0" font-size="13" text-anchor="end" class="sans mut">checked 2026-12-04</text>
+<text x="20.0" y="791.0" font-size="13" class="mono mut">opsward: tests/fixtures/cards_project/skills/</text>
+<text x="20.0" y="809.0" font-size="13" class="mono mut">demo/</text></svg>

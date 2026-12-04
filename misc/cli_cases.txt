@@ -97,3 +97,12 @@ lint tests/fixtures/bare_project --validators nosuchvalidator
 diagnose ./no/such/directory/opsward-characterization
 fleet --under ./no/such/directory/opsward-characterization
 lint ./no/such/directory/opsward-characterization -v opsward
+
+# -- primitive cards: the help surface, a check of a fresh fixture card, and the one usage error --
+cards --help
+cards ls --help
+cards check --help
+cards render --help
+cards ack --help
+cards check tests/fixtures/cards_project/skills
+cards ack

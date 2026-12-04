@@ -1,0 +1,44 @@
+{
+  "card": 1,
+  "kind": "skill",
+  "name": "demo",
+  "tagline": "A fixture skill with a card.",
+  "fires_when": [
+    "the tests run"
+  ],
+  "steps": [
+    {
+      "label": "Look",
+      "detail": "read the input"
+    },
+    {
+      "label": "Answer"
+    }
+  ],
+  "reads": [
+    "the input"
+  ],
+  "returns": [
+    "an answer"
+  ],
+  "fits": {
+    "upstream": [
+      "pytest"
+    ],
+    "downstream": [
+      {
+        "name": "nothing",
+        "note": "it stops"
+      }
+    ]
+  },
+  "not": "Never writes anything.",
+  "home": "opsward: tests/fixtures/cards_project/skills/demo/",
+  "sources": [
+    "SKILL.md"
+  ],
+  "reviewed": {
+    "fingerprint": "fp1:48c38d00223a1603",
+    "date": "2026-12-04"
+  }
+}
