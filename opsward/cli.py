@@ -795,7 +795,117 @@ def memory_audit(
     print(json.dumps(result, indent=2) if format == "json" else render(result), end="")
 
 
-# The SSOT of the CLI surface: a name -> command mapping, with one nested group.
+def _card_targets(targets) -> list:
+    """Card files for CLI targets: card files, directories holding cards, or card names.
+
+    No target means every card behind this machine's installed skills, agents and hooks.
+    """
+    from opsward.cards import card_files, find_card, installed_roots
+
+    if not targets:
+        return list(card_files(*installed_roots()))
+    paths = []
+    for target in targets:
+        if Path(target).exists():
+            paths += list(card_files(target))
+        else:
+            try:
+                paths.append(find_card(target))
+            except LookupError as e:
+                print(f"Error: {e}", file=sys.stderr)
+                sys.exit(2)
+    return list(dict.fromkeys(paths))
+
+
+def cards_ls(*targets: str, format: str = "text"):
+    """List primitive cards: name, kind, state and file.
+
+    A target is a card file, a directory holding cards, or a card's name; none means
+    every card behind this machine's installed skills, agents and hooks.
+
+    :param targets: card files, directories, or card names
+    :param format: output format — 'text' or 'json'
+    """
+    from opsward.cards import card_status, load_card
+    from opsward.svgcard import render_card
+
+    rows = []
+    for path in _card_targets(targets):
+        card = load_card(path)
+        st = card_status(card, render=render_card)
+        rows.append(
+            {"name": st.name, "kind": card.get("kind", "?"), "state": st.state,
+             "path": str(path), "tagline": card.get("tagline", "")}
+        )
+    if format == "json":
+        print(json.dumps(rows, indent=2))
+    else:
+        for r in rows:
+            print(f"{r['state']:<14} {r['kind']:<6} {r['name']:<24} {r['path']}")
+
+
+def cards_check(*targets: str, format: str = "text"):
+    """Report cards out of step with their primitive; exit 1 if any is.
+
+    States: fresh, stale (the primitive's description, headings or docstring changed
+    since the card was acknowledged), unreviewed, missing-source, unrendered (the SVG is
+    not what the JSON renders), invalid (the JSON breaks the schema).
+
+    :param targets: card files, directories, or card names
+    :param format: output format — 'text' or 'json'
+    """
+    from opsward.cards import load_card, statuses
+    from opsward.svgcard import render_card
+
+    found = list(
+        statuses((load_card(p) for p in _card_targets(targets)), render=render_card)
+    )
+    bad = [s for s in found if s.state != "fresh"]
+    if format == "json":
+        print(json.dumps([asdict(s) for s in found], indent=2))
+    else:
+        for s in bad:
+            print(f"{s.state:<14} {s.name:<24} {s.note}")
+        print(f"{len(found) - len(bad)} of {len(found)} cards fresh")
+    sys.exit(1 if bad else 0)
+
+
+def cards_render(*targets: str):
+    """Write each card's SVG beside its JSON (card.json -> card.svg).
+
+    :param targets: card files, directories, or card names
+    """
+    from opsward.cards import load_card, render_card_file
+
+    for path in _card_targets(targets):
+        try:
+            print(render_card_file(load_card(path)))
+        except ValueError as e:
+            print(f"Error: {e}", file=sys.stderr)
+            sys.exit(2)
+
+
+def cards_ack(*targets: str):
+    """Record that each card still holds for its primitive as it is now.
+
+    Run it after reading the primitive and updating the card if it needed it; the
+    fingerprint written then is what `opsward cards check` compares. Re-renders the SVG,
+    whose footer shows the review date.
+
+    :param targets: card files, directories, or card names
+    """
+    from opsward.cards import ack_card, load_card, render_card_file
+
+    if not targets:
+        print("Error: name the cards to acknowledge", file=sys.stderr)
+        sys.exit(2)
+    for path in _card_targets(targets):
+        card = ack_card(load_card(path))
+        render_card_file(card)  # the stamp on the card is the review date
+        print(f"{card['name']}: {card['reviewed']['fingerprint']}")
+
+
+# The SSOT of the CLI surface: a name -> command mapping, with nested groups.
 _dispatch_funcs = {
     "diagnose": diagnose,
     "generate": generate,
@@ -810,4 +920,10 @@ _dispatch_funcs = {
     "weekly": weekly,
     "memory-audit": memory_audit,
     "decision": [new, note],
+    "cards": {
+        "ls": cards_ls,
+        "check": cards_check,
+        "render": cards_render,
+        "ack": cards_ack,
+    },
 }

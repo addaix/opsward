@@ -1,0 +1,273 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/addaix/opsward/blob/main/opsward/data/card.schema.json",
+  "title": "Primitive card",
+  "description": "The source of one primitive card: what one agent primitive (a skill, an agent, a hook, or a group of them) does and how it fits, for a human. Kept next to the primitive as card.json (a skill's directory) or <name>.card.json (beside an agent or hook file). The SVG beside it is rendered from this file and committed; never edit the SVG.",
+  "type": "object",
+  "required": [
+    "card",
+    "kind",
+    "name",
+    "tagline",
+    "fires_when",
+    "steps",
+    "returns",
+    "sources"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "card": {
+      "const": 1,
+      "description": "Format version."
+    },
+    "kind": {
+      "enum": [
+        "skill",
+        "agent",
+        "hook",
+        "group"
+      ]
+    },
+    "name": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.-]*$",
+      "description": "The primitive's name, as it is invoked. Also the card's id: annals meta item=card:<name>."
+    },
+    "tagline": {
+      "type": "string",
+      "maxLength": 90,
+      "description": "One sentence: the job it does."
+    },
+    "fires_when": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 4,
+      "items": {
+        "anyOf": [
+          {
+            "type": "string",
+            "maxLength": 60
+          },
+          {
+            "type": "object",
+            "required": [
+              "text"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "text": {
+                "type": "string",
+                "maxLength": 60
+              },
+              "note": {
+                "type": "string",
+                "maxLength": 90,
+                "description": "Smaller text under the trigger: examples, or what kind of trigger it is."
+              },
+              "enforced": {
+                "type": "string",
+                "maxLength": 40,
+                "description": "Drawn with a lock: what is blocked until it runs."
+              },
+              "by": {
+                "enum": [
+                  "skill",
+                  "agent",
+                  "hook"
+                ],
+                "description": "Which kind of part enforces it (its colour)."
+              }
+            }
+          }
+        ]
+      },
+      "description": "What makes it run: a trigger phrase, an event, a command."
+    },
+    "steps": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 6,
+      "items": {
+        "type": "object",
+        "required": [
+          "label"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "label": {
+            "type": "string",
+            "maxLength": 28
+          },
+          "detail": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "when": {
+            "type": "string",
+            "maxLength": 24,
+            "description": "A condition: the step runs only then (drawn dashed, tagged ONLY IF ...)."
+          },
+          "options": {
+            "type": "array",
+            "maxItems": 6,
+            "items": {
+              "type": "string",
+              "maxLength": 20
+            },
+            "description": "Outcomes drawn as small chips (a verdict's choices)."
+          }
+        }
+      }
+    },
+    "reads": {
+      "type": "array",
+      "maxItems": 4,
+      "items": {
+        "type": "string",
+        "maxLength": 48
+      }
+    },
+    "returns": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 4,
+      "items": {
+        "type": "string",
+        "maxLength": 48
+      }
+    },
+    "fits": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "upstream": {
+          "type": "array",
+          "maxItems": 4,
+          "items": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 32
+              },
+              {
+                "type": "object",
+                "required": [
+                  "name"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "maxLength": 28
+                  },
+                  "note": {
+                    "type": "string",
+                    "maxLength": 24
+                  }
+                }
+              }
+            ]
+          },
+          "description": "What routes to it or calls it."
+        },
+        "downstream": {
+          "type": "array",
+          "maxItems": 4,
+          "items": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 32
+              },
+              {
+                "type": "object",
+                "required": [
+                  "name"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "maxLength": 28
+                  },
+                  "note": {
+                    "type": "string",
+                    "maxLength": 24
+                  }
+                }
+              }
+            ]
+          },
+          "description": "What it hands off to."
+        }
+      }
+    },
+    "parts": {
+      "type": "array",
+      "maxItems": 4,
+      "description": "A group's members.",
+      "items": {
+        "type": "object",
+        "required": [
+          "kind",
+          "name",
+          "role"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "enum": [
+              "skill",
+              "agent",
+              "hook"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 28
+          },
+          "role": {
+            "type": "string",
+            "maxLength": 48
+          }
+        }
+      }
+    },
+    "not": {
+      "type": "string",
+      "maxLength": 90,
+      "description": "What it deliberately does not do."
+    },
+    "home": {
+      "type": "string",
+      "maxLength": 90,
+      "description": "Where it lives, as a reader would look for it (repo/path)."
+    },
+    "sources": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string"
+      },
+      "description": "The primitive's files, relative to this card file. Their fingerprint (frontmatter description, headings, a module docstring) is what the staleness check compares."
+    },
+    "reviewed": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "fingerprint",
+        "date"
+      ],
+      "properties": {
+        "fingerprint": {
+          "type": "string"
+        },
+        "date": {
+          "type": "string",
+          "format": "date"
+        }
+      },
+      "description": "Written by `opsward cards ack` (or render on first run): the sources' fingerprint when someone last confirmed the card still holds."
+    }
+  }
+}
