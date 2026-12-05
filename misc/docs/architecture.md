@@ -61,6 +61,7 @@ Generated artifacts include CLAUDE.md, docs, skills, agents, and rules, plus opt
    - `empty_doc`: docs under 50 bytes (stubs)
    - `subagent_twin`: a skill's declared subagent twin is missing or stale, or a hand-written agent duplicates a skill (`subagents.py`, ADR 0009)
    - `stale_adr`: a decision record cites a path that no longer exists, or has no Status (`decisions.py`, ADR 0010)
+   - `contract_test`: a fitness function over the fleet integration map (`ScanResult.fleet_relations`, read through the optional `portulan` package): a relation this project consumes has no consumer-driven contract test recorded, or a contract test the map names here does not exist. Silent when `portulan` or the map is absent; relations to an outside system are left out.
 3. Returns `list[MaintenanceSuggestion]` — each with a category, description, and optional diff.
 
 ## Module Responsibilities

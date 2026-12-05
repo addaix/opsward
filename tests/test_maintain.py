@@ -178,3 +178,26 @@ def test_maintain_size_threshold_is_keyword_both_sides():
     cats = lambda **kw: {s.category for s in maintain(sr, **kw)}
     assert 'claude_md_size' not in cats()
     assert 'claude_md_size' in cats(claude_md_max_chars=1000)
+
+
+def test_contract_test_check_flags_missing_and_absent_files(tmp_path):
+    from opsward.base import ScanResult
+    from opsward.maintain import _check_contract_tests
+
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "tests" / "test_present.py").write_text("")
+    sr = ScanResult(project_root=tmp_path, fleet_relations=[
+        {"id": "me->a", "provider": "a", "pattern": "customer-supplier", "contract_status": "missing", "tests": []},
+        {"id": "me->b", "provider": "b", "pattern": "upstream-downstream", "contract_status": "partial",
+         "tests": ["org/me:tests/test_present.py", "org/me:tests/test_gone.py"]},
+    ])
+    found = [s.description for s in _check_contract_tests(sr)]
+    assert len(found) == 2
+    assert found[0].startswith("`me->a`") and "`tests/test_gone.py`" in found[1]
+
+
+def test_contract_test_check_is_silent_without_a_map(tmp_path):
+    from opsward.base import ScanResult
+    from opsward.maintain import _check_contract_tests
+
+    assert list(_check_contract_tests(ScanResult(project_root=tmp_path))) == []

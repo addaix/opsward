@@ -116,6 +116,11 @@ class ScanResult:
     global_skills: list[SkillInfo] = field(default_factory=list)
     global_skills_dir: Optional[Path] = None
 
+    # The fleet integration map: the relations in which this project is the consumer,
+    # each a dict with id, provider, pattern, contract_status and tests. Read through
+    # the optional ``portulan`` package when it is installed; empty otherwise.
+    fleet_relations: list[dict] = field(default_factory=list)
+
 
 # ---------------------------------------------------------------------------
 # Scoring / diagnosis output
@@ -240,7 +245,7 @@ class GeneratedFile:
 class MaintenanceSuggestion:
     """A single maintenance action proposed by maintain.py."""
 
-    category: str  # e.g. 'stale_path', 'outdated_doc', 'sync_issue', 'claude_md_size', 'subagent_twin'
+    category: str  # e.g. 'stale_path', 'outdated_doc', 'sync_issue', 'claude_md_size', 'subagent_twin', 'contract_test'
     description: str
     diff: str = ""
     triage: str = ""  # recommended action: 'align' | 'revert' | 'ignore' (maintain.TRIAGE_ACTIONS)

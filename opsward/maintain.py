@@ -41,6 +41,7 @@ def maintain(
     suggestions.extend(check_subagent_twins(scan_result))
     suggestions.extend(check_decisions(scan_result))
     suggestions.extend(_check_config_changelog(scan_result))
+    suggestions.extend(_check_contract_tests(scan_result))
 
     return [
         s if s.triage else replace(s, triage=DFLT_TRIAGE.get(s.category, "align"))
@@ -340,3 +341,35 @@ def _last_commit_time(repo_root: Path, paths: list[Path]) -> Optional[int]:
         return int(out) if result.returncode == 0 and out else None
     except (OSError, ValueError, subprocess.TimeoutExpired):
         return None
+
+
+def _check_contract_tests(sr: ScanResult) -> Iterable[MaintenanceSuggestion]:
+    """Relations this project consumes that the fleet map records without a contract test,
+    and contract tests the map names in this project that do not exist.
+
+    A fitness function over the fleet's integration map: a consumer-driven contract test
+    lives in the consumer's repo and pins what it relies on from the provider.
+
+    >>> sr = ScanResult(project_root=Path("/tmp/x"), fleet_relations=[
+    ...     {"id": "x->y", "provider": "y", "pattern": "customer-supplier",
+    ...      "contract_status": "missing", "tests": []}])
+    >>> [s.category for s in _check_contract_tests(sr)]
+    ['contract_test']
+    """
+    for r in sr.fleet_relations:
+        if r.get("contract_status") == "missing":
+            yield MaintenanceSuggestion(
+                category="contract_test",
+                description=(
+                    f"`{r['id']}`: this project relies on `{r['provider']}` ({r['pattern']}) "
+                    "and the fleet map records no contract test for it; add one here and "
+                    "record it on the relation"
+                ),
+            )
+        for t in r.get("tests") or []:
+            _, _, rel = t.partition(":")
+            if rel and not (sr.project_root / rel).is_file():
+                yield MaintenanceSuggestion(
+                    category="contract_test",
+                    description=f"`{rel}`: the fleet map names it as the contract test for `{r['id']}`, but it does not exist",
+                )
