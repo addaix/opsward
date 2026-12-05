@@ -24,7 +24,9 @@ from opsward.util import iter_files, iter_subdirs, read_json_safe, read_text_saf
 _USER_CONFIG = (
     object()
 )  # sentinel: "the user's Claude config dir", resolved at call time
-_FLEET_MAP_AUTO = object()  # sentinel: "the fleet map portulan finds", resolved at call time
+_FLEET_MAP_AUTO = (
+    object()
+)  # sentinel: "the fleet map portulan finds", resolved at call time
 
 
 def default_claude_config_dir() -> Path:
@@ -121,7 +123,10 @@ def _repo_names(project_root: Path) -> set[str]:
     """The project's folder name and the repo names of its git remotes."""
     names = {project_root.name}
     config = read_text_safe(project_root / ".git" / "config")
-    names.update(u.rstrip("/").rsplit("/", 1)[-1].rsplit(":", 1)[-1] for u in _REMOTE_URL.findall(config))
+    names.update(
+        u.rstrip("/").rsplit("/", 1)[-1].rsplit(":", 1)[-1]
+        for u in _REMOTE_URL.findall(config)
+    )
     return names
 
 
@@ -151,12 +156,18 @@ def _fleet_relations(project_root: Path, fleet_map: object) -> list[dict]:
                 continue  # an outside system: the contract is the adapter's own test
             if r["id"] not in seen:
                 seen.add(r["id"])
-                out.append({
-                    "id": r["id"], "provider": r["provider"], "pattern": r["pattern"],
-                    "contract_status": r["contract_status"],
-                    "tests": list((r.get("contract") or {}).get("tests") or []),
-                })
+                out.append(
+                    {
+                        "id": r["id"],
+                        "provider": r["provider"],
+                        "pattern": r["pattern"],
+                        "contract_status": r["contract_status"],
+                        "tests": list((r.get("contract") or {}).get("tests") or []),
+                    }
+                )
     return out
+
+
 # ---------------------------------------------------------------------------
 
 
