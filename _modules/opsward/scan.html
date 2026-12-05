@@ -145,496 +145,555 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="5">
 </span><span data-line="6"><span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
 </span><span data-line="7"><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
-</span><span data-line="8"><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
-</span><span data-line="9"><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Optional</span>
-</span><span data-line="10">
-</span><span data-line="11"><span class="kn">from</span><span class="w"> </span><span class="nn">opsward.base</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
-</span><span data-line="12">    <span class="n">AgentInfo</span><span class="p">,</span>
-</span><span data-line="13">    <span class="n">DocSpec</span><span class="p">,</span>
-</span><span data-line="14">    <span class="n">ProjectType</span><span class="p">,</span>
-</span><span data-line="15">    <span class="n">RuleInfo</span><span class="p">,</span>
-</span><span data-line="16">    <span class="n">ScanResult</span><span class="p">,</span>
-</span><span data-line="17">    <span class="n">SkillInfo</span><span class="p">,</span>
-</span><span data-line="18"><span class="p">)</span>
-</span><span data-line="19"><span class="kn">from</span><span class="w"> </span><span class="nn">opsward.portability</span><span class="w"> </span><span class="kn">import</span> <span class="n">read_host_files</span>
-</span><span data-line="20"><span class="kn">from</span><span class="w"> </span><span class="nn">opsward.util</span><span class="w"> </span><span class="kn">import</span> <span class="n">iter_files</span><span class="p">,</span> <span class="n">iter_subdirs</span><span class="p">,</span> <span class="n">read_json_safe</span><span class="p">,</span> <span class="n">read_text_safe</span>
-</span><span data-line="21">
+</span><span data-line="8"><span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
+</span><span data-line="9"><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+</span><span data-line="10"><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Optional</span>
+</span><span data-line="11">
+</span><span data-line="12"><span class="kn">from</span><span class="w"> </span><span class="nn">opsward.base</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+</span><span data-line="13">    <span class="n">AgentInfo</span><span class="p">,</span>
+</span><span data-line="14">    <span class="n">DocSpec</span><span class="p">,</span>
+</span><span data-line="15">    <span class="n">ProjectType</span><span class="p">,</span>
+</span><span data-line="16">    <span class="n">RuleInfo</span><span class="p">,</span>
+</span><span data-line="17">    <span class="n">ScanResult</span><span class="p">,</span>
+</span><span data-line="18">    <span class="n">SkillInfo</span><span class="p">,</span>
+</span><span data-line="19"><span class="p">)</span>
+</span><span data-line="20"><span class="kn">from</span><span class="w"> </span><span class="nn">opsward.portability</span><span class="w"> </span><span class="kn">import</span> <span class="n">read_host_files</span>
+</span><span data-line="21"><span class="kn">from</span><span class="w"> </span><span class="nn">opsward.util</span><span class="w"> </span><span class="kn">import</span> <span class="n">iter_files</span><span class="p">,</span> <span class="n">iter_subdirs</span><span class="p">,</span> <span class="n">read_json_safe</span><span class="p">,</span> <span class="n">read_text_safe</span>
 </span><span data-line="22">
-</span><span data-line="23"><span class="n">_USER_CONFIG</span> <span class="o">=</span> <span class="p">(</span>
-</span><span data-line="24">    <span class="nb">object</span><span class="p">()</span>
-</span><span data-line="25"><span class="p">)</span>  <span class="c1"># sentinel: "the user's Claude config dir", resolved at call time</span>
-</span><span data-line="26">
-</span><span data-line="27">
-</span><span data-line="28"><span class="k">def</span><span class="w"> </span><span class="nf">default_claude_config_dir</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">Path</span><span class="p">:</span>
-</span><span data-line="29"><span class="w">    </span><span class="sd">"""``$CLAUDE_CONFIG_DIR`` if set, else ``~/.claude`` (what Claude Code itself uses)."""</span>
-</span><span data-line="30">    <span class="k">return</span> <span class="n">Path</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"CLAUDE_CONFIG_DIR"</span><span class="p">)</span> <span class="ow">or</span> <span class="n">Path</span><span class="o">.</span><span class="n">home</span><span class="p">()</span> <span class="o">/</span> <span class="s2">".claude"</span><span class="p">)</span>
-</span><span data-line="31">
-</span><span data-line="32">
+</span><span data-line="23">
+</span><span data-line="24"><span class="n">_USER_CONFIG</span> <span class="o">=</span> <span class="p">(</span>
+</span><span data-line="25">    <span class="nb">object</span><span class="p">()</span>
+</span><span data-line="26"><span class="p">)</span>  <span class="c1"># sentinel: "the user's Claude config dir", resolved at call time</span>
+</span><span data-line="27"><span class="n">_FLEET_MAP_AUTO</span> <span class="o">=</span> <span class="nb">object</span><span class="p">()</span>  <span class="c1"># sentinel: "the fleet map portulan finds", resolved at call time</span>
+</span><span data-line="28">
+</span><span data-line="29">
+</span><span data-line="30"><span class="k">def</span><span class="w"> </span><span class="nf">default_claude_config_dir</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">Path</span><span class="p">:</span>
+</span><span data-line="31"><span class="w">    </span><span class="sd">"""``$CLAUDE_CONFIG_DIR`` if set, else ``~/.claude`` (what Claude Code itself uses)."""</span>
+</span><span data-line="32">    <span class="k">return</span> <span class="n">Path</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"CLAUDE_CONFIG_DIR"</span><span class="p">)</span> <span class="ow">or</span> <span class="n">Path</span><span class="o">.</span><span class="n">home</span><span class="p">()</span> <span class="o">/</span> <span class="s2">".claude"</span><span class="p">)</span>
+</span><span data-line="33">
+</span><span data-line="34">
 <div class="viewcode-block" id="scan">
 <a class="viewcode-back" href="../../_autosummary/opsward.scan.html#opsward.scan">[docs]</a>
-</span><span data-line="33"><span class="k">def</span><span class="w"> </span><span class="nf">scan</span><span class="p">(</span><span class="n">project_root</span><span class="p">:</span> <span class="n">Path</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">claude_config_dir</span><span class="p">:</span> <span class="nb">object</span> <span class="o">=</span> <span class="n">_USER_CONFIG</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ScanResult</span><span class="p">:</span>
-</span><span data-line="34"><span class="w">    </span><span class="sd">"""Scan *project_root* and return a ScanResult.</span>
-</span><span data-line="35">
-</span><span data-line="36"><span class="sd">    ``claude_config_dir`` is the user's Claude Code config dir, whose ``skills/`` is</span>
-</span><span data-line="37"><span class="sd">    the global scope a project skill competes with (shadowing, listing budget). It</span>
-</span><span data-line="38"><span class="sd">    defaults to :func:`default_claude_config_dir`; pass ``None`` to read nothing</span>
-</span><span data-line="39"><span class="sd">    outside the project (tests, portable goldens). Reading it is still read-only.</span>
-</span><span data-line="40">
-</span><span data-line="41"><span class="sd">    &gt;&gt;&gt; import tempfile, pathlib</span>
-</span><span data-line="42"><span class="sd">    &gt;&gt;&gt; r = scan(pathlib.Path(tempfile.mkdtemp()), claude_config_dir=None)</span>
-</span><span data-line="43"><span class="sd">    &gt;&gt;&gt; r.project_type, r.global_skills</span>
-</span><span data-line="44"><span class="sd">    (&lt;ProjectType.unknown: 'unknown'&gt;, [])</span>
-</span><span data-line="45"><span class="sd">    """</span>
-</span><span data-line="46">    <span class="n">project_root</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">project_root</span><span class="p">)</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span>
-</span><span data-line="47">    <span class="n">result</span> <span class="o">=</span> <span class="n">ScanResult</span><span class="p">(</span><span class="n">project_root</span><span class="o">=</span><span class="n">project_root</span><span class="p">)</span>
-</span><span data-line="48">
-</span><span data-line="49">    <span class="n">result</span><span class="o">.</span><span class="n">project_type</span> <span class="o">=</span> <span class="n">_detect_project_type</span><span class="p">(</span><span class="n">project_root</span><span class="p">)</span>
-</span><span data-line="50">
-</span><span data-line="51">    <span class="c1"># CLAUDE.md — check root, then .claude/</span>
-</span><span data-line="52">    <span class="n">result</span><span class="o">.</span><span class="n">claude_md_path</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">claude_md_content</span> <span class="o">=</span> <span class="n">_find_claude_md</span><span class="p">(</span><span class="n">project_root</span><span class="p">)</span>
-</span><span data-line="53">
-</span><span data-line="54">    <span class="c1"># .claude/ sub-directories</span>
-</span><span data-line="55">    <span class="n">claude_dir</span> <span class="o">=</span> <span class="n">project_root</span> <span class="o">/</span> <span class="s2">".claude"</span>
-</span><span data-line="56">    <span class="n">result</span><span class="o">.</span><span class="n">skills</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">_scan_skills</span><span class="p">(</span><span class="n">claude_dir</span> <span class="o">/</span> <span class="s2">"skills"</span><span class="p">,</span> <span class="n">project_root</span><span class="o">=</span><span class="n">project_root</span><span class="p">))</span>
-</span><span data-line="57">
-</span><span data-line="58">    <span class="c1"># The user's global skill scope</span>
-</span><span data-line="59">    <span class="n">cfg</span> <span class="o">=</span> <span class="p">(</span>
-</span><span data-line="60">        <span class="n">default_claude_config_dir</span><span class="p">()</span>
-</span><span data-line="61">        <span class="k">if</span> <span class="n">claude_config_dir</span> <span class="ow">is</span> <span class="n">_USER_CONFIG</span>
-</span><span data-line="62">        <span class="k">else</span> <span class="n">claude_config_dir</span>
-</span><span data-line="63">    <span class="p">)</span>
-</span><span data-line="64">    <span class="k">if</span> <span class="n">cfg</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">cfg</span><span class="p">)</span> <span class="o">/</span> <span class="s2">"skills"</span><span class="p">)</span><span class="o">.</span><span class="n">is_dir</span><span class="p">():</span>
-</span><span data-line="65">        <span class="n">result</span><span class="o">.</span><span class="n">global_skills_dir</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">cfg</span><span class="p">)</span> <span class="o">/</span> <span class="s2">"skills"</span>
-</span><span data-line="66">        <span class="n">result</span><span class="o">.</span><span class="n">global_skills</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">_scan_skills</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">global_skills_dir</span><span class="p">))</span>
-</span><span data-line="67">    <span class="n">result</span><span class="o">.</span><span class="n">agents</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">_scan_agents</span><span class="p">(</span><span class="n">claude_dir</span> <span class="o">/</span> <span class="s2">"agents"</span><span class="p">))</span>
-</span><span data-line="68">    <span class="n">result</span><span class="o">.</span><span class="n">rules</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">_scan_rules</span><span class="p">(</span><span class="n">claude_dir</span> <span class="o">/</span> <span class="s2">"rules"</span><span class="p">))</span>
-</span><span data-line="69">
-</span><span data-line="70">    <span class="c1"># Hooks config</span>
-</span><span data-line="71">    <span class="n">result</span><span class="o">.</span><span class="n">hooks_path</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">hooks_config</span> <span class="o">=</span> <span class="n">_find_hooks</span><span class="p">(</span><span class="n">claude_dir</span><span class="p">)</span>
-</span><span data-line="72">
-</span><span data-line="73">    <span class="c1"># Docs directory</span>
-</span><span data-line="74">    <span class="n">result</span><span class="o">.</span><span class="n">docs</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">has_docs_guide</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">docs_guide_path</span> <span class="o">=</span> <span class="n">_scan_docs</span><span class="p">(</span>
-</span><span data-line="75">        <span class="n">project_root</span>
-</span><span data-line="76">    <span class="p">)</span>
-</span><span data-line="77">
-</span><span data-line="78">    <span class="c1"># Decision records live next to the docs</span>
-</span><span data-line="79">    <span class="n">docs_dir</span> <span class="o">=</span> <span class="n">docs_dir_for</span><span class="p">(</span><span class="n">project_root</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">project_type</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">docs_guide_path</span><span class="p">)</span>
-</span><span data-line="80">    <span class="k">if</span> <span class="p">(</span><span class="n">docs_dir</span> <span class="o">/</span> <span class="s2">"decisions"</span><span class="p">)</span><span class="o">.</span><span class="n">is_dir</span><span class="p">():</span>
-</span><span data-line="81">        <span class="n">result</span><span class="o">.</span><span class="n">decisions</span> <span class="o">=</span> <span class="p">[</span>
-</span><span data-line="82">            <span class="n">DocSpec</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="n">f</span><span class="o">.</span><span class="n">stem</span><span class="p">,</span> <span class="n">path</span><span class="o">=</span><span class="n">f</span><span class="p">,</span> <span class="n">size_bytes</span><span class="o">=</span><span class="n">_content_size</span><span class="p">(</span><span class="n">f</span><span class="p">))</span>
-</span><span data-line="83">            <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">iter_files</span><span class="p">(</span><span class="n">docs_dir</span> <span class="o">/</span> <span class="s2">"decisions"</span><span class="p">,</span> <span class="n">suffix</span><span class="o">=</span><span class="s2">".md"</span><span class="p">)</span>
-</span><span data-line="84">        <span class="p">]</span>
-</span><span data-line="85">
-</span><span data-line="86">    <span class="c1"># AGENTS.md</span>
-</span><span data-line="87">    <span class="n">agents_md</span> <span class="o">=</span> <span class="n">project_root</span> <span class="o">/</span> <span class="s2">"AGENTS.md"</span>
-</span><span data-line="88">    <span class="k">if</span> <span class="n">agents_md</span><span class="o">.</span><span class="n">is_file</span><span class="p">():</span>
-</span><span data-line="89">        <span class="n">result</span><span class="o">.</span><span class="n">agents_md_path</span> <span class="o">=</span> <span class="n">agents_md</span>
-</span><span data-line="90">        <span class="n">result</span><span class="o">.</span><span class="n">agents_md_content</span> <span class="o">=</span> <span class="n">read_text_safe</span><span class="p">(</span><span class="n">agents_md</span><span class="p">)</span>
-</span><span data-line="91">    <span class="n">result</span><span class="o">.</span><span class="n">host_files</span> <span class="o">=</span> <span class="n">read_host_files</span><span class="p">(</span><span class="n">project_root</span><span class="p">)</span>
-</span><span data-line="92">
-</span><span data-line="93">    <span class="c1"># Monorepo detection</span>
-</span><span data-line="94">    <span class="n">result</span><span class="o">.</span><span class="n">is_monorepo</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">monorepo_packages</span> <span class="o">=</span> <span class="n">_detect_monorepo</span><span class="p">(</span><span class="n">project_root</span><span class="p">)</span>
-</span><span data-line="95">
-</span><span data-line="96">    <span class="k">return</span> <span class="n">result</span></div>
-
-</span><span data-line="97">
-</span><span data-line="98">
-</span><span data-line="99"><span class="c1"># ---------------------------------------------------------------------------</span>
-</span><span data-line="100"><span class="c1"># Private helpers</span>
-</span><span data-line="101"><span class="c1"># ---------------------------------------------------------------------------</span>
-</span><span data-line="102">
+</span><span data-line="35"><span class="k">def</span><span class="w"> </span><span class="nf">scan</span><span class="p">(</span>
+</span><span data-line="36">    <span class="n">project_root</span><span class="p">:</span> <span class="n">Path</span><span class="p">,</span>
+</span><span data-line="37">    <span class="o">*</span><span class="p">,</span>
+</span><span data-line="38">    <span class="n">claude_config_dir</span><span class="p">:</span> <span class="nb">object</span> <span class="o">=</span> <span class="n">_USER_CONFIG</span><span class="p">,</span>
+</span><span data-line="39">    <span class="n">fleet_map</span><span class="p">:</span> <span class="nb">object</span> <span class="o">=</span> <span class="n">_FLEET_MAP_AUTO</span><span class="p">,</span>
+</span><span data-line="40"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ScanResult</span><span class="p">:</span>
+</span><span data-line="41"><span class="w">    </span><span class="sd">"""Scan *project_root* and return a ScanResult.</span>
+</span><span data-line="42">
+</span><span data-line="43"><span class="sd">    ``claude_config_dir`` is the user's Claude Code config dir, whose ``skills/`` is</span>
+</span><span data-line="44"><span class="sd">    the global scope a project skill competes with (shadowing, listing budget). It</span>
+</span><span data-line="45"><span class="sd">    defaults to :func:`default_claude_config_dir`; pass ``None`` to read nothing</span>
+</span><span data-line="46"><span class="sd">    outside the project (tests, portable goldens). Reading it is still read-only.</span>
+</span><span data-line="47">
+</span><span data-line="48"><span class="sd">    ``fleet_map`` is the fleet integration map (a ``fleet-map.yaml``) whose relations</span>
+</span><span data-line="49"><span class="sd">    this project consumes; by default the one the optional ``portulan`` package finds,</span>
+</span><span data-line="50"><span class="sd">    ``None`` to read none.</span>
+</span><span data-line="51">
+</span><span data-line="52"><span class="sd">    &gt;&gt;&gt; import tempfile, pathlib</span>
+</span><span data-line="53"><span class="sd">    &gt;&gt;&gt; r = scan(pathlib.Path(tempfile.mkdtemp()), claude_config_dir=None)</span>
+</span><span data-line="54"><span class="sd">    &gt;&gt;&gt; r.project_type, r.global_skills</span>
+</span><span data-line="55"><span class="sd">    (&lt;ProjectType.unknown: 'unknown'&gt;, [])</span>
+</span><span data-line="56"><span class="sd">    """</span>
+</span><span data-line="57">    <span class="n">project_root</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">project_root</span><span class="p">)</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span>
+</span><span data-line="58">    <span class="n">result</span> <span class="o">=</span> <span class="n">ScanResult</span><span class="p">(</span><span class="n">project_root</span><span class="o">=</span><span class="n">project_root</span><span class="p">)</span>
+</span><span data-line="59">
+</span><span data-line="60">    <span class="n">result</span><span class="o">.</span><span class="n">project_type</span> <span class="o">=</span> <span class="n">_detect_project_type</span><span class="p">(</span><span class="n">project_root</span><span class="p">)</span>
+</span><span data-line="61">
+</span><span data-line="62">    <span class="c1"># CLAUDE.md — check root, then .claude/</span>
+</span><span data-line="63">    <span class="n">result</span><span class="o">.</span><span class="n">claude_md_path</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">claude_md_content</span> <span class="o">=</span> <span class="n">_find_claude_md</span><span class="p">(</span><span class="n">project_root</span><span class="p">)</span>
+</span><span data-line="64">
+</span><span data-line="65">    <span class="c1"># .claude/ sub-directories</span>
+</span><span data-line="66">    <span class="n">claude_dir</span> <span class="o">=</span> <span class="n">project_root</span> <span class="o">/</span> <span class="s2">".claude"</span>
+</span><span data-line="67">    <span class="n">result</span><span class="o">.</span><span class="n">skills</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">_scan_skills</span><span class="p">(</span><span class="n">claude_dir</span> <span class="o">/</span> <span class="s2">"skills"</span><span class="p">,</span> <span class="n">project_root</span><span class="o">=</span><span class="n">project_root</span><span class="p">))</span>
+</span><span data-line="68">
+</span><span data-line="69">    <span class="c1"># The user's global skill scope</span>
+</span><span data-line="70">    <span class="n">cfg</span> <span class="o">=</span> <span class="p">(</span>
+</span><span data-line="71">        <span class="n">default_claude_config_dir</span><span class="p">()</span>
+</span><span data-line="72">        <span class="k">if</span> <span class="n">claude_config_dir</span> <span class="ow">is</span> <span class="n">_USER_CONFIG</span>
+</span><span data-line="73">        <span class="k">else</span> <span class="n">claude_config_dir</span>
+</span><span data-line="74">    <span class="p">)</span>
+</span><span data-line="75">    <span class="k">if</span> <span class="n">cfg</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">cfg</span><span class="p">)</span> <span class="o">/</span> <span class="s2">"skills"</span><span class="p">)</span><span class="o">.</span><span class="n">is_dir</span><span class="p">():</span>
+</span><span data-line="76">        <span class="n">result</span><span class="o">.</span><span class="n">global_skills_dir</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">cfg</span><span class="p">)</span> <span class="o">/</span> <span class="s2">"skills"</span>
+</span><span data-line="77">        <span class="n">result</span><span class="o">.</span><span class="n">global_skills</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">_scan_skills</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">global_skills_dir</span><span class="p">))</span>
+</span><span data-line="78">    <span class="n">result</span><span class="o">.</span><span class="n">agents</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">_scan_agents</span><span class="p">(</span><span class="n">claude_dir</span> <span class="o">/</span> <span class="s2">"agents"</span><span class="p">))</span>
+</span><span data-line="79">    <span class="n">result</span><span class="o">.</span><span class="n">rules</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">_scan_rules</span><span class="p">(</span><span class="n">claude_dir</span> <span class="o">/</span> <span class="s2">"rules"</span><span class="p">))</span>
+</span><span data-line="80">
+</span><span data-line="81">    <span class="c1"># Hooks config</span>
+</span><span data-line="82">    <span class="n">result</span><span class="o">.</span><span class="n">hooks_path</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">hooks_config</span> <span class="o">=</span> <span class="n">_find_hooks</span><span class="p">(</span><span class="n">claude_dir</span><span class="p">)</span>
+</span><span data-line="83">
+</span><span data-line="84">    <span class="c1"># Docs directory</span>
+</span><span data-line="85">    <span class="n">result</span><span class="o">.</span><span class="n">docs</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">has_docs_guide</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">docs_guide_path</span> <span class="o">=</span> <span class="n">_scan_docs</span><span class="p">(</span>
+</span><span data-line="86">        <span class="n">project_root</span>
+</span><span data-line="87">    <span class="p">)</span>
+</span><span data-line="88">
+</span><span data-line="89">    <span class="c1"># Decision records live next to the docs</span>
+</span><span data-line="90">    <span class="n">docs_dir</span> <span class="o">=</span> <span class="n">docs_dir_for</span><span class="p">(</span><span class="n">project_root</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">project_type</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">docs_guide_path</span><span class="p">)</span>
+</span><span data-line="91">    <span class="k">if</span> <span class="p">(</span><span class="n">docs_dir</span> <span class="o">/</span> <span class="s2">"decisions"</span><span class="p">)</span><span class="o">.</span><span class="n">is_dir</span><span class="p">():</span>
+</span><span data-line="92">        <span class="n">result</span><span class="o">.</span><span class="n">decisions</span> <span class="o">=</span> <span class="p">[</span>
+</span><span data-line="93">            <span class="n">DocSpec</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="n">f</span><span class="o">.</span><span class="n">stem</span><span class="p">,</span> <span class="n">path</span><span class="o">=</span><span class="n">f</span><span class="p">,</span> <span class="n">size_bytes</span><span class="o">=</span><span class="n">_content_size</span><span class="p">(</span><span class="n">f</span><span class="p">))</span>
+</span><span data-line="94">            <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">iter_files</span><span class="p">(</span><span class="n">docs_dir</span> <span class="o">/</span> <span class="s2">"decisions"</span><span class="p">,</span> <span class="n">suffix</span><span class="o">=</span><span class="s2">".md"</span><span class="p">)</span>
+</span><span data-line="95">        <span class="p">]</span>
+</span><span data-line="96">
+</span><span data-line="97">    <span class="c1"># AGENTS.md</span>
+</span><span data-line="98">    <span class="n">agents_md</span> <span class="o">=</span> <span class="n">project_root</span> <span class="o">/</span> <span class="s2">"AGENTS.md"</span>
+</span><span data-line="99">    <span class="k">if</span> <span class="n">agents_md</span><span class="o">.</span><span class="n">is_file</span><span class="p">():</span>
+</span><span data-line="100">        <span class="n">result</span><span class="o">.</span><span class="n">agents_md_path</span> <span class="o">=</span> <span class="n">agents_md</span>
+</span><span data-line="101">        <span class="n">result</span><span class="o">.</span><span class="n">agents_md_content</span> <span class="o">=</span> <span class="n">read_text_safe</span><span class="p">(</span><span class="n">agents_md</span><span class="p">)</span>
+</span><span data-line="102">    <span class="n">result</span><span class="o">.</span><span class="n">host_files</span> <span class="o">=</span> <span class="n">read_host_files</span><span class="p">(</span><span class="n">project_root</span><span class="p">)</span>
 </span><span data-line="103">
-</span><span data-line="104"><span class="k">def</span><span class="w"> </span><span class="nf">_content_size</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
-</span><span data-line="105"><span class="w">    </span><span class="sd">"""Byte size of *path* with line endings normalized to LF.</span>
+</span><span data-line="104">    <span class="c1"># Monorepo detection</span>
+</span><span data-line="105">    <span class="n">result</span><span class="o">.</span><span class="n">is_monorepo</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">monorepo_packages</span> <span class="o">=</span> <span class="n">_detect_monorepo</span><span class="p">(</span><span class="n">project_root</span><span class="p">)</span>
 </span><span data-line="106">
-</span><span data-line="107"><span class="sd">    The size feeds stub heuristics (``maintain``'s ``_MIN_DOC_BYTES``, ``score``'s</span>
-</span><span data-line="108"><span class="sd">    empty-doc check) and is printed by ``diagnose -v``. Using the raw on-disk size</span>
-</span><span data-line="109"><span class="sd">    made those host-dependent: Git for Windows defaults to ``core.autocrlf=true``,</span>
-</span><span data-line="110"><span class="sd">    so the same doc measured larger there and could stop being flagged as a stub.</span>
+</span><span data-line="107">    <span class="c1"># Fleet integration map: relations this project consumes</span>
+</span><span data-line="108">    <span class="n">result</span><span class="o">.</span><span class="n">fleet_relations</span> <span class="o">=</span> <span class="n">_fleet_relations</span><span class="p">(</span><span class="n">project_root</span><span class="p">,</span> <span class="n">fleet_map</span><span class="p">)</span>
+</span><span data-line="109">
+</span><span data-line="110">    <span class="k">return</span> <span class="n">result</span></div>
+
 </span><span data-line="111">
-</span><span data-line="112"><span class="sd">    &gt;&gt;&gt; import tempfile, pathlib</span>
-</span><span data-line="113"><span class="sd">    &gt;&gt;&gt; d = pathlib.Path(tempfile.mkdtemp())</span>
-</span><span data-line="114"><span class="sd">    &gt;&gt;&gt; _ = (d / 'a.md').write_bytes(b'a\\r\\nb\\r\\n')</span>
-</span><span data-line="115"><span class="sd">    &gt;&gt;&gt; _content_size(d / 'a.md')</span>
-</span><span data-line="116"><span class="sd">    4</span>
-</span><span data-line="117"><span class="sd">    """</span>
-</span><span data-line="118">    <span class="k">return</span> <span class="nb">len</span><span class="p">(</span><span class="n">path</span><span class="o">.</span><span class="n">read_bytes</span><span class="p">()</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="sa">b</span><span class="s2">"</span><span class="se">\r\n</span><span class="s2">"</span><span class="p">,</span> <span class="sa">b</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">))</span>
+</span><span data-line="112">
+</span><span data-line="113"><span class="c1"># ---------------------------------------------------------------------------</span>
+</span><span data-line="114"><span class="c1"># Private helpers</span>
+</span><span data-line="115">
+</span><span data-line="116">
+</span><span data-line="117"><span class="n">_REMOTE_URL</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"^\s*url\s*=\s*(\S+?)(?:\.git)?\s*$"</span><span class="p">,</span> <span class="n">re</span><span class="o">.</span><span class="n">M</span><span class="p">)</span>
+</span><span data-line="118">
 </span><span data-line="119">
-</span><span data-line="120">
-</span><span data-line="121"><span class="k">def</span><span class="w"> </span><span class="nf">_detect_project_type</span><span class="p">(</span><span class="n">root</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ProjectType</span><span class="p">:</span>
-</span><span data-line="122">    <span class="n">has_python</span> <span class="o">=</span> <span class="p">(</span>
-</span><span data-line="123">        <span class="p">(</span><span class="n">root</span> <span class="o">/</span> <span class="s2">"pyproject.toml"</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">()</span>
-</span><span data-line="124">        <span class="ow">or</span> <span class="p">(</span><span class="n">root</span> <span class="o">/</span> <span class="s2">"setup.py"</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">()</span>
-</span><span data-line="125">        <span class="ow">or</span> <span class="p">(</span><span class="n">root</span> <span class="o">/</span> <span class="s2">"setup.cfg"</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">()</span>
-</span><span data-line="126">        <span class="ow">or</span> <span class="p">(</span><span class="n">root</span> <span class="o">/</span> <span class="s2">"requirements.txt"</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">()</span>
-</span><span data-line="127">    <span class="p">)</span>
-</span><span data-line="128">    <span class="n">has_jsts</span> <span class="o">=</span> <span class="p">(</span><span class="n">root</span> <span class="o">/</span> <span class="s2">"package.json"</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">()</span> <span class="ow">or</span> <span class="p">(</span><span class="n">root</span> <span class="o">/</span> <span class="s2">"tsconfig.json"</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">()</span>
-</span><span data-line="129">    <span class="k">if</span> <span class="n">has_python</span> <span class="ow">and</span> <span class="n">has_jsts</span><span class="p">:</span>
-</span><span data-line="130">        <span class="k">return</span> <span class="n">ProjectType</span><span class="o">.</span><span class="n">mixed</span>
-</span><span data-line="131">    <span class="k">if</span> <span class="n">has_python</span><span class="p">:</span>
-</span><span data-line="132">        <span class="k">return</span> <span class="n">ProjectType</span><span class="o">.</span><span class="n">python</span>
-</span><span data-line="133">    <span class="k">if</span> <span class="n">has_jsts</span><span class="p">:</span>
-</span><span data-line="134">        <span class="k">return</span> <span class="n">ProjectType</span><span class="o">.</span><span class="n">jsts</span>
-</span><span data-line="135">    <span class="k">return</span> <span class="n">ProjectType</span><span class="o">.</span><span class="n">unknown</span>
-</span><span data-line="136">
-</span><span data-line="137">
-</span><span data-line="138"><span class="k">def</span><span class="w"> </span><span class="nf">_find_claude_md</span><span class="p">(</span><span class="n">root</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">Path</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="nb">str</span><span class="p">]:</span>
-</span><span data-line="139">    <span class="k">for</span> <span class="n">candidate</span> <span class="ow">in</span> <span class="p">(</span><span class="n">root</span> <span class="o">/</span> <span class="s2">"CLAUDE.md"</span><span class="p">,</span> <span class="n">root</span> <span class="o">/</span> <span class="s2">".claude"</span> <span class="o">/</span> <span class="s2">"CLAUDE.md"</span><span class="p">):</span>
-</span><span data-line="140">        <span class="k">if</span> <span class="n">candidate</span><span class="o">.</span><span class="n">is_file</span><span class="p">():</span>
-</span><span data-line="141">            <span class="k">return</span> <span class="n">candidate</span><span class="p">,</span> <span class="n">read_text_safe</span><span class="p">(</span><span class="n">candidate</span><span class="p">)</span>
-</span><span data-line="142">    <span class="k">return</span> <span class="kc">None</span><span class="p">,</span> <span class="s2">""</span>
-</span><span data-line="143">
-</span><span data-line="144">
-</span><span data-line="145"><span class="k">def</span><span class="w"> </span><span class="nf">_scan_skills</span><span class="p">(</span><span class="n">skills_dir</span><span class="p">:</span> <span class="n">Path</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">project_root</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Path</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">):</span>
-</span><span data-line="146"><span class="w">    </span><span class="sd">"""Skills under *skills_dir*; with *project_root*, also where each entry's canonical twin would be."""</span>
-</span><span data-line="147">    <span class="k">for</span> <span class="n">skill_path</span> <span class="ow">in</span> <span class="n">iter_subdirs</span><span class="p">(</span><span class="n">skills_dir</span><span class="p">):</span>
-</span><span data-line="148">        <span class="n">skill_md</span> <span class="o">=</span> <span class="n">skill_path</span> <span class="o">/</span> <span class="s2">"SKILL.md"</span>
-</span><span data-line="149">        <span class="n">has_skill_md</span> <span class="o">=</span> <span class="n">skill_md</span><span class="o">.</span><span class="n">is_file</span><span class="p">()</span>
-</span><span data-line="150">        <span class="n">description</span> <span class="o">=</span> <span class="s2">""</span>
-</span><span data-line="151">        <span class="n">frontmatter</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="p">{}</span>
-</span><span data-line="152">        <span class="n">line_count</span> <span class="o">=</span> <span class="mi">0</span>
-</span><span data-line="153">        <span class="k">if</span> <span class="n">has_skill_md</span><span class="p">:</span>
-</span><span data-line="154">            <span class="n">content</span> <span class="o">=</span> <span class="n">read_text_safe</span><span class="p">(</span><span class="n">skill_md</span><span class="p">)</span>
-</span><span data-line="155">            <span class="n">line_count</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">content</span><span class="o">.</span><span class="n">splitlines</span><span class="p">())</span>
-</span><span data-line="156">            <span class="n">frontmatter</span> <span class="o">=</span> <span class="n">_parse_frontmatter</span><span class="p">(</span><span class="n">content</span><span class="p">)</span>
-</span><span data-line="157">            <span class="n">description</span> <span class="o">=</span> <span class="n">_description_of</span><span class="p">(</span><span class="n">content</span><span class="p">,</span> <span class="n">frontmatter</span><span class="p">)</span>
-</span><span data-line="158">        <span class="n">is_link</span> <span class="o">=</span> <span class="n">skill_path</span><span class="o">.</span><span class="n">is_symlink</span><span class="p">()</span>
-</span><span data-line="159">        <span class="k">try</span><span class="p">:</span>
-</span><span data-line="160">            <span class="n">real_path</span> <span class="o">=</span> <span class="n">skill_path</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span>
-</span><span data-line="161">        <span class="k">except</span> <span class="ne">OSError</span><span class="p">:</span>
-</span><span data-line="162">            <span class="n">real_path</span> <span class="o">=</span> <span class="kc">None</span>
-</span><span data-line="163">        <span class="n">canonical</span> <span class="o">=</span> <span class="kc">None</span>
-</span><span data-line="164">        <span class="k">if</span> <span class="n">project_root</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">is_link</span><span class="p">:</span>
-</span><span data-line="165">            <span class="n">canonical</span> <span class="o">=</span> <span class="n">_canonical_skill_location</span><span class="p">(</span>
-</span><span data-line="166">                <span class="n">project_root</span><span class="p">,</span> <span class="n">skill_path</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="n">skill_path</span>
-</span><span data-line="167">            <span class="p">)</span>
-</span><span data-line="168">        <span class="k">yield</span> <span class="n">SkillInfo</span><span class="p">(</span>
-</span><span data-line="169">            <span class="n">name</span><span class="o">=</span><span class="n">skill_path</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
-</span><span data-line="170">            <span class="n">path</span><span class="o">=</span><span class="n">skill_path</span><span class="p">,</span>
-</span><span data-line="171">            <span class="n">has_skill_md</span><span class="o">=</span><span class="n">has_skill_md</span><span class="p">,</span>
-</span><span data-line="172">            <span class="n">description</span><span class="o">=</span><span class="n">description</span><span class="p">,</span>
-</span><span data-line="173">            <span class="n">frontmatter</span><span class="o">=</span><span class="n">frontmatter</span><span class="p">,</span>
-</span><span data-line="174">            <span class="n">line_count</span><span class="o">=</span><span class="n">line_count</span><span class="p">,</span>
-</span><span data-line="175">            <span class="n">is_link</span><span class="o">=</span><span class="n">is_link</span><span class="p">,</span>
-</span><span data-line="176">            <span class="n">real_path</span><span class="o">=</span><span class="n">real_path</span><span class="p">,</span>
-</span><span data-line="177">            <span class="n">canonical_path</span><span class="o">=</span><span class="n">canonical</span><span class="p">,</span>
-</span><span data-line="178">        <span class="p">)</span>
+</span><span data-line="120"><span class="k">def</span><span class="w"> </span><span class="nf">_repo_names</span><span class="p">(</span><span class="n">project_root</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">set</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+</span><span data-line="121"><span class="w">    </span><span class="sd">"""The project's folder name and the repo names of its git remotes."""</span>
+</span><span data-line="122">    <span class="n">names</span> <span class="o">=</span> <span class="p">{</span><span class="n">project_root</span><span class="o">.</span><span class="n">name</span><span class="p">}</span>
+</span><span data-line="123">    <span class="n">config</span> <span class="o">=</span> <span class="n">read_text_safe</span><span class="p">(</span><span class="n">project_root</span> <span class="o">/</span> <span class="s2">".git"</span> <span class="o">/</span> <span class="s2">"config"</span><span class="p">)</span>
+</span><span data-line="124">    <span class="n">names</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">u</span><span class="o">.</span><span class="n">rstrip</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span><span class="o">.</span><span class="n">rsplit</span><span class="p">(</span><span class="s2">"/"</span><span class="p">,</span> <span class="mi">1</span><span class="p">)[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">rsplit</span><span class="p">(</span><span class="s2">":"</span><span class="p">,</span> <span class="mi">1</span><span class="p">)[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="k">for</span> <span class="n">u</span> <span class="ow">in</span> <span class="n">_REMOTE_URL</span><span class="o">.</span><span class="n">findall</span><span class="p">(</span><span class="n">config</span><span class="p">))</span>
+</span><span data-line="125">    <span class="k">return</span> <span class="n">names</span>
+</span><span data-line="126">
+</span><span data-line="127">
+</span><span data-line="128"><span class="k">def</span><span class="w"> </span><span class="nf">_fleet_relations</span><span class="p">(</span><span class="n">project_root</span><span class="p">:</span> <span class="n">Path</span><span class="p">,</span> <span class="n">fleet_map</span><span class="p">:</span> <span class="nb">object</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">]:</span>
+</span><span data-line="129"><span class="w">    </span><span class="sd">"""Relations of the fleet map in which this project is the consumer; ``[]`` if none.</span>
+</span><span data-line="130">
+</span><span data-line="131"><span class="sd">    Degrades silently: no ``portulan``, no map, or an unreadable map all give ``[]``.</span>
+</span><span data-line="132"><span class="sd">    """</span>
+</span><span data-line="133">    <span class="k">if</span> <span class="n">fleet_map</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="134">        <span class="k">return</span> <span class="p">[]</span>
+</span><span data-line="135">    <span class="k">try</span><span class="p">:</span>
+</span><span data-line="136">        <span class="kn">import</span><span class="w"> </span><span class="nn">portulan</span>
+</span><span data-line="137">    <span class="k">except</span> <span class="ne">ImportError</span><span class="p">:</span>
+</span><span data-line="138">        <span class="k">return</span> <span class="p">[]</span>
+</span><span data-line="139">    <span class="n">path</span> <span class="o">=</span> <span class="n">portulan</span><span class="o">.</span><span class="n">find_map</span><span class="p">()</span> <span class="k">if</span> <span class="n">fleet_map</span> <span class="ow">is</span> <span class="n">_FLEET_MAP_AUTO</span> <span class="k">else</span> <span class="n">Path</span><span class="p">(</span><span class="n">fleet_map</span><span class="p">)</span>
+</span><span data-line="140">    <span class="k">if</span> <span class="n">path</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">Path</span><span class="p">(</span><span class="n">path</span><span class="p">)</span><span class="o">.</span><span class="n">is_file</span><span class="p">():</span>
+</span><span data-line="141">        <span class="k">return</span> <span class="p">[]</span>
+</span><span data-line="142">    <span class="k">try</span><span class="p">:</span>
+</span><span data-line="143">        <span class="n">m</span> <span class="o">=</span> <span class="n">portulan</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+</span><span data-line="144">    <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>  <span class="c1"># noqa: BLE001 - a broken map must not break a scan</span>
+</span><span data-line="145">        <span class="k">return</span> <span class="p">[]</span>
+</span><span data-line="146">    <span class="n">contexts</span> <span class="o">=</span> <span class="n">m</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"contexts"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{}</span>
+</span><span data-line="147">    <span class="n">seen</span><span class="p">,</span> <span class="n">out</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(),</span> <span class="p">[]</span>
+</span><span data-line="148">    <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">_repo_names</span><span class="p">(</span><span class="n">project_root</span><span class="p">)):</span>
+</span><span data-line="149">        <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">portulan</span><span class="o">.</span><span class="n">relations_of</span><span class="p">(</span><span class="n">m</span><span class="p">,</span> <span class="n">repo</span><span class="o">=</span><span class="n">name</span><span class="p">):</span>
+</span><span data-line="150">            <span class="k">if</span> <span class="p">(</span><span class="n">contexts</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">r</span><span class="p">[</span><span class="s2">"provider"</span><span class="p">])</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"external"</span><span class="p">):</span>
+</span><span data-line="151">                <span class="k">continue</span>  <span class="c1"># an outside system: the contract is the adapter's own test</span>
+</span><span data-line="152">            <span class="k">if</span> <span class="n">r</span><span class="p">[</span><span class="s2">"id"</span><span class="p">]</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">seen</span><span class="p">:</span>
+</span><span data-line="153">                <span class="n">seen</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">r</span><span class="p">[</span><span class="s2">"id"</span><span class="p">])</span>
+</span><span data-line="154">                <span class="n">out</span><span class="o">.</span><span class="n">append</span><span class="p">({</span>
+</span><span data-line="155">                    <span class="s2">"id"</span><span class="p">:</span> <span class="n">r</span><span class="p">[</span><span class="s2">"id"</span><span class="p">],</span> <span class="s2">"provider"</span><span class="p">:</span> <span class="n">r</span><span class="p">[</span><span class="s2">"provider"</span><span class="p">],</span> <span class="s2">"pattern"</span><span class="p">:</span> <span class="n">r</span><span class="p">[</span><span class="s2">"pattern"</span><span class="p">],</span>
+</span><span data-line="156">                    <span class="s2">"contract_status"</span><span class="p">:</span> <span class="n">r</span><span class="p">[</span><span class="s2">"contract_status"</span><span class="p">],</span>
+</span><span data-line="157">                    <span class="s2">"tests"</span><span class="p">:</span> <span class="nb">list</span><span class="p">((</span><span class="n">r</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"contract"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"tests"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[]),</span>
+</span><span data-line="158">                <span class="p">})</span>
+</span><span data-line="159">    <span class="k">return</span> <span class="n">out</span>
+</span><span data-line="160"><span class="c1"># ---------------------------------------------------------------------------</span>
+</span><span data-line="161">
+</span><span data-line="162">
+</span><span data-line="163"><span class="k">def</span><span class="w"> </span><span class="nf">_content_size</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+</span><span data-line="164"><span class="w">    </span><span class="sd">"""Byte size of *path* with line endings normalized to LF.</span>
+</span><span data-line="165">
+</span><span data-line="166"><span class="sd">    The size feeds stub heuristics (``maintain``'s ``_MIN_DOC_BYTES``, ``score``'s</span>
+</span><span data-line="167"><span class="sd">    empty-doc check) and is printed by ``diagnose -v``. Using the raw on-disk size</span>
+</span><span data-line="168"><span class="sd">    made those host-dependent: Git for Windows defaults to ``core.autocrlf=true``,</span>
+</span><span data-line="169"><span class="sd">    so the same doc measured larger there and could stop being flagged as a stub.</span>
+</span><span data-line="170">
+</span><span data-line="171"><span class="sd">    &gt;&gt;&gt; import tempfile, pathlib</span>
+</span><span data-line="172"><span class="sd">    &gt;&gt;&gt; d = pathlib.Path(tempfile.mkdtemp())</span>
+</span><span data-line="173"><span class="sd">    &gt;&gt;&gt; _ = (d / 'a.md').write_bytes(b'a\\r\\nb\\r\\n')</span>
+</span><span data-line="174"><span class="sd">    &gt;&gt;&gt; _content_size(d / 'a.md')</span>
+</span><span data-line="175"><span class="sd">    4</span>
+</span><span data-line="176"><span class="sd">    """</span>
+</span><span data-line="177">    <span class="k">return</span> <span class="nb">len</span><span class="p">(</span><span class="n">path</span><span class="o">.</span><span class="n">read_bytes</span><span class="p">()</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="sa">b</span><span class="s2">"</span><span class="se">\r\n</span><span class="s2">"</span><span class="p">,</span> <span class="sa">b</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">))</span>
+</span><span data-line="178">
 </span><span data-line="179">
-</span><span data-line="180">
-</span><span data-line="181"><span class="k">def</span><span class="w"> </span><span class="nf">_canonical_skill_location</span><span class="p">(</span>
-</span><span data-line="182">    <span class="n">project_root</span><span class="p">:</span> <span class="n">Path</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">exclude</span><span class="p">:</span> <span class="n">Path</span>
-</span><span data-line="183"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Path</span><span class="p">]:</span>
-</span><span data-line="184"><span class="w">    </span><span class="sd">"""``skills/&lt;name&gt;`` or ``&lt;pkg&gt;/data/skills/&lt;name&gt;`` holding a SKILL.md, other than *exclude*.</span>
-</span><span data-line="185">
-</span><span data-line="186"><span class="sd">    These are the two real locations skill-package-setup allows; a real directory</span>
-</span><span data-line="187"><span class="sd">    under ``.claude/skills`` next to one of them is the unmigrated state. ``&lt;pkg&gt;`` is a</span>
-</span><span data-line="188"><span class="sd">    Python package (a directory with ``__init__.py``) at the root or under ``src/``, so</span>
-</span><span data-line="189"><span class="sd">    fixtures under ``tests/data/skills`` are not mistaken for a canonical copy.</span>
-</span><span data-line="190"><span class="sd">    """</span>
-</span><span data-line="191">    <span class="n">candidates</span> <span class="o">=</span> <span class="p">[</span><span class="n">project_root</span> <span class="o">/</span> <span class="s2">"skills"</span> <span class="o">/</span> <span class="n">name</span><span class="p">]</span>
-</span><span data-line="192">    <span class="k">for</span> <span class="n">parent</span> <span class="ow">in</span> <span class="p">(</span><span class="n">project_root</span><span class="p">,</span> <span class="n">project_root</span> <span class="o">/</span> <span class="s2">"src"</span><span class="p">):</span>
-</span><span data-line="193">        <span class="k">try</span><span class="p">:</span>
-</span><span data-line="194">            <span class="n">children</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">parent</span><span class="o">.</span><span class="n">iterdir</span><span class="p">())</span> <span class="k">if</span> <span class="n">parent</span><span class="o">.</span><span class="n">is_dir</span><span class="p">()</span> <span class="k">else</span> <span class="p">[]</span>
-</span><span data-line="195">        <span class="k">except</span> <span class="ne">OSError</span><span class="p">:</span>
-</span><span data-line="196">            <span class="k">continue</span>
-</span><span data-line="197">        <span class="k">for</span> <span class="n">child</span> <span class="ow">in</span> <span class="n">children</span><span class="p">:</span>
-</span><span data-line="198">            <span class="k">if</span> <span class="p">(</span>
-</span><span data-line="199">                <span class="n">child</span><span class="o">.</span><span class="n">is_dir</span><span class="p">()</span>
-</span><span data-line="200">                <span class="ow">and</span> <span class="ow">not</span> <span class="n">child</span><span class="o">.</span><span class="n">name</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"."</span><span class="p">)</span>
-</span><span data-line="201">                <span class="ow">and</span> <span class="p">(</span><span class="n">child</span> <span class="o">/</span> <span class="s2">"__init__.py"</span><span class="p">)</span><span class="o">.</span><span class="n">is_file</span><span class="p">()</span>
-</span><span data-line="202">            <span class="p">):</span>
-</span><span data-line="203">                <span class="n">candidates</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">child</span> <span class="o">/</span> <span class="s2">"data"</span> <span class="o">/</span> <span class="s2">"skills"</span> <span class="o">/</span> <span class="n">name</span><span class="p">)</span>
-</span><span data-line="204">    <span class="k">for</span> <span class="n">cand</span> <span class="ow">in</span> <span class="n">candidates</span><span class="p">:</span>
-</span><span data-line="205">        <span class="k">try</span><span class="p">:</span>
-</span><span data-line="206">            <span class="k">if</span> <span class="p">(</span><span class="n">cand</span> <span class="o">/</span> <span class="s2">"SKILL.md"</span><span class="p">)</span><span class="o">.</span><span class="n">is_file</span><span class="p">()</span> <span class="ow">and</span> <span class="n">cand</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span> <span class="o">!=</span> <span class="n">exclude</span><span class="o">.</span><span class="n">resolve</span><span class="p">():</span>
-</span><span data-line="207">                <span class="k">return</span> <span class="n">cand</span>
-</span><span data-line="208">        <span class="k">except</span> <span class="ne">OSError</span><span class="p">:</span>
-</span><span data-line="209">            <span class="k">continue</span>
-</span><span data-line="210">    <span class="k">return</span> <span class="kc">None</span>
-</span><span data-line="211">
-</span><span data-line="212">
-</span><span data-line="213"><span class="k">def</span><span class="w"> </span><span class="nf">_scan_agents</span><span class="p">(</span><span class="n">agents_dir</span><span class="p">:</span> <span class="n">Path</span><span class="p">):</span>
-</span><span data-line="214"><span class="w">    </span><span class="sd">"""Agents under ``.claude/agents/``, subfolders included, identified by ``name:`` (opsward#39).</span>
-</span><span data-line="215">
-</span><span data-line="216"><span class="sd">    A file in a subfolder counts only if it declares a ``name:`` (a README kept beside</span>
-</span><span data-line="217"><span class="sd">    the agents is documentation, not an agent). Two files declaring one name are both</span>
-</span><span data-line="218"><span class="sd">    returned, in scan order, so the scorer can report the collision; the host loads only</span>
-</span><span data-line="219"><span class="sd">    one of them.</span>
-</span><span data-line="220"><span class="sd">    """</span>
-</span><span data-line="221">    <span class="k">for</span> <span class="n">agent_file</span> <span class="ow">in</span> <span class="n">iter_files</span><span class="p">(</span><span class="n">agents_dir</span><span class="p">,</span> <span class="n">suffix</span><span class="o">=</span><span class="s2">".md"</span><span class="p">,</span> <span class="n">recursive</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
-</span><span data-line="222">        <span class="n">content</span> <span class="o">=</span> <span class="n">read_text_safe</span><span class="p">(</span><span class="n">agent_file</span><span class="p">)</span>
-</span><span data-line="223">        <span class="n">frontmatter</span> <span class="o">=</span> <span class="n">_parse_frontmatter</span><span class="p">(</span><span class="n">content</span><span class="p">)</span>
-</span><span data-line="224">        <span class="n">declared</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">frontmatter</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"name"</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
-</span><span data-line="225">        <span class="k">if</span> <span class="n">agent_file</span><span class="o">.</span><span class="n">parent</span> <span class="o">!=</span> <span class="n">agents_dir</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">declared</span><span class="p">:</span>
-</span><span data-line="226">            <span class="k">continue</span>
-</span><span data-line="227">        <span class="k">yield</span> <span class="n">AgentInfo</span><span class="p">(</span>
-</span><span data-line="228">            <span class="n">name</span><span class="o">=</span><span class="n">declared</span> <span class="ow">or</span> <span class="n">agent_file</span><span class="o">.</span><span class="n">stem</span><span class="p">,</span>
-</span><span data-line="229">            <span class="n">path</span><span class="o">=</span><span class="n">agent_file</span><span class="p">,</span>
-</span><span data-line="230">            <span class="n">description</span><span class="o">=</span><span class="n">_description_of</span><span class="p">(</span><span class="n">content</span><span class="p">,</span> <span class="n">frontmatter</span><span class="p">),</span>
-</span><span data-line="231">        <span class="p">)</span>
-</span><span data-line="232">
-</span><span data-line="233">
-</span><span data-line="234"><span class="k">def</span><span class="w"> </span><span class="nf">_scan_rules</span><span class="p">(</span><span class="n">rules_dir</span><span class="p">:</span> <span class="n">Path</span><span class="p">):</span>
-</span><span data-line="235">    <span class="k">for</span> <span class="n">rule_file</span> <span class="ow">in</span> <span class="n">iter_files</span><span class="p">(</span><span class="n">rules_dir</span><span class="p">,</span> <span class="n">suffix</span><span class="o">=</span><span class="s2">".md"</span><span class="p">):</span>
-</span><span data-line="236">        <span class="n">content</span> <span class="o">=</span> <span class="n">read_text_safe</span><span class="p">(</span><span class="n">rule_file</span><span class="p">)</span>
-</span><span data-line="237">        <span class="k">yield</span> <span class="n">RuleInfo</span><span class="p">(</span>
-</span><span data-line="238">            <span class="n">name</span><span class="o">=</span><span class="n">rule_file</span><span class="o">.</span><span class="n">stem</span><span class="p">,</span>
-</span><span data-line="239">            <span class="n">path</span><span class="o">=</span><span class="n">rule_file</span><span class="p">,</span>
-</span><span data-line="240">            <span class="n">content</span><span class="o">=</span><span class="n">content</span><span class="p">,</span>
-</span><span data-line="241">        <span class="p">)</span>
-</span><span data-line="242">
-</span><span data-line="243">
-</span><span data-line="244"><span class="k">def</span><span class="w"> </span><span class="nf">_find_hooks</span><span class="p">(</span><span class="n">claude_dir</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">Path</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="nb">dict</span> <span class="o">|</span> <span class="kc">None</span><span class="p">]:</span>
-</span><span data-line="245">    <span class="c1"># hooks.json takes priority, then settings.local.json</span>
-</span><span data-line="246">    <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"hooks.json"</span><span class="p">,</span> <span class="s2">"settings.local.json"</span><span class="p">):</span>
-</span><span data-line="247">        <span class="n">candidate</span> <span class="o">=</span> <span class="n">claude_dir</span> <span class="o">/</span> <span class="n">name</span>
-</span><span data-line="248">        <span class="k">if</span> <span class="n">candidate</span><span class="o">.</span><span class="n">is_file</span><span class="p">():</span>
-</span><span data-line="249">            <span class="n">data</span> <span class="o">=</span> <span class="n">read_json_safe</span><span class="p">(</span><span class="n">candidate</span><span class="p">)</span>
-</span><span data-line="250">            <span class="k">if</span> <span class="n">data</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="251">                <span class="k">return</span> <span class="n">candidate</span><span class="p">,</span> <span class="n">data</span>
-</span><span data-line="252">    <span class="k">return</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span>
-</span><span data-line="253">
-</span><span data-line="254">
-</span><span data-line="255"><span class="k">def</span><span class="w"> </span><span class="nf">_docs_dir</span><span class="p">(</span><span class="n">root</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Path</span><span class="p">]:</span>
-</span><span data-line="256"><span class="w">    </span><span class="sd">"""``docs/`` if present, else ``misc/docs/``, else ``None``."""</span>
-</span><span data-line="257">    <span class="k">for</span> <span class="n">cand</span> <span class="ow">in</span> <span class="p">(</span><span class="n">root</span> <span class="o">/</span> <span class="s2">"docs"</span><span class="p">,</span> <span class="n">root</span> <span class="o">/</span> <span class="s2">"misc"</span> <span class="o">/</span> <span class="s2">"docs"</span><span class="p">):</span>
-</span><span data-line="258">        <span class="k">if</span> <span class="n">cand</span><span class="o">.</span><span class="n">is_dir</span><span class="p">():</span>
-</span><span data-line="259">            <span class="k">return</span> <span class="n">cand</span>
-</span><span data-line="260">    <span class="k">return</span> <span class="kc">None</span>
-</span><span data-line="261">
-</span><span data-line="262">
-</span><span data-line="263"><span class="k">def</span><span class="w"> </span><span class="nf">docs_dir_for</span><span class="p">(</span>
-</span><span data-line="264">    <span class="n">root</span><span class="p">:</span> <span class="n">Path</span><span class="p">,</span> <span class="n">project_type</span><span class="p">:</span> <span class="n">ProjectType</span><span class="p">,</span> <span class="n">docs_guide_path</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Path</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
-</span><span data-line="265"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Path</span><span class="p">:</span>
-</span><span data-line="266"><span class="w">    </span><span class="sd">"""The one docs folder every stage agrees on: the docs_guide's folder, else the</span>
-</span><span data-line="267"><span class="sd">    existing ``docs/`` or ``misc/docs/``, else the convention ``generate`` scaffolds</span>
-</span><span data-line="268"><span class="sd">    (``docs`` for JS/TS, ``misc/docs`` otherwise). Read-only; the folder may not exist.</span>
-</span><span data-line="269">
-</span><span data-line="270"><span class="sd">    &gt;&gt;&gt; import tempfile</span>
-</span><span data-line="271"><span class="sd">    &gt;&gt;&gt; root = Path(tempfile.mkdtemp())</span>
-</span><span data-line="272"><span class="sd">    &gt;&gt;&gt; docs_dir_for(root, ProjectType.python).relative_to(root).as_posix()</span>
-</span><span data-line="273"><span class="sd">    'misc/docs'</span>
-</span><span data-line="274"><span class="sd">    &gt;&gt;&gt; docs_dir_for(root, ProjectType.jsts).relative_to(root).as_posix()</span>
-</span><span data-line="275"><span class="sd">    'docs'</span>
-</span><span data-line="276"><span class="sd">    &gt;&gt;&gt; docs_dir_for(root, ProjectType.unknown).relative_to(root).as_posix()</span>
-</span><span data-line="277"><span class="sd">    'misc/docs'</span>
-</span><span data-line="278"><span class="sd">    """</span>
-</span><span data-line="279">    <span class="kn">from</span><span class="w"> </span><span class="nn">opsward.generate</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
-</span><span data-line="280">        <span class="n">_docs_path</span><span class="p">,</span>
-</span><span data-line="281">    <span class="p">)</span>  <span class="c1"># the one convention `generate` scaffolds with</span>
-</span><span data-line="282">
-</span><span data-line="283">    <span class="k">if</span> <span class="n">docs_guide_path</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="284">        <span class="k">return</span> <span class="n">docs_guide_path</span><span class="o">.</span><span class="n">parent</span>
-</span><span data-line="285">    <span class="n">existing</span> <span class="o">=</span> <span class="n">_docs_dir</span><span class="p">(</span><span class="n">root</span><span class="p">)</span>
-</span><span data-line="286">    <span class="k">if</span> <span class="n">existing</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="287">        <span class="k">return</span> <span class="n">existing</span>
-</span><span data-line="288">    <span class="k">return</span> <span class="n">root</span> <span class="o">/</span> <span class="n">_docs_path</span><span class="p">(</span><span class="n">project_type</span><span class="p">)</span>
-</span><span data-line="289">
-</span><span data-line="290">
-</span><span data-line="291"><span class="k">def</span><span class="w"> </span><span class="nf">_scan_docs</span><span class="p">(</span><span class="n">root</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="n">DocSpec</span><span class="p">],</span> <span class="nb">bool</span><span class="p">,</span> <span class="n">Path</span> <span class="o">|</span> <span class="kc">None</span><span class="p">]:</span>
-</span><span data-line="292">    <span class="n">docs_dir</span> <span class="o">=</span> <span class="n">_docs_dir</span><span class="p">(</span><span class="n">root</span><span class="p">)</span>
-</span><span data-line="293">    <span class="k">if</span> <span class="n">docs_dir</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="294">        <span class="k">return</span> <span class="p">[],</span> <span class="kc">False</span><span class="p">,</span> <span class="kc">None</span>
-</span><span data-line="295">
-</span><span data-line="296">    <span class="n">docs</span> <span class="o">=</span> <span class="p">[]</span>
-</span><span data-line="297">    <span class="n">docs_guide_path</span> <span class="o">=</span> <span class="kc">None</span>
-</span><span data-line="298">    <span class="n">has_docs_guide</span> <span class="o">=</span> <span class="kc">False</span>
-</span><span data-line="299">
-</span><span data-line="300">    <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">iter_files</span><span class="p">(</span><span class="n">docs_dir</span><span class="p">,</span> <span class="n">suffix</span><span class="o">=</span><span class="s2">".md"</span><span class="p">):</span>
-</span><span data-line="301">        <span class="n">docs</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">DocSpec</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="n">f</span><span class="o">.</span><span class="n">stem</span><span class="p">,</span> <span class="n">path</span><span class="o">=</span><span class="n">f</span><span class="p">,</span> <span class="n">size_bytes</span><span class="o">=</span><span class="n">_content_size</span><span class="p">(</span><span class="n">f</span><span class="p">)))</span>
-</span><span data-line="302">        <span class="k">if</span> <span class="n">f</span><span class="o">.</span><span class="n">name</span> <span class="o">==</span> <span class="s2">"docs_guide.md"</span><span class="p">:</span>
-</span><span data-line="303">            <span class="n">has_docs_guide</span> <span class="o">=</span> <span class="kc">True</span>
-</span><span data-line="304">            <span class="n">docs_guide_path</span> <span class="o">=</span> <span class="n">f</span>
-</span><span data-line="305">
-</span><span data-line="306">    <span class="k">return</span> <span class="n">docs</span><span class="p">,</span> <span class="n">has_docs_guide</span><span class="p">,</span> <span class="n">docs_guide_path</span>
-</span><span data-line="307">
-</span><span data-line="308">
-</span><span data-line="309"><span class="k">def</span><span class="w"> </span><span class="nf">_detect_monorepo</span><span class="p">(</span><span class="n">root</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">bool</span><span class="p">,</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]]:</span>
-</span><span data-line="310"><span class="w">    </span><span class="sd">"""Detect monorepo structures (packages/, apps/, workspaces).</span>
-</span><span data-line="311">
-</span><span data-line="312"><span class="sd">    Returns (is_monorepo, list of package directory names).</span>
-</span><span data-line="313"><span class="sd">    """</span>
-</span><span data-line="314">    <span class="n">packages</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
-</span><span data-line="315">    <span class="c1"># Common monorepo container directories</span>
-</span><span data-line="316">    <span class="k">for</span> <span class="n">container_name</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"packages"</span><span class="p">,</span> <span class="s2">"apps"</span><span class="p">,</span> <span class="s2">"libs"</span><span class="p">,</span> <span class="s2">"modules"</span><span class="p">,</span> <span class="s2">"services"</span><span class="p">):</span>
-</span><span data-line="317">        <span class="n">container</span> <span class="o">=</span> <span class="n">root</span> <span class="o">/</span> <span class="n">container_name</span>
-</span><span data-line="318">        <span class="k">if</span> <span class="ow">not</span> <span class="n">container</span><span class="o">.</span><span class="n">is_dir</span><span class="p">():</span>
-</span><span data-line="319">            <span class="k">continue</span>
-</span><span data-line="320">        <span class="k">for</span> <span class="n">child</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">container</span><span class="o">.</span><span class="n">iterdir</span><span class="p">()):</span>
-</span><span data-line="321">            <span class="k">if</span> <span class="ow">not</span> <span class="n">child</span><span class="o">.</span><span class="n">is_dir</span><span class="p">()</span> <span class="ow">or</span> <span class="n">child</span><span class="o">.</span><span class="n">name</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"."</span><span class="p">):</span>
-</span><span data-line="322">                <span class="k">continue</span>
-</span><span data-line="323">            <span class="c1"># Check if sub-package has its own manifest</span>
-</span><span data-line="324">            <span class="k">if</span> <span class="p">(</span>
-</span><span data-line="325">                <span class="p">(</span><span class="n">child</span> <span class="o">/</span> <span class="s2">"package.json"</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">()</span>
-</span><span data-line="326">                <span class="ow">or</span> <span class="p">(</span><span class="n">child</span> <span class="o">/</span> <span class="s2">"pyproject.toml"</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">()</span>
-</span><span data-line="327">                <span class="ow">or</span> <span class="p">(</span><span class="n">child</span> <span class="o">/</span> <span class="s2">"setup.py"</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">()</span>
-</span><span data-line="328">            <span class="p">):</span>
-</span><span data-line="329">                <span class="n">packages</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">container_name</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">child</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-</span><span data-line="330">
-</span><span data-line="331">    <span class="c1"># Also check for pnpm-workspace.yaml or lerna.json</span>
-</span><span data-line="332">    <span class="k">if</span> <span class="ow">not</span> <span class="n">packages</span><span class="p">:</span>
-</span><span data-line="333">        <span class="k">for</span> <span class="n">signal</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"pnpm-workspace.yaml"</span><span class="p">,</span> <span class="s2">"lerna.json"</span><span class="p">,</span> <span class="s2">"nx.json"</span><span class="p">,</span> <span class="s2">"turbo.json"</span><span class="p">):</span>
-</span><span data-line="334">            <span class="k">if</span> <span class="p">(</span><span class="n">root</span> <span class="o">/</span> <span class="n">signal</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
-</span><span data-line="335">                <span class="c1"># It's a monorepo but we couldn't enumerate packages</span>
-</span><span data-line="336">                <span class="k">return</span> <span class="kc">True</span><span class="p">,</span> <span class="p">[]</span>
-</span><span data-line="337">
-</span><span data-line="338">    <span class="k">return</span> <span class="nb">bool</span><span class="p">(</span><span class="n">packages</span><span class="p">),</span> <span class="n">packages</span>
-</span><span data-line="339">
-</span><span data-line="340">
-</span><span data-line="341"><span class="k">def</span><span class="w"> </span><span class="nf">_strip_inline_comment</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-</span><span data-line="342"><span class="w">    </span><span class="sa">r</span><span class="sd">"""Drop a trailing ``# comment`` from a YAML scalar, quoted or not.</span>
-</span><span data-line="343">
-</span><span data-line="344"><span class="sd">    &gt;&gt;&gt; _strip_inline_comment('plain  # c'), _strip_inline_comment('"q # not" # c'), _strip_inline_comment("'a''b'  # c")</span>
-</span><span data-line="345"><span class="sd">    ('plain', '"q # not"', "'a''b'")</span>
-</span><span data-line="346"><span class="sd">    """</span>
-</span><span data-line="347">    <span class="n">value</span> <span class="o">=</span> <span class="n">value</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
-</span><span data-line="348">    <span class="k">if</span> <span class="n">value</span><span class="p">[:</span><span class="mi">1</span><span class="p">]</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"'"</span><span class="p">,</span> <span class="s1">'"'</span><span class="p">):</span>
-</span><span data-line="349">        <span class="n">q</span> <span class="o">=</span> <span class="n">value</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
-</span><span data-line="350">        <span class="n">i</span> <span class="o">=</span> <span class="mi">1</span>
-</span><span data-line="351">        <span class="k">while</span> <span class="n">i</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">value</span><span class="p">):</span>
-</span><span data-line="352">            <span class="k">if</span> <span class="n">q</span> <span class="o">==</span> <span class="s2">"'"</span> <span class="ow">and</span> <span class="n">value</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"'"</span> <span class="ow">and</span> <span class="n">value</span><span class="p">[</span><span class="n">i</span> <span class="o">+</span> <span class="mi">1</span> <span class="p">:</span> <span class="n">i</span> <span class="o">+</span> <span class="mi">2</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"'"</span><span class="p">:</span>
-</span><span data-line="353">                <span class="n">i</span> <span class="o">+=</span> <span class="mi">2</span>
-</span><span data-line="354">                <span class="k">continue</span>
-</span><span data-line="355">            <span class="k">if</span> <span class="n">q</span> <span class="o">==</span> <span class="s1">'"'</span> <span class="ow">and</span> <span class="n">value</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"</span><span class="se">\\</span><span class="s2">"</span><span class="p">:</span>
-</span><span data-line="356">                <span class="n">i</span> <span class="o">+=</span> <span class="mi">2</span>
-</span><span data-line="357">                <span class="k">continue</span>
-</span><span data-line="358">            <span class="k">if</span> <span class="n">value</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">==</span> <span class="n">q</span><span class="p">:</span>
-</span><span data-line="359">                <span class="k">return</span> <span class="n">value</span><span class="p">[:</span> <span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span>
-</span><span data-line="360">            <span class="n">i</span> <span class="o">+=</span> <span class="mi">1</span>
-</span><span data-line="361">        <span class="k">return</span> <span class="n">value</span>
-</span><span data-line="362">    <span class="n">cut</span> <span class="o">=</span> <span class="n">value</span><span class="o">.</span><span class="n">find</span><span class="p">(</span><span class="s2">" #"</span><span class="p">)</span>
-</span><span data-line="363">    <span class="k">return</span> <span class="n">value</span><span class="p">[:</span><span class="n">cut</span><span class="p">]</span><span class="o">.</span><span class="n">rstrip</span><span class="p">()</span> <span class="k">if</span> <span class="n">cut</span> <span class="o">&gt;=</span> <span class="mi">0</span> <span class="k">else</span> <span class="n">value</span>
+</span><span data-line="180"><span class="k">def</span><span class="w"> </span><span class="nf">_detect_project_type</span><span class="p">(</span><span class="n">root</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ProjectType</span><span class="p">:</span>
+</span><span data-line="181">    <span class="n">has_python</span> <span class="o">=</span> <span class="p">(</span>
+</span><span data-line="182">        <span class="p">(</span><span class="n">root</span> <span class="o">/</span> <span class="s2">"pyproject.toml"</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">()</span>
+</span><span data-line="183">        <span class="ow">or</span> <span class="p">(</span><span class="n">root</span> <span class="o">/</span> <span class="s2">"setup.py"</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">()</span>
+</span><span data-line="184">        <span class="ow">or</span> <span class="p">(</span><span class="n">root</span> <span class="o">/</span> <span class="s2">"setup.cfg"</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">()</span>
+</span><span data-line="185">        <span class="ow">or</span> <span class="p">(</span><span class="n">root</span> <span class="o">/</span> <span class="s2">"requirements.txt"</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">()</span>
+</span><span data-line="186">    <span class="p">)</span>
+</span><span data-line="187">    <span class="n">has_jsts</span> <span class="o">=</span> <span class="p">(</span><span class="n">root</span> <span class="o">/</span> <span class="s2">"package.json"</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">()</span> <span class="ow">or</span> <span class="p">(</span><span class="n">root</span> <span class="o">/</span> <span class="s2">"tsconfig.json"</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">()</span>
+</span><span data-line="188">    <span class="k">if</span> <span class="n">has_python</span> <span class="ow">and</span> <span class="n">has_jsts</span><span class="p">:</span>
+</span><span data-line="189">        <span class="k">return</span> <span class="n">ProjectType</span><span class="o">.</span><span class="n">mixed</span>
+</span><span data-line="190">    <span class="k">if</span> <span class="n">has_python</span><span class="p">:</span>
+</span><span data-line="191">        <span class="k">return</span> <span class="n">ProjectType</span><span class="o">.</span><span class="n">python</span>
+</span><span data-line="192">    <span class="k">if</span> <span class="n">has_jsts</span><span class="p">:</span>
+</span><span data-line="193">        <span class="k">return</span> <span class="n">ProjectType</span><span class="o">.</span><span class="n">jsts</span>
+</span><span data-line="194">    <span class="k">return</span> <span class="n">ProjectType</span><span class="o">.</span><span class="n">unknown</span>
+</span><span data-line="195">
+</span><span data-line="196">
+</span><span data-line="197"><span class="k">def</span><span class="w"> </span><span class="nf">_find_claude_md</span><span class="p">(</span><span class="n">root</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">Path</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="nb">str</span><span class="p">]:</span>
+</span><span data-line="198">    <span class="k">for</span> <span class="n">candidate</span> <span class="ow">in</span> <span class="p">(</span><span class="n">root</span> <span class="o">/</span> <span class="s2">"CLAUDE.md"</span><span class="p">,</span> <span class="n">root</span> <span class="o">/</span> <span class="s2">".claude"</span> <span class="o">/</span> <span class="s2">"CLAUDE.md"</span><span class="p">):</span>
+</span><span data-line="199">        <span class="k">if</span> <span class="n">candidate</span><span class="o">.</span><span class="n">is_file</span><span class="p">():</span>
+</span><span data-line="200">            <span class="k">return</span> <span class="n">candidate</span><span class="p">,</span> <span class="n">read_text_safe</span><span class="p">(</span><span class="n">candidate</span><span class="p">)</span>
+</span><span data-line="201">    <span class="k">return</span> <span class="kc">None</span><span class="p">,</span> <span class="s2">""</span>
+</span><span data-line="202">
+</span><span data-line="203">
+</span><span data-line="204"><span class="k">def</span><span class="w"> </span><span class="nf">_scan_skills</span><span class="p">(</span><span class="n">skills_dir</span><span class="p">:</span> <span class="n">Path</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">project_root</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Path</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">):</span>
+</span><span data-line="205"><span class="w">    </span><span class="sd">"""Skills under *skills_dir*; with *project_root*, also where each entry's canonical twin would be."""</span>
+</span><span data-line="206">    <span class="k">for</span> <span class="n">skill_path</span> <span class="ow">in</span> <span class="n">iter_subdirs</span><span class="p">(</span><span class="n">skills_dir</span><span class="p">):</span>
+</span><span data-line="207">        <span class="n">skill_md</span> <span class="o">=</span> <span class="n">skill_path</span> <span class="o">/</span> <span class="s2">"SKILL.md"</span>
+</span><span data-line="208">        <span class="n">has_skill_md</span> <span class="o">=</span> <span class="n">skill_md</span><span class="o">.</span><span class="n">is_file</span><span class="p">()</span>
+</span><span data-line="209">        <span class="n">description</span> <span class="o">=</span> <span class="s2">""</span>
+</span><span data-line="210">        <span class="n">frontmatter</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="p">{}</span>
+</span><span data-line="211">        <span class="n">line_count</span> <span class="o">=</span> <span class="mi">0</span>
+</span><span data-line="212">        <span class="k">if</span> <span class="n">has_skill_md</span><span class="p">:</span>
+</span><span data-line="213">            <span class="n">content</span> <span class="o">=</span> <span class="n">read_text_safe</span><span class="p">(</span><span class="n">skill_md</span><span class="p">)</span>
+</span><span data-line="214">            <span class="n">line_count</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">content</span><span class="o">.</span><span class="n">splitlines</span><span class="p">())</span>
+</span><span data-line="215">            <span class="n">frontmatter</span> <span class="o">=</span> <span class="n">_parse_frontmatter</span><span class="p">(</span><span class="n">content</span><span class="p">)</span>
+</span><span data-line="216">            <span class="n">description</span> <span class="o">=</span> <span class="n">_description_of</span><span class="p">(</span><span class="n">content</span><span class="p">,</span> <span class="n">frontmatter</span><span class="p">)</span>
+</span><span data-line="217">        <span class="n">is_link</span> <span class="o">=</span> <span class="n">skill_path</span><span class="o">.</span><span class="n">is_symlink</span><span class="p">()</span>
+</span><span data-line="218">        <span class="k">try</span><span class="p">:</span>
+</span><span data-line="219">            <span class="n">real_path</span> <span class="o">=</span> <span class="n">skill_path</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span>
+</span><span data-line="220">        <span class="k">except</span> <span class="ne">OSError</span><span class="p">:</span>
+</span><span data-line="221">            <span class="n">real_path</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span data-line="222">        <span class="n">canonical</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span data-line="223">        <span class="k">if</span> <span class="n">project_root</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">is_link</span><span class="p">:</span>
+</span><span data-line="224">            <span class="n">canonical</span> <span class="o">=</span> <span class="n">_canonical_skill_location</span><span class="p">(</span>
+</span><span data-line="225">                <span class="n">project_root</span><span class="p">,</span> <span class="n">skill_path</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="n">skill_path</span>
+</span><span data-line="226">            <span class="p">)</span>
+</span><span data-line="227">        <span class="k">yield</span> <span class="n">SkillInfo</span><span class="p">(</span>
+</span><span data-line="228">            <span class="n">name</span><span class="o">=</span><span class="n">skill_path</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
+</span><span data-line="229">            <span class="n">path</span><span class="o">=</span><span class="n">skill_path</span><span class="p">,</span>
+</span><span data-line="230">            <span class="n">has_skill_md</span><span class="o">=</span><span class="n">has_skill_md</span><span class="p">,</span>
+</span><span data-line="231">            <span class="n">description</span><span class="o">=</span><span class="n">description</span><span class="p">,</span>
+</span><span data-line="232">            <span class="n">frontmatter</span><span class="o">=</span><span class="n">frontmatter</span><span class="p">,</span>
+</span><span data-line="233">            <span class="n">line_count</span><span class="o">=</span><span class="n">line_count</span><span class="p">,</span>
+</span><span data-line="234">            <span class="n">is_link</span><span class="o">=</span><span class="n">is_link</span><span class="p">,</span>
+</span><span data-line="235">            <span class="n">real_path</span><span class="o">=</span><span class="n">real_path</span><span class="p">,</span>
+</span><span data-line="236">            <span class="n">canonical_path</span><span class="o">=</span><span class="n">canonical</span><span class="p">,</span>
+</span><span data-line="237">        <span class="p">)</span>
+</span><span data-line="238">
+</span><span data-line="239">
+</span><span data-line="240"><span class="k">def</span><span class="w"> </span><span class="nf">_canonical_skill_location</span><span class="p">(</span>
+</span><span data-line="241">    <span class="n">project_root</span><span class="p">:</span> <span class="n">Path</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">exclude</span><span class="p">:</span> <span class="n">Path</span>
+</span><span data-line="242"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Path</span><span class="p">]:</span>
+</span><span data-line="243"><span class="w">    </span><span class="sd">"""``skills/&lt;name&gt;`` or ``&lt;pkg&gt;/data/skills/&lt;name&gt;`` holding a SKILL.md, other than *exclude*.</span>
+</span><span data-line="244">
+</span><span data-line="245"><span class="sd">    These are the two real locations skill-package-setup allows; a real directory</span>
+</span><span data-line="246"><span class="sd">    under ``.claude/skills`` next to one of them is the unmigrated state. ``&lt;pkg&gt;`` is a</span>
+</span><span data-line="247"><span class="sd">    Python package (a directory with ``__init__.py``) at the root or under ``src/``, so</span>
+</span><span data-line="248"><span class="sd">    fixtures under ``tests/data/skills`` are not mistaken for a canonical copy.</span>
+</span><span data-line="249"><span class="sd">    """</span>
+</span><span data-line="250">    <span class="n">candidates</span> <span class="o">=</span> <span class="p">[</span><span class="n">project_root</span> <span class="o">/</span> <span class="s2">"skills"</span> <span class="o">/</span> <span class="n">name</span><span class="p">]</span>
+</span><span data-line="251">    <span class="k">for</span> <span class="n">parent</span> <span class="ow">in</span> <span class="p">(</span><span class="n">project_root</span><span class="p">,</span> <span class="n">project_root</span> <span class="o">/</span> <span class="s2">"src"</span><span class="p">):</span>
+</span><span data-line="252">        <span class="k">try</span><span class="p">:</span>
+</span><span data-line="253">            <span class="n">children</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">parent</span><span class="o">.</span><span class="n">iterdir</span><span class="p">())</span> <span class="k">if</span> <span class="n">parent</span><span class="o">.</span><span class="n">is_dir</span><span class="p">()</span> <span class="k">else</span> <span class="p">[]</span>
+</span><span data-line="254">        <span class="k">except</span> <span class="ne">OSError</span><span class="p">:</span>
+</span><span data-line="255">            <span class="k">continue</span>
+</span><span data-line="256">        <span class="k">for</span> <span class="n">child</span> <span class="ow">in</span> <span class="n">children</span><span class="p">:</span>
+</span><span data-line="257">            <span class="k">if</span> <span class="p">(</span>
+</span><span data-line="258">                <span class="n">child</span><span class="o">.</span><span class="n">is_dir</span><span class="p">()</span>
+</span><span data-line="259">                <span class="ow">and</span> <span class="ow">not</span> <span class="n">child</span><span class="o">.</span><span class="n">name</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"."</span><span class="p">)</span>
+</span><span data-line="260">                <span class="ow">and</span> <span class="p">(</span><span class="n">child</span> <span class="o">/</span> <span class="s2">"__init__.py"</span><span class="p">)</span><span class="o">.</span><span class="n">is_file</span><span class="p">()</span>
+</span><span data-line="261">            <span class="p">):</span>
+</span><span data-line="262">                <span class="n">candidates</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">child</span> <span class="o">/</span> <span class="s2">"data"</span> <span class="o">/</span> <span class="s2">"skills"</span> <span class="o">/</span> <span class="n">name</span><span class="p">)</span>
+</span><span data-line="263">    <span class="k">for</span> <span class="n">cand</span> <span class="ow">in</span> <span class="n">candidates</span><span class="p">:</span>
+</span><span data-line="264">        <span class="k">try</span><span class="p">:</span>
+</span><span data-line="265">            <span class="k">if</span> <span class="p">(</span><span class="n">cand</span> <span class="o">/</span> <span class="s2">"SKILL.md"</span><span class="p">)</span><span class="o">.</span><span class="n">is_file</span><span class="p">()</span> <span class="ow">and</span> <span class="n">cand</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span> <span class="o">!=</span> <span class="n">exclude</span><span class="o">.</span><span class="n">resolve</span><span class="p">():</span>
+</span><span data-line="266">                <span class="k">return</span> <span class="n">cand</span>
+</span><span data-line="267">        <span class="k">except</span> <span class="ne">OSError</span><span class="p">:</span>
+</span><span data-line="268">            <span class="k">continue</span>
+</span><span data-line="269">    <span class="k">return</span> <span class="kc">None</span>
+</span><span data-line="270">
+</span><span data-line="271">
+</span><span data-line="272"><span class="k">def</span><span class="w"> </span><span class="nf">_scan_agents</span><span class="p">(</span><span class="n">agents_dir</span><span class="p">:</span> <span class="n">Path</span><span class="p">):</span>
+</span><span data-line="273"><span class="w">    </span><span class="sd">"""Agents under ``.claude/agents/``, subfolders included, identified by ``name:`` (opsward#39).</span>
+</span><span data-line="274">
+</span><span data-line="275"><span class="sd">    A file in a subfolder counts only if it declares a ``name:`` (a README kept beside</span>
+</span><span data-line="276"><span class="sd">    the agents is documentation, not an agent). Two files declaring one name are both</span>
+</span><span data-line="277"><span class="sd">    returned, in scan order, so the scorer can report the collision; the host loads only</span>
+</span><span data-line="278"><span class="sd">    one of them.</span>
+</span><span data-line="279"><span class="sd">    """</span>
+</span><span data-line="280">    <span class="k">for</span> <span class="n">agent_file</span> <span class="ow">in</span> <span class="n">iter_files</span><span class="p">(</span><span class="n">agents_dir</span><span class="p">,</span> <span class="n">suffix</span><span class="o">=</span><span class="s2">".md"</span><span class="p">,</span> <span class="n">recursive</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+</span><span data-line="281">        <span class="n">content</span> <span class="o">=</span> <span class="n">read_text_safe</span><span class="p">(</span><span class="n">agent_file</span><span class="p">)</span>
+</span><span data-line="282">        <span class="n">frontmatter</span> <span class="o">=</span> <span class="n">_parse_frontmatter</span><span class="p">(</span><span class="n">content</span><span class="p">)</span>
+</span><span data-line="283">        <span class="n">declared</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">frontmatter</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"name"</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+</span><span data-line="284">        <span class="k">if</span> <span class="n">agent_file</span><span class="o">.</span><span class="n">parent</span> <span class="o">!=</span> <span class="n">agents_dir</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">declared</span><span class="p">:</span>
+</span><span data-line="285">            <span class="k">continue</span>
+</span><span data-line="286">        <span class="k">yield</span> <span class="n">AgentInfo</span><span class="p">(</span>
+</span><span data-line="287">            <span class="n">name</span><span class="o">=</span><span class="n">declared</span> <span class="ow">or</span> <span class="n">agent_file</span><span class="o">.</span><span class="n">stem</span><span class="p">,</span>
+</span><span data-line="288">            <span class="n">path</span><span class="o">=</span><span class="n">agent_file</span><span class="p">,</span>
+</span><span data-line="289">            <span class="n">description</span><span class="o">=</span><span class="n">_description_of</span><span class="p">(</span><span class="n">content</span><span class="p">,</span> <span class="n">frontmatter</span><span class="p">),</span>
+</span><span data-line="290">        <span class="p">)</span>
+</span><span data-line="291">
+</span><span data-line="292">
+</span><span data-line="293"><span class="k">def</span><span class="w"> </span><span class="nf">_scan_rules</span><span class="p">(</span><span class="n">rules_dir</span><span class="p">:</span> <span class="n">Path</span><span class="p">):</span>
+</span><span data-line="294">    <span class="k">for</span> <span class="n">rule_file</span> <span class="ow">in</span> <span class="n">iter_files</span><span class="p">(</span><span class="n">rules_dir</span><span class="p">,</span> <span class="n">suffix</span><span class="o">=</span><span class="s2">".md"</span><span class="p">):</span>
+</span><span data-line="295">        <span class="n">content</span> <span class="o">=</span> <span class="n">read_text_safe</span><span class="p">(</span><span class="n">rule_file</span><span class="p">)</span>
+</span><span data-line="296">        <span class="k">yield</span> <span class="n">RuleInfo</span><span class="p">(</span>
+</span><span data-line="297">            <span class="n">name</span><span class="o">=</span><span class="n">rule_file</span><span class="o">.</span><span class="n">stem</span><span class="p">,</span>
+</span><span data-line="298">            <span class="n">path</span><span class="o">=</span><span class="n">rule_file</span><span class="p">,</span>
+</span><span data-line="299">            <span class="n">content</span><span class="o">=</span><span class="n">content</span><span class="p">,</span>
+</span><span data-line="300">        <span class="p">)</span>
+</span><span data-line="301">
+</span><span data-line="302">
+</span><span data-line="303"><span class="k">def</span><span class="w"> </span><span class="nf">_find_hooks</span><span class="p">(</span><span class="n">claude_dir</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">Path</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="nb">dict</span> <span class="o">|</span> <span class="kc">None</span><span class="p">]:</span>
+</span><span data-line="304">    <span class="c1"># hooks.json takes priority, then settings.local.json</span>
+</span><span data-line="305">    <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"hooks.json"</span><span class="p">,</span> <span class="s2">"settings.local.json"</span><span class="p">):</span>
+</span><span data-line="306">        <span class="n">candidate</span> <span class="o">=</span> <span class="n">claude_dir</span> <span class="o">/</span> <span class="n">name</span>
+</span><span data-line="307">        <span class="k">if</span> <span class="n">candidate</span><span class="o">.</span><span class="n">is_file</span><span class="p">():</span>
+</span><span data-line="308">            <span class="n">data</span> <span class="o">=</span> <span class="n">read_json_safe</span><span class="p">(</span><span class="n">candidate</span><span class="p">)</span>
+</span><span data-line="309">            <span class="k">if</span> <span class="n">data</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="310">                <span class="k">return</span> <span class="n">candidate</span><span class="p">,</span> <span class="n">data</span>
+</span><span data-line="311">    <span class="k">return</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span>
+</span><span data-line="312">
+</span><span data-line="313">
+</span><span data-line="314"><span class="k">def</span><span class="w"> </span><span class="nf">_docs_dir</span><span class="p">(</span><span class="n">root</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Path</span><span class="p">]:</span>
+</span><span data-line="315"><span class="w">    </span><span class="sd">"""``docs/`` if present, else ``misc/docs/``, else ``None``."""</span>
+</span><span data-line="316">    <span class="k">for</span> <span class="n">cand</span> <span class="ow">in</span> <span class="p">(</span><span class="n">root</span> <span class="o">/</span> <span class="s2">"docs"</span><span class="p">,</span> <span class="n">root</span> <span class="o">/</span> <span class="s2">"misc"</span> <span class="o">/</span> <span class="s2">"docs"</span><span class="p">):</span>
+</span><span data-line="317">        <span class="k">if</span> <span class="n">cand</span><span class="o">.</span><span class="n">is_dir</span><span class="p">():</span>
+</span><span data-line="318">            <span class="k">return</span> <span class="n">cand</span>
+</span><span data-line="319">    <span class="k">return</span> <span class="kc">None</span>
+</span><span data-line="320">
+</span><span data-line="321">
+</span><span data-line="322"><span class="k">def</span><span class="w"> </span><span class="nf">docs_dir_for</span><span class="p">(</span>
+</span><span data-line="323">    <span class="n">root</span><span class="p">:</span> <span class="n">Path</span><span class="p">,</span> <span class="n">project_type</span><span class="p">:</span> <span class="n">ProjectType</span><span class="p">,</span> <span class="n">docs_guide_path</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Path</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span data-line="324"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Path</span><span class="p">:</span>
+</span><span data-line="325"><span class="w">    </span><span class="sd">"""The one docs folder every stage agrees on: the docs_guide's folder, else the</span>
+</span><span data-line="326"><span class="sd">    existing ``docs/`` or ``misc/docs/``, else the convention ``generate`` scaffolds</span>
+</span><span data-line="327"><span class="sd">    (``docs`` for JS/TS, ``misc/docs`` otherwise). Read-only; the folder may not exist.</span>
+</span><span data-line="328">
+</span><span data-line="329"><span class="sd">    &gt;&gt;&gt; import tempfile</span>
+</span><span data-line="330"><span class="sd">    &gt;&gt;&gt; root = Path(tempfile.mkdtemp())</span>
+</span><span data-line="331"><span class="sd">    &gt;&gt;&gt; docs_dir_for(root, ProjectType.python).relative_to(root).as_posix()</span>
+</span><span data-line="332"><span class="sd">    'misc/docs'</span>
+</span><span data-line="333"><span class="sd">    &gt;&gt;&gt; docs_dir_for(root, ProjectType.jsts).relative_to(root).as_posix()</span>
+</span><span data-line="334"><span class="sd">    'docs'</span>
+</span><span data-line="335"><span class="sd">    &gt;&gt;&gt; docs_dir_for(root, ProjectType.unknown).relative_to(root).as_posix()</span>
+</span><span data-line="336"><span class="sd">    'misc/docs'</span>
+</span><span data-line="337"><span class="sd">    """</span>
+</span><span data-line="338">    <span class="kn">from</span><span class="w"> </span><span class="nn">opsward.generate</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+</span><span data-line="339">        <span class="n">_docs_path</span><span class="p">,</span>
+</span><span data-line="340">    <span class="p">)</span>  <span class="c1"># the one convention `generate` scaffolds with</span>
+</span><span data-line="341">
+</span><span data-line="342">    <span class="k">if</span> <span class="n">docs_guide_path</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="343">        <span class="k">return</span> <span class="n">docs_guide_path</span><span class="o">.</span><span class="n">parent</span>
+</span><span data-line="344">    <span class="n">existing</span> <span class="o">=</span> <span class="n">_docs_dir</span><span class="p">(</span><span class="n">root</span><span class="p">)</span>
+</span><span data-line="345">    <span class="k">if</span> <span class="n">existing</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="346">        <span class="k">return</span> <span class="n">existing</span>
+</span><span data-line="347">    <span class="k">return</span> <span class="n">root</span> <span class="o">/</span> <span class="n">_docs_path</span><span class="p">(</span><span class="n">project_type</span><span class="p">)</span>
+</span><span data-line="348">
+</span><span data-line="349">
+</span><span data-line="350"><span class="k">def</span><span class="w"> </span><span class="nf">_scan_docs</span><span class="p">(</span><span class="n">root</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="n">DocSpec</span><span class="p">],</span> <span class="nb">bool</span><span class="p">,</span> <span class="n">Path</span> <span class="o">|</span> <span class="kc">None</span><span class="p">]:</span>
+</span><span data-line="351">    <span class="n">docs_dir</span> <span class="o">=</span> <span class="n">_docs_dir</span><span class="p">(</span><span class="n">root</span><span class="p">)</span>
+</span><span data-line="352">    <span class="k">if</span> <span class="n">docs_dir</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="353">        <span class="k">return</span> <span class="p">[],</span> <span class="kc">False</span><span class="p">,</span> <span class="kc">None</span>
+</span><span data-line="354">
+</span><span data-line="355">    <span class="n">docs</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span data-line="356">    <span class="n">docs_guide_path</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span data-line="357">    <span class="n">has_docs_guide</span> <span class="o">=</span> <span class="kc">False</span>
+</span><span data-line="358">
+</span><span data-line="359">    <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">iter_files</span><span class="p">(</span><span class="n">docs_dir</span><span class="p">,</span> <span class="n">suffix</span><span class="o">=</span><span class="s2">".md"</span><span class="p">):</span>
+</span><span data-line="360">        <span class="n">docs</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">DocSpec</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="n">f</span><span class="o">.</span><span class="n">stem</span><span class="p">,</span> <span class="n">path</span><span class="o">=</span><span class="n">f</span><span class="p">,</span> <span class="n">size_bytes</span><span class="o">=</span><span class="n">_content_size</span><span class="p">(</span><span class="n">f</span><span class="p">)))</span>
+</span><span data-line="361">        <span class="k">if</span> <span class="n">f</span><span class="o">.</span><span class="n">name</span> <span class="o">==</span> <span class="s2">"docs_guide.md"</span><span class="p">:</span>
+</span><span data-line="362">            <span class="n">has_docs_guide</span> <span class="o">=</span> <span class="kc">True</span>
+</span><span data-line="363">            <span class="n">docs_guide_path</span> <span class="o">=</span> <span class="n">f</span>
 </span><span data-line="364">
-</span><span data-line="365">
-</span><span data-line="366"><span class="k">def</span><span class="w"> </span><span class="nf">_unquote</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-</span><span data-line="367"><span class="w">    </span><span class="sa">r</span><span class="sd">"""Strip a comment, then quotes, decoding the escapes each quoting style allows.</span>
-</span><span data-line="368">
-</span><span data-line="369"><span class="sd">    &gt;&gt;&gt; _unquote('"a \\"b\\" \\u2014 c"  # x'), _unquote("'it''s'"), _unquote("bare  # x")</span>
-</span><span data-line="370"><span class="sd">    ('a "b" — c', "it's", 'bare')</span>
-</span><span data-line="371"><span class="sd">    """</span>
-</span><span data-line="372">    <span class="n">value</span> <span class="o">=</span> <span class="n">_strip_inline_comment</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
-</span><span data-line="373">    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">value</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="mi">2</span> <span class="ow">and</span> <span class="n">value</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">==</span> <span class="n">value</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">==</span> <span class="s1">'"'</span><span class="p">:</span>
-</span><span data-line="374">        <span class="k">try</span><span class="p">:</span>
-</span><span data-line="375">            <span class="k">return</span> <span class="nb">str</span><span class="p">(</span><span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">value</span><span class="p">))</span>
-</span><span data-line="376">        <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
-</span><span data-line="377">            <span class="k">return</span> <span class="n">value</span><span class="p">[</span><span class="mi">1</span><span class="p">:</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
-</span><span data-line="378">    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">value</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="mi">2</span> <span class="ow">and</span> <span class="n">value</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">==</span> <span class="n">value</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"'"</span><span class="p">:</span>
-</span><span data-line="379">        <span class="k">return</span> <span class="n">value</span><span class="p">[</span><span class="mi">1</span><span class="p">:</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"''"</span><span class="p">,</span> <span class="s2">"'"</span><span class="p">)</span>
-</span><span data-line="380">    <span class="k">return</span> <span class="n">value</span>
-</span><span data-line="381">
-</span><span data-line="382">
-</span><span data-line="383"><span class="k">def</span><span class="w"> </span><span class="nf">_parse_flow_map</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-</span><span data-line="384"><span class="w">    </span><span class="sd">"""``{a: 1, b: two}`` -&gt; ``{'a': '1', 'b': 'two'}`` (one level, no nesting)."""</span>
-</span><span data-line="385">    <span class="n">out</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="p">{}</span>
-</span><span data-line="386">    <span class="k">for</span> <span class="n">part</span> <span class="ow">in</span> <span class="n">value</span><span class="o">.</span><span class="n">strip</span><span class="p">()[</span><span class="mi">1</span><span class="p">:</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">","</span><span class="p">):</span>
-</span><span data-line="387">        <span class="k">if</span> <span class="s2">":"</span> <span class="ow">in</span> <span class="n">part</span><span class="p">:</span>
-</span><span data-line="388">            <span class="n">k</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">v</span> <span class="o">=</span> <span class="n">part</span><span class="o">.</span><span class="n">partition</span><span class="p">(</span><span class="s2">":"</span><span class="p">)</span>
-</span><span data-line="389">            <span class="n">out</span><span class="p">[</span><span class="n">k</span><span class="o">.</span><span class="n">strip</span><span class="p">()]</span> <span class="o">=</span> <span class="n">_unquote</span><span class="p">(</span><span class="n">v</span><span class="p">)</span>
-</span><span data-line="390">    <span class="k">return</span> <span class="n">out</span>
-</span><span data-line="391">
-</span><span data-line="392">
-</span><span data-line="393"><span class="n">_BLOCK_SCALARS</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">({</span><span class="s2">"&gt;"</span><span class="p">,</span> <span class="s2">"&gt;-"</span><span class="p">,</span> <span class="s2">"&gt;+"</span><span class="p">,</span> <span class="s2">"|"</span><span class="p">,</span> <span class="s2">"|-"</span><span class="p">,</span> <span class="s2">"|+"</span><span class="p">})</span>
-</span><span data-line="394">
-</span><span data-line="395">
-</span><span data-line="396"><span class="k">def</span><span class="w"> </span><span class="nf">_parse_frontmatter</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-</span><span data-line="397"><span class="w">    </span><span class="sa">r</span><span class="sd">"""Extract YAML frontmatter from a SKILL.md file as a simple dict.</span>
+</span><span data-line="365">    <span class="k">return</span> <span class="n">docs</span><span class="p">,</span> <span class="n">has_docs_guide</span><span class="p">,</span> <span class="n">docs_guide_path</span>
+</span><span data-line="366">
+</span><span data-line="367">
+</span><span data-line="368"><span class="k">def</span><span class="w"> </span><span class="nf">_detect_monorepo</span><span class="p">(</span><span class="n">root</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">bool</span><span class="p">,</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]]:</span>
+</span><span data-line="369"><span class="w">    </span><span class="sd">"""Detect monorepo structures (packages/, apps/, workspaces).</span>
+</span><span data-line="370">
+</span><span data-line="371"><span class="sd">    Returns (is_monorepo, list of package directory names).</span>
+</span><span data-line="372"><span class="sd">    """</span>
+</span><span data-line="373">    <span class="n">packages</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span data-line="374">    <span class="c1"># Common monorepo container directories</span>
+</span><span data-line="375">    <span class="k">for</span> <span class="n">container_name</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"packages"</span><span class="p">,</span> <span class="s2">"apps"</span><span class="p">,</span> <span class="s2">"libs"</span><span class="p">,</span> <span class="s2">"modules"</span><span class="p">,</span> <span class="s2">"services"</span><span class="p">):</span>
+</span><span data-line="376">        <span class="n">container</span> <span class="o">=</span> <span class="n">root</span> <span class="o">/</span> <span class="n">container_name</span>
+</span><span data-line="377">        <span class="k">if</span> <span class="ow">not</span> <span class="n">container</span><span class="o">.</span><span class="n">is_dir</span><span class="p">():</span>
+</span><span data-line="378">            <span class="k">continue</span>
+</span><span data-line="379">        <span class="k">for</span> <span class="n">child</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">container</span><span class="o">.</span><span class="n">iterdir</span><span class="p">()):</span>
+</span><span data-line="380">            <span class="k">if</span> <span class="ow">not</span> <span class="n">child</span><span class="o">.</span><span class="n">is_dir</span><span class="p">()</span> <span class="ow">or</span> <span class="n">child</span><span class="o">.</span><span class="n">name</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"."</span><span class="p">):</span>
+</span><span data-line="381">                <span class="k">continue</span>
+</span><span data-line="382">            <span class="c1"># Check if sub-package has its own manifest</span>
+</span><span data-line="383">            <span class="k">if</span> <span class="p">(</span>
+</span><span data-line="384">                <span class="p">(</span><span class="n">child</span> <span class="o">/</span> <span class="s2">"package.json"</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">()</span>
+</span><span data-line="385">                <span class="ow">or</span> <span class="p">(</span><span class="n">child</span> <span class="o">/</span> <span class="s2">"pyproject.toml"</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">()</span>
+</span><span data-line="386">                <span class="ow">or</span> <span class="p">(</span><span class="n">child</span> <span class="o">/</span> <span class="s2">"setup.py"</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">()</span>
+</span><span data-line="387">            <span class="p">):</span>
+</span><span data-line="388">                <span class="n">packages</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">container_name</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">child</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span data-line="389">
+</span><span data-line="390">    <span class="c1"># Also check for pnpm-workspace.yaml or lerna.json</span>
+</span><span data-line="391">    <span class="k">if</span> <span class="ow">not</span> <span class="n">packages</span><span class="p">:</span>
+</span><span data-line="392">        <span class="k">for</span> <span class="n">signal</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"pnpm-workspace.yaml"</span><span class="p">,</span> <span class="s2">"lerna.json"</span><span class="p">,</span> <span class="s2">"nx.json"</span><span class="p">,</span> <span class="s2">"turbo.json"</span><span class="p">):</span>
+</span><span data-line="393">            <span class="k">if</span> <span class="p">(</span><span class="n">root</span> <span class="o">/</span> <span class="n">signal</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+</span><span data-line="394">                <span class="c1"># It's a monorepo but we couldn't enumerate packages</span>
+</span><span data-line="395">                <span class="k">return</span> <span class="kc">True</span><span class="p">,</span> <span class="p">[]</span>
+</span><span data-line="396">
+</span><span data-line="397">    <span class="k">return</span> <span class="nb">bool</span><span class="p">(</span><span class="n">packages</span><span class="p">),</span> <span class="n">packages</span>
 </span><span data-line="398">
-</span><span data-line="399"><span class="sd">    Handles the subset of YAML used in agentskills.io spec frontmatter</span>
-</span><span data-line="400"><span class="sd">    without requiring a YAML library: scalars (with ``# comments`` stripped),</span>
-</span><span data-line="401"><span class="sd">    one level of nested keys (``metadata:``), inline flow maps</span>
-</span><span data-line="402"><span class="sd">    (``metadata: {subagent: true}``), and folded/literal block scalars</span>
-</span><span data-line="403"><span class="sd">    (``description: &gt;-`` followed by indented lines).</span>
-</span><span data-line="404">
-</span><span data-line="405"><span class="sd">    &gt;&gt;&gt; _parse_frontmatter('---\nname: x\ndescription: &gt;-\n  Line one,\n  line two: with colon.\nmetadata:\n  subagent: true  # opt in\n---\n')</span>
-</span><span data-line="406"><span class="sd">    {'name': 'x', 'description': 'Line one, line two: with colon.', 'metadata': {'subagent': 'true'}}</span>
-</span><span data-line="407"><span class="sd">    &gt;&gt;&gt; _parse_frontmatter('---\nmetadata: {subagent: "true", subagent-model: haiku}\n---\n')['metadata']</span>
-</span><span data-line="408"><span class="sd">    {'subagent': 'true', 'subagent-model': 'haiku'}</span>
-</span><span data-line="409"><span class="sd">    """</span>
-</span><span data-line="410">    <span class="n">lines</span> <span class="o">=</span> <span class="n">text</span><span class="o">.</span><span class="n">splitlines</span><span class="p">()</span>
-</span><span data-line="411">    <span class="k">if</span> <span class="ow">not</span> <span class="n">lines</span> <span class="ow">or</span> <span class="n">lines</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="o">!=</span> <span class="s2">"---"</span><span class="p">:</span>
-</span><span data-line="412">        <span class="k">return</span> <span class="p">{}</span>
-</span><span data-line="413">    <span class="n">end</span> <span class="o">=</span> <span class="kc">None</span>
-</span><span data-line="414">    <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">line</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">lines</span><span class="p">[</span><span class="mi">1</span><span class="p">:],</span> <span class="mi">1</span><span class="p">):</span>
-</span><span data-line="415">        <span class="k">if</span> <span class="n">line</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="o">==</span> <span class="s2">"---"</span><span class="p">:</span>
-</span><span data-line="416">            <span class="n">end</span> <span class="o">=</span> <span class="n">i</span>
-</span><span data-line="417">            <span class="k">break</span>
-</span><span data-line="418">    <span class="k">if</span> <span class="n">end</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="419">        <span class="k">return</span> <span class="p">{}</span>
-</span><span data-line="420">
-</span><span data-line="421">    <span class="n">result</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="p">{}</span>
-</span><span data-line="422">    <span class="n">current_key</span> <span class="o">=</span> <span class="kc">None</span>
-</span><span data-line="423">    <span class="n">block</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>  <span class="c1"># continuation lines of a block scalar</span>
-</span><span data-line="424">    <span class="n">block_style</span> <span class="o">=</span> <span class="s2">""</span>
-</span><span data-line="425">    <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">lines</span><span class="p">[</span><span class="mi">1</span><span class="p">:</span><span class="n">end</span><span class="p">]:</span>
-</span><span data-line="426">        <span class="n">stripped</span> <span class="o">=</span> <span class="n">line</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
-</span><span data-line="427">        <span class="n">indented</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">line</span><span class="p">)</span> <span class="ow">and</span> <span class="n">line</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">" "</span><span class="p">,</span> <span class="s2">"</span><span class="se">\t</span><span class="s2">"</span><span class="p">)</span>
-</span><span data-line="428">        <span class="k">if</span> <span class="n">block</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="p">(</span><span class="n">indented</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">stripped</span><span class="p">):</span>
-</span><span data-line="429">            <span class="n">block</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">stripped</span><span class="p">)</span>
-</span><span data-line="430">            <span class="k">continue</span>
-</span><span data-line="431">        <span class="k">if</span> <span class="n">block</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="432">            <span class="n">result</span><span class="p">[</span><span class="n">current_key</span><span class="p">]</span> <span class="o">=</span> <span class="n">_join_block</span><span class="p">(</span><span class="n">block</span><span class="p">,</span> <span class="n">block_style</span><span class="p">)</span>
-</span><span data-line="433">            <span class="n">block</span> <span class="o">=</span> <span class="kc">None</span>
-</span><span data-line="434">        <span class="k">if</span> <span class="ow">not</span> <span class="n">stripped</span> <span class="ow">or</span> <span class="n">stripped</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"#"</span><span class="p">):</span>
-</span><span data-line="435">            <span class="k">continue</span>
-</span><span data-line="436">        <span class="k">if</span> <span class="n">indented</span> <span class="ow">and</span> <span class="n">current_key</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="437">            <span class="c1"># Indented line = continuation of previous key (nested YAML)</span>
-</span><span data-line="438">            <span class="n">current</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">current_key</span><span class="p">)</span>
-</span><span data-line="439">            <span class="k">if</span> <span class="s2">":"</span> <span class="ow">in</span> <span class="n">stripped</span> <span class="ow">and</span> <span class="ow">not</span> <span class="p">(</span><span class="nb">isinstance</span><span class="p">(</span><span class="n">current</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">and</span> <span class="n">current</span><span class="p">):</span>
-</span><span data-line="440">                <span class="n">k</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">v</span> <span class="o">=</span> <span class="n">stripped</span><span class="o">.</span><span class="n">partition</span><span class="p">(</span><span class="s2">":"</span><span class="p">)</span>
-</span><span data-line="441">                <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">current</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
-</span><span data-line="442">                    <span class="n">result</span><span class="p">[</span><span class="n">current_key</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
-</span><span data-line="443">                <span class="n">result</span><span class="p">[</span><span class="n">current_key</span><span class="p">][</span><span class="n">k</span><span class="o">.</span><span class="n">strip</span><span class="p">()]</span> <span class="o">=</span> <span class="n">_unquote</span><span class="p">(</span><span class="n">v</span><span class="p">)</span>
-</span><span data-line="444">            <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">current</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
-</span><span data-line="445">                <span class="c1"># plain multi-line scalar</span>
-</span><span data-line="446">                <span class="n">result</span><span class="p">[</span><span class="n">current_key</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
-</span><span data-line="447">                    <span class="n">result</span><span class="p">[</span><span class="n">current_key</span><span class="p">]</span> <span class="o">+</span> <span class="s2">" "</span> <span class="o">+</span> <span class="n">_unquote</span><span class="p">(</span><span class="n">stripped</span><span class="p">)</span>
-</span><span data-line="448">                <span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
-</span><span data-line="449">            <span class="k">continue</span>
-</span><span data-line="450">        <span class="k">if</span> <span class="s2">":"</span> <span class="ow">in</span> <span class="n">stripped</span><span class="p">:</span>
-</span><span data-line="451">            <span class="n">k</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">v</span> <span class="o">=</span> <span class="n">stripped</span><span class="o">.</span><span class="n">partition</span><span class="p">(</span><span class="s2">":"</span><span class="p">)</span>
-</span><span data-line="452">            <span class="n">k</span> <span class="o">=</span> <span class="n">k</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
-</span><span data-line="453">            <span class="n">v</span> <span class="o">=</span> <span class="n">_strip_inline_comment</span><span class="p">(</span><span class="n">v</span><span class="o">.</span><span class="n">strip</span><span class="p">())</span>
-</span><span data-line="454">            <span class="n">current_key</span> <span class="o">=</span> <span class="n">k</span>
-</span><span data-line="455">            <span class="k">if</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">_BLOCK_SCALARS</span><span class="p">:</span>
-</span><span data-line="456">                <span class="n">block</span><span class="p">,</span> <span class="n">block_style</span> <span class="o">=</span> <span class="p">[],</span> <span class="n">v</span>
-</span><span data-line="457">                <span class="n">result</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">=</span> <span class="s2">""</span>
-</span><span data-line="458">            <span class="k">elif</span> <span class="n">v</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"{"</span><span class="p">)</span> <span class="ow">and</span> <span class="n">v</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s2">"}"</span><span class="p">):</span>
-</span><span data-line="459">                <span class="n">result</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">=</span> <span class="n">_parse_flow_map</span><span class="p">(</span><span class="n">v</span><span class="p">)</span>
-</span><span data-line="460">            <span class="k">else</span><span class="p">:</span>
-</span><span data-line="461">                <span class="n">result</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">=</span> <span class="n">_unquote</span><span class="p">(</span><span class="n">v</span><span class="p">)</span>
-</span><span data-line="462">    <span class="k">if</span> <span class="n">block</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">current_key</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="463">        <span class="n">result</span><span class="p">[</span><span class="n">current_key</span><span class="p">]</span> <span class="o">=</span> <span class="n">_join_block</span><span class="p">(</span><span class="n">block</span><span class="p">,</span> <span class="n">block_style</span><span class="p">)</span>
-</span><span data-line="464">    <span class="k">return</span> <span class="n">result</span>
-</span><span data-line="465">
-</span><span data-line="466">
-</span><span data-line="467"><span class="k">def</span><span class="w"> </span><span class="nf">_join_block</span><span class="p">(</span><span class="n">lines</span><span class="p">:</span> <span class="nb">list</span><span class="p">,</span> <span class="n">style</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-</span><span data-line="468"><span class="w">    </span><span class="sd">"""Join a block scalar's lines: folded (``&gt;``) with spaces, literal (``|``) with newlines."""</span>
-</span><span data-line="469">    <span class="k">while</span> <span class="n">lines</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">lines</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]:</span>
-</span><span data-line="470">        <span class="n">lines</span><span class="o">.</span><span class="n">pop</span><span class="p">()</span>
-</span><span data-line="471">    <span class="n">sep</span> <span class="o">=</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span> <span class="k">if</span> <span class="n">style</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"|"</span><span class="p">)</span> <span class="k">else</span> <span class="s2">" "</span>
-</span><span data-line="472">    <span class="k">return</span> <span class="n">sep</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">lines</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
-</span><span data-line="473">
-</span><span data-line="474">
-</span><span data-line="475"><span class="k">def</span><span class="w"> </span><span class="nf">_description_of</span><span class="p">(</span><span class="n">content</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">frontmatter</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-</span><span data-line="476"><span class="w">    </span><span class="sd">"""The frontmatter ``description`` if it is a usable string, else the body's first line."""</span>
-</span><span data-line="477">    <span class="n">desc</span> <span class="o">=</span> <span class="n">frontmatter</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"description"</span><span class="p">)</span>
-</span><span data-line="478">    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">desc</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">and</span> <span class="n">desc</span><span class="o">.</span><span class="n">strip</span><span class="p">():</span>
-</span><span data-line="479">        <span class="k">return</span> <span class="s2">" "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">desc</span><span class="o">.</span><span class="n">split</span><span class="p">())</span>
-</span><span data-line="480">    <span class="n">body</span> <span class="o">=</span> <span class="n">content</span>
-</span><span data-line="481">    <span class="k">if</span> <span class="n">content</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"---"</span><span class="p">):</span>
-</span><span data-line="482">        <span class="n">fence</span> <span class="o">=</span> <span class="n">content</span><span class="o">.</span><span class="n">find</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">---"</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span>
-</span><span data-line="483">        <span class="k">if</span> <span class="n">fence</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
-</span><span data-line="484">            <span class="n">body</span> <span class="o">=</span> <span class="n">content</span><span class="p">[</span><span class="n">fence</span> <span class="o">+</span> <span class="mi">4</span> <span class="p">:]</span>
-</span><span data-line="485">    <span class="k">return</span> <span class="n">_first_line</span><span class="p">(</span><span class="n">body</span><span class="p">)</span>
-</span><span data-line="486">
-</span><span data-line="487">
-</span><span data-line="488"><span class="k">def</span><span class="w"> </span><span class="nf">_first_line</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-</span><span data-line="489"><span class="w">    </span><span class="sd">"""Return the first non-empty, non-heading line of *text*."""</span>
-</span><span data-line="490">    <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">text</span><span class="o">.</span><span class="n">splitlines</span><span class="p">():</span>
-</span><span data-line="491">        <span class="n">stripped</span> <span class="o">=</span> <span class="n">line</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
-</span><span data-line="492">        <span class="k">if</span> <span class="n">stripped</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">stripped</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"#"</span><span class="p">):</span>
-</span><span data-line="493">            <span class="k">return</span> <span class="n">stripped</span>
-</span><span data-line="494">    <span class="k">return</span> <span class="s2">""</span>
+</span><span data-line="399">
+</span><span data-line="400"><span class="k">def</span><span class="w"> </span><span class="nf">_strip_inline_comment</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span data-line="401"><span class="w">    </span><span class="sa">r</span><span class="sd">"""Drop a trailing ``# comment`` from a YAML scalar, quoted or not.</span>
+</span><span data-line="402">
+</span><span data-line="403"><span class="sd">    &gt;&gt;&gt; _strip_inline_comment('plain  # c'), _strip_inline_comment('"q # not" # c'), _strip_inline_comment("'a''b'  # c")</span>
+</span><span data-line="404"><span class="sd">    ('plain', '"q # not"', "'a''b'")</span>
+</span><span data-line="405"><span class="sd">    """</span>
+</span><span data-line="406">    <span class="n">value</span> <span class="o">=</span> <span class="n">value</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+</span><span data-line="407">    <span class="k">if</span> <span class="n">value</span><span class="p">[:</span><span class="mi">1</span><span class="p">]</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"'"</span><span class="p">,</span> <span class="s1">'"'</span><span class="p">):</span>
+</span><span data-line="408">        <span class="n">q</span> <span class="o">=</span> <span class="n">value</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+</span><span data-line="409">        <span class="n">i</span> <span class="o">=</span> <span class="mi">1</span>
+</span><span data-line="410">        <span class="k">while</span> <span class="n">i</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">value</span><span class="p">):</span>
+</span><span data-line="411">            <span class="k">if</span> <span class="n">q</span> <span class="o">==</span> <span class="s2">"'"</span> <span class="ow">and</span> <span class="n">value</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"'"</span> <span class="ow">and</span> <span class="n">value</span><span class="p">[</span><span class="n">i</span> <span class="o">+</span> <span class="mi">1</span> <span class="p">:</span> <span class="n">i</span> <span class="o">+</span> <span class="mi">2</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"'"</span><span class="p">:</span>
+</span><span data-line="412">                <span class="n">i</span> <span class="o">+=</span> <span class="mi">2</span>
+</span><span data-line="413">                <span class="k">continue</span>
+</span><span data-line="414">            <span class="k">if</span> <span class="n">q</span> <span class="o">==</span> <span class="s1">'"'</span> <span class="ow">and</span> <span class="n">value</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"</span><span class="se">\\</span><span class="s2">"</span><span class="p">:</span>
+</span><span data-line="415">                <span class="n">i</span> <span class="o">+=</span> <span class="mi">2</span>
+</span><span data-line="416">                <span class="k">continue</span>
+</span><span data-line="417">            <span class="k">if</span> <span class="n">value</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">==</span> <span class="n">q</span><span class="p">:</span>
+</span><span data-line="418">                <span class="k">return</span> <span class="n">value</span><span class="p">[:</span> <span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span>
+</span><span data-line="419">            <span class="n">i</span> <span class="o">+=</span> <span class="mi">1</span>
+</span><span data-line="420">        <span class="k">return</span> <span class="n">value</span>
+</span><span data-line="421">    <span class="n">cut</span> <span class="o">=</span> <span class="n">value</span><span class="o">.</span><span class="n">find</span><span class="p">(</span><span class="s2">" #"</span><span class="p">)</span>
+</span><span data-line="422">    <span class="k">return</span> <span class="n">value</span><span class="p">[:</span><span class="n">cut</span><span class="p">]</span><span class="o">.</span><span class="n">rstrip</span><span class="p">()</span> <span class="k">if</span> <span class="n">cut</span> <span class="o">&gt;=</span> <span class="mi">0</span> <span class="k">else</span> <span class="n">value</span>
+</span><span data-line="423">
+</span><span data-line="424">
+</span><span data-line="425"><span class="k">def</span><span class="w"> </span><span class="nf">_unquote</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span data-line="426"><span class="w">    </span><span class="sa">r</span><span class="sd">"""Strip a comment, then quotes, decoding the escapes each quoting style allows.</span>
+</span><span data-line="427">
+</span><span data-line="428"><span class="sd">    &gt;&gt;&gt; _unquote('"a \\"b\\" \\u2014 c"  # x'), _unquote("'it''s'"), _unquote("bare  # x")</span>
+</span><span data-line="429"><span class="sd">    ('a "b" — c', "it's", 'bare')</span>
+</span><span data-line="430"><span class="sd">    """</span>
+</span><span data-line="431">    <span class="n">value</span> <span class="o">=</span> <span class="n">_strip_inline_comment</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+</span><span data-line="432">    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">value</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="mi">2</span> <span class="ow">and</span> <span class="n">value</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">==</span> <span class="n">value</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">==</span> <span class="s1">'"'</span><span class="p">:</span>
+</span><span data-line="433">        <span class="k">try</span><span class="p">:</span>
+</span><span data-line="434">            <span class="k">return</span> <span class="nb">str</span><span class="p">(</span><span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">value</span><span class="p">))</span>
+</span><span data-line="435">        <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
+</span><span data-line="436">            <span class="k">return</span> <span class="n">value</span><span class="p">[</span><span class="mi">1</span><span class="p">:</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+</span><span data-line="437">    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">value</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="mi">2</span> <span class="ow">and</span> <span class="n">value</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">==</span> <span class="n">value</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"'"</span><span class="p">:</span>
+</span><span data-line="438">        <span class="k">return</span> <span class="n">value</span><span class="p">[</span><span class="mi">1</span><span class="p">:</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"''"</span><span class="p">,</span> <span class="s2">"'"</span><span class="p">)</span>
+</span><span data-line="439">    <span class="k">return</span> <span class="n">value</span>
+</span><span data-line="440">
+</span><span data-line="441">
+</span><span data-line="442"><span class="k">def</span><span class="w"> </span><span class="nf">_parse_flow_map</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+</span><span data-line="443"><span class="w">    </span><span class="sd">"""``{a: 1, b: two}`` -&gt; ``{'a': '1', 'b': 'two'}`` (one level, no nesting)."""</span>
+</span><span data-line="444">    <span class="n">out</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="p">{}</span>
+</span><span data-line="445">    <span class="k">for</span> <span class="n">part</span> <span class="ow">in</span> <span class="n">value</span><span class="o">.</span><span class="n">strip</span><span class="p">()[</span><span class="mi">1</span><span class="p">:</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">","</span><span class="p">):</span>
+</span><span data-line="446">        <span class="k">if</span> <span class="s2">":"</span> <span class="ow">in</span> <span class="n">part</span><span class="p">:</span>
+</span><span data-line="447">            <span class="n">k</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">v</span> <span class="o">=</span> <span class="n">part</span><span class="o">.</span><span class="n">partition</span><span class="p">(</span><span class="s2">":"</span><span class="p">)</span>
+</span><span data-line="448">            <span class="n">out</span><span class="p">[</span><span class="n">k</span><span class="o">.</span><span class="n">strip</span><span class="p">()]</span> <span class="o">=</span> <span class="n">_unquote</span><span class="p">(</span><span class="n">v</span><span class="p">)</span>
+</span><span data-line="449">    <span class="k">return</span> <span class="n">out</span>
+</span><span data-line="450">
+</span><span data-line="451">
+</span><span data-line="452"><span class="n">_BLOCK_SCALARS</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">({</span><span class="s2">"&gt;"</span><span class="p">,</span> <span class="s2">"&gt;-"</span><span class="p">,</span> <span class="s2">"&gt;+"</span><span class="p">,</span> <span class="s2">"|"</span><span class="p">,</span> <span class="s2">"|-"</span><span class="p">,</span> <span class="s2">"|+"</span><span class="p">})</span>
+</span><span data-line="453">
+</span><span data-line="454">
+</span><span data-line="455"><span class="k">def</span><span class="w"> </span><span class="nf">_parse_frontmatter</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+</span><span data-line="456"><span class="w">    </span><span class="sa">r</span><span class="sd">"""Extract YAML frontmatter from a SKILL.md file as a simple dict.</span>
+</span><span data-line="457">
+</span><span data-line="458"><span class="sd">    Handles the subset of YAML used in agentskills.io spec frontmatter</span>
+</span><span data-line="459"><span class="sd">    without requiring a YAML library: scalars (with ``# comments`` stripped),</span>
+</span><span data-line="460"><span class="sd">    one level of nested keys (``metadata:``), inline flow maps</span>
+</span><span data-line="461"><span class="sd">    (``metadata: {subagent: true}``), and folded/literal block scalars</span>
+</span><span data-line="462"><span class="sd">    (``description: &gt;-`` followed by indented lines).</span>
+</span><span data-line="463">
+</span><span data-line="464"><span class="sd">    &gt;&gt;&gt; _parse_frontmatter('---\nname: x\ndescription: &gt;-\n  Line one,\n  line two: with colon.\nmetadata:\n  subagent: true  # opt in\n---\n')</span>
+</span><span data-line="465"><span class="sd">    {'name': 'x', 'description': 'Line one, line two: with colon.', 'metadata': {'subagent': 'true'}}</span>
+</span><span data-line="466"><span class="sd">    &gt;&gt;&gt; _parse_frontmatter('---\nmetadata: {subagent: "true", subagent-model: haiku}\n---\n')['metadata']</span>
+</span><span data-line="467"><span class="sd">    {'subagent': 'true', 'subagent-model': 'haiku'}</span>
+</span><span data-line="468"><span class="sd">    """</span>
+</span><span data-line="469">    <span class="n">lines</span> <span class="o">=</span> <span class="n">text</span><span class="o">.</span><span class="n">splitlines</span><span class="p">()</span>
+</span><span data-line="470">    <span class="k">if</span> <span class="ow">not</span> <span class="n">lines</span> <span class="ow">or</span> <span class="n">lines</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="o">!=</span> <span class="s2">"---"</span><span class="p">:</span>
+</span><span data-line="471">        <span class="k">return</span> <span class="p">{}</span>
+</span><span data-line="472">    <span class="n">end</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span data-line="473">    <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">line</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">lines</span><span class="p">[</span><span class="mi">1</span><span class="p">:],</span> <span class="mi">1</span><span class="p">):</span>
+</span><span data-line="474">        <span class="k">if</span> <span class="n">line</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="o">==</span> <span class="s2">"---"</span><span class="p">:</span>
+</span><span data-line="475">            <span class="n">end</span> <span class="o">=</span> <span class="n">i</span>
+</span><span data-line="476">            <span class="k">break</span>
+</span><span data-line="477">    <span class="k">if</span> <span class="n">end</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="478">        <span class="k">return</span> <span class="p">{}</span>
+</span><span data-line="479">
+</span><span data-line="480">    <span class="n">result</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="p">{}</span>
+</span><span data-line="481">    <span class="n">current_key</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span data-line="482">    <span class="n">block</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>  <span class="c1"># continuation lines of a block scalar</span>
+</span><span data-line="483">    <span class="n">block_style</span> <span class="o">=</span> <span class="s2">""</span>
+</span><span data-line="484">    <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">lines</span><span class="p">[</span><span class="mi">1</span><span class="p">:</span><span class="n">end</span><span class="p">]:</span>
+</span><span data-line="485">        <span class="n">stripped</span> <span class="o">=</span> <span class="n">line</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+</span><span data-line="486">        <span class="n">indented</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">line</span><span class="p">)</span> <span class="ow">and</span> <span class="n">line</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">" "</span><span class="p">,</span> <span class="s2">"</span><span class="se">\t</span><span class="s2">"</span><span class="p">)</span>
+</span><span data-line="487">        <span class="k">if</span> <span class="n">block</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="p">(</span><span class="n">indented</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">stripped</span><span class="p">):</span>
+</span><span data-line="488">            <span class="n">block</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">stripped</span><span class="p">)</span>
+</span><span data-line="489">            <span class="k">continue</span>
+</span><span data-line="490">        <span class="k">if</span> <span class="n">block</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="491">            <span class="n">result</span><span class="p">[</span><span class="n">current_key</span><span class="p">]</span> <span class="o">=</span> <span class="n">_join_block</span><span class="p">(</span><span class="n">block</span><span class="p">,</span> <span class="n">block_style</span><span class="p">)</span>
+</span><span data-line="492">            <span class="n">block</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span data-line="493">        <span class="k">if</span> <span class="ow">not</span> <span class="n">stripped</span> <span class="ow">or</span> <span class="n">stripped</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"#"</span><span class="p">):</span>
+</span><span data-line="494">            <span class="k">continue</span>
+</span><span data-line="495">        <span class="k">if</span> <span class="n">indented</span> <span class="ow">and</span> <span class="n">current_key</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="496">            <span class="c1"># Indented line = continuation of previous key (nested YAML)</span>
+</span><span data-line="497">            <span class="n">current</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">current_key</span><span class="p">)</span>
+</span><span data-line="498">            <span class="k">if</span> <span class="s2">":"</span> <span class="ow">in</span> <span class="n">stripped</span> <span class="ow">and</span> <span class="ow">not</span> <span class="p">(</span><span class="nb">isinstance</span><span class="p">(</span><span class="n">current</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">and</span> <span class="n">current</span><span class="p">):</span>
+</span><span data-line="499">                <span class="n">k</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">v</span> <span class="o">=</span> <span class="n">stripped</span><span class="o">.</span><span class="n">partition</span><span class="p">(</span><span class="s2">":"</span><span class="p">)</span>
+</span><span data-line="500">                <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">current</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+</span><span data-line="501">                    <span class="n">result</span><span class="p">[</span><span class="n">current_key</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+</span><span data-line="502">                <span class="n">result</span><span class="p">[</span><span class="n">current_key</span><span class="p">][</span><span class="n">k</span><span class="o">.</span><span class="n">strip</span><span class="p">()]</span> <span class="o">=</span> <span class="n">_unquote</span><span class="p">(</span><span class="n">v</span><span class="p">)</span>
+</span><span data-line="503">            <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">current</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+</span><span data-line="504">                <span class="c1"># plain multi-line scalar</span>
+</span><span data-line="505">                <span class="n">result</span><span class="p">[</span><span class="n">current_key</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
+</span><span data-line="506">                    <span class="n">result</span><span class="p">[</span><span class="n">current_key</span><span class="p">]</span> <span class="o">+</span> <span class="s2">" "</span> <span class="o">+</span> <span class="n">_unquote</span><span class="p">(</span><span class="n">stripped</span><span class="p">)</span>
+</span><span data-line="507">                <span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+</span><span data-line="508">            <span class="k">continue</span>
+</span><span data-line="509">        <span class="k">if</span> <span class="s2">":"</span> <span class="ow">in</span> <span class="n">stripped</span><span class="p">:</span>
+</span><span data-line="510">            <span class="n">k</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">v</span> <span class="o">=</span> <span class="n">stripped</span><span class="o">.</span><span class="n">partition</span><span class="p">(</span><span class="s2">":"</span><span class="p">)</span>
+</span><span data-line="511">            <span class="n">k</span> <span class="o">=</span> <span class="n">k</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+</span><span data-line="512">            <span class="n">v</span> <span class="o">=</span> <span class="n">_strip_inline_comment</span><span class="p">(</span><span class="n">v</span><span class="o">.</span><span class="n">strip</span><span class="p">())</span>
+</span><span data-line="513">            <span class="n">current_key</span> <span class="o">=</span> <span class="n">k</span>
+</span><span data-line="514">            <span class="k">if</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">_BLOCK_SCALARS</span><span class="p">:</span>
+</span><span data-line="515">                <span class="n">block</span><span class="p">,</span> <span class="n">block_style</span> <span class="o">=</span> <span class="p">[],</span> <span class="n">v</span>
+</span><span data-line="516">                <span class="n">result</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">=</span> <span class="s2">""</span>
+</span><span data-line="517">            <span class="k">elif</span> <span class="n">v</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"{"</span><span class="p">)</span> <span class="ow">and</span> <span class="n">v</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s2">"}"</span><span class="p">):</span>
+</span><span data-line="518">                <span class="n">result</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">=</span> <span class="n">_parse_flow_map</span><span class="p">(</span><span class="n">v</span><span class="p">)</span>
+</span><span data-line="519">            <span class="k">else</span><span class="p">:</span>
+</span><span data-line="520">                <span class="n">result</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">=</span> <span class="n">_unquote</span><span class="p">(</span><span class="n">v</span><span class="p">)</span>
+</span><span data-line="521">    <span class="k">if</span> <span class="n">block</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">current_key</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="522">        <span class="n">result</span><span class="p">[</span><span class="n">current_key</span><span class="p">]</span> <span class="o">=</span> <span class="n">_join_block</span><span class="p">(</span><span class="n">block</span><span class="p">,</span> <span class="n">block_style</span><span class="p">)</span>
+</span><span data-line="523">    <span class="k">return</span> <span class="n">result</span>
+</span><span data-line="524">
+</span><span data-line="525">
+</span><span data-line="526"><span class="k">def</span><span class="w"> </span><span class="nf">_join_block</span><span class="p">(</span><span class="n">lines</span><span class="p">:</span> <span class="nb">list</span><span class="p">,</span> <span class="n">style</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span data-line="527"><span class="w">    </span><span class="sd">"""Join a block scalar's lines: folded (``&gt;``) with spaces, literal (``|``) with newlines."""</span>
+</span><span data-line="528">    <span class="k">while</span> <span class="n">lines</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">lines</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]:</span>
+</span><span data-line="529">        <span class="n">lines</span><span class="o">.</span><span class="n">pop</span><span class="p">()</span>
+</span><span data-line="530">    <span class="n">sep</span> <span class="o">=</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span> <span class="k">if</span> <span class="n">style</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"|"</span><span class="p">)</span> <span class="k">else</span> <span class="s2">" "</span>
+</span><span data-line="531">    <span class="k">return</span> <span class="n">sep</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">lines</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+</span><span data-line="532">
+</span><span data-line="533">
+</span><span data-line="534"><span class="k">def</span><span class="w"> </span><span class="nf">_description_of</span><span class="p">(</span><span class="n">content</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">frontmatter</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span data-line="535"><span class="w">    </span><span class="sd">"""The frontmatter ``description`` if it is a usable string, else the body's first line."""</span>
+</span><span data-line="536">    <span class="n">desc</span> <span class="o">=</span> <span class="n">frontmatter</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"description"</span><span class="p">)</span>
+</span><span data-line="537">    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">desc</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">and</span> <span class="n">desc</span><span class="o">.</span><span class="n">strip</span><span class="p">():</span>
+</span><span data-line="538">        <span class="k">return</span> <span class="s2">" "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">desc</span><span class="o">.</span><span class="n">split</span><span class="p">())</span>
+</span><span data-line="539">    <span class="n">body</span> <span class="o">=</span> <span class="n">content</span>
+</span><span data-line="540">    <span class="k">if</span> <span class="n">content</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"---"</span><span class="p">):</span>
+</span><span data-line="541">        <span class="n">fence</span> <span class="o">=</span> <span class="n">content</span><span class="o">.</span><span class="n">find</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">---"</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span>
+</span><span data-line="542">        <span class="k">if</span> <span class="n">fence</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+</span><span data-line="543">            <span class="n">body</span> <span class="o">=</span> <span class="n">content</span><span class="p">[</span><span class="n">fence</span> <span class="o">+</span> <span class="mi">4</span> <span class="p">:]</span>
+</span><span data-line="544">    <span class="k">return</span> <span class="n">_first_line</span><span class="p">(</span><span class="n">body</span><span class="p">)</span>
+</span><span data-line="545">
+</span><span data-line="546">
+</span><span data-line="547"><span class="k">def</span><span class="w"> </span><span class="nf">_first_line</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span data-line="548"><span class="w">    </span><span class="sd">"""Return the first non-empty, non-heading line of *text*."""</span>
+</span><span data-line="549">    <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">text</span><span class="o">.</span><span class="n">splitlines</span><span class="p">():</span>
+</span><span data-line="550">        <span class="n">stripped</span> <span class="o">=</span> <span class="n">line</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+</span><span data-line="551">        <span class="k">if</span> <span class="n">stripped</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">stripped</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"#"</span><span class="p">):</span>
+</span><span data-line="552">            <span class="k">return</span> <span class="n">stripped</span>
+</span><span data-line="553">    <span class="k">return</span> <span class="s2">""</span>
 </span></pre></div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
@@ -662,7 +721,7 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </footer>
-      <script src="../../_static/documentation_options.js?v=a72e4630"></script>
+      <script src="../../_static/documentation_options.js?v=0356c229"></script>
       <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>

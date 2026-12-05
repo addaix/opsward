@@ -1,6 +1,6 @@
 # opsward.scan
 
-### opsward.scan(project_root, \*, claude_config_dir=<object object>)
+### opsward.scan(project_root, \*, claude_config_dir=<object object>, fleet_map=<object object>)
 
 Scan *project_root* and return a ScanResult.
 
@@ -8,6 +8,10 @@ Scan *project_root* and return a ScanResult.
 the global scope a project skill competes with (shadowing, listing budget). It
 defaults to `default_claude_config_dir()`; pass `None` to read nothing
 outside the project (tests, portable goldens). Reading it is still read-only.
+
+`fleet_map` is the fleet integration map (a `fleet-map.yaml`) whose relations
+this project consumes; by default the one the optional `portulan` package finds,
+`None` to read none.
 
 ```pycon
 >>> import tempfile, pathlib

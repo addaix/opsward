@@ -1,4 +1,4 @@
-> built 2026-12-04 10:51 UTC from 2919ba3 (main) · opsward 0.0.48. Details: build_info.json
+> built 2026-12-05 12:43 UTC from 248f1a2 (main) · opsward 0.0.49. Details: build_info.json
 
 # index.html.md
 
@@ -449,7 +449,7 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 A rule found in .claude/rules/.
 
-### *class* opsward.base.ScanResult(project_root, project_type=ProjectType.unknown, claude_md_path=None, claude_md_content='', skills=list(), agents=list(), rules=list(), hooks_path=None, hooks_config=None, docs=list(), has_docs_guide=False, docs_guide_path=None, agents_md_path=None, agents_md_content='', host_files=dict(), is_monorepo=False, monorepo_packages=list(), decisions=list(), global_skills=list(), global_skills_dir=None)
+### *class* opsward.base.ScanResult(project_root, project_type=ProjectType.unknown, claude_md_path=None, claude_md_content='', skills=list(), agents=list(), rules=list(), hooks_path=None, hooks_config=None, docs=list(), has_docs_guide=False, docs_guide_path=None, agents_md_path=None, agents_md_content='', host_files=dict(), is_monorepo=False, monorepo_packages=list(), decisions=list(), global_skills=list(), global_skills_dir=None, fleet_relations=list())
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -1456,7 +1456,7 @@ Diagnose, generate, and maintain the AI agent setup of your projects.
 | [`memory_audit`](_autosummary/opsward.memory_audit.html.md#module-opsward.memory_audit)                           | Memory audit: fleet-wide rules stranded in project-local auto-memory, and who should own them.                                               |
 | [`portability`](_autosummary/opsward.portability.html.md#module-opsward.portability)                             | Multi-host portability: which agent hosts a repo satisfies, and canonical↔render drift.                                                      |
 | [`recommend`](_autosummary/opsward.recommend.html.md#module-opsward.recommend)                                 | Recommend skills from the ecosystem based on project tech stack.                                                                             |
-| [`scan`](_autosummary/opsward.scan.html.md#opsward.scan)(project_root, \*[, claude_config_dir])           | Scan *project_root* and return a ScanResult.                                                                                                 |
+| [`scan`](_autosummary/opsward.scan.html.md#opsward.scan)(project_root, \*[, claude_config_dir, ...])      | Scan *project_root* and return a ScanResult.                                                                                                 |
 | [`score`](_autosummary/opsward.score.html.md#module-opsward.score)                                         | Pure scoring functions.                                                                                                                      |
 | [`security`](_autosummary/opsward.security.html.md#module-opsward.security)                                   | Security advisories (opsward#17, gap 5): "valid" is not "safe to ship".                                                                      |
 | [`subagents`](_autosummary/opsward.subagents.html.md#module-opsward.subagents)                                 | Reuse a skill as a subagent: declare it in the skill, generate the twin, check the sync.                                                     |
@@ -2184,7 +2184,7 @@ Recommend ecosystem skills based on detected tech stack.
 
 # opsward.scan
 
-### opsward.scan(project_root, \*, claude_config_dir=<object object>)
+### opsward.scan(project_root, \*, claude_config_dir=<object object>, fleet_map=<object object>)
 
 Scan *project_root* and return a ScanResult.
 
@@ -2192,6 +2192,10 @@ Scan *project_root* and return a ScanResult.
 the global scope a project skill competes with (shadowing, listing budget). It
 defaults to `default_claude_config_dir()`; pass `None` to read nothing
 outside the project (tests, portable goldens). Reading it is still read-only.
+
+`fleet_map` is the fleet integration map (a `fleet-map.yaml`) whose relations
+this project consumes; by default the one the optional `portulan` package finds,
+`None` to read none.
 
 ```pycon
 >>> import tempfile, pathlib
@@ -3143,16 +3147,18 @@ Saves this run’s numbers to `history` (`$OPSWARD_WEEKLY_DIR`, else
 
 # About this build
 
-This documentation was built on **2026-12-04 10:51 UTC** from commit <a href="https://github.com/addaix/opsward/commit/2919ba307340056f358d0f864455a990751c72f1"><code>2919ba3</code></a> on branch <code>main</code>, for **opsward 0.0.48** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-05 12:43 UTC** from commit <a href="https://github.com/addaix/opsward/commit/248f1a2f9d3bcc8ef110efcb7e086b1b534f2894"><code>248f1a2</code></a> on branch <code>main</code>, for **opsward 0.0.49** (from <code>pyproject.toml</code>).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.0.49) is behind the latest release on PyPI (0.0.50): `pip install opsward` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                                                                                                                                       |
 |---------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/addaix/opsward/commit/2919ba307340056f358d0f864455a990751c72f1"><code>2919ba307340056f358d0f864455a990751c72f1</code></a> |
+| Commit              | <a href="https://github.com/addaix/opsward/commit/248f1a2f9d3bcc8ef110efcb7e086b1b534f2894"><code>248f1a2f9d3bcc8ef110efcb7e086b1b534f2894</code></a> |
 | Branch              | <code>main</code>                                                                                                                                     |
 | Tags at this commit | none                                                                                                                                                  |
 | Working tree        | clean                                                                                                                                                 |
@@ -3163,15 +3169,15 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>addaix/opsward</code>                                                                |
-| Run          | <a href="https://github.com/addaix/opsward/actions/runs/47319572145">47319572145</a>       |
+| Run          | <a href="https://github.com/addaix/opsward/actions/runs/47521039845">47521039845</a>       |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>2919ba307340056f358d0f864455a990751c72f1</code> (in the history of the built commit) |
+| Event commit | <code>248f1a2f9d3bcc8ef110efcb7e086b1b534f2894</code> (in the history of the built commit) |
 
 ## Tools
 
 |          |         |
 |----------|---------|
-| epythet  | 0.2.25  |
+| epythet  | 0.2.26  |
 | Sphinx   | 9.1.1   |
 | docutils | 0.22.4  |
 | Python   | 3.12.16 |
@@ -3190,14 +3196,14 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/opsward/0.0.48/">0.0.48</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/opsward/0.0.50/">0.0.50</a>, newer than the documented version (0.0.49).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/opsward && cd opsward
-git checkout 2919ba307340056f358d0f864455a990751c72f1
-pip install "epythet==0.2.25"
+git checkout 248f1a2f9d3bcc8ef110efcb7e086b1b534f2894
+pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
 
