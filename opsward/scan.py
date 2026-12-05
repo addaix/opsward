@@ -5,6 +5,7 @@ This module NEVER writes to the target project.
 
 import json
 import os
+import re
 from pathlib import Path
 from typing import Optional
 
@@ -23,6 +24,7 @@ from opsward.util import iter_files, iter_subdirs, read_json_safe, read_text_saf
 _USER_CONFIG = (
     object()
 )  # sentinel: "the user's Claude config dir", resolved at call time
+_FLEET_MAP_AUTO = object()  # sentinel: "the fleet map portulan finds", resolved at call time
 
 
 def default_claude_config_dir() -> Path:
@@ -30,13 +32,22 @@ def default_claude_config_dir() -> Path:
     return Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
 
 
-def scan(project_root: Path, *, claude_config_dir: object = _USER_CONFIG) -> ScanResult:
+def scan(
+    project_root: Path,
+    *,
+    claude_config_dir: object = _USER_CONFIG,
+    fleet_map: object = _FLEET_MAP_AUTO,
+) -> ScanResult:
     """Scan *project_root* and return a ScanResult.
 
     ``claude_config_dir`` is the user's Claude Code config dir, whose ``skills/`` is
     the global scope a project skill competes with (shadowing, listing budget). It
     defaults to :func:`default_claude_config_dir`; pass ``None`` to read nothing
     outside the project (tests, portable goldens). Reading it is still read-only.
+
+    ``fleet_map`` is the fleet integration map (a ``fleet-map.yaml``) whose relations
+    this project consumes; by default the one the optional ``portulan`` package finds,
+    ``None`` to read none.
 
     >>> import tempfile, pathlib
     >>> r = scan(pathlib.Path(tempfile.mkdtemp()), claude_config_dir=None)
@@ -93,11 +104,59 @@ def scan(project_root: Path, *, claude_config_dir: object = _USER_CONFIG) -> Sca
     # Monorepo detection
     result.is_monorepo, result.monorepo_packages = _detect_monorepo(project_root)
 
+    # Fleet integration map: relations this project consumes
+    result.fleet_relations = _fleet_relations(project_root, fleet_map)
+
     return result
 
 
 # ---------------------------------------------------------------------------
 # Private helpers
+
+
+_REMOTE_URL = re.compile(r"^\s*url\s*=\s*(\S+?)(?:\.git)?\s*$", re.M)
+
+
+def _repo_names(project_root: Path) -> set[str]:
+    """The project's folder name and the repo names of its git remotes."""
+    names = {project_root.name}
+    config = read_text_safe(project_root / ".git" / "config")
+    names.update(u.rstrip("/").rsplit("/", 1)[-1].rsplit(":", 1)[-1] for u in _REMOTE_URL.findall(config))
+    return names
+
+
+def _fleet_relations(project_root: Path, fleet_map: object) -> list[dict]:
+    """Relations of the fleet map in which this project is the consumer; ``[]`` if none.
+
+    Degrades silently: no ``portulan``, no map, or an unreadable map all give ``[]``.
+    """
+    if fleet_map is None:
+        return []
+    try:
+        import portulan
+    except ImportError:
+        return []
+    path = portulan.find_map() if fleet_map is _FLEET_MAP_AUTO else Path(fleet_map)
+    if path is None or not Path(path).is_file():
+        return []
+    try:
+        m = portulan.load(path)
+    except Exception:  # noqa: BLE001 - a broken map must not break a scan
+        return []
+    contexts = m.get("contexts") or {}
+    seen, out = set(), []
+    for name in sorted(_repo_names(project_root)):
+        for r in portulan.relations_of(m, repo=name):
+            if (contexts.get(r["provider"]) or {}).get("external"):
+                continue  # an outside system: the contract is the adapter's own test
+            if r["id"] not in seen:
+                seen.add(r["id"])
+                out.append({
+                    "id": r["id"], "provider": r["provider"], "pattern": r["pattern"],
+                    "contract_status": r["contract_status"],
+                    "tests": list((r.get("contract") or {}).get("tests") or []),
+                })
+    return out
 # ---------------------------------------------------------------------------
 
 

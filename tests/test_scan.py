@@ -201,3 +201,24 @@ def test_agent_scan_survives_symlink_loops_unreadable_folders_and_readmes():
         names = sorted(a.name for a in result.agents)
         assert names in (["reviewer", "top"], ["locked", "reviewer", "top"])  # root may ignore mode 000
         assert names.count("top") == 1  # the loop did not multiply it
+
+
+def test_fleet_relations_read_through_portulan(tmp_path):
+    import pytest
+
+    pytest.importorskip("portulan")
+    from opsward.scan import scan
+
+    proj = tmp_path / "me"
+    proj.mkdir()
+    fm = tmp_path / "fleet-map.yaml"
+    fm.write_text(
+        "version: 1\n"
+        "contexts:\n  me: {responsibility: x, repos: [org/me]}\n  you: {responsibility: y, repos: [org/you]}\n"
+        "relations:\n  - {consumer: me, provider: you, pattern: customer-supplier}\n"
+        "  - {consumer: you, provider: me, pattern: customer-supplier}\n"
+    )
+    r = scan(proj, claude_config_dir=None, fleet_map=fm)
+    assert [x["id"] for x in r.fleet_relations] == ["me->you"]
+    assert r.fleet_relations[0]["contract_status"] == "missing"
+    assert scan(proj, claude_config_dir=None, fleet_map=None).fleet_relations == []
