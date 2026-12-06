@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en" data-accent-color="crimson" data-content_root="../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>opsward.candidates - opsward</title><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="opsward.cards" href="opsward.cards.html" /><link rel="prev" title="opsward.base" href="opsward.base.html" /><script>
+    function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
+    setColorMode(localStorage._theme||"auto");
+  </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=d88b86f9" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx_autodoc_typehints.css?v=057ac668" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+}
+</style>
+    
+  <meta property="og:type" content="website"/><meta property="og:title" content="opsward.candidates"/>
+    <meta name="twitter:card" content="summary"/>
+  
+<link rel="alternate" type="text/markdown" href="opsward.candidates.html.md">
+<link rel="describedby" href="../llms.txt" type="text/markdown">
+</head>
+<body><div class="sy-head">
+  <div class="sy-head-blur"></div>
+  <div class="sy-head-inner sy-container mx-auto">
+    <a class="sy-head-brand" href="../index.html">
+      
+      
+      <strong>opsward</strong>
+    </a>
+    <div class="sy-head-nav" id="head-nav">
+      <nav class="sy-head-links"></nav>
+      <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../search.html" method="get">
+  <input type="text" name="q" placeholder="Search" />
+  <kbd>/</kbd>
+</form><div class="sy-head-socials">
+  <a href="https://github.com/addaix/opsward" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div></div>
+    </div>
+    <div class="sy-head-actions flex items-center shrink-0 print:hidden"><button class="js-theme theme-switch flex items-center"
+data-aria-auto="Switch to light color mode"
+data-aria-light="Switch to dark color mode"
+data-aria-dark="Switch to auto color mode">
+<i class="i-lucide theme-icon"></i>
+</button><button class="md:hidden flex items-center js-menu" aria-label="Menu" type="button" aria-controls="head-nav" aria-expanded="false">
+        <div class="hamburger">
+          <span class="hamburger_1"></span>
+          <span class="hamburger_2"></span>
+          <span class="hamburger_3"></span>
+        </div>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="sy-page sy-container flex mx-auto">
+  <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
+    <div class="sy-lside-inner md:sticky">
+      <div class="sy-scrollbar p-6">
+        <div class="globaltoc" data-expand-depth="0"><ul class="current">
+<li class="toctree-l1 current"><a class="reference internal" href="../api.html">API reference</a><ul class="current">
+<li class="toctree-l2 current"><a class="reference internal" href="opsward.html">opsward</a><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="opsward.base.html">opsward.base</a></li>
+<li class="toctree-l3 current"><a class="current reference internal" href="#">opsward.candidates</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.cards.html">opsward.cards</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.cli.html">opsward.cli</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.data.html">opsward.data</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="opsward.data.templates.html">opsward.data.templates</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.decisions.html">opsward.decisions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.discover.html">opsward.discover</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.evals.html">opsward.evals</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.fleet.html">opsward.fleet</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.generate.html">opsward.generate</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.lint.html">opsward.lint</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.maintain.html">opsward.maintain</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.memory_audit.html">opsward.memory_audit</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.portability.html">opsward.portability</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.recommend.html">opsward.recommend</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.roster.html">opsward.roster</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.scan.html">opsward.scan</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.scheduled.html">opsward.scheduled</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.score.html">opsward.score</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.security.html">opsward.security</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.subagents.html">opsward.subagents</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.svgcard.html">opsward.svgcard</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.svgkit.html">opsward.svgkit</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.util.html">opsward.util</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.weekly.html">opsward.weekly</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../ai-agents.html">For AI agents</a></li>
+</ul>
+
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="lside-overlay js-menu" role="button" aria-label="Close left sidebar" aria-controls="lside" aria-expanded="false"></div>
+  <aside id="rside" class="sy-rside pb-3 w-64 shrink-0 order-last">
+    <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
+      <i class="i-lucide close"></i>
+    </button>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#opsward.candidates.Candidate"><code class="docutils literal notranslate"><span class="pre">Candidate</span></code></a><ul>
+<li><a class="reference internal" href="#opsward.candidates.Candidate.body"><code class="docutils literal notranslate"><span class="pre">Candidate.body()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.candidates.Candidate.slug"><code class="docutils literal notranslate"><span class="pre">Candidate.slug</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#opsward.candidates.Opened"><code class="docutils literal notranslate"><span class="pre">Opened</span></code></a></li>
+<li><a class="reference internal" href="#opsward.candidates.candidate_names"><code class="docutils literal notranslate"><span class="pre">candidate_names()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.candidates.inert"><code class="docutils literal notranslate"><span class="pre">inert()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.candidates.open_candidates"><code class="docutils literal notranslate"><span class="pre">open_candidates()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.candidates.repo_is_private"><code class="docutils literal notranslate"><span class="pre">repo_is_private()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.candidates.run_gh"><code class="docutils literal notranslate"><span class="pre">run_gh()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.candidates.stranded_candidates"><code class="docutils literal notranslate"><span class="pre">stranded_candidates()</span></code></a></li>
+</ul>
+</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+  </aside>
+  <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
+  <main class="sy-main w-full max-sm:max-w-full print:pt-6">
+<div class="sy-breadcrumbs" role="navigation">
+  <div class="sy-breadcrumbs-inner flex items-center">
+    <div class="md:hidden mr-3">
+      <button class="js-menu" aria-label="Menu" type="button" aria-controls="lside" aria-expanded="false">
+        <i class="i-lucide menu"></i>
+      </button>
+    </div>
+    <ol class="flex-1" itemscope itemtype="https://schema.org/BreadcrumbList"><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../index.html"><span itemprop="name">opsward</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="1" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../api.html"><span itemprop="name">API reference</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="2" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="opsward.html"><span itemprop="name">opsward</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="3" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <strong itemprop="name">opsward.candidates</strong>
+        <meta itemprop="position" content="4" />
+      </li></ol>
+    <div class="xl:hidden ml-1">
+      <button class="js-menu" aria-label="Show table of contents" type="button" aria-controls="rside"
+        aria-expanded="false">
+        <i class="i-lucide outdent"></i>
+      </button>
+    </div>
+  </div>
+</div><div class="flex flex-col break-words justify-between">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue dark-code" role="main">
+          <section id="module-opsward.candidates">
+<span id="opsward-candidates"></span><h1>opsward.candidates<a class="headerlink" href="#module-opsward.candidates" title="Link to this heading">#</a></h1>
+<p>Improvement candidates, opened as unmerged pull requests for a human (opsward#95).</p>
+<p>A candidate is one change the weekly look proposes and no agent applies. The only kind so far
+is <code class="docutils literal notranslate"><span class="pre">stranded-rule</span></code>: a fleet-wide rule that sits in one folder’s auto-memory and that its
+proposed owner (a skill, or the global <code class="docutils literal notranslate"><span class="pre">CLAUDE.md</span></code>) does not say yet. The candidate names the
+rule and its owner; a person decides whether to move it, and merges or closes the PR.</p>
+<p>Opening a PR is behind a flag that is <strong>off by default</strong> (<code class="docutils literal notranslate"><span class="pre">candidates.open_prs</span></code> in the weekly
+config), and goes to the repository named by <code class="docutils literal notranslate"><span class="pre">candidates.repo</span></code>, which <strong>must be private</strong>: a
+rule’s name and one-line description can name a client or a project, so <a class="reference internal" href="#opsward.candidates.open_candidates" title="opsward.candidates.open_candidates"><code class="xref py py-func docutils literal notranslate"><span class="pre">open_candidates()</span></code></a>
+refuses a repository that is not (or whose visibility cannot be read). The PR adds one proposal
+file under <code class="xref py py-data docutils literal notranslate"><span class="pre">PROPOSAL_DIR</span></code>; it never carries the memory body, and the texts are made inert
+(no <code class="docutils literal notranslate"><span class="pre">&#64;mention</span></code> or issue cross-reference reaches anyone).</p>
+<p>The GitHub write is the seam <code class="docutils literal notranslate"><span class="pre">gh(*args)</span> <span class="pre">-&gt;</span> <span class="pre">str</span></code> (default <a class="reference internal" href="#opsward.candidates.run_gh" title="opsward.candidates.run_gh"><code class="xref py py-func docutils literal notranslate"><span class="pre">run_gh()</span></code></a>); tests pass a fake and
+the real one is never run by them.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">c</span> <span class="o">=</span> <span class="n">Candidate</span><span class="p">(</span><span class="s2">"stranded-rule"</span><span class="p">,</span> <span class="s2">"use-uv"</span><span class="p">,</span> <span class="s2">"skill:python-env"</span><span class="p">,</span> <span class="s2">"Prefer uv over pip."</span><span class="p">)</span>
+</span><span data-line="2"><span class="gp">&gt;&gt;&gt; </span><span class="n">c</span><span class="o">.</span><span class="n">branch</span>
+</span><span data-line="3"><span class="go">'opsward/stranded-rule-use-uv-ad4ee5'</span>
+</span><span data-line="4"><span class="gp">&gt;&gt;&gt; </span><span class="n">c</span><span class="o">.</span><span class="n">path</span>
+</span><span data-line="5"><span class="go">'opsward-candidates/stranded-rule-use-uv-ad4ee5.md'</span>
+</span></pre></div>
+</div>
+<p class="rubric">Functions</p>
+<div class="table-wrapper autosummary longtable docutils container">
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.candidates.candidate_names" title="opsward.candidates.candidate_names"><code class="xref py py-obj docutils literal notranslate"><span class="pre">candidate_names</span></code></a>(candidates)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">name</span> <span class="pre">-&gt;</span> <span class="pre">owner</span></code> lines for the standing issue, each inert (code spans).</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.candidates.inert" title="opsward.candidates.inert"><code class="xref py py-obj docutils literal notranslate"><span class="pre">inert</span></code></a>(text)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">text</span></code> as one line in a code span: no <code class="docutils literal notranslate"><span class="pre">&#64;mention</span></code>, <code class="docutils literal notranslate"><span class="pre">owner/repo#N</span></code> link or markup fires.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.candidates.open_candidates" title="opsward.candidates.open_candidates"><code class="xref py py-obj docutils literal notranslate"><span class="pre">open_candidates</span></code></a>(candidates, repo, *[, gh, limit])</p></td>
+<td><p>Open each candidate as an unmerged PR in the private <code class="docutils literal notranslate"><span class="pre">repo</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.candidates.repo_is_private" title="opsward.candidates.repo_is_private"><code class="xref py py-obj docutils literal notranslate"><span class="pre">repo_is_private</span></code></a>(repo, *[, gh])</p></td>
+<td><p>Whether <code class="docutils literal notranslate"><span class="pre">repo</span></code> is private; <code class="docutils literal notranslate"><span class="pre">False</span></code> when that cannot be read (unknown counts as public).</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.candidates.run_gh" title="opsward.candidates.run_gh"><code class="xref py py-obj docutils literal notranslate"><span class="pre">run_gh</span></code></a>(*args)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">gh</span></code> with <code class="docutils literal notranslate"><span class="pre">args</span></code>; its stdout.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.candidates.stranded_candidates" title="opsward.candidates.stranded_candidates"><code class="xref py py-obj docutils literal notranslate"><span class="pre">stranded_candidates</span></code></a>(memories)</p></td>
+<td><p>One candidate per fleet-wide, non-stub memory its owner does not cover (<code class="docutils literal notranslate"><span class="pre">audit()['memories']</span></code>).</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p class="rubric">Classes</p>
+<div class="table-wrapper autosummary longtable docutils container">
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.candidates.Candidate" title="opsward.candidates.Candidate"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Candidate</span></code></a>(kind, name, owner, description)</p></td>
+<td><p>One proposed change: its <code class="docutils literal notranslate"><span class="pre">kind</span></code>, the <code class="docutils literal notranslate"><span class="pre">name</span></code> of what it concerns, who should own it, and a line saying what.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.candidates.Opened" title="opsward.candidates.Opened"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Opened</span></code></a>(urls, errors)</p></td>
+<td><p>What one <a class="reference internal" href="#opsward.candidates.open_candidates" title="opsward.candidates.open_candidates"><code class="xref py py-func docutils literal notranslate"><span class="pre">open_candidates()</span></code></a> call did: the PRs it opened and the candidates that failed.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<dl class="py class">
+<dt class="sig sig-object py" id="opsward.candidates.Candidate">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">opsward.candidates.</span></span><span class="sig-name descname"><span class="pre">Candidate</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">kind</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">name</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">owner</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">description</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/candidates.html#Candidate"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.candidates.Candidate" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
+<p>One proposed change: its <code class="docutils literal notranslate"><span class="pre">kind</span></code>, the <code class="docutils literal notranslate"><span class="pre">name</span></code> of what it concerns, who should own it, and a line saying what.</p>
+<dl class="field-list simple">
+</dl>
+<dl class="py method">
+<dt class="sig sig-object py" id="opsward.candidates.Candidate.body">
+<span class="sig-name descname"><span class="pre">body</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/candidates.html#Candidate.body"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.candidates.Candidate.body" title="Link to this definition">#</a></dt>
+<dd><p>The proposal file: what was found and what a person is asked to decide.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="opsward.candidates.Candidate.slug">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">slug</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span><a class="headerlink" href="#opsward.candidates.Candidate.slug" title="Link to this definition">#</a></dt>
+<dd><p>Kind, a readable form of the name and a short hash of the exact name (so names that
+differ by case, punctuation or a long tail, or are not ASCII, never share a branch).</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="opsward.candidates.Opened">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">opsward.candidates.</span></span><span class="sig-name descname"><span class="pre">Opened</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">urls</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">errors</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/candidates.html#Opened"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.candidates.Opened" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
+<p>What one <a class="reference internal" href="#opsward.candidates.open_candidates" title="opsward.candidates.open_candidates"><code class="xref py py-func docutils literal notranslate"><span class="pre">open_candidates()</span></code></a> call did: the PRs it opened and the candidates that failed.</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="opsward.candidates.candidate_names">
+<span class="sig-prename descclassname"><span class="pre">opsward.candidates.</span></span><span class="sig-name descname"><span class="pre">candidate_names</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">candidates</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/candidates.html#candidate_names"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.candidates.candidate_names" title="Link to this definition">#</a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">name</span> <span class="pre">-&gt;</span> <span class="pre">owner</span></code> lines for the standing issue, each inert (code spans).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="opsward.candidates.inert">
+<span class="sig-prename descclassname"><span class="pre">opsward.candidates.</span></span><span class="sig-name descname"><span class="pre">inert</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">text</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/candidates.html#inert"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.candidates.inert" title="Link to this definition">#</a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">text</span></code> as one line in a code span: no <code class="docutils literal notranslate"><span class="pre">&#64;mention</span></code>, <code class="docutils literal notranslate"><span class="pre">owner/repo#N</span></code> link or markup fires.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">inert</span><span class="p">(</span><span class="s2">"ping @alice about acme/x#3</span><span class="se">\n</span><span class="s2">now"</span><span class="p">)</span>
+</span><span data-line="2"><span class="go">'`ping @alice about acme/x#3 now`'</span>
+</span></pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="opsward.candidates.open_candidates">
+<span class="sig-prename descclassname"><span class="pre">opsward.candidates.</span></span><span class="sig-name descname"><span class="pre">open_candidates</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">candidates</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">repo</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">*</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">gh</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;function</span> <span class="pre">run_gh&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">limit</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">5</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/candidates.html#open_candidates"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.candidates.open_candidates" title="Link to this definition">#</a></dt>
+<dd><p>Open each candidate as an unmerged PR in the private <code class="docutils literal notranslate"><span class="pre">repo</span></code>.</p>
+<p>A candidate that already has a PR (open, merged or closed) is skipped, so a weekly run
+never repeats a proposal. A branch left without a PR by a half-finished earlier run is
+resumed, not wedged on. One candidate failing is recorded in <code class="docutils literal notranslate"><span class="pre">errors</span></code> and the next is
+tried. At most <code class="docutils literal notranslate"><span class="pre">limit</span></code> PRs are opened per run. Nothing is merged. A repository that is
+not private is refused (<code class="docutils literal notranslate"><span class="pre">ValueError</span></code>) before anything is written.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#opsward.candidates.Opened" title="opsward.candidates.Opened"><code class="xref py py-class docutils literal notranslate"><span class="pre">Opened</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="opsward.candidates.repo_is_private">
+<span class="sig-prename descclassname"><span class="pre">opsward.candidates.</span></span><span class="sig-name descname"><span class="pre">repo_is_private</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">repo</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">*</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">gh</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;function</span> <span class="pre">run_gh&gt;</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/candidates.html#repo_is_private"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.candidates.repo_is_private" title="Link to this definition">#</a></dt>
+<dd><p>Whether <code class="docutils literal notranslate"><span class="pre">repo</span></code> is private; <code class="docutils literal notranslate"><span class="pre">False</span></code> when that cannot be read (unknown counts as public).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="opsward.candidates.run_gh">
+<span class="sig-prename descclassname"><span class="pre">opsward.candidates.</span></span><span class="sig-name descname"><span class="pre">run_gh</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">args</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/candidates.html#run_gh"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.candidates.run_gh" title="Link to this definition">#</a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">gh</span></code> with <code class="docutils literal notranslate"><span class="pre">args</span></code>; its stdout. A failure raises <code class="docutils literal notranslate"><span class="pre">RuntimeError</span></code> with gh’s message.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="opsward.candidates.stranded_candidates">
+<span class="sig-prename descclassname"><span class="pre">opsward.candidates.</span></span><span class="sig-name descname"><span class="pre">stranded_candidates</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">memories</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/candidates.html#stranded_candidates"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.candidates.stranded_candidates" title="Link to this definition">#</a></dt>
+<dd><p>One candidate per fleet-wide, non-stub memory its owner does not cover (<code class="docutils literal notranslate"><span class="pre">audit()['memories']</span></code>).</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">m</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"scope"</span><span class="p">:</span> <span class="s2">"fleet"</span><span class="p">,</span> <span class="s2">"stub"</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span> <span class="s2">"covered"</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span> <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"x"</span><span class="p">,</span> <span class="s2">"owner"</span><span class="p">:</span> <span class="s2">"CLAUDE.md"</span><span class="p">,</span> <span class="s2">"description"</span><span class="p">:</span> <span class="s2">"d"</span><span class="p">}</span>
+</span><span data-line="2"><span class="gp">&gt;&gt;&gt; </span><span class="p">[</span><span class="n">c</span><span class="o">.</span><span class="n">name</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">stranded_candidates</span><span class="p">([</span><span class="n">m</span><span class="p">,</span> <span class="p">{</span><span class="o">**</span><span class="n">m</span><span class="p">,</span> <span class="s2">"covered"</span><span class="p">:</span> <span class="kc">True</span><span class="p">},</span> <span class="p">{</span><span class="o">**</span><span class="n">m</span><span class="p">,</span> <span class="s2">"scope"</span><span class="p">:</span> <span class="s2">"project"</span><span class="p">}])]</span>
+</span><span data-line="3"><span class="go">['x']</span>
+</span></pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference internal" href="#opsward.candidates.Candidate" title="opsward.candidates.Candidate"><code class="xref py py-class docutils literal notranslate"><span class="pre">Candidate</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
+
+        </article><button class="back-to-top" type="button">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+  </svg>
+  <span>Back to top</span>
+</button><div class="navigation flex print:hidden"><div class="navigation-prev">
+    <a href="opsward.base.html">
+      <i class="i-lucide chevron-left"></i>
+      <div class="page-info">
+        <span>Previous</span><div class="title">opsward.base</div></div>
+    </a>
+  </div><div class="navigation-next">
+    <a href="opsward.cards.html">
+      <div class="page-info">
+        <span>Next</span>
+        <div class="title">opsward.cards</div>
+      </div>
+      <i class="i-lucide chevron-right"></i>
+    </a>
+  </div></div></div>
+    </div>
+  </main>
+</div>
+<footer class="sy-foot">
+  <div class="sy-foot-inner sy-container mx-auto">
+    <div class="sy-foot-reserved md:flex justify-between items-center">
+      <div class="sy-foot-copyright">
+  <p>
+    Made with
+    
+    <a href="https://shibuya.lepture.com">Shibuya theme</a>.
+  </p>
+</div>
+      <div class="sy-foot-socials">
+  <a href="https://github.com/addaix/opsward" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
+    </div>
+  </div>
+</footer>
+      <script src="../_static/documentation_options.js?v=2bfb35b6"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../_static/copybutton.js?v=fd10adb8"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script></body>
+</html>

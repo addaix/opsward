@@ -30,8 +30,12 @@ Config (JSON; `$OPSWARD_WEEKLY_CONFIG` or `~/.config/opsward/weekly.json`):
 
 ```default
 {"repo": "owner/name", "days": 30, "homes": ["~/.claude"],
- "thresholds": {"search_before_write": {"min": 0.6}, "stranded_rules": {"max": 3}}}
+ "thresholds": {"search_before_write": {"min": 0.6}, "stranded_rules": {"max": 3}},
+ "candidates": {"open_prs": false, "repo": "owner/private-name"}}
 ```
+
+`candidates.open_prs` (off by default) opens each stranded rule as an unmerged PR in
+`candidates.repo` ([`opsward.candidates`](opsward.candidates.html.md#module-opsward.candidates)); the standing issue lists them either way.
 
 ```pycon
 >>> trips({"numbers": {"corrections": 0.2}}, {"corrections": {"min": 0.5}})
@@ -40,19 +44,21 @@ Config (JSON; `$OPSWARD_WEEKLY_CONFIG` or `~/.config/opsward/weekly.json`):
 
 ### Module Attributes
 
-| [`DFLT_THRESHOLDS`](#opsward.scheduled.DFLT_THRESHOLDS)   | it must stay at or above; `max`: at or below.   |
-|--------------------------------------------------------------------|-------------------------------------------------|
+| [`MAX_LISTED`](#opsward.scheduled.MAX_LISTED)      | How many stranded rules the standing issue lists by name.   |
+|------------------------------------------------------------------|-------------------------------------------------------------|
+| [`DFLT_THRESHOLDS`](#opsward.scheduled.DFLT_THRESHOLDS) | it must stay at or above; `max`: at or below.               |
 
 ### Functions
 
 | [`gh_update_issue`](#opsward.scheduled.gh_update_issue)(repo, marker, title, body)   | Create, or update and comment on, the one open issue of `repo` that this account opened and whose body holds `marker`; its URL.       |
 |-----------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------|
-| [`issue_body`](#opsward.scheduled.issue_body)(result, found)                    | The standing issue's body: the marker, what crossed, then the weekly page.                                                            |
+| [`issue_body`](#opsward.scheduled.issue_body)(result, found[, names])           | The standing issue's body: the marker, what crossed, the stranded rules, then the weekly page.                                        |
 | [`known_homes`](#opsward.scheduled.known_homes)()                                | Every Claude home astern knows, else `~/.claude`.                                                                                     |
 | [`load_config`](#opsward.scheduled.load_config)([path])                          | The config file, validated (missing: empty); a threshold in it replaces the default of that number, and `{}` switches the number off. |
 | [`main`](#opsward.scheduled.main)([argv])                                 | `python -m opsward.scheduled`: silent unless a number is news.                                                                        |
 | [`news`](#opsward.scheduled.news)(result, reported[, thresholds])         | The trips not yet reported, or worse than when they were (`reported`: key to value).                                                  |
 | [`run`](#opsward.scheduled.run)(\*[, config, homes, update_issue, ...])  | One scheduled run: `{"spoke": bool, "news": [keys], "issue": url or None}`.                                                           |
+| [`stranded`](#opsward.scheduled.stranded)(homes)                              | `(count, candidates)` of the stranded rules over `homes`, from one audit.                                                             |
 | [`stranded_rules`](#opsward.scheduled.stranded_rules)(homes)                        | Fleet-wide, non-stub auto-memories their owner does not yet cover, over `homes`.                                                      |
 | [`trips`](#opsward.scheduled.trips)(result[, thresholds])                  | The numbers of `result` (its `numbers` mapping) past their bounds.                                                                    |
 
@@ -68,6 +74,10 @@ it must stay at or above;
 
 * **Type:**
   A number on the wrong side of its bound is a trip. `min`
+
+### opsward.scheduled.MAX_LISTED *= 30*
+
+How many stranded rules the standing issue lists by name.
 
 ### *class* opsward.scheduled.Trip(key, value, bound, limit)
 
@@ -100,9 +110,12 @@ and a comment with the same text (the notification).
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### opsward.scheduled.issue_body(result, found)
+### opsward.scheduled.issue_body(result, found, names=())
 
-The standing issue’s body: the marker, what crossed, then the weekly page.
+The standing issue’s body: the marker, what crossed, the stranded rules, then the weekly page.
+
+`names` are the stranded-rule candidates to list; pass none unless the issue’s repository
+is private (a rule’s name can name a client).
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
@@ -145,15 +158,32 @@ The trips not yet reported, or worse than when they were (`reported`: key to val
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Trip`](#opsward.scheduled.Trip)]
 
-### opsward.scheduled.run(\*, config=None, homes=None, update_issue=<function gh_update_issue>, weekly_kwargs=None)
+### opsward.scheduled.run(\*, config=None, homes=None, update_issue=<function gh_update_issue>, weekly_kwargs=None, open_candidates=None, is_private=None)
 
 One scheduled run: `{"spoke": bool, "news": [keys], "issue": url or None}`.
 
 The run is saved to the history only after its report went out (or when there was
 nothing to report), with `reported`: what the standing issue currently says.
 
+The stranded rules are listed by name in the standing issue only when its repository is
+private (`is_private(repo)`, default [`opsward.candidates.repo_is_private()`](opsward.candidates.html.md#opsward.candidates.repo_is_private)). When a
+number is news and `candidates.open_prs` is on, each stranded rule is also opened as an
+unmerged PR (`open_candidates(candidates, repo)`, default
+[`opsward.candidates.open_candidates()`](opsward.candidates.html.md#opsward.candidates.open_candidates)), after the issue is updated and whatever it
+does: the PR URLs are under `"candidates"`, any failure under `"candidates_errors"`.
+
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### opsward.scheduled.stranded(homes)
+
+`(count, candidates)` of the stranded rules over `homes`, from one audit.
+
+The count is every fleet-wide, non-stub auto-memory their owner does not yet cover; the
+candidates are one [`opsward.candidates.Candidate`](opsward.candidates.html.md#opsward.candidates.Candidate) per name.
+
+* **Return type:**
+  [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`int`](https://docs.python.org/3/builtins/functions.html#int), [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)]
 
 ### opsward.scheduled.stranded_rules(homes)
 

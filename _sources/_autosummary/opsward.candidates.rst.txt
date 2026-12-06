@@ -1,0 +1,24 @@
+opsward.candidates
+==================
+
+.. automodule:: opsward.candidates
+
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      candidate_names
+      inert
+      open_candidates
+      repo_is_private
+      run_gh
+      stranded_candidates
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      Candidate
+      Opened
+   

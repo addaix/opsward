@@ -8,6 +8,7 @@ opsward.scheduled
 
    .. autosummary::
    
+      MAX_LISTED
       DFLT_THRESHOLDS
    
    .. rubric:: Functions
@@ -21,6 +22,7 @@ opsward.scheduled
       main
       news
       run
+      stranded
       stranded_rules
       trips
    

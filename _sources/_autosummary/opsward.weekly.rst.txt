@@ -12,6 +12,7 @@ opsward.weekly
       LOCAL_SEARCH_TOOLS
       Session
       CENSUS_THRESHOLD
+      RECURRENCE_AFTER_DAYS
    
    .. rubric:: Functions
 
@@ -20,8 +21,11 @@ opsward.weekly
       astern_counts
       claude_md_before_edit
       component_issues
+      component_issues_acted_on
       corrections
+      corrections_recurred
       gh_component_issues
+      guard_values
       installed_skills
       propose
       read_events
@@ -37,6 +41,7 @@ opsward.weekly
 
    .. autosummary::
    
+      Guard
       Number
       SkillCounts
    

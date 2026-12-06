@@ -6,6 +6,7 @@ Diagnose, generate, and maintain the AI agent setup of your projects.
 
 | [`base`](opsward.base.html.md#module-opsward.base)                                           | All dataclasses and type definitions for opsward.                                                                                            |
 |---------------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------|
+| [`candidates`](opsward.candidates.html.md#module-opsward.candidates)                               | Improvement candidates, opened as unmerged pull requests for a human (opsward#95).                                                           |
 | [`cards`](opsward.cards.html.md#module-opsward.cards)                                         | Primitive cards: a visual one-page summary of one agent primitive, kept in sync with it.                                                     |
 | [`cli`](opsward.cli.html.md#module-opsward.cli)                                             | CLI dispatch for opsward.                                                                                                                    |
 | [`data`](opsward.data.html.md#module-opsward.data)                                           | Bundled package resources for opsward, accessed via `importlib.resources.files("opsward.data")`.                                             |

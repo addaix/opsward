@@ -9,6 +9,7 @@
 - [API reference](api.html.md): | &#96;opsward&#96;   | Diagnose, generate, and maintain the AI agent setup of your projects.   |
 - [opsward](_autosummary/opsward.html.md): Diagnose, generate, and maintain the AI agent setup of your projects.
 - [opsward.base](_autosummary/opsward.base.html.md): All dataclasses and type definitions for opsward.
+- [opsward.candidates](_autosummary/opsward.candidates.html.md): Improvement candidates, opened as unmerged pull requests for a human (opsward#95).
 - [opsward.cards](_autosummary/opsward.cards.html.md): Primitive cards: a visual one-page summary of one agent primitive, kept in sync with it.
 - [opsward.cli](_autosummary/opsward.cli.html.md): CLI dispatch for opsward.
 - [opsward.data](_autosummary/opsward.data.html.md): Bundled package resources for opsward, accessed via &#96;importlib.resources.files("opsward.data")&#96;.
@@ -34,7 +35,7 @@
 - [opsward.util](_autosummary/opsward.util.html.md): Shared helpers for opsward.
 - [opsward.weekly](_autosummary/opsward.weekly.html.md): The weekly look: the agent setup’s five numbers, against last week, and one proposed change.
 - [For AI agents](ai-agents.html.md): &#96;opsward&#96; ships artifacts for coding agents alongside its code. This page lists
-- [About this build](about-this-build.html.md): This documentation was built on &#42;&#42;2026-12-06 09:46 UTC&#42;&#42; from commit &lt;a href="https://github.com/add...
+- [About this build](about-this-build.html.md): This documentation was built on &#42;&#42;2026-12-06 14:26 UTC&#42;&#42; from commit &lt;a href="https://github.com/add...
 
 ## Optional
 

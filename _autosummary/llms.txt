@@ -7,6 +7,7 @@
 
 - [opsward](opsward.html.md): Diagnose, generate, and maintain the AI agent setup of your projects.
 - [opsward.base](opsward.base.html.md): All dataclasses and type definitions for opsward.
+- [opsward.candidates](opsward.candidates.html.md): Improvement candidates, opened as unmerged pull requests for a human (opsward#95).
 - [opsward.cards](opsward.cards.html.md): Primitive cards: a visual one-page summary of one agent primitive, kept in sync with it.
 - [opsward.cli](opsward.cli.html.md): CLI dispatch for opsward.
 - [opsward.data](opsward.data.html.md): Bundled package resources for opsward, accessed via &#96;importlib.resources.files("opsward.data")&#96;.
