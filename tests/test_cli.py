@@ -92,6 +92,76 @@ def test_eval_finds_golden_tasks_in_the_docs_folder(tmp_path):
     assert out['golden']['delta'] == 1.0
 
 
+def _primitive_project(tmp_path, skill_text, *, twin=False):
+    (tmp_path / 'pyproject.toml').write_text('')
+    (tmp_path / 'CLAUDE.md').write_text('# P\n\nAlways run `pytest -x`.\n')
+    skill = tmp_path / '.claude' / 'skills' / 'py-env'
+    skill.mkdir(parents=True)
+    (skill / 'SKILL.md').write_text(
+        f'---\nname: py-env\ndescription: Python env.\n---\n\n{skill_text}\n'
+    )
+    if twin:
+        agents = tmp_path / '.claude' / 'agents'
+        agents.mkdir(parents=True)
+        (agents / 'py-env.md').write_text('---\nname: py-env\ndescription: Twin.\n---\nuse uv\n')
+    tasks_file = tmp_path / 'misc' / 'docs' / 'evals' / 'golden_tasks.json'
+    tasks_file.parent.mkdir(parents=True)
+    tasks_file.write_text(
+        json.dumps([{'name': 'env', 'prompt': 'Set up the env.', 'expect': ['use uv']}])
+    )
+
+
+def test_eval_primitive_reports_with_without_delta_and_no_flag(tmp_path):
+    _primitive_project(tmp_path, 'Always use uv: use uv.')
+    stdout, _, _ = _run_cli(
+        'eval', str(tmp_path), '--primitive', 'py-env', '-f', 'json', expect_rc=0
+    )
+    out = json.loads(stdout)
+    assert out['judge'] is None  # the CLAUDE.md judge is skipped for a primitive
+    g = out['golden']
+    assert g['primitive'] == {'kind': 'skill', 'name': 'py-env'}
+    assert (g['with'], g['without'], g['delta'], g['regressed']) == (1.0, 0.0, 1.0, False)
+    assert g['verdict'] == 'ok' and g['completed'] == {'with': 1, 'without': 1}
+
+
+def test_eval_primitive_flags_a_delta_below_the_bound_and_still_exits_0(tmp_path):
+    _primitive_project(tmp_path, 'Always use pip.')
+    stdout, _, _ = _run_cli(
+        'eval', str(tmp_path), '--primitive', 'py-env', '--min-delta', '0.5', expect_rc=0
+    )
+    assert 'FLAG: delta +0% is below the bound +50% (1 runs with, 1 without)' in stdout
+    assert 'pass rate 0% with the primitive' in stdout
+    assert 'Judge' not in stdout
+
+
+def test_eval_primitive_names_must_be_unambiguous_and_known(tmp_path):
+    _primitive_project(tmp_path, 'use uv', twin=True)
+    _, err, _ = _run_cli('eval', str(tmp_path), '--primitive', 'py-env', expect_rc=2)
+    assert 'both a skill and an agent' in err
+    stdout, _, _ = _run_cli(
+        'eval', str(tmp_path), '--primitive', 'agent:py-env', '-f', 'json', expect_rc=0
+    )
+    assert json.loads(stdout)['golden']['primitive']['kind'] == 'agent'
+    _, err, _ = _run_cli('eval', str(tmp_path), '--primitive', 'nope', expect_rc=2)
+    assert "no skill or agent named 'nope'" in err
+    _, err, _ = _run_cli('eval', str(tmp_path), '--min-delta', '2', expect_rc=2)
+    assert 'min-delta' in err
+    _, err, _ = _run_cli('eval', str(tmp_path), '--min-delta', '0.5', expect_rc=2)
+    assert '--min-delta needs --primitive' in err
+
+
+def test_eval_primitive_needs_tasks_and_readable_text(tmp_path):
+    _primitive_project(tmp_path, '   ')  # a skill with no body: both arms would be the same
+    (tmp_path / '.claude' / 'skills' / 'py-env' / 'SKILL.md').write_text('')
+    _, err, _ = _run_cli('eval', str(tmp_path), '--primitive', 'py-env', expect_rc=2)
+    assert 'no readable text' in err
+    bare = tmp_path / 'b'
+    bare.mkdir()
+    (bare / 'pyproject.toml').write_text('')
+    _, err, _ = _run_cli('eval', str(bare), '--primitive', 'x', expect_rc=2)
+    assert 'no skill or agent' in err or 'needs golden tasks' in err
+
+
 def test_eval_without_claude_md_or_tasks_still_exits_0():
     stdout, _, _ = _run_cli(
         'eval', str(FIXTURES / 'bare_project'), '-f', 'json', expect_rc=0

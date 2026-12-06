@@ -52,6 +52,9 @@ eval tests/fixtures/python_project
 eval tests/fixtures/bare_project --samples 2
 eval tests/fixtures/python_project --tasks tests/fixtures/golden_tasks.json --runs 2
 eval tests/fixtures/python_project --tasks tests/fixtures/golden_tasks.json --format json
+eval tests/fixtures/python_project --tasks tests/fixtures/golden_tasks.json --primitive my-skill
+eval tests/fixtures/python_project --primitive nope
+eval tests/fixtures/python_project --min-delta 2
 eval tests/fixtures/python_project --judge nope
 # `decision` dry runs print only repo-relative paths and the text; the dated entry itself
 # is not printed, so the note case stays portable across days and machines.

@@ -9,6 +9,9 @@ nondeterministic, so the deterministic rubric stays the only gate):
 * **Golden tasks**: :func:`run_golden_tasks` runs an *agent* on repo-specific tasks with
   and without a candidate config, and checks each output against the task's ``expect`` /
   ``forbid`` patterns. The with-minus-without pass rate is the signal that a config helps.
+  :func:`run_primitive_eval` is the same two arms for one skill or agent: the config as it
+  is, with and without that primitive's text, and a bound on the delta below which the
+  primitive is flagged as hurting (``--primitive NAME --min-delta BOUND``).
 
 The judge and the agent are injected. :func:`rubric_judge` (the default judge) and
 :func:`echo_agent` are free and deterministic -- they exercise the harness and anchor the
@@ -438,10 +441,15 @@ class GoldenReport:
     runs: int
     results: dict[str, dict[str, int]] = field(default_factory=dict)
     errors: dict[str, list[str]] = field(default_factory=dict)
+    arm_label: str = "the config"  # what the "with" arm adds, for the text report
+
+    def completed(self, arm: str) -> int:
+        """Runs in ``arm`` whose agent did not raise (the sample size of its pass rate)."""
+        return sum(self.runs - r[f"{arm}_errors"] for r in self.results.values())
 
     def rate(self, arm: str) -> float:
         """Passed / completed (non-errored) runs in ``arm``; 0.0 when none completed."""
-        done = sum(self.runs - r[f"{arm}_errors"] for r in self.results.values())
+        done = self.completed(arm)
         return sum(r[arm] for r in self.results.values()) / done if done else 0.0
 
     def delta(self) -> float:
@@ -461,7 +469,7 @@ class GoldenReport:
     def __str__(self) -> str:
         lines = [
             f"Golden tasks: {len(self.results)} x {self.runs} run(s); "
-            f"pass rate {self.rate('with'):.0%} with the config, {self.rate('without'):.0%} without "
+            f"pass rate {self.rate('with'):.0%} with {self.arm_label}, {self.rate('without'):.0%} without "
             f"(delta {self.delta():+.0%})"
         ]
         for name, r in self.results.items():
@@ -512,3 +520,156 @@ def run_golden_tasks(
                         f"{arm}: {type(error).__name__}: {error}"
                     )
     return report
+
+
+# --------------------------------------------------------------------------- one primitive
+
+
+@dataclass(frozen=True)
+class Primitive:
+    """One skill or agent of a project, as the text a run would have installed."""
+
+    kind: str  # 'skill' | 'agent'
+    name: str
+    text: str
+
+
+def find_primitive(scan_result, spec: str) -> Primitive:
+    """The skill or agent named ``spec`` (``name``, ``skill:name`` or ``agent:name``).
+
+    A skill and its subagent twin share a name: the bare name is then ambiguous and the
+    error says to qualify it. A primitive with no readable text is refused: both arms
+    would be the same and the delta would mean nothing.
+
+    >>> from opsward.base import ScanResult, SkillInfo
+    >>> import tempfile
+    >>> d = Path(tempfile.mkdtemp()); _ = (d / "SKILL.md").write_text("Do x.")
+    >>> sr = ScanResult(project_root=d, skills=[SkillInfo(name="x", path=d, has_skill_md=True)])
+    >>> find_primitive(sr, "x").kind, find_primitive(sr, "skill:x").text
+    ('skill', 'Do x.')
+    >>> find_primitive(sr, "agent:x")
+    Traceback (most recent call last):
+    ...
+    LookupError: no agent named 'x' (found: skill:x)
+    """
+    from opsward.util import read_text_safe
+
+    kind, _, name = spec.partition(":") if ":" in spec else ("", "", spec)
+    if kind not in ("", "skill", "agent"):
+        raise LookupError(f"{spec!r}: the kind must be 'skill' or 'agent'")
+    found = []
+    if kind in ("", "skill"):
+        found += [
+            Primitive("skill", s.name, read_text_safe(s.path / "SKILL.md"))
+            for s in scan_result.skills
+            if s.name == name
+        ]
+    if kind in ("", "agent"):
+        found += [
+            Primitive("agent", a.name, read_text_safe(a.path))
+            for a in scan_result.agents
+            if a.name == name
+        ]
+    if len(found) > 1:
+        raise LookupError(
+            f"{name!r} is both a skill and an agent: say `skill:{name}` or `agent:{name}`"
+        )
+    if found and not found[0].text.strip():
+        raise LookupError(
+            f"the {found[0].kind} {name!r} has no readable text (empty file or a broken link)"
+        )
+    if not found:
+        known = sorted(
+            [f"skill:{s.name}" for s in scan_result.skills]
+            + [f"agent:{a.name}" for a in scan_result.agents]
+        )
+        raise LookupError(
+            f"no {kind or 'skill or agent'} named {name!r} (found: {', '.join(known) or 'none'})"
+        )
+    return found[0]
+
+
+@dataclass
+class PrimitiveReport:
+    """The golden-task report of one primitive: with it installed vs without, and the bound.
+
+    ``min_delta`` is the lowest with-minus-without pass-rate difference that is acceptable:
+    below it the primitive is flagged (a report, never a gate). When either arm completed no
+    run (every agent call raised) there is no delta to judge: the verdict is ``inconclusive``,
+    never a flag and never an ``ok``. The arms measure the primitive's text as always-on
+    context next to CLAUDE.md, not Claude Code's own loading (a skill's body is read on
+    invocation, an agent runs in its own context).
+    """
+
+    primitive: Primitive
+    golden: GoldenReport
+    min_delta: float = 0.0
+
+    def delta(self) -> float:
+        return self.golden.delta()
+
+    def inconclusive(self) -> bool:
+        return not (self.golden.completed("with") and self.golden.completed("without"))
+
+    def regressed(self) -> bool:
+        """The delta is below the bound: the primitive does worse than none at all."""
+        return not self.inconclusive() and self.delta() < self.min_delta
+
+    def verdict(self) -> str:
+        """``inconclusive``, ``flag`` or ``ok``."""
+        if self.inconclusive():
+            return "inconclusive"
+        return "flag" if self.regressed() else "ok"
+
+    def to_dict(self) -> dict:
+        return {
+            "primitive": {"kind": self.primitive.kind, "name": self.primitive.name},
+            "min_delta": self.min_delta,
+            "verdict": self.verdict(),
+            "regressed": self.regressed(),
+            "completed": {a: self.golden.completed(a) for a in ("with", "without")},
+            **self.golden.to_dict(),
+        }
+
+    def __str__(self) -> str:
+        p, g = self.primitive, self.golden
+        n = f"{g.completed('with')} runs with, {g.completed('without')} without"
+        text = {
+            "inconclusive": f"INCONCLUSIVE: an arm completed no run ({n})",
+            "flag": f"FLAG: delta {self.delta():+.0%} is below the bound {self.min_delta:+.0%} ({n})",
+            "ok": f"ok: delta {self.delta():+.0%} is at or above the bound {self.min_delta:+.0%} ({n})",
+        }[self.verdict()]
+        return f"Primitive {p.kind} `{p.name}`: {text}\n{g}"
+
+
+def run_primitive_eval(
+    tasks: Iterable[GoldenTask],
+    *,
+    agent: Agent,
+    config: str,
+    primitive: Primitive,
+    runs: int = 1,
+    min_delta: float = 0.0,
+) -> PrimitiveReport:
+    """Run the golden tasks with ``primitive`` installed next to ``config``, and without it.
+
+    The arms differ only by the primitive's text, so the pass-rate delta is that primitive's.
+    The text goes after a bare ``---`` divider (no header that a task's regex could match).
+
+    >>> tasks = [GoldenTask("t", "Write f", expect=["use uv"])]
+    >>> p = Primitive("skill", "py", "Always use uv.")
+    >>> run_primitive_eval(tasks, agent=echo_agent, config="# P", primitive=p).delta()
+    1.0
+    >>> bad = Primitive("skill", "py", "Always use pip.")
+    >>> run_primitive_eval(tasks, agent=echo_agent, config="# P", primitive=bad, min_delta=0.5).regressed()
+    True
+    >>> run_primitive_eval(tasks, agent=lambda t, c: 1 / 0, config="# P", primitive=p).verdict()
+    'inconclusive'
+    """
+    # a bare divider: a header naming the kind or the primitive would match the tasks' patterns
+    installed = f"{config}\n\n---\n\n{primitive.text}"
+    golden = run_golden_tasks(
+        tasks, agent=agent, config=installed, baseline=config, runs=runs
+    )
+    golden.arm_label = "the primitive"
+    return PrimitiveReport(primitive, golden, min_delta)

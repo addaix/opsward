@@ -370,3 +370,16 @@ def test_a_skill_that_never_mentions_coact_does_not_load_coact(monkeypatch):
     with tempfile.TemporaryDirectory() as tmp:
         sr = scan(_project(Path(tmp), skill=_PLAIN_SKILL.replace("conventions", "fleet-sweep")))
         assert [subagent_spec(s) for s in sr.skills] == [None, None]
+
+
+def test_a_missing_coact_fails_loudly_instead_of_silently_dropping_twins(monkeypatch):
+    import sys
+
+    import pytest
+
+    monkeypatch.setitem(sys.modules, "coact", None)
+    monkeypatch.setitem(sys.modules, "coact.frontmatter", None)
+    with tempfile.TemporaryDirectory() as tmp:
+        sr = scan(_project(Path(tmp)))
+        with pytest.raises(ImportError):
+            [subagent_spec(s) for s in sr.skills]
