@@ -38,6 +38,7 @@ import subprocess
 from collections import Counter
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from dataclasses import dataclass
+from functools import partial
 from datetime import datetime, timedelta, timezone
 from pathlib import Path, PurePath
 
@@ -271,26 +272,25 @@ def _skills_read(name: str, args: Mapping) -> set[str]:
     return set()
 
 
-def skill_use(
-    sessions: Iterable[Session],
-    *,
-    installed: Iterable[str],
-    census_threshold: int = CENSUS_THRESHOLD,
-) -> dict:
-    """Number 2: how each skill was loaded, and the installed skills no session loaded at all.
+@dataclass(frozen=True)
+class SkillCounts:
+    """What a counts provider returns: Skill-tool calls per skill, sessions that read each SKILL.md, audit sessions."""
 
-    A skill is loaded when the Skill tool names it (``invoked``: calls) or a session reads
-    its SKILL.md with Read or ``cat`` (``read``: sessions). Setups that tell sessions to
-    read a skill by path would otherwise look unused. A session that reads
-    ``census_threshold`` or more distinct SKILL.md files is an audit, counted in
-    ``census_sessions`` and left out of ``read``. ``never_invoked`` lists the installed
-    skills with neither; ``never_by_skill_tool`` those the Skill tool never named.
+    invoked: Mapping[str, int]
+    read: Mapping[str, int]
+    census_sessions: int = 0
+
+
+def transcript_counts(
+    sessions: Iterable[Session], *, census_threshold: int = CENSUS_THRESHOLD
+) -> SkillCounts:
+    """The default counts provider: one pass over the transcripts' tool calls.
 
     >>> def use(tool, **args):
     ...     return {"type": "assistant", "message": {"content": [{"type": "tool_use", "name": tool, "input": args}]}}
-    >>> r = skill_use([("s", [use("Read", file_path="/h/skills/a/SKILL.md"), use("Skill", skill="b")])], installed=["a", "b", "c"])
-    >>> r["never_invoked"], r["never_by_skill_tool"], r["read"]
-    (['c'], ['a', 'c'], {'a': 1})
+    >>> c = transcript_counts([("s", [use("Skill", skill="p:b"), use("Read", file_path="/h/skills/a/SKILL.md")])])
+    >>> dict(c.invoked), dict(c.read)
+    ({'b': 1}, {'a': 1})
     """
     counts: Counter = Counter()
     read: Counter = Counter()
@@ -305,13 +305,82 @@ def skill_use(
             census += 1
         else:
             read.update(opened)
+    return SkillCounts(counts, read, census)
+
+
+def astern_counts(store=None, *, lens: str = "tooling") -> Callable[[Iterable[Session]], SkillCounts]:
+    """A counts provider that reads astern's ``tooling`` findings instead of the transcripts.
+
+    Only the sessions in the window are counted (astern keys findings ``<lens>/<session id>``).
+    astern's ``tooling`` lens counts Skill-tool calls; it does not see a SKILL.md opened with
+    Read or ``cat``, so ``read`` is empty and a setup that reads skills by path looks less used
+    than the transcript pass says (compare before switching the default, #100). ``store`` is an
+    astern store, a directory, or None for astern's default; astern is imported only here, so
+    opsward does not depend on it.
+
+    >>> class S:  # a stand-in store
+    ...     findings = {"tooling/s1": [{"evidence": {"skills": {"p:a": 2}}}]}
+    >>> c = astern_counts(S())([("s1", []), ("s2", [])])
+    >>> dict(c.invoked), dict(c.read)
+    ({'a': 2}, {})
+    """
+
+    def provider(sessions: Iterable[Session]) -> SkillCounts:
+        nonlocal store
+        if store is None or isinstance(store, (str, os.PathLike)):
+            from astern.store import mk_store  # optional dependency
+
+            store = mk_store(store)
+        counts: Counter = Counter()
+        for session_id, _ in sessions:
+            key = f"{lens}/{session_id}"
+            if key not in store.findings:
+                continue
+            for found in store.findings[key]:
+                for skill, n in (found.get("evidence") or {}).get("skills", {}).items():
+                    counts[str(skill).split(":")[-1]] += int(n)
+        return SkillCounts(counts, {}, 0)
+
+    return provider
+
+
+def skill_use(
+    sessions: Iterable[Session],
+    *,
+    installed: Iterable[str],
+    census_threshold: int = CENSUS_THRESHOLD,
+    counts: Callable[[Iterable[Session]], SkillCounts] | None = None,
+) -> dict:
+    """Number 2: how each skill was loaded, and the installed skills no session loaded at all.
+
+    A skill is loaded when the Skill tool names it (``invoked``: calls) or a session reads
+    its SKILL.md with Read or ``cat`` (``read``: sessions). Setups that tell sessions to
+    read a skill by path would otherwise look unused. A session that reads
+    ``census_threshold`` or more distinct SKILL.md files is an audit, counted in
+    ``census_sessions`` and left out of ``read``. ``never_invoked`` lists the installed
+    skills with neither; ``never_by_skill_tool`` those the Skill tool never named.
+
+    ``counts`` is the seam for where the counts come from: a callable from the sessions to
+    :class:`SkillCounts`. The default is :func:`transcript_counts`; :func:`astern_counts`
+    reads astern's lens findings instead. The default is not switched (see #100).
+
+    >>> def use(tool, **args):
+    ...     return {"type": "assistant", "message": {"content": [{"type": "tool_use", "name": tool, "input": args}]}}
+    >>> r = skill_use([("s", [use("Read", file_path="/h/skills/a/SKILL.md"), use("Skill", skill="b")])], installed=["a", "b", "c"])
+    >>> r["never_invoked"], r["never_by_skill_tool"], r["read"]
+    (['c'], ['a', 'c'], {'a': 1})
+    """
+    sessions = list(sessions)
+    provider = counts or partial(transcript_counts, census_threshold=census_threshold)
+    found = provider(sessions)
+    counts_, read = Counter(found.invoked), Counter(found.read)
     installed = sorted(set(installed))
-    never = [s for s in installed if not counts[s] and not read[s]]
+    never = [s for s in installed if not counts_[s] and not read[s]]
     return {
-        "installed": len(installed), "invoked": dict(counts.most_common()),
-        "read": dict(read.most_common()), "census_sessions": census,
+        "installed": len(installed), "invoked": dict(counts_.most_common()),
+        "read": dict(read.most_common()), "census_sessions": found.census_sessions,
         "never_invoked": never,
-        "never_by_skill_tool": [s for s in installed if not counts[s]],
+        "never_by_skill_tool": [s for s in installed if not counts_[s]],
         "never_share": _ratio(len(never), len(installed)),
     }  # fmt: skip
 

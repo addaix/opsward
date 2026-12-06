@@ -93,3 +93,53 @@ def test_other_files_in_a_skill_folder_do_not_count_as_loading_it():
         _use("Bash", command="ls ~/.claude/skills/x/SKILL.md"),
     ]
     assert w.skill_use([("s", records)], installed=["x"])["never_invoked"] == ["x"]
+
+
+def _use(tool, **args):
+    return {"type": "assistant", "message": {"content": [{"type": "tool_use", "name": tool, "input": args}]}}
+
+
+def test_skill_use_counts_provider_is_a_seam_and_the_default_is_the_transcript_pass():
+    from opsward.weekly import SkillCounts, skill_use
+
+    sessions = [("s1", [_use("Skill", skill="a")])]
+    fake = lambda sess: SkillCounts({"b": 3}, {"c": 1}, 2)  # noqa: E731
+    assert skill_use(sessions, installed=["a", "b", "c", "d"], counts=fake) == {
+        **skill_use(sessions, installed=["a", "b", "c", "d"], counts=fake),
+        "invoked": {"b": 3},
+        "never_invoked": ["a", "d"],
+        "census_sessions": 2,
+    }
+    assert skill_use(sessions, installed=["a"]) == skill_use(sessions, installed=["a"], counts=None)
+
+
+def test_astern_provider_agrees_with_the_transcript_pass_on_skill_tool_calls():
+    """One synthetic corpus, both providers: the invoked counts match; only reads differ."""
+    from opsward.weekly import astern_counts, skill_use, transcript_counts
+
+    corpus = [
+        ("s1", [_use("Skill", skill="plug:a"), _use("Skill", skill="a"), _use("Skill", skill="b")]),
+        ("s2", [_use("Read", file_path="/h/skills/c/SKILL.md")]),
+        ("s3", [_use("Skill", skill="z")]),  # outside the window: no finding is looked up for it
+    ]
+
+    class Store:
+        findings = {
+            "tooling/s1": [{"evidence": {"skills": {"plug:a": 1, "a": 1, "b": 1}}}],
+            "tooling/s2": [{"evidence": {"skills": {}}}],
+            "tooling/other": [{"evidence": {"skills": {"zz": 9}}}],
+        }
+
+    window = corpus[:2]
+    mine, theirs = transcript_counts(window), astern_counts(Store())(window)
+    assert dict(mine.invoked) == dict(theirs.invoked) == {"a": 2, "b": 1}
+    assert dict(mine.read) == {"c": 1} and dict(theirs.read) == {}  # the known difference
+    installed = ["a", "b", "c"]
+    assert skill_use(window, installed=installed)["never_invoked"] == []
+    assert skill_use(window, installed=installed, counts=astern_counts(Store()))["never_invoked"] == ["c"]
+
+
+def test_astern_provider_only_imports_astern_when_it_needs_a_store(tmp_path):
+    from opsward.weekly import astern_counts
+
+    assert astern_counts(type("S", (), {"findings": {}})())([("s", [])]).invoked == {}
