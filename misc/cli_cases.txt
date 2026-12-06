@@ -106,3 +106,7 @@ cards render --help
 cards ack --help
 cards check tests/fixtures/cards_project/skills
 cards ack
+
+# -- roster: the help surface, a check of a project with no roster file (read-only), a malformed declaration is not in the fixtures --
+roster --help
+roster tests/fixtures/roster_project --check
