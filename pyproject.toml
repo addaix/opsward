@@ -28,6 +28,7 @@ classifiers = [
 dependencies = [
     "cw>=0.1.1,<0.2",
     "coact",
+    "skill",
 ]
 
 [project.scripts]
