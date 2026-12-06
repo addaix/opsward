@@ -768,6 +768,41 @@ def weekly(
     print(json.dumps(result, indent=2) if format == "json" else render(result), end="")
 
 
+def roster(
+    project: str,
+    check: bool = False,
+    out: str = "",
+):
+    """Write (or check) roster.yaml from the metadata.equerry of skills and agents.
+
+    Reads .claude/skills/*/SKILL.md and .claude/agents/*.md of PROJECT; a primitive that
+    declares ``metadata: equerry: {team: ..., class: ..., origin: ..., version: ...,
+    status: ...}`` is one roster entry (id team/name). Exits 2, writing nothing, when a
+    declaration is malformed. With --check nothing is written: exit 1 when the file on
+    disk is not what the primitives declare.
+
+    :param project: the project directory
+    :param check: compare roster.yaml with the primitives instead of writing it
+    :param out: the roster file (default: PROJECT/roster.yaml)
+    """
+    from pathlib import Path
+
+    from opsward import roster as r
+
+    items, problems = r.entries(project)
+    if problems:
+        for p in problems:
+            print(f"Error: {p}", file=sys.stderr)
+        sys.exit(2)
+    target = Path(out) if out else Path(project) / r.ROSTER_FILE
+    if check:
+        ok, why = r.check(project, path=target)
+        print("roster.yaml is current" if ok else f"Error: {why}", file=None if ok else sys.stderr)
+        sys.exit(0 if ok else 1)
+    target.write_text(r.render(items), encoding="utf-8")
+    print(f"{target.name}: {len(items)} primitive(s)")
+
+
 def memory_audit(
     kinds: str = "feedback",
     format: str = "text",
@@ -945,6 +980,7 @@ _dispatch_funcs = {
     "eval": eval_,
     "weekly": weekly,
     "memory-audit": memory_audit,
+    "roster": roster,
     "decision": [new, note],
     "cards": {
         "ls": cards_ls,
