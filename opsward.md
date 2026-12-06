@@ -3294,8 +3294,10 @@ Saves this run’s numbers to `history` (`$OPSWARD_WEEKLY_DIR`, else
 
 This documentation was built on **2026-12-06 09:00 UTC** from commit <a href="https://github.com/addaix/opsward/commit/0e4d2b5f17d31698b1ba7402840f36acec6cf5d5"><code>0e4d2b5</code></a> on branch <code>main</code>, for **opsward 0.0.53** (from <code>pyproject.toml</code>).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.0.53) is behind the latest release on PyPI (0.0.54): `pip install opsward` gives newer code than these docs describe.
 
 ## Source
 
@@ -3312,9 +3314,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>addaix/opsward</code>                                                                |
-| Run          | <a href="https://github.com/addaix/opsward/actions/runs/47630634819">47630634819</a>       |
+| Run          | <a href="https://github.com/addaix/opsward/actions/runs/47630645226">47630645226</a>       |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>de3d4175b9c52e80cb2fce41cfbc2da4d5df3ded</code> (in the history of the built commit) |
+| Event commit | <code>0e4d2b5f17d31698b1ba7402840f36acec6cf5d5</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -3339,7 +3341,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/opsward/0.0.53/">0.0.53</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/opsward/0.0.54/">0.0.54</a>, newer than the documented version (0.0.53).
 
 ## Reproduce
 
