@@ -308,7 +308,9 @@ def transcript_counts(
     return SkillCounts(counts, read, census)
 
 
-def astern_counts(store=None, *, lens: str = "tooling") -> Callable[[Iterable[Session]], SkillCounts]:
+def astern_counts(
+    store=None, *, lens: str = "tooling"
+) -> Callable[[Iterable[Session]], SkillCounts]:
     """A counts provider that reads astern's ``tooling`` findings instead of the transcripts.
 
     Only the sessions in the window are counted (astern keys findings ``<lens>/<session id>``).
