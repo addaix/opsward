@@ -147,23 +147,27 @@ def _audit_memories(homes: Iterable[Path]) -> list[dict]:
     )["memories"]
 
 
-def stranded_list(homes: Iterable[Path]) -> list:
-    """The stranded rules over ``homes`` as :class:`opsward.candidates.Candidate` rows (one per name)."""
+def stranded(homes: Iterable[Path]) -> tuple[int, list]:
+    """``(count, candidates)`` of the stranded rules over ``homes``, from one audit.
+
+    The count is every fleet-wide, non-stub auto-memory their owner does not yet cover; the
+    candidates are one :class:`opsward.candidates.Candidate` per name.
+    """
     from opsward.candidates import stranded_candidates
 
-    return stranded_candidates(_audit_memories(homes))
+    rows = _audit_memories(homes)
+    count = sum(
+        1 for m in rows if m["scope"] == "fleet" and not m["stub"] and not m["covered"]
+    )
+    return count, stranded_candidates(rows)
 
 
 def stranded_rules(homes: Iterable[Path]) -> int:
     """Fleet-wide, non-stub auto-memories their owner does not yet cover, over ``homes``."""
-    return sum(
-        1
-        for m in _audit_memories(homes)
-        if m["scope"] == "fleet" and not m["stub"] and not m["covered"]
-    )
+    return stranded(homes)[0]
 
 
-_REPO = re.compile(r"[\w.-]+/[\w.-]+")
+_REPO = re.compile(r"\w[\w.-]*/[\w.-]+")
 
 
 def _validate(cfg: object, where: str) -> dict:
@@ -269,8 +273,12 @@ def gh_update_issue(repo: str, marker: str, title: str, body: str) -> str:
     return mine[0].get("url") or ""
 
 
-def issue_body(result: Mapping, found: list[Trip], stranded: Iterable = ()) -> str:
-    """The standing issue's body: the marker, what crossed, the stranded rules, then the weekly page."""
+def issue_body(result: Mapping, found: list[Trip], names: Iterable = ()) -> str:
+    """The standing issue's body: the marker, what crossed, the stranded rules, then the weekly page.
+
+    ``names`` are the stranded-rule candidates to list; pass none unless the issue's repository
+    is private (a rule's name can name a client).
+    """
     from opsward.candidates import candidate_names
     from opsward.weekly import render
 
@@ -278,12 +286,14 @@ def issue_body(result: Mapping, found: list[Trip], stranded: Iterable = ()) -> s
     for t in found:
         word = "below" if t.bound == "min" else "above"
         lines.append(f"- `{t.key}` is {t.value:g}, {word} its {t.bound} of {t.limit:g}")
-    names = candidate_names(stranded)
-    if names:
-        lines += ["", f"Stranded rules ({len(names)}), each with the owner that should say it:", ""]
-        lines += [f"- {n}" for n in names[:MAX_LISTED]]
-        if len(names) > MAX_LISTED:
-            lines.append(f"- and {len(names) - MAX_LISTED} more")
+    listed = candidate_names(names)
+    if listed:
+        total = (result.get("numbers") or {}).get("stranded_rules")
+        of = f" of {total}" if isinstance(total, int) and total != len(listed) else ""
+        lines += ["", f"Stranded rules ({len(listed)}{of}), each with the owner that should say it:", ""]
+        lines += [f"- {n}" for n in listed[:MAX_LISTED]]
+        if len(listed) > MAX_LISTED:
+            lines.append(f"- and {len(listed) - MAX_LISTED} more")
     return "\n".join(lines) + "\n\n" + render(result)
 
 
@@ -302,16 +312,20 @@ def run(
     homes: Iterable[str | os.PathLike] | None = None,
     update_issue: Callable[[str, str, str, str], str] = gh_update_issue,
     weekly_kwargs: Mapping | None = None,
-    open_candidates: Callable[..., list[str]] | None = None,
+    open_candidates: Callable[..., object] | None = None,
+    is_private: Callable[[str], bool] | None = None,
 ) -> dict:
     """One scheduled run: ``{"spoke": bool, "news": [keys], "issue": url or None}``.
 
     The run is saved to the history only after its report went out (or when there was
     nothing to report), with ``reported``: what the standing issue currently says.
 
-    When a number is news and ``candidates.open_prs`` is on, each stranded rule is also opened
-    as an unmerged PR (``open_candidates(candidates, repo)``, default
-    :func:`opsward.candidates.open_candidates`), listed under ``"candidates"``.
+    The stranded rules are listed by name in the standing issue only when its repository is
+    private (``is_private(repo)``, default :func:`opsward.candidates.repo_is_private`). When a
+    number is news and ``candidates.open_prs`` is on, each stranded rule is also opened as an
+    unmerged PR (``open_candidates(candidates, repo)``, default
+    :func:`opsward.candidates.open_candidates`), after the issue is updated and whatever it
+    does: the PR URLs are under ``"candidates"``, any failure under ``"candidates_errors"``.
     """
     from opsward.weekly import _previous, weekly
 
@@ -324,15 +338,13 @@ def run(
     folder = _history(config, kwargs)
     kwargs["history"] = folder
     result = weekly(homes=chosen, save=False, **kwargs)
+    listing: list = []
     try:
-        result["numbers"]["stranded_rules"] = stranded_rules(chosen)
+        count, listing = stranded(chosen)
+        result["numbers"]["stranded_rules"] = count
     except (OSError, ValueError, KeyError) as e:
         result["numbers"]["stranded_rules"] = None
         result["stranded_rules_error"] = str(e)[:200]
-    try:
-        stranded = stranded_list(chosen)
-    except (OSError, ValueError, KeyError):
-        stranded = []
     last = _previous(folder, str(result["at"])[:10]) or {}
     reported = dict(last.get("reported") or {})
     found = news(result, reported, thresholds)
@@ -340,16 +352,15 @@ def run(
     out: dict = {"spoke": bool(found), "news": [t.key for t in found], "issue": None}
     repo = config.get("repo")
     if found:
-        body = issue_body(result, found, stranded)
-        cand = config.get("candidates") or {}
-        if cand.get("open_prs") and stranded:
-            from opsward.candidates import open_candidates as _open
-
-            out["candidates"] = (open_candidates or _open)(stranded, cand["repo"])
+        private = bool(repo) and _private(repo, is_private)
+        body = issue_body(result, found, listing if private else ())
         if repo:
             out["issue"] = update_issue(repo, MARKER, TITLE, body)
         else:
             out["report"] = body
+        cand = config.get("candidates") or {}
+        if cand.get("open_prs") and listing:
+            _open_candidates(out, listing, cand["repo"], open_candidates)
         reported = {
             **{k: reported.get(k, v) for k, v in still.items()},
             **{t.key: t.value for t in found},
@@ -367,6 +378,26 @@ def run(
     result["reported"] = reported
     _save(result, folder)
     return out
+
+
+def _private(repo: str, is_private: Callable[[str], bool] | None) -> bool:
+    from opsward.candidates import repo_is_private
+
+    return (is_private or repo_is_private)(repo)
+
+
+def _open_candidates(out: dict, listing: list, repo: str, opener: Callable | None) -> None:
+    """Open the stranded rules as PRs; a failure is recorded in ``out``, never raised."""
+    from opsward.candidates import open_candidates as _open
+
+    try:
+        done = (opener or _open)(listing, repo)
+    except (RuntimeError, ValueError, OSError, subprocess.SubprocessError) as e:
+        out["candidates_errors"] = [str(e)[:200]]
+        return
+    out["candidates"] = list(getattr(done, "urls", done))
+    if getattr(done, "errors", None):
+        out["candidates_errors"] = list(done.errors)
 
 
 def _save(result: Mapping, folder: Path) -> None:

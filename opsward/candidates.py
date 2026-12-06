@@ -6,23 +6,26 @@ proposed owner (a skill, or the global ``CLAUDE.md``) does not say yet. The cand
 rule and its owner; a person decides whether to move it, and merges or closes the PR.
 
 Opening a PR is behind a flag that is **off by default** (``candidates.open_prs`` in the weekly
-config), and goes to the repository named by ``candidates.repo``. The PR adds one proposal file
-under :data:`PROPOSAL_DIR` and carries the rule's name and one-line description, never the memory
-body, but a description can still be private: point ``candidates.repo`` at a private repository.
+config), and goes to the repository named by ``candidates.repo``, which **must be private**: a
+rule's name and one-line description can name a client or a project, so :func:`open_candidates`
+refuses a repository that is not (or whose visibility cannot be read). The PR adds one proposal
+file under :data:`PROPOSAL_DIR`; it never carries the memory body, and the texts are made inert
+(no ``@mention`` or issue cross-reference reaches anyone).
 
 The GitHub write is the seam ``gh(*args) -> str`` (default :func:`run_gh`); tests pass a fake and
 the real one is never run by them.
 
 >>> c = Candidate("stranded-rule", "use-uv", "skill:python-env", "Prefer uv over pip.")
 >>> c.branch
-'opsward/stranded-rule-use-uv'
+'opsward/stranded-rule-use-uv-ad4ee5'
 >>> c.path
-'opsward-candidates/stranded-rule-use-uv.md'
+'opsward-candidates/stranded-rule-use-uv-ad4ee5.md'
 """
 
 from __future__ import annotations
 
 import base64
+import hashlib
 import json
 import re
 import subprocess
@@ -35,7 +38,7 @@ PROPOSAL_DIR = "opsward-candidates"
 BRANCH_PREFIX = "opsward/"
 MAX_OPEN = 5
 _SLUG = re.compile(r"[^a-z0-9]+")
-_REPO = re.compile(r"[\w.-]+/[\w.-]+")
+_REPO = re.compile(r"\w[\w.-]*/[\w.-]+")
 
 
 @dataclass(frozen=True)
@@ -49,11 +52,11 @@ class Candidate:
 
     @property
     def slug(self) -> str:
-        return (
-            f"{self.kind}-{_SLUG.sub('-', self.name.lower()).strip('-') or 'unnamed'}"[
-                :80
-            ]
-        )
+        """Kind, a readable form of the name and a short hash of the exact name (so names that
+        differ by case, punctuation or a long tail, or are not ASCII, never share a branch)."""
+        readable = _SLUG.sub("-", self.name.lower()).strip("-")[:50] or "unnamed"
+        digest = hashlib.sha1(self.name.encode("utf-8")).hexdigest()[:6]
+        return f"{self.kind}-{readable}-{digest}"
 
     @property
     def branch(self) -> str:
@@ -63,16 +66,29 @@ class Candidate:
     def path(self) -> str:
         return f"{PROPOSAL_DIR}/{self.slug}.md"
 
+    @property
+    def title(self) -> str:
+        return f"opsward: {self.kind} {self.slug.removeprefix(self.kind + '-')}"
+
     def body(self) -> str:
         """The proposal file: what was found and what a person is asked to decide."""
         return (
-            f"# {self.kind}: {self.name}\n\n"
+            f"# {self.kind}: {inert(self.name)}\n\n"
             f"A rule that reads as fleet-wide sits in one folder's auto-memory, and its proposed owner "
-            f"(`{self.owner}`) does not say it yet.\n\n"
-            f"> {self.description or '(no description)'}\n\n"
+            f"({inert(self.owner)}) does not say it yet.\n\n"
+            f"Description: {inert(self.description) if self.description else '(none)'}\n\n"
             "To decide: move the rule into the owner and delete the memory, keep it where it is, or close "
             "this PR. Nothing was changed anywhere else.\n"
         )
+
+
+def inert(text: str) -> str:
+    """``text`` as one line in a code span: no ``@mention``, ``owner/repo#N`` link or markup fires.
+
+    >>> inert("ping @alice about acme/x#3\\nnow")
+    '`ping @alice about acme/x#3 now`'
+    """
+    return "`" + " ".join(str(text).replace("`", "'").split()) + "`"
 
 
 def stranded_candidates(memories: Iterable[Mapping]) -> list[Candidate]:
@@ -91,7 +107,7 @@ def stranded_candidates(memories: Iterable[Mapping]) -> list[Candidate]:
             KIND_STRANDED,
             str(m.get("name") or ""),
             str(m.get("owner") or "CLAUDE.md"),
-            str(m.get("description") or "").strip()[:300],
+            " ".join(str(m.get("description") or "").split())[:300],
         )
         if c.slug not in seen:
             seen.add(c.slug)
@@ -110,84 +126,92 @@ def run_gh(*args: str) -> str:
     return done.stdout.strip()
 
 
+def repo_is_private(repo: str, *, gh: Callable[..., str] = run_gh) -> bool:
+    """Whether ``repo`` is private; ``False`` when that cannot be read (unknown counts as public)."""
+    if not _REPO.fullmatch(repo):
+        return False
+    try:
+        return gh("repo", "view", repo, "--json", "isPrivate", "-q", ".isPrivate") == "true"
+    except RuntimeError:
+        return False
+
+
+@dataclass(frozen=True)
+class Opened:
+    """What one :func:`open_candidates` call did: the PRs it opened and the candidates that failed."""
+
+    urls: list[str]
+    errors: list[str]
+
+
+def _branch_exists(repo: str, branch: str, gh: Callable[..., str]) -> bool:
+    try:
+        gh("api", f"repos/{repo}/git/ref/heads/{branch}", "-q", ".ref")
+    except RuntimeError as e:
+        if "404" in str(e) or "Not Found" in str(e):
+            return False
+        raise
+    return True
+
+
 def open_candidates(
     candidates: Iterable[Candidate],
     repo: str,
     *,
     gh: Callable[..., str] = run_gh,
     limit: int = MAX_OPEN,
-) -> list[str]:
-    """Open each candidate as an unmerged PR in ``repo``; the URLs of the new ones.
+) -> Opened:
+    """Open each candidate as an unmerged PR in the private ``repo``.
 
-    A candidate whose branch already exists (open or merged earlier) is skipped, so a weekly
-    run never duplicates a proposal; at most ``limit`` are opened per run. Nothing is merged.
+    A candidate that already has a PR (open, merged or closed) is skipped, so a weekly run
+    never repeats a proposal. A branch left without a PR by a half-finished earlier run is
+    resumed, not wedged on. One candidate failing is recorded in ``errors`` and the next is
+    tried. At most ``limit`` PRs are opened per run. Nothing is merged. A repository that is
+    not private is refused (``ValueError``) before anything is written.
     """
     if not _REPO.fullmatch(repo):
         raise ValueError(f"repo must look like owner/name, not {repo!r}")
-    opened: list[str] = []
-    base = gh(
-        "repo",
-        "view",
-        repo,
-        "--json",
-        "defaultBranchRef",
-        "-q",
-        ".defaultBranchRef.name",
-    )
+    if not repo_is_private(repo, gh=gh):
+        raise ValueError(
+            f"{repo} is not a private repository (or its visibility cannot be read): "
+            "candidates carry rule names and descriptions"
+        )
+    urls: list[str] = []
+    errors: list[str] = []
+    base = gh("repo", "view", repo, "--json", "defaultBranchRef", "-q", ".defaultBranchRef.name")
     head_sha = gh("api", f"repos/{repo}/git/ref/heads/{base}", "-q", ".object.sha")
     for c in candidates:
-        if len(opened) >= limit:
+        if len(urls) >= limit:
             break
-        existing = json.loads(
-            gh(
-                "pr",
-                "list",
-                "-R",
-                repo,
-                "--state",
-                "all",
-                "--head",
-                c.branch,
-                "--json",
-                "url",
+        try:
+            if json.loads(
+                gh("pr", "list", "-R", repo, "--state", "all", "--head", c.branch, "--json", "url")
+                or "[]"
+            ):
+                continue
+            if not _branch_exists(repo, c.branch, gh):
+                gh("api", f"repos/{repo}/git/refs", "-f", f"ref=refs/heads/{c.branch}", "-f", f"sha={head_sha}")
+            try:
+                gh(
+                    "api", "-X", "PUT", f"repos/{repo}/contents/{c.path}",
+                    "-f", f"message=opsward: propose {c.kind} {c.slug}",
+                    "-f", f"branch={c.branch}",
+                    "-f", f"content={base64.b64encode(c.body().encode()).decode()}",
+                )  # fmt: skip
+            except RuntimeError as e:  # a resumed branch already holds the file
+                if "sha" not in str(e).lower() and "422" not in str(e):
+                    raise
+            urls.append(
+                gh(
+                    "pr", "create", "-R", repo, "--head", c.branch, "--base", base,
+                    "--title", c.title, "--body", c.body(),
+                )  # fmt: skip
             )
-            or "[]"
-        )
-        if existing:
-            continue
-        gh(
-            "api",
-            f"repos/{repo}/git/refs",
-            "-f",
-            f"ref=refs/heads/{c.branch}",
-            "-f",
-            f"sha={head_sha}",
-        )
-        gh(
-            "api", "-X", "PUT", f"repos/{repo}/contents/{c.path}",
-            "-f", f"message=opsward: propose {c.kind} {c.name}",
-            "-f", f"branch={c.branch}",
-            "-f", f"content={base64.b64encode(c.body().encode()).decode()}",
-        )  # fmt: skip
-        opened.append(
-            gh(
-                "pr",
-                "create",
-                "-R",
-                repo,
-                "--head",
-                c.branch,
-                "--base",
-                base,
-                "--title",
-                f"opsward: {c.kind} {c.name}",
-                "--body",
-                c.body(),
-            )  # fmt: skip
-        )
-    return opened
+        except (RuntimeError, ValueError) as e:
+            errors.append(f"{c.slug}: {str(e)[:150]}")
+    return Opened(urls, errors)
 
 
 def candidate_names(candidates: Iterable[Candidate]) -> list[str]:
-    """``name -> owner`` lines, for the standing issue's body."""
-    return [f"`{c.name}` → {c.owner}" for c in candidates]
+    """``name -> owner`` lines for the standing issue, each inert (code spans)."""
+    return [f"{inert(c.name)} → {inert(c.owner)}" for c in candidates]

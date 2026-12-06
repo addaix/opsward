@@ -146,15 +146,21 @@ def installed_skills(dirs: Iterable[str | os.PathLike]) -> list[str]:
 
 
 def gh_component_issues(
-    *, since: str, title: str = COMPONENT_TITLE, limit: int = 500, state: str | None = None
+    *,
+    since: str,
+    title: str = COMPONENT_TITLE,
+    limit: int = 500,
+    state: str | None = None,
+    until: str | None = None,
 ) -> int:
     """How many issues the ``gh`` user filed since ``since`` (a date) whose title has ``title``.
 
-    ``state="closed"`` counts only those closed as completed.
+    ``state="closed"`` counts only those closed, however (completed, a duplicate, not planned);
+    ``until`` ends the window at that date.
     """
-    query = f'"{title}" in:title' + (" reason:completed" if state == "closed" else "")
+    created = f">={since}" if not until else f"{since}..{until}"
     done = subprocess.run(
-        ["gh", "search", "issues", query, "--author", "@me", "--created", f">={since}",
+        ["gh", "search", "issues", f'"{title}" in:title', "--author", "@me", "--created", created,
          "--limit", str(limit), "--json", "title", *(["--state", "closed"] if state == "closed" else [])],
         capture_output=True, text=True, timeout=120, check=False,
     )  # fmt: skip
@@ -468,40 +474,52 @@ def corrections(events: Iterable[Mapping], *, days: float, now: datetime) -> dic
     }  # fmt: skip
 
 
+#: A write-back is judged only when it is this old: a recent one has had no time to recur.
+RECURRENCE_AFTER_DAYS = 7
+
+
 def corrections_recurred(
     events: Iterable[Mapping], *, days: float, now: datetime
 ) -> dict:
-    """Guard of number 5: of the folders (``cwd``) with a write-back in the window, the share
-    where a trigger came again after it.
+    """Guard of number 5: of the folders (``cwd``) whose first write-back in the window is at
+    least :data:`RECURRENCE_AFTER_DAYS` old, the share where the user *prompted a correction*
+    (``trigger-prompt``) again afterwards.
 
     A write-back that holds does not bring the same trigger back; padding the write-back count
-    (the number) with notes that fix nothing does. ``None`` as the ratio when nothing was
-    written back.
+    (the number) with notes that fix nothing does. Fix commits are not counted: they are routine.
+    ``None`` as the ratio when no write-back is old enough.
 
-    >>> ev = [{"ts": "2026-11-20T10:00:00", "event": "writeback-seen", "cwd": "/a"},
-    ...       {"ts": "2026-11-21T10:00:00", "event": "trigger-prompt", "cwd": "/a"},
-    ...       {"ts": "2026-11-20T11:00:00", "event": "writeback-seen", "cwd": "/b"}]
+    >>> ev = [{"ts": "2026-11-01T10:00:00", "event": "writeback-seen", "cwd": "/a"},
+    ...       {"ts": "2026-11-10T10:00:00", "event": "trigger-prompt", "cwd": "/a"},
+    ...       {"ts": "2026-11-01T11:00:00", "event": "writeback-seen", "cwd": "/b"},
+    ...       {"ts": "2026-11-21T11:00:00", "event": "writeback-seen", "cwd": "/new"}]
     >>> corrections_recurred(ev, days=30, now=datetime(2026, 11, 22))["ratio"]
     0.5
     """
     since = (
         (now - timedelta(days=days)).replace(tzinfo=None).isoformat(timespec="seconds")
     )
+    mature = (
+        (now - timedelta(days=RECURRENCE_AFTER_DAYS))
+        .replace(tzinfo=None)
+        .isoformat(timespec="seconds")
+    )
     first_writeback: dict[str, str] = {}
-    last_trigger: dict[str, str] = {}
+    last_prompt: dict[str, str] = {}
     for e in sorted(events, key=lambda e: str(e.get("ts", ""))):
         ts, cwd, kind = str(e.get("ts", "")), str(e.get("cwd", "")), e.get("event")
         if ts < since or not cwd:
             continue
         if kind == "writeback-seen":
             first_writeback.setdefault(cwd, ts)
-        elif kind in TRIGGERS:
-            last_trigger[cwd] = ts
-    recurred = sum(last_trigger.get(c, "") > ts for c, ts in first_writeback.items())
+        elif kind == "trigger-prompt":
+            last_prompt[cwd] = ts
+    judged = {c: ts for c, ts in first_writeback.items() if ts <= mature}
+    recurred = sum(last_prompt.get(c, "") > ts for c, ts in judged.items())
     return {
-        "folders_with_writeback": len(first_writeback),
+        "folders_with_writeback": len(judged),
         "recurred": recurred,
-        "ratio": _ratio(recurred, len(first_writeback)),
+        "ratio": _ratio(recurred, len(judged)),
     }
 
 
@@ -511,14 +529,17 @@ def component_issues_acted_on(
     now: datetime,
     search: Callable[..., int] = gh_component_issues,
 ) -> dict:
-    """Guard of number 4: of the ``Component:`` issues filed in the window, the share since
-    closed as completed (a component was built, or an existing one reused).
+    """Guard of number 4: of the ``Component:`` issues filed in the window and at least
+    :data:`RECURRENCE_AFTER_DAYS` old, the share since closed (completed, or closed as a
+    duplicate or not planned because the component already existed).
 
     Filing many issues that nobody acts on raises the number and leaves this one at zero.
+    ``search`` must take ``state`` and ``until`` as :func:`gh_component_issues` does.
     """
     since = (now - timedelta(days=days)).date().isoformat()
-    filed = search(since=since)
-    closed = search(since=since, state="closed")
+    until = (now - timedelta(days=RECURRENCE_AFTER_DAYS)).date().isoformat()
+    filed = search(since=since, until=until)
+    closed = search(since=since, until=until, state="closed")
     return {"filed": filed, "closed": closed, "ratio": _ratio(closed, filed)}
 
 
@@ -558,20 +579,20 @@ class Guard:
     key: str
     label: str
     field: str
-    better: str  # 'higher' or 'lower'
+    better: str  # 'higher', 'lower' or 'stable'
     gamed_by: str  # how the number is gamed, so the reader knows what a bad guard means
 
 
 GUARDS = (
-    Guard("search_before_write", "local_only_share", "New files searched locally only (not the fleet)",
-          "local_share", "lower", "a token grep before every Write counts as a search"),
-    Guard("skill_use", "skills_installed_change", "Change in installed skills since last time",
-          "installed_change", "higher", "skills deleted unread, not made name-only or retired on purpose"),
-    Guard("claude_md_before_edit", "packages_edited", "Packages edited in the window",
-          "packages_edited", "higher", "a ratio over very few packages swings on one session"),
-    Guard("component_issues", "component_issues_acted_on", "Component issues closed as completed",
+    Guard("search_before_write", "local_only_share", "New source files whose only prior search was local",
+          "local_share", "lower", "a token grep before every Write is not a look at what the fleet has"),
+    Guard("skill_use", "skills_installed_change", "Change in installed skills since last time (same homes)",
+          "installed_change", "stable", "skills deleted unread (a drop) lowers the share without retiring anything on purpose"),
+    Guard("claude_md_before_edit", "packages_edited", "Packages edited in the window (sample size)",
+          "packages_edited", "higher", "a ratio over very few packages swings on one session; it cannot see a token read"),
+    Guard("component_issues", "component_issues_acted_on", "Component issues (a week old or more) since closed",
           "ratio", "higher", "component issues filed and never acted on"),
-    Guard("corrections", "corrections_recurred", "Folders where a trigger came back after a write-back",
+    Guard("corrections", "corrections_recurred", "Folders where a correction was prompted again after a write-back (a week old or more)",
           "ratio", "lower", "write-backs that fix nothing, so the same correction is given again"),
 )  # fmt: skip
 
@@ -579,19 +600,29 @@ GUARDS = (
 def guard_values(result: Mapping, previous: Mapping | None = None) -> dict:
     """Each guard's value in ``result`` (``None`` when it cannot be computed), by guard key.
 
-    >>> r = {"search_before_write": {"searched_first": 3, "local_first": 1},
+    ``local_only_share`` is the share of new source files written after a search that was not a
+    fleet search (``local_first`` counts every search, ``searched_first`` the fleet ones). The
+    installed-skills change is only compared with a previous run over the same homes.
+
+    >>> r = {"homes": ["/h"], "search_before_write": {"new_source_files": 8, "searched_first": 3, "local_first": 5},
     ...      "skill_use": {"installed": 8}, "claude_md_before_edit": {"packages_edited": 4},
     ...      "component_issues_acted_on": {"ratio": 0.5}, "corrections_recurred": {"ratio": 0.0}}
-    >>> guard_values(r, {"skill_use": {"installed": 10}})
+    >>> guard_values(r, {"homes": ["/h"], "skill_use": {"installed": 10}})
     {'local_only_share': 0.25, 'skills_installed_change': -2, 'packages_edited': 4, 'component_issues_acted_on': 0.5, 'corrections_recurred': 0.0}
+    >>> guard_values(r, {"homes": ["/other"], "skill_use": {"installed": 10}})["skills_installed_change"] is None
+    True
     """
     sbw = result.get("search_before_write") or {}
-    local, fleet = sbw.get("local_first", 0), sbw.get("searched_first", 0)
-    before = ((previous or {}).get("skill_use") or {}).get("installed")
+    local_only = max(sbw.get("local_first", 0) - sbw.get("searched_first", 0), 0)
+    prev = previous or {}
+    before = (prev.get("skill_use") or {}).get("installed")
     now = (result.get("skill_use") or {}).get("installed")
+    same_homes = prev.get("homes") == result.get("homes")
     return {
-        "local_only_share": _ratio(local, local + fleet),
-        "skills_installed_change": None if before is None or now is None else now - before,
+        "local_only_share": _ratio(local_only, sbw.get("new_source_files", 0)),
+        "skills_installed_change": (
+            now - before if same_homes and before is not None and now is not None else None
+        ),
         "packages_edited": (result.get("claude_md_before_edit") or {}).get("packages_edited"),
         "component_issues_acted_on": (result.get("component_issues_acted_on") or {}).get("ratio"),
         "corrections_recurred": (result.get("corrections_recurred") or {}).get("ratio"),
@@ -713,7 +744,11 @@ def weekly(
         result["component_issues_acted_on"] = component_issues_acted_on(
             days=days, now=now, search=search
         )
-    except (RuntimeError, OSError, subprocess.SubprocessError, ValueError, TypeError) as e:
+    except TypeError:
+        result["component_issues_acted_on"] = {
+            "error": "the search seam takes no state/until: it cannot count closed issues"
+        }
+    except (RuntimeError, OSError, subprocess.SubprocessError, ValueError) as e:
         result["component_issues_acted_on"] = {"error": str(e)[:300]}
     folder = Path(
         history or os.environ.get(HISTORY_ENVVAR) or DFLT_HISTORY
