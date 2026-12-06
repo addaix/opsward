@@ -131,7 +131,10 @@ def repo_is_private(repo: str, *, gh: Callable[..., str] = run_gh) -> bool:
     if not _REPO.fullmatch(repo):
         return False
     try:
-        return gh("repo", "view", repo, "--json", "isPrivate", "-q", ".isPrivate") == "true"
+        return (
+            gh("repo", "view", repo, "--json", "isPrivate", "-q", ".isPrivate")
+            == "true"
+        )
     except RuntimeError:
         return False
 
@@ -178,19 +181,45 @@ def open_candidates(
         )
     urls: list[str] = []
     errors: list[str] = []
-    base = gh("repo", "view", repo, "--json", "defaultBranchRef", "-q", ".defaultBranchRef.name")
+    base = gh(
+        "repo",
+        "view",
+        repo,
+        "--json",
+        "defaultBranchRef",
+        "-q",
+        ".defaultBranchRef.name",
+    )
     head_sha = gh("api", f"repos/{repo}/git/ref/heads/{base}", "-q", ".object.sha")
     for c in candidates:
         if len(urls) >= limit:
             break
         try:
             if json.loads(
-                gh("pr", "list", "-R", repo, "--state", "all", "--head", c.branch, "--json", "url")
+                gh(
+                    "pr",
+                    "list",
+                    "-R",
+                    repo,
+                    "--state",
+                    "all",
+                    "--head",
+                    c.branch,
+                    "--json",
+                    "url",
+                )
                 or "[]"
             ):
                 continue
             if not _branch_exists(repo, c.branch, gh):
-                gh("api", f"repos/{repo}/git/refs", "-f", f"ref=refs/heads/{c.branch}", "-f", f"sha={head_sha}")
+                gh(
+                    "api",
+                    f"repos/{repo}/git/refs",
+                    "-f",
+                    f"ref=refs/heads/{c.branch}",
+                    "-f",
+                    f"sha={head_sha}",
+                )
             try:
                 gh(
                     "api", "-X", "PUT", f"repos/{repo}/contents/{c.path}",
@@ -203,8 +232,18 @@ def open_candidates(
                     raise
             urls.append(
                 gh(
-                    "pr", "create", "-R", repo, "--head", c.branch, "--base", base,
-                    "--title", c.title, "--body", c.body(),
+                    "pr",
+                    "create",
+                    "-R",
+                    repo,
+                    "--head",
+                    c.branch,
+                    "--base",
+                    base,
+                    "--title",
+                    c.title,
+                    "--body",
+                    c.body(),
                 )  # fmt: skip
             )
         except (RuntimeError, ValueError) as e:

@@ -199,7 +199,9 @@ def _validate(cfg: object, where: str) -> dict:
         bad("candidates may hold only 'open_prs' and 'repo'")
     if "open_prs" in cand and not isinstance(cand["open_prs"], bool):
         bad("candidates.open_prs must be true or false")
-    if "repo" in cand and not (isinstance(cand["repo"], str) and _REPO.fullmatch(cand["repo"])):
+    if "repo" in cand and not (
+        isinstance(cand["repo"], str) and _REPO.fullmatch(cand["repo"])
+    ):
         bad("candidates.repo must look like owner/name")
     if cand.get("open_prs") and "repo" not in cand:
         bad("candidates.open_prs needs candidates.repo (a private repository)")
@@ -290,7 +292,11 @@ def issue_body(result: Mapping, found: list[Trip], names: Iterable = ()) -> str:
     if listed:
         total = (result.get("numbers") or {}).get("stranded_rules")
         of = f" of {total}" if isinstance(total, int) and total != len(listed) else ""
-        lines += ["", f"Stranded rules ({len(listed)}{of}), each with the owner that should say it:", ""]
+        lines += [
+            "",
+            f"Stranded rules ({len(listed)}{of}), each with the owner that should say it:",
+            "",
+        ]
         lines += [f"- {n}" for n in listed[:MAX_LISTED]]
         if len(listed) > MAX_LISTED:
             lines.append(f"- and {len(listed) - MAX_LISTED} more")
@@ -386,7 +392,9 @@ def _private(repo: str, is_private: Callable[[str], bool] | None) -> bool:
     return (is_private or repo_is_private)(repo)
 
 
-def _open_candidates(out: dict, listing: list, repo: str, opener: Callable | None) -> None:
+def _open_candidates(
+    out: dict, listing: list, repo: str, opener: Callable | None
+) -> None:
     """Open the stranded rules as PRs; a failure is recorded in ``out``, never raised."""
     from opsward.candidates import open_candidates as _open
 

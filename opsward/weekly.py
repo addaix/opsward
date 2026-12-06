@@ -621,10 +621,16 @@ def guard_values(result: Mapping, previous: Mapping | None = None) -> dict:
     return {
         "local_only_share": _ratio(local_only, sbw.get("new_source_files", 0)),
         "skills_installed_change": (
-            now - before if same_homes and before is not None and now is not None else None
+            now - before
+            if same_homes and before is not None and now is not None
+            else None
         ),
-        "packages_edited": (result.get("claude_md_before_edit") or {}).get("packages_edited"),
-        "component_issues_acted_on": (result.get("component_issues_acted_on") or {}).get("ratio"),
+        "packages_edited": (result.get("claude_md_before_edit") or {}).get(
+            "packages_edited"
+        ),
+        "component_issues_acted_on": (
+            result.get("component_issues_acted_on") or {}
+        ).get("ratio"),
         "corrections_recurred": (result.get("corrections_recurred") or {}).get("ratio"),
     }
 
@@ -739,7 +745,9 @@ def weekly(
     all_events = list(read_events() if events is None else events)
     result["corrections"] = corrections(all_events, days=days, now=now)
     result["numbers"] = {num.key: _value(result, num) for num in NUMBERS}
-    result["corrections_recurred"] = corrections_recurred(all_events, days=days, now=now)
+    result["corrections_recurred"] = corrections_recurred(
+        all_events, days=days, now=now
+    )
     try:
         result["component_issues_acted_on"] = component_issues_acted_on(
             days=days, now=now, search=search
