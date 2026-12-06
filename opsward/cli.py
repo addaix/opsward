@@ -797,7 +797,10 @@ def roster(
     target = Path(out) if out else Path(project) / r.ROSTER_FILE
     if check:
         ok, why = r.check(project, path=target)
-        print("roster.yaml is current" if ok else f"Error: {why}", file=None if ok else sys.stderr)
+        print(
+            "roster.yaml is current" if ok else f"Error: {why}",
+            file=None if ok else sys.stderr,
+        )
         sys.exit(0 if ok else 1)
     target.write_text(r.render(items), encoding="utf-8")
     print(f"{target.name}: {len(items)} primitive(s)")

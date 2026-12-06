@@ -52,7 +52,11 @@ def parse_declaration(value) -> dict:
     """
     if isinstance(value, Mapping):
         return dict(value)
-    if not isinstance(value, str) or not value.strip().startswith("{") or not value.strip().endswith("}"):
+    if (
+        not isinstance(value, str)
+        or not value.strip().startswith("{")
+        or not value.strip().endswith("}")
+    ):
         raise ValueError("metadata.equerry must be a map: {team: ..., class: ..., ...}")
     body = value.strip()[1:-1]
     out: dict = {}
@@ -147,7 +151,9 @@ def entries(project: str | Path) -> tuple[list[dict], list[str]]:
             }
         )
     ids = [e["id"] for e in found]
-    problems += [f"duplicate id {i!r}" for i in sorted({i for i in ids if ids.count(i) > 1})]
+    problems += [
+        f"duplicate id {i!r}" for i in sorted({i for i in ids if ids.count(i) > 1})
+    ]
     return sorted(found, key=lambda e: e["id"]), problems
 
 
@@ -160,7 +166,9 @@ def render(items: list[dict]) -> str:
         keys = list(e)
         for i, key in enumerate(keys):
             value = e[key]
-            text = json.dumps(value, ensure_ascii=False) if value is not None else "null"
+            text = (
+                json.dumps(value, ensure_ascii=False) if value is not None else "null"
+            )
             lines.append(f"{'- ' if i == 0 else '  '}{key}: {text}")
     return "\n".join(lines) + "\n"
 
@@ -175,4 +183,9 @@ def check(project: str | Path, *, path: str | Path | None = None) -> tuple[bool,
     have = target.read_text(encoding="utf-8") if target.is_file() else None
     if have == want:
         return True, ""
-    return False, f"{target.name} is missing" if have is None else f"{target.name} differs from what the primitives declare"
+    return (
+        False,
+        f"{target.name} is missing"
+        if have is None
+        else f"{target.name} differs from what the primitives declare",
+    )
