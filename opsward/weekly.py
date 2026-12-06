@@ -567,9 +567,7 @@ def weekly(
     found in two is read once); ``home`` is the single-home form and ``homes`` wins.
     """
     now = now or datetime.now(timezone.utc)
-    claude_homes = [
-        Path(h).expanduser() for h in (homes or [home or DFLT_CLAUDE_HOME])
-    ]
+    claude_homes = [Path(h).expanduser() for h in (homes or [home or DFLT_CLAUDE_HOME])]
     if sessions is None:
         seen: set[str] = set()
         sessions = []

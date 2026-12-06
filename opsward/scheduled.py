@@ -159,10 +159,14 @@ def _validate(cfg: object, where: str) -> dict:
     if not isinstance(cfg, dict):
         bad("must be a JSON object")
     known = {n.key for n in NUMBERS} | {"stranded_rules"}
-    if "repo" in cfg and not (isinstance(cfg["repo"], str) and _REPO.fullmatch(cfg["repo"])):
+    if "repo" in cfg and not (
+        isinstance(cfg["repo"], str) and _REPO.fullmatch(cfg["repo"])
+    ):
         bad("repo must look like owner/name")
     if "days" in cfg and not (
-        isinstance(cfg["days"], (int, float)) and not isinstance(cfg["days"], bool) and cfg["days"] > 0
+        isinstance(cfg["days"], (int, float))
+        and not isinstance(cfg["days"], bool)
+        and cfg["days"] > 0
     ):
         bad("days must be a positive number")
     if "homes" in cfg and not (
@@ -171,10 +175,15 @@ def _validate(cfg: object, where: str) -> dict:
         bad("homes must be a list of paths")
     for key, bounds in (cfg.get("thresholds") or {}).items():
         if key not in known:
-            bad(f"unknown number {key!r} in thresholds (known: {', '.join(sorted(known))})")
+            bad(
+                f"unknown number {key!r} in thresholds (known: {', '.join(sorted(known))})"
+            )
         if not isinstance(bounds, dict) or set(bounds) - {"min", "max"}:
             bad(f"thresholds.{key} may hold only 'min' and 'max'")
-        if not all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in bounds.values()):
+        if not all(
+            isinstance(v, (int, float)) and not isinstance(v, bool)
+            for v in bounds.values()
+        ):
             bad(f"thresholds.{key} bounds must be numbers")
     return cfg
 
@@ -208,7 +217,9 @@ def gh_update_issue(repo: str, marker: str, title: str, body: str) -> str:
                 ["gh", *args], capture_output=True, text=True, check=True, timeout=120
             )
         except subprocess.CalledProcessError as e:
-            raise RuntimeError(f"gh {args[0]} {args[1]}: {(e.stderr or '').strip()[:200]}") from e
+            raise RuntimeError(
+                f"gh {args[0]} {args[1]}: {(e.stderr or '').strip()[:200]}"
+            ) from e
         return done.stdout.strip()
 
     listing = gh(
@@ -220,7 +231,15 @@ def gh_update_issue(repo: str, marker: str, title: str, body: str) -> str:
         return gh("issue", "create", "-R", repo, "--title", title, "--body", body)
     number = str(mine[0]["number"])
     gh("issue", "edit", number, "-R", repo, "--body", body)
-    gh("issue", "comment", number, "-R", repo, "--body", body.replace(marker, "").strip())
+    gh(
+        "issue",
+        "comment",
+        number,
+        "-R",
+        repo,
+        "--body",
+        body.replace(marker, "").strip(),
+    )
     return mine[0].get("url") or ""
 
 
@@ -238,7 +257,9 @@ def issue_body(result: Mapping, found: list[Trip]) -> str:
 def _history(config: Mapping, weekly_kwargs: Mapping) -> Path:
     from opsward.weekly import DFLT_HISTORY, HISTORY_ENVVAR
 
-    base = weekly_kwargs.get("history") or os.environ.get(HISTORY_ENVVAR) or DFLT_HISTORY
+    base = (
+        weekly_kwargs.get("history") or os.environ.get(HISTORY_ENVVAR) or DFLT_HISTORY
+    )
     return Path(base).expanduser() / "scheduled"
 
 
@@ -282,7 +303,10 @@ def run(
             out["issue"] = update_issue(repo, MARKER, TITLE, body)
         else:
             out["report"] = body
-        reported = {**{k: reported.get(k, v) for k, v in still.items()}, **{t.key: t.value for t in found}}
+        reported = {
+            **{k: reported.get(k, v) for k, v in still.items()},
+            **{t.key: t.value for t in found},
+        }
     elif reported and not still:
         out["spoke"], out["cleared"] = True, True
         body = f"{MARKER}\n\nAll clear: no number is past a threshold now.\n"
@@ -316,7 +340,9 @@ def main(argv: list[str] | None = None) -> int:
         "--config", help=f"JSON config (default: ${CONFIG_ENVVAR} or {DFLT_CONFIG})"
     )
     ap.add_argument(
-        "--print-intent", action="store_true", help="print the path of the whenthen intent file"
+        "--print-intent",
+        action="store_true",
+        help="print the path of the whenthen intent file",
     )
     args = ap.parse_args(argv)
     if args.print_intent:
