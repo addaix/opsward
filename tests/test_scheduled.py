@@ -1,6 +1,6 @@
 """The scheduled weekly job: history by default, several homes, thresholds, silence (opsward#95).
 
-No GitHub write: the standing-issue update is a fake.
+No GitHub write: the standing-issue update is a fake, and ``gh`` itself is refused.
 """
 
 import json
@@ -12,134 +12,217 @@ import pytest
 from opsward import scheduled as s
 
 NOW = datetime(2026, 11, 22, 12, tzinfo=timezone.utc)
+QUIET = {k: {} for k in s.DFLT_THRESHOLDS}
 
 
-def _home(tmp_path, name, sid, tools=()):
+@pytest.fixture(autouse=True)
+def _no_gh(monkeypatch):
+    def refuse(argv, **kw):
+        raise AssertionError(f"a test ran {argv[:3]}")
+
+    monkeypatch.setattr(s.subprocess, "run", refuse)
+
+
+def _home(tmp_path, name, sid, tools=(), memory=()):
     home = tmp_path / name
     proj = home / "projects" / "-w-pkg"
     proj.mkdir(parents=True)
     records = [
-        {
-            "type": "assistant",
-            "cwd": "/w/pkg",
-            "message": {"content": [{"type": "tool_use", "name": n, "input": a}]},
-        }
+        {"type": "assistant", "cwd": "/w/pkg",
+         "message": {"content": [{"type": "tool_use", "name": n, "input": a}]}}
         for n, a in tools
-    ]
+    ]  # fmt: skip
     (proj / f"{sid}.jsonl").write_text("\n".join(json.dumps(r) for r in records))
     (home / "skills" / "alpha").mkdir(parents=True)
     (home / "skills" / "alpha" / "SKILL.md").write_text("---\nname: alpha\n---\n")
+    for i, text in enumerate(memory):
+        mem = home / "projects" / "-w-pkg" / "memory"
+        mem.mkdir(exist_ok=True)
+        (mem / f"m{i}.md").write_text(
+            f"---\nname: m{i}\nmetadata:\n  type: feedback\n---\n{text}\n"
+        )
     return home
 
 
 class Fake:
-    def __init__(self):
-        self.calls = []
+    def __init__(self, fail=False):
+        self.calls, self.fail = [], fail
 
     def __call__(self, repo, marker, title, body):
+        if self.fail:
+            raise RuntimeError("gh auth expired")
         self.calls.append((repo, marker, title, body))
         return "https://example.invalid/issues/1"
 
 
-def _run(tmp_path, homes, config, fake, monkeypatch, now=NOW):
+def _run(tmp_path, homes, config, fake, monkeypatch, now=NOW, stranded=0):
     monkeypatch.setenv("OPSWARD_WEEKLY_DIR", str(tmp_path / "history"))
-    monkeypatch.setattr(s, "stranded_rules", lambda h: 0)
+    if stranded is not None:
+        monkeypatch.setattr(s, "stranded_rules", lambda h: stranded)
     return s.run(
-        config=config,
-        homes=homes,
-        update_issue=fake,
+        config=config, homes=homes, update_issue=fake,
         weekly_kwargs={"search": lambda **_: 2, "events": [], "now": now},
-    )
+    )  # fmt: skip
 
 
-def test_trips_and_news():
+def test_trips_and_news_compare_with_what_was_reported():
     th = {"corrections": {"min": 0.5}, "stranded_rules": {"max": 3}}
     r = {"numbers": {"corrections": 0.2, "stranded_rules": 2}}
     assert [t.key for t in s.trips(r, th)] == ["corrections"]
-    # new, worse, or absent last time are news; the same or better wrong value is not
-    assert s.news(r, {"corrections": 0.6}, th)
-    assert s.news(r, {"corrections": 0.3}, th)
-    assert s.news(r, None, th)
+    assert s.news(r, {}, th) and s.news(r, None, th)
+    assert s.news(r, {"corrections": 0.3}, th)  # worse than when it was reported
     assert not s.news(r, {"corrections": 0.2}, th)
-    assert not s.news(r, {"corrections": 0.1}, th)
+    assert not s.news(r, {"corrections": 0.1}, th)  # better than reported: not news
 
 
-def test_a_run_saves_history_by_default_and_reads_every_home(tmp_path, monkeypatch):
+def test_a_run_saves_its_own_history_and_reads_every_home(tmp_path, monkeypatch):
     a = _home(tmp_path, ".claude", "s1", [("Skill", {"skill": "alpha"})])
     b = _home(tmp_path, ".claude-iq", "s2")
-    fake = Fake()
-    _run(tmp_path, [a, b], {"thresholds": {}}, fake, monkeypatch)
-    saved = json.loads((tmp_path / "history" / "2026-11-22.json").read_text())
+    _run(tmp_path, [a, b], {"thresholds": QUIET}, Fake(), monkeypatch)
+    saved = json.loads((tmp_path / "history" / "scheduled" / "2026-11-22.json").read_text())
     assert saved["sessions"] == 2 and len(saved["homes"]) == 2
     assert "stranded_rules" in saved["numbers"]
+    assert not list((tmp_path / "history").glob("*.json"))  # the manual folder is untouched
 
 
-def test_silent_when_nothing_crossed_and_loud_once_when_something_does(
-    tmp_path, monkeypatch
-):
-    home = _home(tmp_path, ".claude", "s1")
+def test_silent_under_the_default_thresholds_when_nothing_crossed(tmp_path, monkeypatch):
+    home = _home(tmp_path, ".claude", "s1", [("Skill", {"skill": "alpha"})])
     fake = Fake()
-    quiet = {"repo": "o/r", "thresholds": {k: {} for k in s.DFLT_THRESHOLDS}}
-    out = _run(tmp_path, [home], quiet, fake, monkeypatch)
+
+    def search(**_):
+        return 40
+
+    monkeypatch.setenv("OPSWARD_WEEKLY_DIR", str(tmp_path / "history"))
+    monkeypatch.setattr(s, "stranded_rules", lambda h: 0)
+    out = s.run(
+        config={"repo": "o/r", "thresholds": {"search_before_write": {}, "claude_md_before_edit": {}, "corrections": {}}},
+        homes=[home], update_issue=fake,
+        weekly_kwargs={"search": search, "events": [], "now": NOW},
+    )  # fmt: skip
     assert out == {"spoke": False, "news": [], "issue": None} and not fake.calls
-    # the one never-invoked skill is 100% of the installed: past a max of 0.5
-    loud = {"repo": "o/r", "thresholds": {**quiet["thresholds"], "skill_use": {"max": 0.5}}}
+
+
+def test_loud_once_then_silent_then_all_clear(tmp_path, monkeypatch):
+    home = _home(tmp_path, ".claude", "s1")  # alpha is never invoked: 100% unused
+    fake = Fake()
+    loud = {"repo": "o/r", "thresholds": {**QUIET, "skill_use": {"max": 0.5}}}
     out = _run(tmp_path, [home], loud, fake, monkeypatch)
     assert out["spoke"] and out["news"] == ["skill_use"] and out["issue"]
-    (repo, marker, _title, body), = fake.calls
+    (repo, marker, _t, body), = fake.calls
     assert repo == "o/r" and marker in body and "skill_use" in body
-    # the same wrong value next week is not news: silence again, issue untouched
-    again = _run(tmp_path, [home], loud, fake, monkeypatch, now=NOW + timedelta(days=7))
+    later = NOW + timedelta(days=7)
+    again = _run(tmp_path, [home], loud, fake, monkeypatch, now=later)
     assert again["spoke"] is False and len(fake.calls) == 1
+    # the skill gets used: the number is back on the right side, said once
+    used = _home(tmp_path, ".claude2", "s9", [("Skill", {"skill": "alpha"})])
+    clear = _run(tmp_path, [used], loud, fake, monkeypatch, now=later + timedelta(days=7))
+    assert clear["spoke"] and clear["cleared"] and "All clear" in fake.calls[-1][3]
+    quiet = _run(tmp_path, [used], loud, fake, monkeypatch, now=later + timedelta(days=14))
+    assert quiet["spoke"] is False and len(fake.calls) == 2
+
+
+def test_a_failed_post_is_not_recorded_so_it_is_retried(tmp_path, monkeypatch):
+    home = _home(tmp_path, ".claude", "s1")
+    loud = {"repo": "o/r", "thresholds": {**QUIET, "skill_use": {"max": 0.5}}}
+    with pytest.raises(RuntimeError):
+        _run(tmp_path, [home], loud, Fake(fail=True), monkeypatch)
+    assert not (tmp_path / "history" / "scheduled").exists()
+    fake = Fake()
+    out = _run(tmp_path, [home], loud, fake, monkeypatch, now=NOW + timedelta(days=7))
+    assert out["spoke"] and len(fake.calls) == 1
 
 
 def test_without_a_repo_the_report_is_returned_not_posted(tmp_path, monkeypatch):
     home = _home(tmp_path, ".claude", "s1")
     fake = Fake()
-    out = _run(
-        tmp_path, [home], {"thresholds": {**{k: {} for k in s.DFLT_THRESHOLDS}, "skill_use": {"max": 0.5}}},
-        fake,
-        monkeypatch,
-    )
+    cfg = {"thresholds": {**QUIET, "skill_use": {"max": 0.5}}}
+    out = _run(tmp_path, [home], cfg, fake, monkeypatch)
     assert out["spoke"] and "report" in out and not fake.calls
 
 
-def test_config_file_and_default_homes(tmp_path, monkeypatch):
-    cfg = tmp_path / "w.json"
-    cfg.write_text(json.dumps({"repo": "o/r", "days": 7}))
-    assert s.load_config(cfg)["days"] == 7
-    assert s.load_config(tmp_path / "missing.json") == {}
-    cfg.write_text("{nope")
+def test_the_real_stranded_rule_count_reads_the_memories(tmp_path):
+    home = _home(
+        tmp_path, ".claude", "s1",
+        memory=["Always run the linter before every commit, in every project.", "The staging box is at the usual place."],
+    )  # fmt: skip
+    n = s.stranded_rules([home, home])  # the same home twice counts once
+    assert n == 1
+
+
+@pytest.mark.parametrize(
+    "cfg",
+    [
+        [],
+        {"repo": "not a repo"},
+        {"days": "7"},
+        {"homes": "~/x"},
+        {"thresholds": {"corrections": {"minimum": 0.5}}},
+        {"thresholds": {"search_before_writes": {"min": 0.5}}},
+        {"thresholds": {"corrections": {"min": "high"}}},
+    ],
+)
+def test_a_bad_config_is_refused_by_name(cfg, tmp_path):
+    p = tmp_path / "w.json"
+    p.write_text(json.dumps(cfg))
     with pytest.raises(ValueError):
-        s.load_config(cfg)
+        s.load_config(p)
+
+
+def test_config_file_missing_and_corrupt(tmp_path):
+    assert s.load_config(tmp_path / "missing.json") == {}
+    p = tmp_path / "w.json"
+    p.write_text("{nope")
+    with pytest.raises(ValueError):
+        s.load_config(p)
+    assert s.main(["--config", str(p)]) == 1
+
+
+def test_default_homes_without_astern_is_the_claude_dir(tmp_path, monkeypatch):
+    import sys
+
     monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setitem(sys.modules, "astern", None)  # an import of it raises ImportError
+    monkeypatch.setitem(sys.modules, "astern.sources", None)
     assert s.known_homes() == [Path(tmp_path / ".claude")]
 
 
-def test_the_intent_is_package_data_and_runs_the_module():
-    path = Path(s.__file__).parent / "data" / "intents" / "opsward-weekly.json"
+def test_the_intent_is_package_data_and_runs_the_module(capsys):
+    assert s.main(["--print-intent"]) == 0
+    path = Path(capsys.readouterr().out.strip())
     intent = json.loads(path.read_text())
     assert intent["key"] == "opsward-weekly"
     assert intent["command"] == "{python} -m opsward.scheduled"
     assert intent["phrases"] and intent["description"]
 
 
-def test_the_gh_seam_edits_the_marked_issue_and_creates_none_twice(monkeypatch):
+class _Done:
+    def __init__(self, stdout=""):
+        self.stdout = stdout
+
+
+def _gh(monkeypatch, listing):
     calls = []
 
     def fake_run(argv, **kw):
         calls.append(argv[1:3])
-
-        class Done:
-            stdout = (
-                json.dumps([{"number": 7, "body": s.MARKER + " x"}])
-                if argv[1:3] == ["issue", "list"]
-                else "https://example.invalid/7"
-            )
-
-        return Done()
+        return _Done(json.dumps(listing) if argv[1:3] == ["issue", "list"] else "https://example.invalid/new")
 
     monkeypatch.setattr(s.subprocess, "run", fake_run)
-    url = s.gh_update_issue("o/r", s.MARKER, "t", "b")
-    assert url == "https://example.invalid/7"
-    assert ["issue", "edit"] in calls and ["issue", "create"] not in calls
+    return calls
+
+
+def test_the_gh_seam_edits_and_comments_on_the_marked_issue(monkeypatch):
+    calls = _gh(monkeypatch, [{"number": 7, "url": "https://example.invalid/7", "body": s.MARKER + " x"}])
+    assert s.gh_update_issue("o/r", s.MARKER, "t", "b") == "https://example.invalid/7"
+    assert ["issue", "edit"] in calls and ["issue", "comment"] in calls and ["issue", "create"] not in calls
+
+
+def test_the_gh_seam_creates_when_no_issue_holds_the_marker(monkeypatch):
+    calls = _gh(monkeypatch, [{"number": 3, "url": "u", "body": "someone else's issue"}])
+    assert s.gh_update_issue("o/r", s.MARKER, "t", "b") == "https://example.invalid/new"
+    assert ["issue", "create"] in calls and ["issue", "edit"] not in calls
+
+
+def test_the_gh_seam_refuses_a_repo_that_could_be_a_flag():
+    with pytest.raises(ValueError):
+        s.gh_update_issue("--repo=x", s.MARKER, "t", "b")
