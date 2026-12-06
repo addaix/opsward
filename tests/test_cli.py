@@ -121,6 +121,7 @@ def test_eval_primitive_reports_with_without_delta_and_no_flag(tmp_path):
     g = out['golden']
     assert g['primitive'] == {'kind': 'skill', 'name': 'py-env'}
     assert (g['with'], g['without'], g['delta'], g['regressed']) == (1.0, 0.0, 1.0, False)
+    assert g['verdict'] == 'ok' and g['completed'] == {'with': 1, 'without': 1}
 
 
 def test_eval_primitive_flags_a_delta_below_the_bound_and_still_exits_0(tmp_path):
@@ -128,7 +129,8 @@ def test_eval_primitive_flags_a_delta_below_the_bound_and_still_exits_0(tmp_path
     stdout, _, _ = _run_cli(
         'eval', str(tmp_path), '--primitive', 'py-env', '--min-delta', '0.5', expect_rc=0
     )
-    assert 'FLAG: delta +0% is below the bound +50%' in stdout
+    assert 'FLAG: delta +0% is below the bound +50% (1 runs with, 1 without)' in stdout
+    assert 'pass rate 0% with the primitive' in stdout
     assert 'Judge' not in stdout
 
 
@@ -144,6 +146,20 @@ def test_eval_primitive_names_must_be_unambiguous_and_known(tmp_path):
     assert "no skill or agent named 'nope'" in err
     _, err, _ = _run_cli('eval', str(tmp_path), '--min-delta', '2', expect_rc=2)
     assert 'min-delta' in err
+    _, err, _ = _run_cli('eval', str(tmp_path), '--min-delta', '0.5', expect_rc=2)
+    assert '--min-delta needs --primitive' in err
+
+
+def test_eval_primitive_needs_tasks_and_readable_text(tmp_path):
+    _primitive_project(tmp_path, '   ')  # a skill with no body: both arms would be the same
+    (tmp_path / '.claude' / 'skills' / 'py-env' / 'SKILL.md').write_text('')
+    _, err, _ = _run_cli('eval', str(tmp_path), '--primitive', 'py-env', expect_rc=2)
+    assert 'no readable text' in err
+    bare = tmp_path / 'b'
+    bare.mkdir()
+    (bare / 'pyproject.toml').write_text('')
+    _, err, _ = _run_cli('eval', str(bare), '--primitive', 'x', expect_rc=2)
+    assert 'no skill or agent' in err or 'needs golden tasks' in err
 
 
 def test_eval_without_claude_md_or_tasks_still_exits_0():

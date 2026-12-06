@@ -665,7 +665,9 @@ def eval_(
     --primitive NAME evaluates one skill or agent instead: the same golden tasks run with
     that primitive's text installed next to CLAUDE.md and without it, and the report gives
     both pass rates, the delta, and a FLAG when the delta is below --min-delta (the judge
-    is skipped). Name a skill and its twin agent as skill:NAME or agent:NAME.
+    is skipped; a run in which no call completed is INCONCLUSIVE, not a flag). The arms
+    measure the primitive's text as always-on context next to CLAUDE.md, not how Claude Code
+    loads it. Name a skill and its twin agent as skill:NAME or agent:NAME.
 
     :param project_root: the project directory
     :param judge: 'rubric' (free) or 'anthropic' (paid model calls)
@@ -689,6 +691,9 @@ def eval_(
         sys.exit(2)
     if not -1.0 <= min_delta <= 1.0:
         print("Error: min-delta must be between -1 and 1", file=sys.stderr)
+        sys.exit(2)
+    if min_delta and not primitive:
+        print("Error: --min-delta needs --primitive", file=sys.stderr)
         sys.exit(2)
     root = Path(project_root).resolve()
     if not root.is_dir():
@@ -726,6 +731,13 @@ def eval_(
             the_primitive = evals.find_primitive(sr, primitive)
         except LookupError as e:
             print(f"Error: {e}", file=sys.stderr)
+            sys.exit(2)
+        if golden_tasks is None:
+            print(
+                "Error: --primitive needs golden tasks (add "
+                f"{evals.DFLT_GOLDEN_TASKS_RELPATH} under the docs folder, or pass --tasks)",
+                file=sys.stderr,
+            )
             sys.exit(2)
     judged = (
         evals.judge_claude_md(config, judge=the_judge, samples=samples)

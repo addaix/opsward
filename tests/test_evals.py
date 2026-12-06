@@ -176,6 +176,7 @@ def test_a_primitive_is_the_only_difference_between_the_arms():
     assert report.golden.results["env"] == {"with": 2, "without": 0, "with_errors": 0, "without_errors": 0}
     assert report.golden.results["lint"]["with"] == report.golden.results["lint"]["without"] == 2
     assert (report.golden.rate("with"), report.golden.rate("without")) == (1.0, 0.5)
+    assert report.golden.arm_label == "the primitive"
     assert report.delta() == 0.5 and not report.regressed()
 
 
@@ -188,17 +189,32 @@ def test_a_primitive_that_hurts_is_flagged_below_the_bound():
     assert not run_primitive_eval(tasks, agent=echo_agent, config="# P", primitive=bad, min_delta=-1.0).regressed()
 
 
-def test_an_agent_that_errors_in_the_with_arm_is_left_out_not_counted_as_a_regression():
+def test_an_arm_with_no_completed_run_is_inconclusive_never_a_flag_or_an_ok():
     def flaky(task, config):
-        if "Installed" in config:
+        if "useful" in config:
             raise RuntimeError("boom")
         return "use uv"
 
-    report = run_primitive_eval(
-        [GoldenTask("t", "x", expect=["use uv"])], agent=flaky, config="# P", primitive=Primitive("skill", "s", "t")
-    )
-    assert report.golden.rate("with") == 0.0 and report.golden.errors["t"]
-    assert report.golden.results["t"]["with_errors"] == 1
+    tasks = [GoldenTask("t", "x", expect=["use uv"])]
+    report = run_primitive_eval(tasks, agent=flaky, config="# P", primitive=Primitive("skill", "s", "useful"))
+    assert report.golden.results["t"]["with_errors"] == 1 and report.golden.errors["t"]
+    assert report.verdict() == "inconclusive" and not report.regressed()
+    assert "INCONCLUSIVE" in str(report) and report.to_dict()["verdict"] == "inconclusive"
+    both = run_primitive_eval(tasks, agent=lambda t, c: 1 / 0, config="# P", primitive=Primitive("skill", "s", "x"))
+    assert both.verdict() == "inconclusive"
+
+
+def test_the_injected_text_has_no_header_a_task_pattern_could_match():
+    seen = []
+
+    def spy(task, config):
+        seen.append(config)
+        return config
+
+    tasks = [GoldenTask("no-skill-word", "x", forbid=["skill", "agent", "py-env"])]
+    report = run_primitive_eval(tasks, agent=spy, config="# P", primitive=Primitive("skill", "py-env", "nothing useful"))
+    assert report.golden.results["no-skill-word"] == {"with": 1, "without": 1, "with_errors": 0, "without_errors": 0}
+    assert seen[0].endswith("---\n\nnothing useful") and report.delta() == 0.0
 
 
 def test_find_primitive_reads_a_skill_or_an_agent_and_says_what_exists(tmp_path):
@@ -217,3 +233,6 @@ def test_find_primitive_reads_a_skill_or_an_agent_and_says_what_exists(tmp_path)
         find_primitive(sr, "zzz")
     with pytest.raises(LookupError, match="kind must be"):
         find_primitive(sr, "hook:a")
+    (skill / "SKILL.md").write_text("")
+    with pytest.raises(LookupError, match="no readable text"):
+        find_primitive(sr, "a")
