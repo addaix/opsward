@@ -35,6 +35,7 @@ from opsward.svgkit import (
     style_block,
     text,
     text_width,
+    thumb,
     wrap,
     wrap_name,
     wrap_path,
@@ -454,4 +455,15 @@ def render_card(card: Mapping) -> str:
         f'<rect class="card" x="0.5" y="0.5" width="{W - 1}" height="{h - 1}" rx="{RADIUS}" stroke-width="1"/>\n'
         + "\n".join(els)
         + "</svg>\n"
+    )
+
+
+def render_thumb(card: Mapping, *, size: int = 120) -> str:
+    """The square thumbnail of one valid card: its kind, name and (for a group) members."""
+    return thumb(
+        card["name"],
+        card["kind"],
+        parts=[p["kind"] for p in card.get("parts") or []],
+        size=size,
+        scope=SCOPE,
     )
