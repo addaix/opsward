@@ -1,4 +1,4 @@
-> built 2026-12-06 07:22 UTC from f428780 (main) · opsward 0.0.52. Details: build_info.json
+> built 2026-12-06 09:00 UTC from 0e4d2b5 (main) · opsward 0.0.53. Details: build_info.json
 
 # index.html.md
 
@@ -2629,10 +2629,11 @@ bytes, so a newer renderer reads as “re-render” (advice), not as a broken ca
 
 ### Functions
 
-| [`card_hash`](_autosummary/opsward.svgcard.html.md#opsward.svgcard.card_hash)(card)   | A short hash of the card's content (keys starting with `_` left out).   |
-|--------------------------------------------------------------------|-------------------------------------------------------------------------|
-| [`read_stamp`](_autosummary/opsward.svgcard.html.md#opsward.svgcard.read_stamp)(svg)   | `(card hash, render version)` from an SVG drawn here, else `None`.      |
-| [`render_card`](_autosummary/opsward.svgcard.html.md#opsward.svgcard.render_card)(card) | The SVG of one valid card (its JSON as a mapping).                      |
+| [`card_hash`](_autosummary/opsward.svgcard.html.md#opsward.svgcard.card_hash)(card)                | A short hash of the card's content (keys starting with `_` left out).             |
+|---------------------------------------------------------------------------------|-----------------------------------------------------------------------------------|
+| [`read_stamp`](_autosummary/opsward.svgcard.html.md#opsward.svgcard.read_stamp)(svg)                | `(card hash, render version)` from an SVG drawn here, else `None`.                |
+| [`render_card`](_autosummary/opsward.svgcard.html.md#opsward.svgcard.render_card)(card)              | The SVG of one valid card (its JSON as a mapping).                                |
+| [`render_thumb`](_autosummary/opsward.svgcard.html.md#opsward.svgcard.render_thumb)(card, \*[, size]) | The square thumbnail of one valid card: its kind, name and (for a group) members. |
 
 ### opsward.svgcard.RENDER_VERSION *= 1*
 
@@ -2655,6 +2656,13 @@ A short hash of the card’s content (keys starting with `_` left out).
 ### opsward.svgcard.render_card(card)
 
 The SVG of one valid card (its JSON as a mapping). Pure and deterministic.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### opsward.svgcard.render_thumb(card, , size=120)
+
+The square thumbnail of one valid card: its kind, name and (for a group) members.
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
@@ -2683,6 +2691,8 @@ that should look like the same family (a map of the agents that links to their c
   > drops the characters XML 1.0 forbids.
 - **Marks:** `text()`, [`caps()`](_autosummary/opsward.svgkit.html.md#opsward.svgkit.caps), [`icon()`](_autosummary/opsward.svgkit.html.md#opsward.svgkit.icon) (Lucide; `icons=` adds or overrides
   some), [`chips()`](_autosummary/opsward.svgkit.html.md#opsward.svgkit.chips).
+- **Thumbnail:** [`thumb()`](_autosummary/opsward.svgkit.html.md#opsward.svgkit.thumb), a square tile (kind icon, kind word, name) in the same
+  classes, for lists and link previews where a whole card is too tall.
 
 Nothing here knows about cards. Standard library only.
 
@@ -2707,6 +2717,7 @@ Nothing here knows about cards. Standard library only.
 | [`style_block`](_autosummary/opsward.svgkit.html.md#opsward.svgkit.style_block)(scope, \*[, tokens])             | The `<style>` element: every rule under `.{scope}`, the root's class.                                                                   |
 | `text`(x, y, s, \*, size, cls[, weight, ...])                                                 |                                                                                                                                         |
 | [`text_width`](_autosummary/opsward.svgkit.html.md#opsward.svgkit.text_width)(text, size[, face, weight])       | Estimated rendered width; backticked spans count as mono at `CODE_EM`.                                                                  |
+| [`thumb`](_autosummary/opsward.svgkit.html.md#opsward.svgkit.thumb)(name, kind, \*[, parts, size, scope])  | A square thumbnail: a kind-tinted tile with the kind's icon and word, and the name.                                                     |
 | [`wrap`](_autosummary/opsward.svgkit.html.md#opsward.svgkit.wrap)(text, width, size[, face, weight])      | Greedy word wrap that avoids a one-word last line when a narrower measure can.                                                          |
 | [`wrap_name`](_autosummary/opsward.svgkit.html.md#opsward.svgkit.wrap_name)(name, width, size)                 | Wrap a monospace identifier, breaking only after `_`, `-`, `.` or `/`.                                                                  |
 | [`wrap_path`](_autosummary/opsward.svgkit.html.md#opsward.svgkit.wrap_path)(path, width, size)                 | Wrap a monospace path list, breaking only after `/` or a space.                                                                         |
@@ -2836,6 +2847,25 @@ True
 
 * **Return type:**
   [`float`](https://docs.python.org/3/builtins/functions.html#float)
+
+### opsward.svgkit.thumb(name, kind, , parts=(), size=120, scope='pc')
+
+A square thumbnail: a kind-tinted tile with the kind’s icon and word, and the name.
+
+Same style classes as a card (`scope` is the root class, default `pc`), so it
+themes with `prefers-color-scheme` and sits beside a full card without restyling
+it. `parts` (a group’s member kinds) draws the group’s stripe in their colours.
+The viewBox is `0 0 size size`; the name is wrapped to at most three lines and the
+last is cut with an ellipsis when it still does not fit.
+
+```pycon
+>>> t = thumb("demo", "skill")
+>>> 'viewBox="0 0 120 120"' in t and 'class="mono fg"' in t
+True
+```
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
 ### opsward.svgkit.wrap(text, width, size, face='sans', weight=400)
 
@@ -3262,18 +3292,16 @@ Saves this run’s numbers to `history` (`$OPSWARD_WEEKLY_DIR`, else
 
 # About this build
 
-This documentation was built on **2026-12-06 07:22 UTC** from commit <a href="https://github.com/addaix/opsward/commit/f4287801547e57c925e2431f763e6a634f6d13d4"><code>f428780</code></a> on branch <code>main</code>, for **opsward 0.0.52** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-06 09:00 UTC** from commit <a href="https://github.com/addaix/opsward/commit/0e4d2b5f17d31698b1ba7402840f36acec6cf5d5"><code>0e4d2b5</code></a> on branch <code>main</code>, for **opsward 0.0.53** (from <code>pyproject.toml</code>).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.0.52) is behind the latest release on PyPI (0.0.53): `pip install opsward` gives newer code than these docs describe.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                                                                                                                                       |
 |---------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/addaix/opsward/commit/f4287801547e57c925e2431f763e6a634f6d13d4"><code>f4287801547e57c925e2431f763e6a634f6d13d4</code></a> |
+| Commit              | <a href="https://github.com/addaix/opsward/commit/0e4d2b5f17d31698b1ba7402840f36acec6cf5d5"><code>0e4d2b5f17d31698b1ba7402840f36acec6cf5d5</code></a> |
 | Branch              | <code>main</code>                                                                                                                                     |
 | Tags at this commit | none                                                                                                                                                  |
 | Working tree        | clean                                                                                                                                                 |
@@ -3284,9 +3312,9 @@ The documentation and the package may be misaligned:
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>addaix/opsward</code>                                                                |
-| Run          | <a href="https://github.com/addaix/opsward/actions/runs/47622370258">47622370258</a>       |
+| Run          | <a href="https://github.com/addaix/opsward/actions/runs/47630634819">47630634819</a>       |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>f4287801547e57c925e2431f763e6a634f6d13d4</code> (in the history of the built commit) |
+| Event commit | <code>de3d4175b9c52e80cb2fce41cfbc2da4d5df3ded</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -3311,13 +3339,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/opsward/0.0.53/">0.0.53</a>, newer than the documented version (0.0.52).
+Latest release: <a href="https://pypi.org/project/opsward/0.0.53/">0.0.53</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/opsward && cd opsward
-git checkout f4287801547e57c925e2431f763e6a634f6d13d4
+git checkout 0e4d2b5f17d31698b1ba7402840f36acec6cf5d5
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

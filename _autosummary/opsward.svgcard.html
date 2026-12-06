@@ -112,6 +112,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#opsward.svgcard.card_hash"><code class="docutils literal notranslate"><span class="pre">card_hash()</span></code></a></li>
 <li><a class="reference internal" href="#opsward.svgcard.read_stamp"><code class="docutils literal notranslate"><span class="pre">read_stamp()</span></code></a></li>
 <li><a class="reference internal" href="#opsward.svgcard.render_card"><code class="docutils literal notranslate"><span class="pre">render_card()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.svgcard.render_thumb"><code class="docutils literal notranslate"><span class="pre">render_thumb()</span></code></a></li>
 </ul>
 </div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
   </aside>
@@ -189,6 +190,9 @@ bytes, so a newer renderer reads as “re-render” (advice), not as a broken ca
 <tr class="row-odd"><td><p><a class="reference internal" href="#opsward.svgcard.render_card" title="opsward.svgcard.render_card"><code class="xref py py-obj docutils literal notranslate"><span class="pre">render_card</span></code></a>(card)</p></td>
 <td><p>The SVG of one valid card (its JSON as a mapping).</p></td>
 </tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.svgcard.render_thumb" title="opsward.svgcard.render_thumb"><code class="xref py py-obj docutils literal notranslate"><span class="pre">render_thumb</span></code></a>(card, *[, size])</p></td>
+<td><p>The square thumbnail of one valid card: its kind, name and (for a group) members.</p></td>
+</tr>
 </tbody>
 </table>
 </div>
@@ -224,6 +228,17 @@ bytes, so a newer renderer reads as “re-render” (advice), not as a broken ca
 <dt class="sig sig-object py" id="opsward.svgcard.render_card">
 <span class="sig-prename descclassname"><span class="pre">opsward.svgcard.</span></span><span class="sig-name descname"><span class="pre">render_card</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">card</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/svgcard.html#render_card"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.svgcard.render_card" title="Link to this definition">#</a></dt>
 <dd><p>The SVG of one valid card (its JSON as a mapping). Pure and deterministic.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="opsward.svgcard.render_thumb">
+<span class="sig-prename descclassname"><span class="pre">opsward.svgcard.</span></span><span class="sig-name descname"><span class="pre">render_thumb</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">card</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">size</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">120</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/svgcard.html#render_thumb"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.svgcard.render_thumb" title="Link to this definition">#</a></dt>
+<dd><p>The square thumbnail of one valid card: its kind, name and (for a group) members.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
@@ -273,7 +288,7 @@ bytes, so a newer renderer reads as “re-render” (advice), not as a broken ca
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=73f2ab08"></script>
+      <script src="../_static/documentation_options.js?v=d78a2f11"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

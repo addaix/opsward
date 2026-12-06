@@ -17,4 +17,5 @@ opsward.svgcard
       card_hash
       read_stamp
       render_card
+      render_thumb
    

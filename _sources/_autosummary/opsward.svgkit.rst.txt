@@ -27,6 +27,7 @@ opsward.svgkit
       style_block
       text
       text_width
+      thumb
       wrap
       wrap_name
       wrap_path

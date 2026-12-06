@@ -120,6 +120,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#opsward.svgkit.rich"><code class="docutils literal notranslate"><span class="pre">rich()</span></code></a></li>
 <li><a class="reference internal" href="#opsward.svgkit.style_block"><code class="docutils literal notranslate"><span class="pre">style_block()</span></code></a></li>
 <li><a class="reference internal" href="#opsward.svgkit.text_width"><code class="docutils literal notranslate"><span class="pre">text_width()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.svgkit.thumb"><code class="docutils literal notranslate"><span class="pre">thumb()</span></code></a></li>
 <li><a class="reference internal" href="#opsward.svgkit.wrap"><code class="docutils literal notranslate"><span class="pre">wrap()</span></code></a></li>
 <li><a class="reference internal" href="#opsward.svgkit.wrap_name"><code class="docutils literal notranslate"><span class="pre">wrap_name()</span></code></a></li>
 <li><a class="reference internal" href="#opsward.svgkit.wrap_path"><code class="docutils literal notranslate"><span class="pre">wrap_path()</span></code></a></li>
@@ -184,6 +185,8 @@ browser), <a class="reference internal" href="#opsward.svgkit.wrap" title="opswa
 </li>
 <li><p><strong>Marks:</strong> <code class="xref py py-func docutils literal notranslate"><span class="pre">text()</span></code>, <a class="reference internal" href="#opsward.svgkit.caps" title="opsward.svgkit.caps"><code class="xref py py-func docutils literal notranslate"><span class="pre">caps()</span></code></a>, <a class="reference internal" href="#opsward.svgkit.icon" title="opsward.svgkit.icon"><code class="xref py py-func docutils literal notranslate"><span class="pre">icon()</span></code></a> (Lucide; <code class="docutils literal notranslate"><span class="pre">icons=</span></code> adds or overrides
 some), <a class="reference internal" href="#opsward.svgkit.chips" title="opsward.svgkit.chips"><code class="xref py py-func docutils literal notranslate"><span class="pre">chips()</span></code></a>.</p></li>
+<li><p><strong>Thumbnail:</strong> <a class="reference internal" href="#opsward.svgkit.thumb" title="opsward.svgkit.thumb"><code class="xref py py-func docutils literal notranslate"><span class="pre">thumb()</span></code></a>, a square tile (kind icon, kind word, name) in the same
+classes, for lists and link previews where a whole card is too tall.</p></li>
 </ul>
 <p>Nothing here knows about cards. Standard library only.</p>
 <p class="rubric">Module Attributes</p>
@@ -239,13 +242,16 @@ some), <a class="reference internal" href="#opsward.svgkit.chips" title="opsward
 <tr class="row-even"><td><p><a class="reference internal" href="#opsward.svgkit.text_width" title="opsward.svgkit.text_width"><code class="xref py py-obj docutils literal notranslate"><span class="pre">text_width</span></code></a>(text, size[, face, weight])</p></td>
 <td><p>Estimated rendered width; backticked spans count as mono at <code class="xref py py-data docutils literal notranslate"><span class="pre">CODE_EM</span></code>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.svgkit.wrap" title="opsward.svgkit.wrap"><code class="xref py py-obj docutils literal notranslate"><span class="pre">wrap</span></code></a>(text, width, size[, face, weight])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.svgkit.thumb" title="opsward.svgkit.thumb"><code class="xref py py-obj docutils literal notranslate"><span class="pre">thumb</span></code></a>(name, kind, *[, parts, size, scope])</p></td>
+<td><p>A square thumbnail: a kind-tinted tile with the kind's icon and word, and the name.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.svgkit.wrap" title="opsward.svgkit.wrap"><code class="xref py py-obj docutils literal notranslate"><span class="pre">wrap</span></code></a>(text, width, size[, face, weight])</p></td>
 <td><p>Greedy word wrap that avoids a one-word last line when a narrower measure can.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#opsward.svgkit.wrap_name" title="opsward.svgkit.wrap_name"><code class="xref py py-obj docutils literal notranslate"><span class="pre">wrap_name</span></code></a>(name, width, size)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.svgkit.wrap_name" title="opsward.svgkit.wrap_name"><code class="xref py py-obj docutils literal notranslate"><span class="pre">wrap_name</span></code></a>(name, width, size)</p></td>
 <td><p>Wrap a monospace identifier, breaking only after <code class="docutils literal notranslate"><span class="pre">_</span></code>, <code class="docutils literal notranslate"><span class="pre">-</span></code>, <code class="docutils literal notranslate"><span class="pre">.</span></code> or <code class="docutils literal notranslate"><span class="pre">/</span></code>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.svgkit.wrap_path" title="opsward.svgkit.wrap_path"><code class="xref py py-obj docutils literal notranslate"><span class="pre">wrap_path</span></code></a>(path, width, size)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.svgkit.wrap_path" title="opsward.svgkit.wrap_path"><code class="xref py py-obj docutils literal notranslate"><span class="pre">wrap_path</span></code></a>(path, width, size)</p></td>
 <td><p>Wrap a monospace path list, breaking only after <code class="docutils literal notranslate"><span class="pre">/</span></code> or a space.</p></td>
 </tr>
 </tbody>
@@ -412,6 +418,27 @@ width is not <code class="docutils literal notranslate"><span class="pre">text_w
 </dd></dl>
 
 <dl class="py function">
+<dt class="sig sig-object py" id="opsward.svgkit.thumb">
+<span class="sig-prename descclassname"><span class="pre">opsward.svgkit.</span></span><span class="sig-name descname"><span class="pre">thumb</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">kind</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">parts</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">size</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">120</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">scope</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'pc'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/svgkit.html#thumb"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.svgkit.thumb" title="Link to this definition">#</a></dt>
+<dd><p>A square thumbnail: a kind-tinted tile with the kind’s icon and word, and the name.</p>
+<p>Same style classes as a card (<code class="docutils literal notranslate"><span class="pre">scope</span></code> is the root class, default <code class="docutils literal notranslate"><span class="pre">pc</span></code>), so it
+themes with <code class="docutils literal notranslate"><span class="pre">prefers-color-scheme</span></code> and sits beside a full card without restyling
+it. <code class="docutils literal notranslate"><span class="pre">parts</span></code> (a group’s member kinds) draws the group’s stripe in their colours.
+The viewBox is <code class="docutils literal notranslate"><span class="pre">0</span> <span class="pre">0</span> <span class="pre">size</span> <span class="pre">size</span></code>; the name is wrapped to at most three lines and the
+last is cut with an ellipsis when it still does not fit.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">t</span> <span class="o">=</span> <span class="n">thumb</span><span class="p">(</span><span class="s2">"demo"</span><span class="p">,</span> <span class="s2">"skill"</span><span class="p">)</span>
+</span><span data-line="2"><span class="gp">&gt;&gt;&gt; </span><span class="s1">'viewBox="0 0 120 120"'</span> <span class="ow">in</span> <span class="n">t</span> <span class="ow">and</span> <span class="s1">'class="mono fg"'</span> <span class="ow">in</span> <span class="n">t</span>
+</span><span data-line="3"><span class="go">True</span>
+</span></pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
 <dt class="sig sig-object py" id="opsward.svgkit.wrap">
 <span class="sig-prename descclassname"><span class="pre">opsward.svgkit.</span></span><span class="sig-name descname"><span class="pre">wrap</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">text</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">width</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">size</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">face</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'sans'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">weight</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">400</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/svgkit.html#wrap"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.svgkit.wrap" title="Link to this definition">#</a></dt>
 <dd><p>Greedy word wrap that avoids a one-word last line when a narrower measure can.</p>
@@ -496,7 +523,7 @@ width is not <code class="docutils literal notranslate"><span class="pre">text_w
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=73f2ab08"></script>
+      <script src="../_static/documentation_options.js?v=d78a2f11"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

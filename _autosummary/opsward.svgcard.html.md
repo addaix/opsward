@@ -25,10 +25,11 @@ bytes, so a newer renderer reads as “re-render” (advice), not as a broken ca
 
 ### Functions
 
-| [`card_hash`](#opsward.svgcard.card_hash)(card)   | A short hash of the card's content (keys starting with `_` left out).   |
-|--------------------------------------------------------------------|-------------------------------------------------------------------------|
-| [`read_stamp`](#opsward.svgcard.read_stamp)(svg)   | `(card hash, render version)` from an SVG drawn here, else `None`.      |
-| [`render_card`](#opsward.svgcard.render_card)(card) | The SVG of one valid card (its JSON as a mapping).                      |
+| [`card_hash`](#opsward.svgcard.card_hash)(card)                | A short hash of the card's content (keys starting with `_` left out).             |
+|---------------------------------------------------------------------------------|-----------------------------------------------------------------------------------|
+| [`read_stamp`](#opsward.svgcard.read_stamp)(svg)                | `(card hash, render version)` from an SVG drawn here, else `None`.                |
+| [`render_card`](#opsward.svgcard.render_card)(card)              | The SVG of one valid card (its JSON as a mapping).                                |
+| [`render_thumb`](#opsward.svgcard.render_thumb)(card, \*[, size]) | The square thumbnail of one valid card: its kind, name and (for a group) members. |
 
 ### opsward.svgcard.RENDER_VERSION *= 1*
 
@@ -51,6 +52,13 @@ A short hash of the card’s content (keys starting with `_` left out).
 ### opsward.svgcard.render_card(card)
 
 The SVG of one valid card (its JSON as a mapping). Pure and deterministic.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### opsward.svgcard.render_thumb(card, , size=120)
+
+The square thumbnail of one valid card: its kind, name and (for a group) members.
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
