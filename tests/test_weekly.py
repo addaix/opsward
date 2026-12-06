@@ -143,3 +143,78 @@ def test_astern_provider_only_imports_astern_when_it_needs_a_store(tmp_path):
     from opsward.weekly import astern_counts
 
     assert astern_counts(type("S", (), {"findings": {}})())([("s", [])]).invoked == {}
+
+
+# --------------------------------------------------------------------------- each number's guard (opsward#95)
+
+
+def test_every_number_has_exactly_one_guard_and_a_value_slot():
+    assert [g.number for g in w.GUARDS] == [n.key for n in w.NUMBERS]
+    assert set(w.guard_values({})) == {g.key for g in w.GUARDS}
+
+
+def test_corrections_recurred_counts_folders_where_a_correction_was_prompted_again():
+    ev = [
+        {"ts": "2026-11-05T10:00:00", "event": "writeback-seen", "cwd": "/a"},
+        {"ts": "2026-11-10T10:00:00", "event": "trigger-prompt", "cwd": "/a"},
+        {"ts": "2026-11-05T10:00:00", "event": "writeback-seen", "cwd": "/b"},
+        {"ts": "2026-11-04T10:00:00", "event": "trigger-prompt", "cwd": "/b"},  # before: not a recurrence
+        {"ts": "2026-11-05T10:00:00", "event": "writeback-seen", "cwd": "/c"},
+        {"ts": "2026-11-12T10:00:00", "event": "trigger-fix-commit", "cwd": "/c"},  # routine: not counted
+        {"ts": "2026-11-20T10:00:00", "event": "writeback-seen", "cwd": "/new"},  # too recent to judge
+        {"ts": "2026-09-01T10:00:00", "event": "writeback-seen", "cwd": "/old"},  # outside the window
+    ]
+    out = w.corrections_recurred(ev, days=30, now=NOW.replace(tzinfo=None))
+    assert out == {"folders_with_writeback": 3, "recurred": 1, "ratio": 0.333}
+    assert w.corrections_recurred([], days=30, now=NOW)["ratio"] is None
+
+
+def test_component_issues_acted_on_looks_at_issues_a_week_old_and_asks_for_closed_ones():
+    asked = []
+
+    def search(**kw):
+        asked.append((kw.get("state"), kw.get("until")))
+        return 4 if kw.get("state") == "closed" else 8
+
+    out = w.component_issues_acted_on(days=30, now=NOW, search=search)
+    assert out == {"filed": 8, "closed": 4, "ratio": 0.5}
+    assert asked == [(None, "2026-11-15"), ("closed", "2026-11-15")]
+
+
+def test_a_search_seam_that_cannot_count_closed_issues_is_said_so_not_hidden(tmp_path, monkeypatch):
+    monkeypatch.setattr(w.Path, "is_file", lambda self: _claude_md(self) or Path.exists(self))
+    r = w.weekly(home=str(_home(tmp_path)), search=lambda since: 3, events=[], history=tmp_path / "h", now=NOW)
+    assert "takes no state" in r["component_issues_acted_on"]["error"]
+
+
+def test_local_only_share_excludes_the_fleet_searches():
+    sbw = {"new_source_files": 4, "searched_first": 4, "local_first": 4}  # every search was a fleet search
+    assert w.guard_values({"search_before_write": sbw})["local_only_share"] == 0.0
+    sbw = {"new_source_files": 4, "searched_first": 1, "local_first": 4}
+    assert w.guard_values({"search_before_write": sbw})["local_only_share"] == 0.75
+
+
+def test_installed_skills_change_is_only_compared_over_the_same_homes():
+    r = {"homes": ["/a"], "skill_use": {"installed": 5}}
+    assert w.guard_values(r, {"homes": ["/a"], "skill_use": {"installed": 8}})["skills_installed_change"] == -3
+    assert w.guard_values(r, {"homes": ["/b"], "skill_use": {"installed": 8}})["skills_installed_change"] is None
+
+
+def test_the_guards_are_in_the_result_the_page_and_the_history(tmp_path, monkeypatch):
+    monkeypatch.setattr(w.Path, "is_file", lambda self: _claude_md(self) or Path.exists(self))
+    events = [
+        {"ts": "2026-11-01T10:00:00", "event": "trigger-prompt", "cwd": "/a"},
+        {"ts": "2026-11-01T10:06:00", "event": "writeback-seen", "cwd": "/a"},
+    ]
+    history = tmp_path / "hist"
+
+    def search(since, until=None, state=None):
+        return 2 if state == "closed" else 4
+
+    r = w.weekly(home=str(_home(tmp_path)), search=search, events=events, history=history, now=NOW)
+    assert r["guards"]["component_issues_acted_on"] == 0.5
+    assert r["guards"]["corrections_recurred"] == 0.0
+    page = w.render(r)
+    assert "Caught by" in page and "Gamed by" in page
+    saved = json.loads((history / "2026-11-22.json").read_text())
+    assert saved["guards"] == r["guards"]

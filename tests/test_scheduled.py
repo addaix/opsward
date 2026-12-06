@@ -55,12 +55,13 @@ class Fake:
         return "https://example.invalid/issues/1"
 
 
-def _run(tmp_path, homes, config, fake, monkeypatch, now=NOW, stranded=0):
+def _run(tmp_path, homes, config, fake, monkeypatch, now=NOW, stranded=0, **seams):
     monkeypatch.setenv("OPSWARD_WEEKLY_DIR", str(tmp_path / "history"))
+    seams.setdefault("is_private", lambda r: False)
     if stranded is not None:
-        monkeypatch.setattr(s, "stranded_rules", lambda h: stranded)
+        monkeypatch.setattr(s, "stranded", lambda h: (stranded, []))
     return s.run(
-        config=config, homes=homes, update_issue=fake,
+        config=config, homes=homes, update_issue=fake, **seams,
         weekly_kwargs={"search": lambda **_: 2, "events": [], "now": now},
     )  # fmt: skip
 
@@ -93,7 +94,7 @@ def test_silent_under_the_default_thresholds_when_nothing_crossed(tmp_path, monk
         return 40
 
     monkeypatch.setenv("OPSWARD_WEEKLY_DIR", str(tmp_path / "history"))
-    monkeypatch.setattr(s, "stranded_rules", lambda h: 0)
+    monkeypatch.setattr(s, "stranded", lambda h: (0, []))
     out = s.run(
         config={"repo": "o/r", "thresholds": {"search_before_write": {}, "claude_md_before_edit": {}, "corrections": {}}},
         homes=[home], update_issue=fake,
@@ -227,3 +228,78 @@ def test_the_gh_seam_creates_when_no_issue_holds_the_marker(monkeypatch):
 def test_the_gh_seam_refuses_a_repo_that_could_be_a_flag():
     with pytest.raises(ValueError):
         s.gh_update_issue("--repo=x", s.MARKER, "t", "b")
+
+
+# --------------------------------------------------------------------------- candidates and the stranded list (opsward#95)
+
+
+def _stranded(*names):
+    from opsward.candidates import Candidate
+
+    return [Candidate("stranded-rule", n, "skill:x", f"say {n}") for n in names]
+
+
+def test_the_standing_issue_lists_the_stranded_rules(tmp_path, monkeypatch):
+    home = _home(tmp_path, ".claude", "s1")
+    monkeypatch.setattr(s, "stranded", lambda h: (2, _stranded("one", "two")))
+    fake = Fake()
+    loud = {"repo": "o/r", "thresholds": {**QUIET, "skill_use": {"max": 0.5}}}
+    _run(tmp_path, [home], loud, fake, monkeypatch, stranded=None, is_private=lambda r: True)
+    body = fake.calls[0][3]
+    assert "Stranded rules (2)" in body and "`one` → `skill:x`" in body
+
+
+def test_the_stranded_rules_are_not_listed_in_a_public_issue(tmp_path, monkeypatch):
+    home = _home(tmp_path, ".claude", "s1")
+    monkeypatch.setattr(s, "stranded", lambda h: (2, _stranded("one", "two")))
+    fake = Fake()
+    loud = {"repo": "o/r", "thresholds": {**QUIET, "skill_use": {"max": 0.5}}}
+    _run(tmp_path, [home], loud, fake, monkeypatch, stranded=None, is_private=lambda r: False)
+    assert "each with the owner" not in fake.calls[0][3] and "`one`" not in fake.calls[0][3]
+
+
+def test_a_failing_candidate_opener_does_not_stop_the_issue_update(tmp_path, monkeypatch):
+    home = _home(tmp_path, ".claude", "s1")
+    monkeypatch.setattr(s, "stranded", lambda h: (1, _stranded("one")))
+    monkeypatch.setenv("OPSWARD_WEEKLY_DIR", str(tmp_path / "w"))
+
+    def boom(cands, repo):
+        raise ValueError("not private")
+
+    fake = Fake()
+    out = s.run(
+        config={"repo": "o/r", "thresholds": {**QUIET, "skill_use": {"max": 0.5}},
+                "candidates": {"open_prs": True, "repo": "o/pub"}},
+        homes=[home], update_issue=fake, open_candidates=boom, is_private=lambda r: True,
+        weekly_kwargs={"search": lambda **_: 2, "events": [], "now": NOW},
+    )  # fmt: skip
+    assert fake.calls and out["candidates_errors"] == ["not private"]
+
+
+def test_no_pr_is_opened_unless_the_flag_is_on(tmp_path, monkeypatch):
+    home = _home(tmp_path, ".claude", "s1")
+    monkeypatch.setattr(s, "stranded", lambda h: (1, _stranded("one")))
+    opened = []
+    base = {"repo": "o/r", "thresholds": {**QUIET, "skill_use": {"max": 0.5}}}
+
+    def go(config, name):
+        monkeypatch.setenv("OPSWARD_WEEKLY_DIR", str(tmp_path / name))
+        return s.run(
+            config=config, homes=[home], update_issue=Fake(), is_private=lambda r: True,
+            open_candidates=lambda cands, repo: opened.append((len(cands), repo)) or ["u"],
+            weekly_kwargs={"search": lambda **_: 2, "events": [], "now": NOW},
+        )  # fmt: skip
+
+    assert "candidates" not in go(base, "h1") and opened == []
+    on = {**base, "candidates": {"open_prs": True, "repo": "o/private"}}
+    assert go(on, "h2")["candidates"] == ["u"] and opened == [(1, "o/private")]
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [{"candidates": {"open_prs": "yes"}}, {"candidates": {"open_prs": True}},
+     {"candidates": {"repo": "nope"}}, {"candidates": {"other": 1}}],
+)
+def test_the_candidates_config_is_validated(bad):
+    with pytest.raises(ValueError, match="candidates"):
+        s._validate(bad, "config")
