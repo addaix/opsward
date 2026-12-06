@@ -9,7 +9,9 @@ opsward.subagents
    .. autosummary::
    
       check_subagent_twins
+      coact_renderer
       render_subagent
+      reply_contract
       subagent_files
       subagent_spec
       twin_for_rendered_skill

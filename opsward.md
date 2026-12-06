@@ -1,4 +1,4 @@
-> built 2026-12-06 14:26 UTC from 323b34a (main) · opsward 0.0.57. Details: build_info.json
+> built 2026-12-06 14:34 UTC from a6e0a54 (main) · opsward 0.0.58. Details: build_info.json
 
 # index.html.md
 
@@ -135,6 +135,10 @@ opsward memory-audit --kinds feedback,user --format json
 ```
 
 The scope test is a heuristic (it looks for habit wording and for the project’s own name). In Python, `opsward.memory_audit.audit(classify=...)` takes a judge instead, and `similarity=` takes another duplicate measure.
+
+### Skills as subagents
+
+A skill that does bulky or read-heavy work can also run in its own context, through a thin twin agent file under `.claude/agents/` that preloads the skill. A skill opts in to a subagent twin with a `coact:` block (`tools`, `model`) in its frontmatter; the older `metadata: subagent: "true"` is a deprecated alias that `opsward maintain` reports for one more release. coact turns the skill into an agent definition and writes the file (`coact.complete`, `coact.emit_agent`); opsward decides which skills get a twin and checks that each stays in sync. `opsward generate --write` creates the twins (never overwriting), `opsward maintain` reports a missing, stale or hand-written one, and the shipped `opsward-subagents` skill applies the criterion to a repo.
 
 ### Primitive cards
 
@@ -2870,43 +2874,47 @@ Reuse a skill as a subagent: declare it in the skill, generate the twin, check t
 
 A Claude Code subagent is a Markdown file under `.claude/agents/` whose frontmatter
 can *preload* a skill (`skills: [name]` injects the full `SKILL.md` body). So a skill
-that is also useful in its own context needs nothing but a thin twin that preloads it,
-restricts tools, picks a model and states the reply contract. The single source of
-truth stays in the skill: it opts in with spec-legal `metadata` keys (the Agent Skills
-spec allows string pairs there, and other hosts ignore them). Quote the values so a
-strict validator sees strings:
+that is also useful in its own context needs nothing but a thin twin that preloads it.
+The single source of truth stays in the skill, which opts in with a `coact:` block
+(coact’s additive frontmatter convention; other tools ignore it):
 
 ```default
 ---
 name: fleet-sweep
 description: ...
+coact:
+  tools: [Bash, Read, Grep]
+  model: sonnet
 metadata:
-  subagent: "true"
-  subagent-tools: "Bash, Read, Grep"
-  subagent-model: "sonnet"
   subagent-reply-lines: "5"
   subagent-name: "fleet-sweeper"
 ---
 ```
 
-Only `subagent` is required; the defaults are `Read, Grep, Glob, Bash`, no model
-(the host picks), 5 lines, and the skill’s own name. Three pure functions do the
-work, so `generate` and `maintain` share one source: [`subagent_spec()`](_autosummary/opsward.subagents.html.md#opsward.subagents.subagent_spec) reads
-the declaration, [`render_subagent()`](_autosummary/opsward.subagents.html.md#opsward.subagents.render_subagent) renders the twin (with a marker line
-carrying a hash of what it was rendered from), and [`twin_status()`](_autosummary/opsward.subagents.html.md#opsward.subagents.twin_status) classifies
-every skill/agent pair in a scan. Decision record:
+Who does what: **coact** turns a skill into an agent definition (`coact.complete`) and
+writes the host file (`coact.emit_agent(..., "claude-agents-md")`); **opsward** keeps
+what is its own: which skills get a twin (a non-empty `coact:` block, or the deprecated
+`metadata: subagent: "true"` alias, which carries no extras and is reported by
+`opsward maintain` until it moves to a `coact:` block), the twin’s name and reply
+budget, the marker line carrying a hash of what the twin was rendered from, and the drift
+report. `render_subagent(..., renderer=)` is the seam for another renderer. Three pure
+functions do the work, so `generate` and `maintain` share one source:
+[`subagent_spec()`](_autosummary/opsward.subagents.html.md#opsward.subagents.subagent_spec) reads the declaration, [`render_subagent()`](_autosummary/opsward.subagents.html.md#opsward.subagents.render_subagent) renders the twin,
+and [`twin_status()`](_autosummary/opsward.subagents.html.md#opsward.subagents.twin_status) classifies every skill/agent pair in a scan. Decision record:
 `misc/docs/decisions/0009-skills-declare-their-subagent-twin.md`.
 
 ### Functions
 
-| [`check_subagent_twins`](_autosummary/opsward.subagents.html.md#opsward.subagents.check_subagent_twins)(sr)                    | `maintain` check: every twin that is not generated and current.                       |
-|----------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------|
-| [`render_subagent`](_autosummary/opsward.subagents.html.md#opsward.subagents.render_subagent)(spec, \*, source)           | Render the twin agent file for *spec*; *source* is the skill's repo-relative path.    |
-| [`subagent_files`](_autosummary/opsward.subagents.html.md#opsward.subagents.subagent_files)(sr)                          | Yield the twin agent file for every validly declared skill (missing or not).          |
-| [`subagent_spec`](_autosummary/opsward.subagents.html.md#opsward.subagents.subagent_spec)(skill)                        | Return the twin a skill declares under `metadata`, or `None`.                         |
-| [`twin_for_rendered_skill`](_autosummary/opsward.subagents.html.md#opsward.subagents.twin_for_rendered_skill)(skill_md_text, ...) | The twin of a skill that is about to be written (so one `generate` run creates both). |
-| [`twin_status`](_autosummary/opsward.subagents.html.md#opsward.subagents.twin_status)(sr)                             | Classify every declared twin and every hand-written agent that preloads a skill.      |
-| [`twin_summary`](_autosummary/opsward.subagents.html.md#opsward.subagents.twin_summary)(sr)                            | Counts by state, for the diagnosis note.                                              |
+| [`check_subagent_twins`](_autosummary/opsward.subagents.html.md#opsward.subagents.check_subagent_twins)(sr)                      | `maintain` check: every twin that is not generated and current.                        |
+|------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------|
+| [`coact_renderer`](_autosummary/opsward.subagents.html.md#opsward.subagents.coact_renderer)(spec)                          | Render the twin with coact: `complete` the skill into an agent, `emit_agent` the file. |
+| [`render_subagent`](_autosummary/opsward.subagents.html.md#opsward.subagents.render_subagent)(spec, \*, source[, renderer]) | Render the twin agent file for *spec*; *source* is the skill's repo-relative path.     |
+| [`reply_contract`](_autosummary/opsward.subagents.html.md#opsward.subagents.reply_contract)(spec)                          | The twin's persona: opsward's own part of what the agent is told (the reply contract). |
+| [`subagent_files`](_autosummary/opsward.subagents.html.md#opsward.subagents.subagent_files)(sr)                            | Yield the twin agent file for every validly declared skill (missing or not).           |
+| [`subagent_spec`](_autosummary/opsward.subagents.html.md#opsward.subagents.subagent_spec)(skill, \*[, text])              | Return the twin a skill declares, or `None`.                                           |
+| [`twin_for_rendered_skill`](_autosummary/opsward.subagents.html.md#opsward.subagents.twin_for_rendered_skill)(skill_md_text, ...)   | The twin of a skill that is about to be written (so one `generate` run creates both).  |
+| [`twin_status`](_autosummary/opsward.subagents.html.md#opsward.subagents.twin_status)(sr)                               | Classify every declared twin and every hand-written agent that preloads a skill.       |
+| [`twin_summary`](_autosummary/opsward.subagents.html.md#opsward.subagents.twin_summary)(sr)                              | Counts by state, for the diagnosis note.                                               |
 
 ### Classes
 
@@ -2914,11 +2922,15 @@ every skill/agent pair in a scan. Decision record:
 |-----------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------|
 | [`TwinStatus`](_autosummary/opsward.subagents.html.md#opsward.subagents.TwinStatus)(skill, agent, state[, declared, ...])   | One skill/agent pair as [`twin_status()`](_autosummary/opsward.subagents.html.md#opsward.subagents.twin_status) sees it. |
 
-### *class* opsward.subagents.SubagentSpec(skill_name, name, description, tools, model, reply_lines)
+### *class* opsward.subagents.SubagentSpec(skill_name, name, description, tools, model, reply_lines, alias=False, extras=dict())
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 What a skill declared about its subagent twin, with defaults applied.
+
+#### extras *: [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)*
+
+the rest of the `coact:` block (persona, skills, memory, returns, …), handed to coact as is
 
 #### problems()
 
@@ -2932,14 +2944,7 @@ Why this declaration cannot be rendered (empty = fine).
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
-#### source_hash()
-
-Hash of everything the rendered twin depends on, so drift is detectable.
-
-* **Return type:**
-  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
-
-### *class* opsward.subagents.TwinStatus(skill, agent, state, declared=False, content='', detail='', path='')
+### *class* opsward.subagents.TwinStatus(skill, agent, state, declared=False, content='', detail='', path='', alias=False)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -2952,21 +2957,41 @@ One skill/agent pair as [`twin_status()`](_autosummary/opsward.subagents.html.md
 * **Return type:**
   [`Iterable`](https://docs.python.org/3/library/typing.html#typing.Iterable)[[`MaintenanceSuggestion`](_autosummary/opsward.base.html.md#opsward.base.MaintenanceSuggestion)]
 
-### opsward.subagents.render_subagent(spec, , source)
+### opsward.subagents.coact_renderer(spec)
+
+Render the twin with coact: `complete` the skill into an agent, `emit_agent` the file.
+
+What the skill declared is pinned in the block coact reads: its own `coact:` keys as
+they are (the author’s persona and returns win), the spec’s tools and model, and
+opsward’s persona (the reply contract) when the author wrote none.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### opsward.subagents.render_subagent(spec, \*, source, renderer=<function coact_renderer>)
 
 Render the twin agent file for *spec*; *source* is the skill’s repo-relative path.
 
-The body is deliberately short: the skill’s full content is preloaded by the host
-through the `skills` field, so the twin only adds the context contract.
+`renderer` returns the agent file (frontmatter and body); opsward adds the marker line
+right after the frontmatter. The skill’s full content is preloaded by the host through
+the `skills` field, so the twin only adds the context contract.
 
 ```pycon
 >>> spec = SubagentSpec('sweep', 'sweep', 'Sweep and report.', 'Bash', 'haiku', 3)
->>> text = render_subagent(spec, source='.claude/skills/sweep/SKILL.md')
->>> text.splitlines()[1:4]
-['name: sweep', 'description: Sweep and report.', 'tools: Bash']
->>> 'skills: [sweep]' in text and 'at most 3 lines' in text
+>>> fake = lambda s: f"---\nname: {s.name}\nskills:\n- {s.skill_name}\n---\n\nBody.\n"
+>>> text = render_subagent(spec, source='.claude/skills/sweep/SKILL.md', renderer=fake)
+>>> text.splitlines()[:5]
+['---', 'name: sweep', 'skills:', '- sweep', '---']
+>>> 'generated by opsward from .claude/skills/sweep/SKILL.md' in text
 True
 ```
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### opsward.subagents.reply_contract(spec)
+
+The twin’s persona: opsward’s own part of what the agent is told (the reply contract).
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
@@ -2983,9 +3008,15 @@ reports them.
 * **Return type:**
   [`Iterator`](https://docs.python.org/3/library/typing.html#typing.Iterator)[[`GeneratedFile`](_autosummary/opsward.base.html.md#opsward.base.GeneratedFile)]
 
-### opsward.subagents.subagent_spec(skill)
+### opsward.subagents.subagent_spec(skill, , text=None)
 
-Return the twin a skill declares under `metadata`, or `None`.
+Return the twin a skill declares, or `None`.
+
+A twin is declared by a non-empty `coact:` block (`tools` and `model` read from
+it), or by the deprecated `metadata.subagent` alias (`subagent-tools` and
+`subagent-model` read from `metadata`, `alias=True`). `subagent-name` and
+`subagent-reply-lines` in `metadata` apply to both. `text` is the SKILL.md text
+(read from the skill’s folder when omitted).
 
 ```pycon
 >>> from pathlib import Path
@@ -2993,10 +3024,10 @@ Return the twin a skill declares under `metadata`, or `None`.
 >>> s = SkillInfo(name='sweep', path=Path('/x/sweep'), has_skill_md=True,
 ...     description='Sweep the fleet and report.',
 ...     frontmatter={'name': 'sweep', 'metadata': {'subagent': 'true', 'subagent-model': 'haiku'}})
->>> spec = subagent_spec(s)
->>> (spec.name, spec.tools, spec.model, spec.reply_lines)
-('sweep', 'Read, Grep, Glob, Bash', 'haiku', 5)
->>> subagent_spec(SkillInfo(name='plain', path=Path('/x/plain'))) is None
+>>> spec = subagent_spec(s, text='')
+>>> (spec.name, spec.tools, spec.model, spec.reply_lines, spec.alias)
+('sweep', 'Read, Grep, Glob, Bash', 'haiku', 5, True)
+>>> subagent_spec(SkillInfo(name='plain', path=Path('/x/plain')), text='') is None
 True
 ```
 
@@ -3009,9 +3040,9 @@ The twin of a skill that is about to be written (so one `generate` run creates b
 
 ```pycon
 >>> from pathlib import Path
->>> text = '---\nname: s\ndescription: Do the thing.\nmetadata:\n  subagent: "true"\n---\nbody\n'
+>>> text = '---\nname: s\ndescription: Do the thing.\ncoact:\n  tools: [Read]\n---\nbody\n'
 >>> gf = twin_for_rendered_skill(text, Path('/p/.claude/skills/s/SKILL.md'), Path('/p'))
->>> gf.target_path.as_posix(), 'skills: [s]' in gf.content
+>>> gf.target_path.as_posix(), '- s' in gf.content
 ('/p/.claude/agents/s.md', True)
 ```
 
@@ -3823,7 +3854,7 @@ found in two is read once); `home` is the single-home form and `homes` wins.
 
 # About this build
 
-This documentation was built on **2026-12-06 14:26 UTC** from commit <a href="https://github.com/addaix/opsward/commit/323b34a2daf1f9c9ce39d8f1306a8b3abb306d4c"><code>323b34a</code></a> on branch <code>main</code>, for **opsward 0.0.57** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-06 14:34 UTC** from commit <a href="https://github.com/addaix/opsward/commit/a6e0a544b7ac1cbed3028048a3b5a4c147b40cb0"><code>a6e0a54</code></a> on branch <code>main</code>, for **opsward 0.0.58** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -3832,7 +3863,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                       |
 |---------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/addaix/opsward/commit/323b34a2daf1f9c9ce39d8f1306a8b3abb306d4c"><code>323b34a2daf1f9c9ce39d8f1306a8b3abb306d4c</code></a> |
+| Commit              | <a href="https://github.com/addaix/opsward/commit/a6e0a544b7ac1cbed3028048a3b5a4c147b40cb0"><code>a6e0a544b7ac1cbed3028048a3b5a4c147b40cb0</code></a> |
 | Branch              | <code>main</code>                                                                                                                                     |
 | Tags at this commit | none                                                                                                                                                  |
 | Working tree        | clean                                                                                                                                                 |
@@ -3843,9 +3874,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>addaix/opsward</code>                                                                |
-| Run          | <a href="https://github.com/addaix/opsward/actions/runs/47660674802">47660674802</a>       |
+| Run          | <a href="https://github.com/addaix/opsward/actions/runs/47661498986">47661498986</a>       |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>323b34a2daf1f9c9ce39d8f1306a8b3abb306d4c</code> (in the history of the built commit) |
+| Event commit | <code>a6e0a544b7ac1cbed3028048a3b5a4c147b40cb0</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -3870,13 +3901,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/opsward/0.0.57/">0.0.57</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/opsward/0.0.58/">0.0.58</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/opsward && cd opsward
-git checkout 323b34a2daf1f9c9ce39d8f1306a8b3abb306d4c
+git checkout a6e0a544b7ac1cbed3028048a3b5a4c147b40cb0
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

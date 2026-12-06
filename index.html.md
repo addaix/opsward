@@ -132,6 +132,10 @@ opsward memory-audit --kinds feedback,user --format json
 
 The scope test is a heuristic (it looks for habit wording and for the project’s own name). In Python, `opsward.memory_audit.audit(classify=...)` takes a judge instead, and `similarity=` takes another duplicate measure.
 
+### Skills as subagents
+
+A skill that does bulky or read-heavy work can also run in its own context, through a thin twin agent file under `.claude/agents/` that preloads the skill. A skill opts in to a subagent twin with a `coact:` block (`tools`, `model`) in its frontmatter; the older `metadata: subagent: "true"` is a deprecated alias that `opsward maintain` reports for one more release. coact turns the skill into an agent definition and writes the file (`coact.complete`, `coact.emit_agent`); opsward decides which skills get a twin and checks that each stays in sync. `opsward generate --write` creates the twins (never overwriting), `opsward maintain` reports a missing, stale or hand-written one, and the shipped `opsward-subagents` skill applies the criterion to a repo.
+
 ### Primitive cards
 
 A card is a one-page visual summary of one skill, subagent, hook or group of them, for the person who owns the setup: what it does, what fires it, its steps, what it reads and returns, what calls it and what it hands off to. Its source is a small `card.json` beside the primitive (`<name>.card.json` beside an agent or hook file); the SVG drawn from it sits beside it and is committed, so a README or `SKILL.md` links it by relative path and it shows on any Git host, light or dark, at phone width.

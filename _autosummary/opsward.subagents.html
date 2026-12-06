@@ -112,13 +112,15 @@ data-aria-dark="Switch to auto color mode">
     </button>
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
 <li><a class="reference internal" href="#opsward.subagents.SubagentSpec"><code class="docutils literal notranslate"><span class="pre">SubagentSpec</span></code></a><ul>
+<li><a class="reference internal" href="#opsward.subagents.SubagentSpec.extras"><code class="docutils literal notranslate"><span class="pre">SubagentSpec.extras</span></code></a></li>
 <li><a class="reference internal" href="#opsward.subagents.SubagentSpec.problems"><code class="docutils literal notranslate"><span class="pre">SubagentSpec.problems()</span></code></a></li>
-<li><a class="reference internal" href="#opsward.subagents.SubagentSpec.source_hash"><code class="docutils literal notranslate"><span class="pre">SubagentSpec.source_hash()</span></code></a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#opsward.subagents.TwinStatus"><code class="docutils literal notranslate"><span class="pre">TwinStatus</span></code></a></li>
 <li><a class="reference internal" href="#opsward.subagents.check_subagent_twins"><code class="docutils literal notranslate"><span class="pre">check_subagent_twins()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.subagents.coact_renderer"><code class="docutils literal notranslate"><span class="pre">coact_renderer()</span></code></a></li>
 <li><a class="reference internal" href="#opsward.subagents.render_subagent"><code class="docutils literal notranslate"><span class="pre">render_subagent()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.subagents.reply_contract"><code class="docutils literal notranslate"><span class="pre">reply_contract()</span></code></a></li>
 <li><a class="reference internal" href="#opsward.subagents.subagent_files"><code class="docutils literal notranslate"><span class="pre">subagent_files()</span></code></a></li>
 <li><a class="reference internal" href="#opsward.subagents.subagent_spec"><code class="docutils literal notranslate"><span class="pre">subagent_spec()</span></code></a></li>
 <li><a class="reference internal" href="#opsward.subagents.twin_for_rendered_skill"><code class="docutils literal notranslate"><span class="pre">twin_for_rendered_skill()</span></code></a></li>
@@ -167,29 +169,31 @@ data-aria-dark="Switch to auto color mode">
 <p>Reuse a skill as a subagent: declare it in the skill, generate the twin, check the sync.</p>
 <p>A Claude Code subagent is a Markdown file under <code class="docutils literal notranslate"><span class="pre">.claude/agents/</span></code> whose frontmatter
 can <em>preload</em> a skill (<code class="docutils literal notranslate"><span class="pre">skills:</span> <span class="pre">[name]</span></code> injects the full <code class="docutils literal notranslate"><span class="pre">SKILL.md</span></code> body). So a skill
-that is also useful in its own context needs nothing but a thin twin that preloads it,
-restricts tools, picks a model and states the reply contract. The single source of
-truth stays in the skill: it opts in with spec-legal <code class="docutils literal notranslate"><span class="pre">metadata</span></code> keys (the Agent Skills
-spec allows string pairs there, and other hosts ignore them). Quote the values so a
-strict validator sees strings:</p>
+that is also useful in its own context needs nothing but a thin twin that preloads it.
+The single source of truth stays in the skill, which opts in with a <code class="docutils literal notranslate"><span class="pre">coact:</span></code> block
+(coact’s additive frontmatter convention; other tools ignore it):</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="o">---</span>
 </span><span data-line="2"><span class="n">name</span><span class="p">:</span> <span class="n">fleet</span><span class="o">-</span><span class="n">sweep</span>
 </span><span data-line="3"><span class="n">description</span><span class="p">:</span> <span class="o">...</span>
-</span><span data-line="4"><span class="n">metadata</span><span class="p">:</span>
-</span><span data-line="5">  <span class="n">subagent</span><span class="p">:</span> <span class="s2">"true"</span>
-</span><span data-line="6">  <span class="n">subagent</span><span class="o">-</span><span class="n">tools</span><span class="p">:</span> <span class="s2">"Bash, Read, Grep"</span>
-</span><span data-line="7">  <span class="n">subagent</span><span class="o">-</span><span class="n">model</span><span class="p">:</span> <span class="s2">"sonnet"</span>
+</span><span data-line="4"><span class="n">coact</span><span class="p">:</span>
+</span><span data-line="5">  <span class="n">tools</span><span class="p">:</span> <span class="p">[</span><span class="n">Bash</span><span class="p">,</span> <span class="n">Read</span><span class="p">,</span> <span class="n">Grep</span><span class="p">]</span>
+</span><span data-line="6">  <span class="n">model</span><span class="p">:</span> <span class="n">sonnet</span>
+</span><span data-line="7"><span class="n">metadata</span><span class="p">:</span>
 </span><span data-line="8">  <span class="n">subagent</span><span class="o">-</span><span class="n">reply</span><span class="o">-</span><span class="n">lines</span><span class="p">:</span> <span class="s2">"5"</span>
 </span><span data-line="9">  <span class="n">subagent</span><span class="o">-</span><span class="n">name</span><span class="p">:</span> <span class="s2">"fleet-sweeper"</span>
 </span><span data-line="10"><span class="o">---</span>
 </span></pre></div>
 </div>
-<p>Only <code class="docutils literal notranslate"><span class="pre">subagent</span></code> is required; the defaults are <code class="docutils literal notranslate"><span class="pre">Read,</span> <span class="pre">Grep,</span> <span class="pre">Glob,</span> <span class="pre">Bash</span></code>, no model
-(the host picks), 5 lines, and the skill’s own name. Three pure functions do the
-work, so <code class="docutils literal notranslate"><span class="pre">generate</span></code> and <code class="docutils literal notranslate"><span class="pre">maintain</span></code> share one source: <a class="reference internal" href="#opsward.subagents.subagent_spec" title="opsward.subagents.subagent_spec"><code class="xref py py-func docutils literal notranslate"><span class="pre">subagent_spec()</span></code></a> reads
-the declaration, <a class="reference internal" href="#opsward.subagents.render_subagent" title="opsward.subagents.render_subagent"><code class="xref py py-func docutils literal notranslate"><span class="pre">render_subagent()</span></code></a> renders the twin (with a marker line
-carrying a hash of what it was rendered from), and <a class="reference internal" href="#opsward.subagents.twin_status" title="opsward.subagents.twin_status"><code class="xref py py-func docutils literal notranslate"><span class="pre">twin_status()</span></code></a> classifies
-every skill/agent pair in a scan. Decision record:
+<p>Who does what: <strong>coact</strong> turns a skill into an agent definition (<code class="docutils literal notranslate"><span class="pre">coact.complete</span></code>) and
+writes the host file (<code class="docutils literal notranslate"><span class="pre">coact.emit_agent(...,</span> <span class="pre">&quot;claude-agents-md&quot;)</span></code>); <strong>opsward</strong> keeps
+what is its own: which skills get a twin (a non-empty <code class="docutils literal notranslate"><span class="pre">coact:</span></code> block, or the deprecated
+<code class="docutils literal notranslate"><span class="pre">metadata:</span> <span class="pre">subagent:</span> <span class="pre">&quot;true&quot;</span></code> alias, which carries no extras and is reported by
+<code class="docutils literal notranslate"><span class="pre">opsward</span> <span class="pre">maintain</span></code> until it moves to a <code class="docutils literal notranslate"><span class="pre">coact:</span></code> block), the twin’s name and reply
+budget, the marker line carrying a hash of what the twin was rendered from, and the drift
+report. <code class="docutils literal notranslate"><span class="pre">render_subagent(...,</span> <span class="pre">renderer=)</span></code> is the seam for another renderer. Three pure
+functions do the work, so <code class="docutils literal notranslate"><span class="pre">generate</span></code> and <code class="docutils literal notranslate"><span class="pre">maintain</span></code> share one source:
+<a class="reference internal" href="#opsward.subagents.subagent_spec" title="opsward.subagents.subagent_spec"><code class="xref py py-func docutils literal notranslate"><span class="pre">subagent_spec()</span></code></a> reads the declaration, <a class="reference internal" href="#opsward.subagents.render_subagent" title="opsward.subagents.render_subagent"><code class="xref py py-func docutils literal notranslate"><span class="pre">render_subagent()</span></code></a> renders the twin,
+and <a class="reference internal" href="#opsward.subagents.twin_status" title="opsward.subagents.twin_status"><code class="xref py py-func docutils literal notranslate"><span class="pre">twin_status()</span></code></a> classifies every skill/agent pair in a scan. Decision record:
 <code class="docutils literal notranslate"><span class="pre">misc/docs/decisions/0009-skills-declare-their-subagent-twin.md</span></code>.</p>
 <p class="rubric">Functions</p>
 <div class="table-wrapper autosummary longtable docutils container">
@@ -198,14 +202,20 @@ every skill/agent pair in a scan. Decision record:
 <tr class="row-odd"><td><p><a class="reference internal" href="#opsward.subagents.check_subagent_twins" title="opsward.subagents.check_subagent_twins"><code class="xref py py-obj docutils literal notranslate"><span class="pre">check_subagent_twins</span></code></a>(sr)</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">maintain</span></code> check: every twin that is not generated and current.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#opsward.subagents.render_subagent" title="opsward.subagents.render_subagent"><code class="xref py py-obj docutils literal notranslate"><span class="pre">render_subagent</span></code></a>(spec, *, source)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.subagents.coact_renderer" title="opsward.subagents.coact_renderer"><code class="xref py py-obj docutils literal notranslate"><span class="pre">coact_renderer</span></code></a>(spec)</p></td>
+<td><p>Render the twin with coact: <code class="docutils literal notranslate"><span class="pre">complete</span></code> the skill into an agent, <code class="docutils literal notranslate"><span class="pre">emit_agent</span></code> the file.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.subagents.render_subagent" title="opsward.subagents.render_subagent"><code class="xref py py-obj docutils literal notranslate"><span class="pre">render_subagent</span></code></a>(spec, *, source[, renderer])</p></td>
 <td><p>Render the twin agent file for <em>spec</em>; <em>source</em> is the skill's repo-relative path.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.subagents.reply_contract" title="opsward.subagents.reply_contract"><code class="xref py py-obj docutils literal notranslate"><span class="pre">reply_contract</span></code></a>(spec)</p></td>
+<td><p>The twin's persona: opsward's own part of what the agent is told (the reply contract).</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#opsward.subagents.subagent_files" title="opsward.subagents.subagent_files"><code class="xref py py-obj docutils literal notranslate"><span class="pre">subagent_files</span></code></a>(sr)</p></td>
 <td><p>Yield the twin agent file for every validly declared skill (missing or not).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#opsward.subagents.subagent_spec" title="opsward.subagents.subagent_spec"><code class="xref py py-obj docutils literal notranslate"><span class="pre">subagent_spec</span></code></a>(skill)</p></td>
-<td><p>Return the twin a skill declares under <code class="docutils literal notranslate"><span class="pre">metadata</span></code>, or <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.subagents.subagent_spec" title="opsward.subagents.subagent_spec"><code class="xref py py-obj docutils literal notranslate"><span class="pre">subagent_spec</span></code></a>(skill, *[, text])</p></td>
+<td><p>Return the twin a skill declares, or <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#opsward.subagents.twin_for_rendered_skill" title="opsward.subagents.twin_for_rendered_skill"><code class="xref py py-obj docutils literal notranslate"><span class="pre">twin_for_rendered_skill</span></code></a>(skill_md_text, ...)</p></td>
 <td><p>The twin of a skill that is about to be written (so one <code class="docutils literal notranslate"><span class="pre">generate</span></code> run creates both).</p></td>
@@ -234,11 +244,17 @@ every skill/agent pair in a scan. Decision record:
 </div>
 <dl class="py class">
 <dt class="sig sig-object py" id="opsward.subagents.SubagentSpec">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">opsward.subagents.</span></span><span class="sig-name descname"><span class="pre">SubagentSpec</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">skill_name</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">name</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">description</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tools</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">model</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">reply_lines</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/subagents.html#SubagentSpec"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.subagents.SubagentSpec" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">opsward.subagents.</span></span><span class="sig-name descname"><span class="pre">SubagentSpec</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">skill_name</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">name</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">description</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tools</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">model</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">reply_lines</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">alias</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">extras</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">dict()</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/subagents.html#SubagentSpec"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.subagents.SubagentSpec" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
 <p>What a skill declared about its subagent twin, with defaults applied.</p>
 <dl class="field-list simple">
 </dl>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="opsward.subagents.SubagentSpec.extras">
+<span class="sig-name descname"><span class="pre">extras</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><span class="pre">dict</span></a></span><a class="headerlink" href="#opsward.subagents.SubagentSpec.extras" title="Link to this definition">#</a></dt>
+<dd><p>the rest of the <code class="docutils literal notranslate"><span class="pre">coact:</span></code> block (persona, skills, memory, returns, …), handed to coact as is</p>
+</dd></dl>
+
 <dl class="py method">
 <dt class="sig sig-object py" id="opsward.subagents.SubagentSpec.problems">
 <span class="sig-name descname"><span class="pre">problems</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/subagents.html#SubagentSpec.problems"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.subagents.SubagentSpec.problems" title="Link to this definition">#</a></dt>
@@ -254,22 +270,11 @@ every skill/agent pair in a scan. Decision record:
 </dl>
 </dd></dl>
 
-<dl class="py method">
-<dt class="sig sig-object py" id="opsward.subagents.SubagentSpec.source_hash">
-<span class="sig-name descname"><span class="pre">source_hash</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/subagents.html#SubagentSpec.source_hash"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.subagents.SubagentSpec.source_hash" title="Link to this definition">#</a></dt>
-<dd><p>Hash of everything the rendered twin depends on, so drift is detectable.</p>
-<dl class="field-list simple">
-<dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
-</dd>
-</dl>
-</dd></dl>
-
 </dd></dl>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="opsward.subagents.TwinStatus">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">opsward.subagents.</span></span><span class="sig-name descname"><span class="pre">TwinStatus</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">skill</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">agent</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">state</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">declared</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">content</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">detail</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">path</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/subagents.html#TwinStatus"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.subagents.TwinStatus" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">opsward.subagents.</span></span><span class="sig-name descname"><span class="pre">TwinStatus</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">skill</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">agent</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">state</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">declared</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">content</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">detail</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">path</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">alias</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/subagents.html#TwinStatus"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.subagents.TwinStatus" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
 <p>One skill/agent pair as <a class="reference internal" href="#opsward.subagents.twin_status" title="opsward.subagents.twin_status"><code class="xref py py-func docutils literal notranslate"><span class="pre">twin_status()</span></code></a> sees it.</p>
 <dl class="field-list simple">
@@ -288,19 +293,46 @@ every skill/agent pair in a scan. Decision record:
 </dd></dl>
 
 <dl class="py function">
+<dt class="sig sig-object py" id="opsward.subagents.coact_renderer">
+<span class="sig-prename descclassname"><span class="pre">opsward.subagents.</span></span><span class="sig-name descname"><span class="pre">coact_renderer</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">spec</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/subagents.html#coact_renderer"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.subagents.coact_renderer" title="Link to this definition">#</a></dt>
+<dd><p>Render the twin with coact: <code class="docutils literal notranslate"><span class="pre">complete</span></code> the skill into an agent, <code class="docutils literal notranslate"><span class="pre">emit_agent</span></code> the file.</p>
+<p>What the skill declared is pinned in the block coact reads: its own <code class="docutils literal notranslate"><span class="pre">coact:</span></code> keys as
+they are (the author’s persona and returns win), the spec’s tools and model, and
+opsward’s persona (the reply contract) when the author wrote none.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
 <dt class="sig sig-object py" id="opsward.subagents.render_subagent">
-<span class="sig-prename descclassname"><span class="pre">opsward.subagents.</span></span><span class="sig-name descname"><span class="pre">render_subagent</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">spec</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">source</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/subagents.html#render_subagent"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.subagents.render_subagent" title="Link to this definition">#</a></dt>
+<span class="sig-prename descclassname"><span class="pre">opsward.subagents.</span></span><span class="sig-name descname"><span class="pre">render_subagent</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">spec</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">*</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">source</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">renderer</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;function</span> <span class="pre">coact_renderer&gt;</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/subagents.html#render_subagent"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.subagents.render_subagent" title="Link to this definition">#</a></dt>
 <dd><p>Render the twin agent file for <em>spec</em>; <em>source</em> is the skill’s repo-relative path.</p>
-<p>The body is deliberately short: the skill’s full content is preloaded by the host
-through the <code class="docutils literal notranslate"><span class="pre">skills</span></code> field, so the twin only adds the context contract.</p>
+<p><code class="docutils literal notranslate"><span class="pre">renderer</span></code> returns the agent file (frontmatter and body); opsward adds the marker line
+right after the frontmatter. The skill’s full content is preloaded by the host through
+the <code class="docutils literal notranslate"><span class="pre">skills</span></code> field, so the twin only adds the context contract.</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">spec</span> <span class="o">=</span> <span class="n">SubagentSpec</span><span class="p">(</span><span class="s1">'sweep'</span><span class="p">,</span> <span class="s1">'sweep'</span><span class="p">,</span> <span class="s1">'Sweep and report.'</span><span class="p">,</span> <span class="s1">'Bash'</span><span class="p">,</span> <span class="s1">'haiku'</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span>
-</span><span data-line="2"><span class="gp">&gt;&gt;&gt; </span><span class="n">text</span> <span class="o">=</span> <span class="n">render_subagent</span><span class="p">(</span><span class="n">spec</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="s1">'.claude/skills/sweep/SKILL.md'</span><span class="p">)</span>
-</span><span data-line="3"><span class="gp">&gt;&gt;&gt; </span><span class="n">text</span><span class="o">.</span><span class="n">splitlines</span><span class="p">()[</span><span class="mi">1</span><span class="p">:</span><span class="mi">4</span><span class="p">]</span>
-</span><span data-line="4"><span class="go">['name: sweep', 'description: Sweep and report.', 'tools: Bash']</span>
-</span><span data-line="5"><span class="gp">&gt;&gt;&gt; </span><span class="s1">'skills: [sweep]'</span> <span class="ow">in</span> <span class="n">text</span> <span class="ow">and</span> <span class="s1">'at most 3 lines'</span> <span class="ow">in</span> <span class="n">text</span>
-</span><span data-line="6"><span class="go">True</span>
+</span><span data-line="2"><span class="gp">&gt;&gt;&gt; </span><span class="n">fake</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">s</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"---</span><span class="se">\n</span><span class="s2">name: </span><span class="si">{</span><span class="n">s</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="se">\n</span><span class="s2">skills:</span><span class="se">\n</span><span class="s2">- </span><span class="si">{</span><span class="n">s</span><span class="o">.</span><span class="n">skill_name</span><span class="si">}</span><span class="se">\n</span><span class="s2">---</span><span class="se">\n\n</span><span class="s2">Body.</span><span class="se">\n</span><span class="s2">"</span>
+</span><span data-line="3"><span class="gp">&gt;&gt;&gt; </span><span class="n">text</span> <span class="o">=</span> <span class="n">render_subagent</span><span class="p">(</span><span class="n">spec</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="s1">'.claude/skills/sweep/SKILL.md'</span><span class="p">,</span> <span class="n">renderer</span><span class="o">=</span><span class="n">fake</span><span class="p">)</span>
+</span><span data-line="4"><span class="gp">&gt;&gt;&gt; </span><span class="n">text</span><span class="o">.</span><span class="n">splitlines</span><span class="p">()[:</span><span class="mi">5</span><span class="p">]</span>
+</span><span data-line="5"><span class="go">['---', 'name: sweep', 'skills:', '- sweep', '---']</span>
+</span><span data-line="6"><span class="gp">&gt;&gt;&gt; </span><span class="s1">'generated by opsward from .claude/skills/sweep/SKILL.md'</span> <span class="ow">in</span> <span class="n">text</span>
+</span><span data-line="7"><span class="go">True</span>
 </span></pre></div>
 </div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="opsward.subagents.reply_contract">
+<span class="sig-prename descclassname"><span class="pre">opsward.subagents.</span></span><span class="sig-name descname"><span class="pre">reply_contract</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">spec</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/subagents.html#reply_contract"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.subagents.reply_contract" title="Link to this definition">#</a></dt>
+<dd><p>The twin’s persona: opsward’s own part of what the agent is told (the reply contract).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
@@ -325,17 +357,22 @@ reports them.</p>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="opsward.subagents.subagent_spec">
-<span class="sig-prename descclassname"><span class="pre">opsward.subagents.</span></span><span class="sig-name descname"><span class="pre">subagent_spec</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">skill</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/subagents.html#subagent_spec"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.subagents.subagent_spec" title="Link to this definition">#</a></dt>
-<dd><p>Return the twin a skill declares under <code class="docutils literal notranslate"><span class="pre">metadata</span></code>, or <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p>
+<span class="sig-prename descclassname"><span class="pre">opsward.subagents.</span></span><span class="sig-name descname"><span class="pre">subagent_spec</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">skill</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">text</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/subagents.html#subagent_spec"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.subagents.subagent_spec" title="Link to this definition">#</a></dt>
+<dd><p>Return the twin a skill declares, or <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p>
+<p>A twin is declared by a non-empty <code class="docutils literal notranslate"><span class="pre">coact:</span></code> block (<code class="docutils literal notranslate"><span class="pre">tools</span></code> and <code class="docutils literal notranslate"><span class="pre">model</span></code> read from
+it), or by the deprecated <code class="docutils literal notranslate"><span class="pre">metadata.subagent</span></code> alias (<code class="docutils literal notranslate"><span class="pre">subagent-tools</span></code> and
+<code class="docutils literal notranslate"><span class="pre">subagent-model</span></code> read from <code class="docutils literal notranslate"><span class="pre">metadata</span></code>, <code class="docutils literal notranslate"><span class="pre">alias=True</span></code>). <code class="docutils literal notranslate"><span class="pre">subagent-name</span></code> and
+<code class="docutils literal notranslate"><span class="pre">subagent-reply-lines</span></code> in <code class="docutils literal notranslate"><span class="pre">metadata</span></code> apply to both. <code class="docutils literal notranslate"><span class="pre">text</span></code> is the SKILL.md text
+(read from the skill’s folder when omitted).</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
 </span><span data-line="2"><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">opsward.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">SkillInfo</span>
 </span><span data-line="3"><span class="gp">&gt;&gt;&gt; </span><span class="n">s</span> <span class="o">=</span> <span class="n">SkillInfo</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">'sweep'</span><span class="p">,</span> <span class="n">path</span><span class="o">=</span><span class="n">Path</span><span class="p">(</span><span class="s1">'/x/sweep'</span><span class="p">),</span> <span class="n">has_skill_md</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
 </span><span data-line="4"><span class="gp">... </span>    <span class="n">description</span><span class="o">=</span><span class="s1">'Sweep the fleet and report.'</span><span class="p">,</span>
 </span><span data-line="5"><span class="gp">... </span>    <span class="n">frontmatter</span><span class="o">=</span><span class="p">{</span><span class="s1">'name'</span><span class="p">:</span> <span class="s1">'sweep'</span><span class="p">,</span> <span class="s1">'metadata'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'subagent'</span><span class="p">:</span> <span class="s1">'true'</span><span class="p">,</span> <span class="s1">'subagent-model'</span><span class="p">:</span> <span class="s1">'haiku'</span><span class="p">}})</span>
-</span><span data-line="6"><span class="gp">&gt;&gt;&gt; </span><span class="n">spec</span> <span class="o">=</span> <span class="n">subagent_spec</span><span class="p">(</span><span class="n">s</span><span class="p">)</span>
-</span><span data-line="7"><span class="gp">&gt;&gt;&gt; </span><span class="p">(</span><span class="n">spec</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="n">spec</span><span class="o">.</span><span class="n">tools</span><span class="p">,</span> <span class="n">spec</span><span class="o">.</span><span class="n">model</span><span class="p">,</span> <span class="n">spec</span><span class="o">.</span><span class="n">reply_lines</span><span class="p">)</span>
-</span><span data-line="8"><span class="go">('sweep', 'Read, Grep, Glob, Bash', 'haiku', 5)</span>
-</span><span data-line="9"><span class="gp">&gt;&gt;&gt; </span><span class="n">subagent_spec</span><span class="p">(</span><span class="n">SkillInfo</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">'plain'</span><span class="p">,</span> <span class="n">path</span><span class="o">=</span><span class="n">Path</span><span class="p">(</span><span class="s1">'/x/plain'</span><span class="p">)))</span> <span class="ow">is</span> <span class="kc">None</span>
+</span><span data-line="6"><span class="gp">&gt;&gt;&gt; </span><span class="n">spec</span> <span class="o">=</span> <span class="n">subagent_spec</span><span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="n">text</span><span class="o">=</span><span class="s1">''</span><span class="p">)</span>
+</span><span data-line="7"><span class="gp">&gt;&gt;&gt; </span><span class="p">(</span><span class="n">spec</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="n">spec</span><span class="o">.</span><span class="n">tools</span><span class="p">,</span> <span class="n">spec</span><span class="o">.</span><span class="n">model</span><span class="p">,</span> <span class="n">spec</span><span class="o">.</span><span class="n">reply_lines</span><span class="p">,</span> <span class="n">spec</span><span class="o">.</span><span class="n">alias</span><span class="p">)</span>
+</span><span data-line="8"><span class="go">('sweep', 'Read, Grep, Glob, Bash', 'haiku', 5, True)</span>
+</span><span data-line="9"><span class="gp">&gt;&gt;&gt; </span><span class="n">subagent_spec</span><span class="p">(</span><span class="n">SkillInfo</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">'plain'</span><span class="p">,</span> <span class="n">path</span><span class="o">=</span><span class="n">Path</span><span class="p">(</span><span class="s1">'/x/plain'</span><span class="p">)),</span> <span class="n">text</span><span class="o">=</span><span class="s1">''</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span>
 </span><span data-line="10"><span class="go">True</span>
 </span></pre></div>
 </div>
@@ -351,9 +388,9 @@ reports them.</p>
 <span class="sig-prename descclassname"><span class="pre">opsward.subagents.</span></span><span class="sig-name descname"><span class="pre">twin_for_rendered_skill</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">skill_md_text</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">skill_md_path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">root</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/subagents.html#twin_for_rendered_skill"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.subagents.twin_for_rendered_skill" title="Link to this definition">#</a></dt>
 <dd><p>The twin of a skill that is about to be written (so one <code class="docutils literal notranslate"><span class="pre">generate</span></code> run creates both).</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
-</span><span data-line="2"><span class="gp">&gt;&gt;&gt; </span><span class="n">text</span> <span class="o">=</span> <span class="s1">'---</span><span class="se">\n</span><span class="s1">name: s</span><span class="se">\n</span><span class="s1">description: Do the thing.</span><span class="se">\n</span><span class="s1">metadata:</span><span class="se">\n</span><span class="s1">  subagent: "true"</span><span class="se">\n</span><span class="s1">---</span><span class="se">\n</span><span class="s1">body</span><span class="se">\n</span><span class="s1">'</span>
+</span><span data-line="2"><span class="gp">&gt;&gt;&gt; </span><span class="n">text</span> <span class="o">=</span> <span class="s1">'---</span><span class="se">\n</span><span class="s1">name: s</span><span class="se">\n</span><span class="s1">description: Do the thing.</span><span class="se">\n</span><span class="s1">coact:</span><span class="se">\n</span><span class="s1">  tools: [Read]</span><span class="se">\n</span><span class="s1">---</span><span class="se">\n</span><span class="s1">body</span><span class="se">\n</span><span class="s1">'</span>
 </span><span data-line="3"><span class="gp">&gt;&gt;&gt; </span><span class="n">gf</span> <span class="o">=</span> <span class="n">twin_for_rendered_skill</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">Path</span><span class="p">(</span><span class="s1">'/p/.claude/skills/s/SKILL.md'</span><span class="p">),</span> <span class="n">Path</span><span class="p">(</span><span class="s1">'/p'</span><span class="p">))</span>
-</span><span data-line="4"><span class="gp">&gt;&gt;&gt; </span><span class="n">gf</span><span class="o">.</span><span class="n">target_path</span><span class="o">.</span><span class="n">as_posix</span><span class="p">(),</span> <span class="s1">'skills: [s]'</span> <span class="ow">in</span> <span class="n">gf</span><span class="o">.</span><span class="n">content</span>
+</span><span data-line="4"><span class="gp">&gt;&gt;&gt; </span><span class="n">gf</span><span class="o">.</span><span class="n">target_path</span><span class="o">.</span><span class="n">as_posix</span><span class="p">(),</span> <span class="s1">'- s'</span> <span class="ow">in</span> <span class="n">gf</span><span class="o">.</span><span class="n">content</span>
 </span><span data-line="5"><span class="go">('/p/.claude/agents/s.md', True)</span>
 </span></pre></div>
 </div>
@@ -443,7 +480,7 @@ preloading it via <code class="docutils literal notranslate"><span class="pre">s
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=2bfb35b6"></script>
+      <script src="../_static/documentation_options.js?v=c3e19674"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
