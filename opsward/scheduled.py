@@ -1,0 +1,336 @@
+"""``opsward weekly`` and ``memory-audit`` as a scheduled job that speaks only when it must (opsward#95).
+
+``python -m opsward.scheduled`` is what the whenthen intent ``opsward-weekly`` (package data,
+``data/intents/opsward-weekly.json``) runs. One run:
+
+1. reads every Claude home this machine knows (astern's, when installed; else ``~/.claude``),
+   or the ``homes`` of the config;
+2. runs :func:`opsward.weekly.weekly` over them, **saving the run to the history** (the
+   default here, not a flag), and counts the memory audit's *stranded rules* (fleet-wide
+   rules that sit in one folder's auto-memory and are not covered by their owner);
+3. compares each number with its threshold and with what was last *reported*: a number is
+   *news* when it is on the wrong side of its bound and was not reported, or was reported
+   at a better value (so a value hovering past its bound is not news every other week);
+4. says nothing when no number is news (exit 0, no output, no issue touched). Otherwise it
+   updates one standing issue in the configured ``repo``, found by a hidden marker (and its
+   author) so it is never duplicated, and adds a comment, since an edit notifies nobody;
+   or prints the report when no repo is configured. When every reported number is back on
+   the right side the issue gets an all-clear.
+
+The scheduled job keeps its own history (``<history>/scheduled``), so a manual ``opsward
+weekly`` with another window or home never becomes its comparison point, and a run is
+recorded only after its report went out: a failed post is retried next week.
+
+The standing-issue update is the seam ``update_issue(repo, marker, title, body) -> str``
+(default :func:`gh_update_issue`, which calls ``gh``); tests pass a fake.
+
+Config (JSON; ``$OPSWARD_WEEKLY_CONFIG`` or ``~/.config/opsward/weekly.json``)::
+
+    {"repo": "owner/name", "days": 30, "homes": ["~/.claude"],
+     "thresholds": {"search_before_write": {"min": 0.6}, "stranded_rules": {"max": 3}}}
+
+>>> trips({"numbers": {"corrections": 0.2}}, {"corrections": {"min": 0.5}})
+[Trip(key='corrections', value=0.2, bound='min', limit=0.5)]
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import subprocess
+import sys
+from collections.abc import Callable, Iterable, Mapping
+from dataclasses import dataclass
+from pathlib import Path
+
+CONFIG_ENVVAR = "OPSWARD_WEEKLY_CONFIG"
+DFLT_CONFIG = Path("~/.config/opsward/weekly.json")
+MARKER = "<!-- opsward-weekly standing issue -->"
+TITLE = "Agent setup: weekly numbers past a threshold"
+
+#: A number on the wrong side of its bound is a trip. ``min``: it must stay at or above;
+#: ``max``: at or below. ``stranded_rules`` comes from the memory audit.
+DFLT_THRESHOLDS: dict[str, dict[str, float]] = {
+    "search_before_write": {"min": 0.5},
+    "skill_use": {"max": 0.5},
+    "claude_md_before_edit": {"min": 0.5},
+    "corrections": {"min": 0.5},
+    "component_issues": {"min": 1},
+    "stranded_rules": {"max": 5},
+}
+
+
+@dataclass(frozen=True)
+class Trip:
+    """One number on the wrong side of its bound."""
+
+    key: str
+    value: float
+    bound: str
+    limit: float
+
+    def beyond(self, value: float | None) -> bool:
+        """Whether ``value`` is on this trip's wrong side of its limit."""
+        if value is None:
+            return False
+        return value < self.limit if self.bound == "min" else value > self.limit
+
+    def worse_than(self, before: float) -> bool:
+        """Whether this value is worse than ``before``."""
+        return self.value < before if self.bound == "min" else self.value > before
+
+
+def trips(
+    result: Mapping, thresholds: Mapping[str, Mapping[str, float]] = DFLT_THRESHOLDS
+) -> list[Trip]:
+    """The numbers of ``result`` (its ``numbers`` mapping) past their bounds."""
+    found = []
+    for key, bounds in thresholds.items():
+        value = (result.get("numbers") or {}).get(key)
+        if value is None:
+            continue
+        for bound, limit in bounds.items():
+            t = Trip(key, value, bound, limit)
+            if t.beyond(value):
+                found.append(t)
+    return found
+
+
+def news(
+    result: Mapping,
+    reported: Mapping | None,
+    thresholds: Mapping[str, Mapping[str, float]] = DFLT_THRESHOLDS,
+) -> list[Trip]:
+    """The trips not yet reported, or worse than when they were (``reported``: key to value).
+
+    >>> r = {"numbers": {"corrections": 0.2}}
+    >>> th = {"corrections": {"min": 0.5}}
+    >>> len(news(r, {}, th)), len(news(r, {"corrections": 0.2}, th))
+    (1, 0)
+    >>> len(news(r, {"corrections": 0.3}, th)), len(news(r, {"corrections": 0.1}, th))
+    (1, 0)
+    """
+    reported = reported or {}
+    return [
+        t
+        for t in trips(result, thresholds)
+        if t.key not in reported or t.worse_than(reported[t.key])
+    ]
+
+
+def known_homes() -> list[Path]:
+    """Every Claude home astern knows, else ``~/.claude``."""
+    try:
+        from astern.sources import homes  # optional: opsward does not depend on it
+    except ImportError:
+        return [Path("~/.claude").expanduser()]
+    return [h.path for h in homes("all")] or [Path("~/.claude").expanduser()]
+
+
+def stranded_rules(homes: Iterable[Path]) -> int:
+    """Fleet-wide, non-stub auto-memories their owner does not yet cover, over ``homes``."""
+    from opsward.memory_audit import audit, memories
+
+    homes = list({Path(h).resolve(): Path(h) for h in homes}.values())
+    found = [m for h in homes for m in memories(h)]
+    result = audit(
+        found=found,
+        skills_dirs=[h / "skills" for h in homes],
+        global_claude_md=homes[0] / "CLAUDE.md",
+    )
+    return sum(
+        1
+        for m in result["memories"]
+        if m["scope"] == "fleet" and not m["stub"] and not m["covered"]
+    )
+
+
+_REPO = re.compile(r"[\w.-]+/[\w.-]+")
+
+
+def _validate(cfg: object, where: str) -> dict:
+    """The config as a dict, or a ``ValueError`` naming what is wrong with it."""
+    from opsward.weekly import NUMBERS
+
+    def bad(what: str):
+        raise ValueError(f"{where}: {what}")
+
+    if not isinstance(cfg, dict):
+        bad("must be a JSON object")
+    known = {n.key for n in NUMBERS} | {"stranded_rules"}
+    if "repo" in cfg and not (isinstance(cfg["repo"], str) and _REPO.fullmatch(cfg["repo"])):
+        bad("repo must look like owner/name")
+    if "days" in cfg and not (
+        isinstance(cfg["days"], (int, float)) and not isinstance(cfg["days"], bool) and cfg["days"] > 0
+    ):
+        bad("days must be a positive number")
+    if "homes" in cfg and not (
+        isinstance(cfg["homes"], list) and all(isinstance(h, str) for h in cfg["homes"])
+    ):
+        bad("homes must be a list of paths")
+    for key, bounds in (cfg.get("thresholds") or {}).items():
+        if key not in known:
+            bad(f"unknown number {key!r} in thresholds (known: {', '.join(sorted(known))})")
+        if not isinstance(bounds, dict) or set(bounds) - {"min", "max"}:
+            bad(f"thresholds.{key} may hold only 'min' and 'max'")
+        if not all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in bounds.values()):
+            bad(f"thresholds.{key} bounds must be numbers")
+    return cfg
+
+
+def load_config(path: str | os.PathLike | None = None) -> dict:
+    """The config file, validated (missing: empty); a threshold in it replaces the default of
+    that number, and ``{}`` switches the number off."""
+    p = Path(path or os.environ.get(CONFIG_ENVVAR) or DFLT_CONFIG).expanduser()
+    try:
+        raw = json.loads(p.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return {}
+    except ValueError as e:
+        raise ValueError(f"{p}: not valid JSON: {e}") from e
+    return _validate(raw, str(p))
+
+
+def gh_update_issue(repo: str, marker: str, title: str, body: str) -> str:
+    """Create, or update and comment on, the one open issue of ``repo`` that this account
+    opened and whose body holds ``marker``; its URL.
+
+    An edit notifies nobody, so an existing issue gets its body replaced (the current state)
+    and a comment with the same text (the notification).
+    """
+    if not _REPO.fullmatch(repo):
+        raise ValueError(f"repo must look like owner/name, not {repo!r}")
+
+    def gh(*args: str) -> str:
+        try:
+            done = subprocess.run(
+                ["gh", *args], capture_output=True, text=True, check=True, timeout=120
+            )
+        except subprocess.CalledProcessError as e:
+            raise RuntimeError(f"gh {args[0]} {args[1]}: {(e.stderr or '').strip()[:200]}") from e
+        return done.stdout.strip()
+
+    listing = gh(
+        "issue", "list", "-R", repo, "--state", "open", "--author", "@me", "--json",
+        "number,body,url", "--limit", "50",
+    )  # fmt: skip
+    mine = [i for i in json.loads(listing or "[]") if marker in (i.get("body") or "")]
+    if not mine:
+        return gh("issue", "create", "-R", repo, "--title", title, "--body", body)
+    number = str(mine[0]["number"])
+    gh("issue", "edit", number, "-R", repo, "--body", body)
+    gh("issue", "comment", number, "-R", repo, "--body", body.replace(marker, "").strip())
+    return mine[0].get("url") or ""
+
+
+def issue_body(result: Mapping, found: list[Trip]) -> str:
+    """The standing issue's body: the marker, what crossed, then the weekly page."""
+    from opsward.weekly import render
+
+    lines = [MARKER, "", "Crossed a threshold since last time:", ""]
+    for t in found:
+        word = "below" if t.bound == "min" else "above"
+        lines.append(f"- `{t.key}` is {t.value:g}, {word} its {t.bound} of {t.limit:g}")
+    return "\n".join(lines) + "\n\n" + render(result)
+
+
+def _history(config: Mapping, weekly_kwargs: Mapping) -> Path:
+    from opsward.weekly import DFLT_HISTORY, HISTORY_ENVVAR
+
+    base = weekly_kwargs.get("history") or os.environ.get(HISTORY_ENVVAR) or DFLT_HISTORY
+    return Path(base).expanduser() / "scheduled"
+
+
+def run(
+    *,
+    config: Mapping | None = None,
+    homes: Iterable[str | os.PathLike] | None = None,
+    update_issue: Callable[[str, str, str, str], str] = gh_update_issue,
+    weekly_kwargs: Mapping | None = None,
+) -> dict:
+    """One scheduled run: ``{"spoke": bool, "news": [keys], "issue": url or None}``.
+
+    The run is saved to the history only after its report went out (or when there was
+    nothing to report), with ``reported``: what the standing issue currently says.
+    """
+    from opsward.weekly import _previous, weekly
+
+    config = load_config() if config is None else _validate(config, "config")
+    thresholds = {**DFLT_THRESHOLDS, **(config.get("thresholds") or {})}
+    chosen = [
+        Path(h).expanduser() for h in (homes or config.get("homes") or known_homes())
+    ]
+    kwargs = {"days": float(config.get("days", 30)), **(weekly_kwargs or {})}
+    folder = _history(config, kwargs)
+    kwargs["history"] = folder
+    result = weekly(homes=chosen, save=False, **kwargs)
+    try:
+        result["numbers"]["stranded_rules"] = stranded_rules(chosen)
+    except (OSError, ValueError, KeyError) as e:
+        result["numbers"]["stranded_rules"] = None
+        result["stranded_rules_error"] = str(e)[:200]
+    last = _previous(folder, str(result["at"])[:10]) or {}
+    reported = dict(last.get("reported") or {})
+    found = news(result, reported, thresholds)
+    still = {t.key: t.value for t in trips(result, thresholds)}
+    out: dict = {"spoke": bool(found), "news": [t.key for t in found], "issue": None}
+    repo = config.get("repo")
+    if found:
+        body = issue_body(result, found)
+        if repo:
+            out["issue"] = update_issue(repo, MARKER, TITLE, body)
+        else:
+            out["report"] = body
+        reported = {**{k: reported.get(k, v) for k, v in still.items()}, **{t.key: t.value for t in found}}
+    elif reported and not still:
+        out["spoke"], out["cleared"] = True, True
+        body = f"{MARKER}\n\nAll clear: no number is past a threshold now.\n"
+        if repo:
+            out["issue"] = update_issue(repo, MARKER, TITLE, body)
+        else:
+            out["report"] = body
+        reported = {}
+    else:
+        reported = {k: v for k, v in reported.items() if k in still}
+    result["reported"] = reported
+    _save(result, folder)
+    return out
+
+
+def _save(result: Mapping, folder: Path) -> None:
+    """Write this run to the scheduled history as ``YYYY-MM-DD.json``."""
+    folder.mkdir(parents=True, exist_ok=True)
+    day = str(result["at"])[:10]
+    (folder / f"{day}.json").write_text(json.dumps(result, indent=1), encoding="utf-8")
+
+
+def main(argv: list[str] | None = None) -> int:
+    """``python -m opsward.scheduled``: silent unless a number is news."""
+    import argparse
+
+    ap = argparse.ArgumentParser(
+        prog="python -m opsward.scheduled", description=__doc__.split("\n")[0]
+    )
+    ap.add_argument(
+        "--config", help=f"JSON config (default: ${CONFIG_ENVVAR} or {DFLT_CONFIG})"
+    )
+    ap.add_argument(
+        "--print-intent", action="store_true", help="print the path of the whenthen intent file"
+    )
+    args = ap.parse_args(argv)
+    if args.print_intent:
+        print(Path(__file__).parent / "data" / "intents" / "opsward-weekly.json")
+        return 0
+    try:
+        out = run(config=load_config(args.config))
+    except (subprocess.SubprocessError, RuntimeError, OSError, ValueError) as e:
+        print(f"opsward weekly job failed: {str(e)[:300]}", file=sys.stderr)
+        return 1
+    if out["spoke"]:
+        print(out.get("report") or f"weekly numbers past a threshold: {out['issue']}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
