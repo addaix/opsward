@@ -143,3 +143,55 @@ def test_astern_provider_only_imports_astern_when_it_needs_a_store(tmp_path):
     from opsward.weekly import astern_counts
 
     assert astern_counts(type("S", (), {"findings": {}})())([("s", [])]).invoked == {}
+
+
+# --------------------------------------------------------------------------- each number's guard (opsward#95)
+
+
+def test_every_number_has_exactly_one_guard_and_a_value_slot():
+    assert [g.number for g in w.GUARDS] == [n.key for n in w.NUMBERS]
+    assert set(w.guard_values({})) == {g.key for g in w.GUARDS}
+
+
+def test_corrections_recurred_counts_folders_where_a_trigger_came_back():
+    ev = [
+        {"ts": "2026-11-20T10:00:00", "event": "writeback-seen", "cwd": "/a"},
+        {"ts": "2026-11-21T10:00:00", "event": "trigger-prompt", "cwd": "/a"},
+        {"ts": "2026-11-20T10:00:00", "event": "writeback-seen", "cwd": "/b"},
+        {"ts": "2026-11-19T10:00:00", "event": "trigger-prompt", "cwd": "/b"},  # before: not a recurrence
+        {"ts": "2026-09-01T10:00:00", "event": "writeback-seen", "cwd": "/old"},  # outside the window
+    ]
+    out = w.corrections_recurred(ev, days=30, now=NOW.replace(tzinfo=None))
+    assert out == {"folders_with_writeback": 2, "recurred": 1, "ratio": 0.5}
+    assert w.corrections_recurred([], days=30, now=NOW)["ratio"] is None
+
+
+def test_component_issues_acted_on_asks_for_closed_ones_too():
+    asked = []
+
+    def search(**kw):
+        asked.append(kw.get("state"))
+        return 4 if kw.get("state") == "closed" else 8
+
+    out = w.component_issues_acted_on(days=30, now=NOW, search=search)
+    assert out == {"filed": 8, "closed": 4, "ratio": 0.5} and asked == [None, "closed"]
+
+
+def test_the_guards_are_in_the_result_the_page_and_the_history(tmp_path, monkeypatch):
+    monkeypatch.setattr(w.Path, "is_file", lambda self: _claude_md(self) or Path.exists(self))
+    events = [
+        {"ts": "2026-11-20T10:00:00", "event": "trigger-prompt", "cwd": "/a"},
+        {"ts": "2026-11-20T10:06:00", "event": "writeback-seen", "cwd": "/a"},
+    ]
+    history = tmp_path / "hist"
+
+    def search(since, state=None):
+        return 2 if state == "closed" else 4
+
+    r = w.weekly(home=str(_home(tmp_path)), search=search, events=events, history=history, now=NOW)
+    assert r["guards"]["component_issues_acted_on"] == 0.5
+    assert r["guards"]["corrections_recurred"] == 0.0
+    page = w.render(r)
+    assert "Caught by" in page and "Gamed by" in page
+    saved = json.loads((history / "2026-11-22.json").read_text())
+    assert saved["guards"] == r["guards"]

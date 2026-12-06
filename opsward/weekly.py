@@ -21,6 +21,10 @@ The five numbers, over the last ``days`` (30 by default):
 5. **Corrections written back**: ``writeback-seen`` events over the triggers (``trigger-prompt``,
    ``trigger-fix-commit``) in the fix-at-source hook's event log.
 
+Each number is paired with a **guard**: the figure that moves when the number is gamed
+(:data:`GUARDS`). The page shows them beside the numbers, and the scheduled job
+(:mod:`opsward.scheduled`) reports them in the standing issue.
+
 Only metadata is read: tool names, file paths, skill names, timestamps. Never prompt or file
 text. Every source is a keyword argument (``sessions``, ``skills_dirs``, ``search``,
 ``events``, ``history``), so a caller or a test can point it elsewhere.
@@ -142,12 +146,16 @@ def installed_skills(dirs: Iterable[str | os.PathLike]) -> list[str]:
 
 
 def gh_component_issues(
-    *, since: str, title: str = COMPONENT_TITLE, limit: int = 500
+    *, since: str, title: str = COMPONENT_TITLE, limit: int = 500, state: str | None = None
 ) -> int:
-    """How many issues the ``gh`` user filed since ``since`` (a date) whose title has ``title``."""
+    """How many issues the ``gh`` user filed since ``since`` (a date) whose title has ``title``.
+
+    ``state="closed"`` counts only those closed as completed.
+    """
+    query = f'"{title}" in:title' + (" reason:completed" if state == "closed" else "")
     done = subprocess.run(
-        ["gh", "search", "issues", f'"{title}" in:title', "--author", "@me", "--created", f">={since}",
-         "--limit", str(limit), "--json", "title"],
+        ["gh", "search", "issues", query, "--author", "@me", "--created", f">={since}",
+         "--limit", str(limit), "--json", "title", *(["--state", "closed"] if state == "closed" else [])],
         capture_output=True, text=True, timeout=120, check=False,
     )  # fmt: skip
     if done.returncode:
@@ -460,6 +468,60 @@ def corrections(events: Iterable[Mapping], *, days: float, now: datetime) -> dic
     }  # fmt: skip
 
 
+def corrections_recurred(
+    events: Iterable[Mapping], *, days: float, now: datetime
+) -> dict:
+    """Guard of number 5: of the folders (``cwd``) with a write-back in the window, the share
+    where a trigger came again after it.
+
+    A write-back that holds does not bring the same trigger back; padding the write-back count
+    (the number) with notes that fix nothing does. ``None`` as the ratio when nothing was
+    written back.
+
+    >>> ev = [{"ts": "2026-11-20T10:00:00", "event": "writeback-seen", "cwd": "/a"},
+    ...       {"ts": "2026-11-21T10:00:00", "event": "trigger-prompt", "cwd": "/a"},
+    ...       {"ts": "2026-11-20T11:00:00", "event": "writeback-seen", "cwd": "/b"}]
+    >>> corrections_recurred(ev, days=30, now=datetime(2026, 11, 22))["ratio"]
+    0.5
+    """
+    since = (
+        (now - timedelta(days=days)).replace(tzinfo=None).isoformat(timespec="seconds")
+    )
+    first_writeback: dict[str, str] = {}
+    last_trigger: dict[str, str] = {}
+    for e in sorted(events, key=lambda e: str(e.get("ts", ""))):
+        ts, cwd, kind = str(e.get("ts", "")), str(e.get("cwd", "")), e.get("event")
+        if ts < since or not cwd:
+            continue
+        if kind == "writeback-seen":
+            first_writeback.setdefault(cwd, ts)
+        elif kind in TRIGGERS:
+            last_trigger[cwd] = ts
+    recurred = sum(last_trigger.get(c, "") > ts for c, ts in first_writeback.items())
+    return {
+        "folders_with_writeback": len(first_writeback),
+        "recurred": recurred,
+        "ratio": _ratio(recurred, len(first_writeback)),
+    }
+
+
+def component_issues_acted_on(
+    *,
+    days: float,
+    now: datetime,
+    search: Callable[..., int] = gh_component_issues,
+) -> dict:
+    """Guard of number 4: of the ``Component:`` issues filed in the window, the share since
+    closed as completed (a component was built, or an existing one reused).
+
+    Filing many issues that nobody acts on raises the number and leaves this one at zero.
+    """
+    since = (now - timedelta(days=days)).date().isoformat()
+    filed = search(since=since)
+    closed = search(since=since, state="closed")
+    return {"filed": filed, "closed": closed, "ratio": _ratio(closed, filed)}
+
+
 # --- the look -----------------------------------------------------------------------------------
 
 
@@ -486,6 +548,54 @@ NUMBERS = (
     Number("corrections", "Corrections written back", "ratio", "higher",
            "Raise the corrections written back from {value} of the triggers (fix-at-source: the Stop hook's reminder, or the skill's line in the always-loaded CLAUDE.md)."),
 )  # fmt: skip
+
+
+@dataclass(frozen=True)
+class Guard:
+    """The figure that catches one number being gamed: where it is in the result, which way is healthy."""
+
+    number: str  # the Number.key it guards
+    key: str
+    label: str
+    field: str
+    better: str  # 'higher' or 'lower'
+    gamed_by: str  # how the number is gamed, so the reader knows what a bad guard means
+
+
+GUARDS = (
+    Guard("search_before_write", "local_only_share", "New files searched locally only (not the fleet)",
+          "local_share", "lower", "a token grep before every Write counts as a search"),
+    Guard("skill_use", "skills_installed_change", "Change in installed skills since last time",
+          "installed_change", "higher", "skills deleted unread, not made name-only or retired on purpose"),
+    Guard("claude_md_before_edit", "packages_edited", "Packages edited in the window",
+          "packages_edited", "higher", "a ratio over very few packages swings on one session"),
+    Guard("component_issues", "component_issues_acted_on", "Component issues closed as completed",
+          "ratio", "higher", "component issues filed and never acted on"),
+    Guard("corrections", "corrections_recurred", "Folders where a trigger came back after a write-back",
+          "ratio", "lower", "write-backs that fix nothing, so the same correction is given again"),
+)  # fmt: skip
+
+
+def guard_values(result: Mapping, previous: Mapping | None = None) -> dict:
+    """Each guard's value in ``result`` (``None`` when it cannot be computed), by guard key.
+
+    >>> r = {"search_before_write": {"searched_first": 3, "local_first": 1},
+    ...      "skill_use": {"installed": 8}, "claude_md_before_edit": {"packages_edited": 4},
+    ...      "component_issues_acted_on": {"ratio": 0.5}, "corrections_recurred": {"ratio": 0.0}}
+    >>> guard_values(r, {"skill_use": {"installed": 10}})
+    {'local_only_share': 0.25, 'skills_installed_change': -2, 'packages_edited': 4, 'component_issues_acted_on': 0.5, 'corrections_recurred': 0.0}
+    """
+    sbw = result.get("search_before_write") or {}
+    local, fleet = sbw.get("local_first", 0), sbw.get("searched_first", 0)
+    before = ((previous or {}).get("skill_use") or {}).get("installed")
+    now = (result.get("skill_use") or {}).get("installed")
+    return {
+        "local_only_share": _ratio(local, local + fleet),
+        "skills_installed_change": None if before is None or now is None else now - before,
+        "packages_edited": (result.get("claude_md_before_edit") or {}).get("packages_edited"),
+        "component_issues_acted_on": (result.get("component_issues_acted_on") or {}).get("ratio"),
+        "corrections_recurred": (result.get("corrections_recurred") or {}).get("ratio"),
+    }
 
 
 def _value(result: Mapping, number: Number):
@@ -590,25 +700,36 @@ def weekly(
         "search_before_write": search_before_write(sessions),
         "skill_use": skill_use(sessions, installed=installed_skills(skills_dirs)),
         "claude_md_before_edit": claude_md_before_edit(sessions),
-        "corrections": corrections(
-            read_events() if events is None else events, days=days, now=now
-        ),
     }
     try:
         result["component_issues"] = component_issues(days=days, now=now, search=search)
     except (RuntimeError, OSError, subprocess.SubprocessError, ValueError) as e:
         result["component_issues"] = {"error": str(e)[:300]}
+    all_events = list(read_events() if events is None else events)
+    result["corrections"] = corrections(all_events, days=days, now=now)
     result["numbers"] = {num.key: _value(result, num) for num in NUMBERS}
+    result["corrections_recurred"] = corrections_recurred(all_events, days=days, now=now)
+    try:
+        result["component_issues_acted_on"] = component_issues_acted_on(
+            days=days, now=now, search=search
+        )
+    except (RuntimeError, OSError, subprocess.SubprocessError, ValueError, TypeError) as e:
+        result["component_issues_acted_on"] = {"error": str(e)[:300]}
     folder = Path(
         history or os.environ.get(HISTORY_ENVVAR) or DFLT_HISTORY
     ).expanduser()
     today = now.date().isoformat()
     previous = _previous(folder, today)
     result["previous"] = (
-        {"at": previous.get("at"), "numbers": previous.get("numbers")}
+        {
+            "at": previous.get("at"),
+            "numbers": previous.get("numbers"),
+            "guards": previous.get("guards"),
+        }
         if previous
         else None
     )
+    result["guards"] = guard_values(result, previous)
     result["proposal"] = propose(result, previous)
     if save:
         folder.mkdir(parents=True, exist_ok=True)
@@ -633,6 +754,23 @@ def render(result: Mapping) -> str:
         lines.append(
             f"| {i} | {num.label} | {shown} | {'' if before is None else f'{before:g}'} | {num.better} |"
         )
+    guards = result.get("guards")
+    if guards:
+        before = ((result.get("previous") or {}).get("guards")) or {}
+        lines += [
+            "",
+            "Each number next to what catches it being gamed (a number that improves while its guard worsens has not improved):",
+            "",
+            "| Number | Caught by | Now | Last time | Healthy | Gamed by |",
+            "|---|---|---|---|---|---|",
+        ]
+        labels = {n.key: n.label for n in NUMBERS}
+        for g in GUARDS:
+            now_v, was = guards.get(g.key), before.get(g.key)
+            lines.append(
+                f"| {labels[g.number]} | {g.label} | {'n/a' if now_v is None else f'{now_v:g}'} | "
+                f"{'' if was is None else f'{was:g}'} | {g.better} | {g.gamed_by} |"
+            )
     skills = result["skill_use"]
     if skills["never_invoked"]:
         listed = ", ".join(skills["never_invoked"][:20])

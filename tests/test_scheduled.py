@@ -227,3 +227,52 @@ def test_the_gh_seam_creates_when_no_issue_holds_the_marker(monkeypatch):
 def test_the_gh_seam_refuses_a_repo_that_could_be_a_flag():
     with pytest.raises(ValueError):
         s.gh_update_issue("--repo=x", s.MARKER, "t", "b")
+
+
+# --------------------------------------------------------------------------- candidates and the stranded list (opsward#95)
+
+
+def _stranded(*names):
+    from opsward.candidates import Candidate
+
+    return [Candidate("stranded-rule", n, "skill:x", f"say {n}") for n in names]
+
+
+def test_the_standing_issue_lists_the_stranded_rules(tmp_path, monkeypatch):
+    home = _home(tmp_path, ".claude", "s1")
+    monkeypatch.setattr(s, "stranded_list", lambda h: _stranded("one", "two"))
+    fake = Fake()
+    loud = {"repo": "o/r", "thresholds": {**QUIET, "skill_use": {"max": 0.5}}}
+    _run(tmp_path, [home], loud, fake, monkeypatch)
+    body = fake.calls[0][3]
+    assert "Stranded rules (2)" in body and "`one` → skill:x" in body
+
+
+def test_no_pr_is_opened_unless_the_flag_is_on(tmp_path, monkeypatch):
+    home = _home(tmp_path, ".claude", "s1")
+    monkeypatch.setattr(s, "stranded_list", lambda h: _stranded("one"))
+    opened = []
+    base = {"repo": "o/r", "thresholds": {**QUIET, "skill_use": {"max": 0.5}}}
+
+    def go(config, name):
+        monkeypatch.setenv("OPSWARD_WEEKLY_DIR", str(tmp_path / name))
+        monkeypatch.setattr(s, "stranded_rules", lambda h: 1)
+        return s.run(
+            config=config, homes=[home], update_issue=Fake(),
+            open_candidates=lambda cands, repo: opened.append((len(cands), repo)) or ["u"],
+            weekly_kwargs={"search": lambda **_: 2, "events": [], "now": NOW},
+        )  # fmt: skip
+
+    assert "candidates" not in go(base, "h1") and opened == []
+    on = {**base, "candidates": {"open_prs": True, "repo": "o/private"}}
+    assert go(on, "h2")["candidates"] == ["u"] and opened == [(1, "o/private")]
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [{"candidates": {"open_prs": "yes"}}, {"candidates": {"open_prs": True}},
+     {"candidates": {"repo": "nope"}}, {"candidates": {"other": 1}}],
+)
+def test_the_candidates_config_is_validated(bad):
+    with pytest.raises(ValueError, match="candidates"):
+        s._validate(bad, "config")

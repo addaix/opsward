@@ -27,7 +27,11 @@ The standing-issue update is the seam ``update_issue(repo, marker, title, body) 
 Config (JSON; ``$OPSWARD_WEEKLY_CONFIG`` or ``~/.config/opsward/weekly.json``)::
 
     {"repo": "owner/name", "days": 30, "homes": ["~/.claude"],
-     "thresholds": {"search_before_write": {"min": 0.6}, "stranded_rules": {"max": 3}}}
+     "thresholds": {"search_before_write": {"min": 0.6}, "stranded_rules": {"max": 3}},
+     "candidates": {"open_prs": false, "repo": "owner/private-name"}}
+
+``candidates.open_prs`` (off by default) opens each stranded rule as an unmerged PR in
+``candidates.repo`` (:mod:`opsward.candidates`); the standing issue lists them either way.
 
 >>> trips({"numbers": {"corrections": 0.2}}, {"corrections": {"min": 0.5}})
 [Trip(key='corrections', value=0.2, bound='min', limit=0.5)]
@@ -48,6 +52,8 @@ CONFIG_ENVVAR = "OPSWARD_WEEKLY_CONFIG"
 DFLT_CONFIG = Path("~/.config/opsward/weekly.json")
 MARKER = "<!-- opsward-weekly standing issue -->"
 TITLE = "Agent setup: weekly numbers past a threshold"
+#: How many stranded rules the standing issue lists by name.
+MAX_LISTED = 30
 
 #: A number on the wrong side of its bound is a trip. ``min``: it must stay at or above;
 #: ``max``: at or below. ``stranded_rules`` comes from the memory audit.
@@ -128,20 +134,31 @@ def known_homes() -> list[Path]:
     return [h.path for h in homes("all")] or [Path("~/.claude").expanduser()]
 
 
-def stranded_rules(homes: Iterable[Path]) -> int:
-    """Fleet-wide, non-stub auto-memories their owner does not yet cover, over ``homes``."""
+def _audit_memories(homes: Iterable[Path]) -> list[dict]:
+    """The memory audit's rows over ``homes`` (fleet-wide ones carry their proposed owner)."""
     from opsward.memory_audit import audit, memories
 
     homes = list({Path(h).resolve(): Path(h) for h in homes}.values())
     found = [m for h in homes for m in memories(h)]
-    result = audit(
+    return audit(
         found=found,
         skills_dirs=[h / "skills" for h in homes],
         global_claude_md=homes[0] / "CLAUDE.md",
-    )
+    )["memories"]
+
+
+def stranded_list(homes: Iterable[Path]) -> list:
+    """The stranded rules over ``homes`` as :class:`opsward.candidates.Candidate` rows (one per name)."""
+    from opsward.candidates import stranded_candidates
+
+    return stranded_candidates(_audit_memories(homes))
+
+
+def stranded_rules(homes: Iterable[Path]) -> int:
+    """Fleet-wide, non-stub auto-memories their owner does not yet cover, over ``homes``."""
     return sum(
         1
-        for m in result["memories"]
+        for m in _audit_memories(homes)
         if m["scope"] == "fleet" and not m["stub"] and not m["covered"]
     )
 
@@ -173,6 +190,15 @@ def _validate(cfg: object, where: str) -> dict:
         isinstance(cfg["homes"], list) and all(isinstance(h, str) for h in cfg["homes"])
     ):
         bad("homes must be a list of paths")
+    cand = cfg.get("candidates", {})
+    if not isinstance(cand, dict) or set(cand) - {"open_prs", "repo"}:
+        bad("candidates may hold only 'open_prs' and 'repo'")
+    if "open_prs" in cand and not isinstance(cand["open_prs"], bool):
+        bad("candidates.open_prs must be true or false")
+    if "repo" in cand and not (isinstance(cand["repo"], str) and _REPO.fullmatch(cand["repo"])):
+        bad("candidates.repo must look like owner/name")
+    if cand.get("open_prs") and "repo" not in cand:
+        bad("candidates.open_prs needs candidates.repo (a private repository)")
     for key, bounds in (cfg.get("thresholds") or {}).items():
         if key not in known:
             bad(
@@ -243,14 +269,21 @@ def gh_update_issue(repo: str, marker: str, title: str, body: str) -> str:
     return mine[0].get("url") or ""
 
 
-def issue_body(result: Mapping, found: list[Trip]) -> str:
-    """The standing issue's body: the marker, what crossed, then the weekly page."""
+def issue_body(result: Mapping, found: list[Trip], stranded: Iterable = ()) -> str:
+    """The standing issue's body: the marker, what crossed, the stranded rules, then the weekly page."""
+    from opsward.candidates import candidate_names
     from opsward.weekly import render
 
     lines = [MARKER, "", "Crossed a threshold since last time:", ""]
     for t in found:
         word = "below" if t.bound == "min" else "above"
         lines.append(f"- `{t.key}` is {t.value:g}, {word} its {t.bound} of {t.limit:g}")
+    names = candidate_names(stranded)
+    if names:
+        lines += ["", f"Stranded rules ({len(names)}), each with the owner that should say it:", ""]
+        lines += [f"- {n}" for n in names[:MAX_LISTED]]
+        if len(names) > MAX_LISTED:
+            lines.append(f"- and {len(names) - MAX_LISTED} more")
     return "\n".join(lines) + "\n\n" + render(result)
 
 
@@ -269,11 +302,16 @@ def run(
     homes: Iterable[str | os.PathLike] | None = None,
     update_issue: Callable[[str, str, str, str], str] = gh_update_issue,
     weekly_kwargs: Mapping | None = None,
+    open_candidates: Callable[..., list[str]] | None = None,
 ) -> dict:
     """One scheduled run: ``{"spoke": bool, "news": [keys], "issue": url or None}``.
 
     The run is saved to the history only after its report went out (or when there was
     nothing to report), with ``reported``: what the standing issue currently says.
+
+    When a number is news and ``candidates.open_prs`` is on, each stranded rule is also opened
+    as an unmerged PR (``open_candidates(candidates, repo)``, default
+    :func:`opsward.candidates.open_candidates`), listed under ``"candidates"``.
     """
     from opsward.weekly import _previous, weekly
 
@@ -291,6 +329,10 @@ def run(
     except (OSError, ValueError, KeyError) as e:
         result["numbers"]["stranded_rules"] = None
         result["stranded_rules_error"] = str(e)[:200]
+    try:
+        stranded = stranded_list(chosen)
+    except (OSError, ValueError, KeyError):
+        stranded = []
     last = _previous(folder, str(result["at"])[:10]) or {}
     reported = dict(last.get("reported") or {})
     found = news(result, reported, thresholds)
@@ -298,7 +340,12 @@ def run(
     out: dict = {"spoke": bool(found), "news": [t.key for t in found], "issue": None}
     repo = config.get("repo")
     if found:
-        body = issue_body(result, found)
+        body = issue_body(result, found, stranded)
+        cand = config.get("candidates") or {}
+        if cand.get("open_prs") and stranded:
+            from opsward.candidates import open_candidates as _open
+
+            out["candidates"] = (open_candidates or _open)(stranded, cand["repo"])
         if repo:
             out["issue"] = update_issue(repo, MARKER, TITLE, body)
         else:
