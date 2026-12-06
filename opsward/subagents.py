@@ -113,9 +113,9 @@ def _coact_block(skill: SkillInfo, text: Optional[str]):
     text = text if text is not None else read_text_safe(skill.path / "SKILL.md")
     if not text or "coact" not in text:
         return None
-    try:
-        from coact.frontmatter import parse_coact_meta
+    from coact.frontmatter import parse_coact_meta  # a missing dependency must fail loudly
 
+    try:
         meta = parse_coact_meta(text)
     except Exception:  # noqa: BLE001 - a foreign parser on a user's file: no block, not a crash
         return None

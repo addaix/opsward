@@ -649,6 +649,8 @@ def eval_(
     tasks: str = "",
     runs: int = 1,
     format: str = "text",
+    primitive: str = "",
+    min_delta: float = 0.0,
 ):
     """Report-only evals of a project's agent setup: an LLM judge of CLAUDE.md, and golden tasks.
 
@@ -660,12 +662,19 @@ def eval_(
     calls (pip install 'opsward[eval]'). Exits 0 whenever it ran (a report, never a gate);
     2 only on a usage error.
 
+    --primitive NAME evaluates one skill or agent instead: the same golden tasks run with
+    that primitive's text installed next to CLAUDE.md and without it, and the report gives
+    both pass rates, the delta, and a FLAG when the delta is below --min-delta (the judge
+    is skipped). Name a skill and its twin agent as skill:NAME or agent:NAME.
+
     :param project_root: the project directory
     :param judge: 'rubric' (free) or 'anthropic' (paid model calls)
     :param samples: judge samples per dimension (the median is reported)
     :param tasks: golden-tasks JSON file (default: <docs>/evals/golden_tasks.json, if present)
     :param runs: runs per golden task and arm
     :param format: output format — 'text' or 'json'
+    :param primitive: one skill or agent to evaluate (NAME, skill:NAME or agent:NAME)
+    :param min_delta: with --primitive, flag a with-minus-without pass-rate delta below this
     """
     from opsward import evals
 
@@ -677,6 +686,9 @@ def eval_(
         sys.exit(2)
     if samples < 1 or runs < 1:
         print("Error: samples and runs must be at least 1", file=sys.stderr)
+        sys.exit(2)
+    if not -1.0 <= min_delta <= 1.0:
+        print("Error: min-delta must be between -1 and 1", file=sys.stderr)
         sys.exit(2)
     root = Path(project_root).resolve()
     if not root.is_dir():
@@ -708,17 +720,34 @@ def eval_(
     from opsward.portability import claude_md_as_read
 
     config = claude_md_as_read(sr)
+    the_primitive = None
+    if primitive:
+        try:
+            the_primitive = evals.find_primitive(sr, primitive)
+        except LookupError as e:
+            print(f"Error: {e}", file=sys.stderr)
+            sys.exit(2)
     judged = (
         evals.judge_claude_md(config, judge=the_judge, samples=samples)
-        if sr.claude_md_path
+        if sr.claude_md_path and not the_primitive
         else None
     )
     try:
-        golden = (
-            evals.run_golden_tasks(golden_tasks, agent=agent, config=config, runs=runs)
-            if golden_tasks is not None
-            else None
-        )
+        if golden_tasks is None:
+            golden = None
+        elif the_primitive:
+            golden = evals.run_primitive_eval(
+                golden_tasks,
+                agent=agent,
+                config=config,
+                primitive=the_primitive,
+                runs=runs,
+                min_delta=min_delta,
+            )
+        else:
+            golden = evals.run_golden_tasks(
+                golden_tasks, agent=agent, config=config, runs=runs
+            )
     except ValueError as e:  # e.g. two tasks share a name
         print(f"Error: bad golden tasks: {e}", file=sys.stderr)
         sys.exit(2)
@@ -731,7 +760,8 @@ def eval_(
         print(json.dumps(out, indent=2))
         return
     print(f"{root.name}: evals (report only)")
-    print(judged if judged else "Judge: no CLAUDE.md to judge")
+    if not the_primitive:
+        print(judged if judged else "Judge: no CLAUDE.md to judge")
     if golden is not None:
         print(golden)
     else:

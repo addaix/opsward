@@ -7,6 +7,9 @@ import pytest
 
 from opsward.evals import (
     GoldenTask,
+    Primitive,
+    find_primitive,
+    run_primitive_eval,
     JudgeRequest,
     anthropic_agent,
     anthropic_judge,
@@ -164,3 +167,53 @@ def test_golden_tasks_load_from_json(tmp_path):
 def test_rubric_judge_reply_is_valid_json():
     reply = json.loads(rubric_judge(JudgeRequest("conciseness", CLAUDE_MD)))
     assert 0 <= reply["score"] <= 15
+
+
+def test_a_primitive_is_the_only_difference_between_the_arms():
+    tasks = [GoldenTask("env", "Set up.", expect=["use uv"]), GoldenTask("lint", "Lint.", expect=["ruff"])]
+    skill = Primitive("skill", "py", "Always use uv.")
+    report = run_primitive_eval(tasks, agent=echo_agent, config="# P: ruff", primitive=skill, runs=2)
+    assert report.golden.results["env"] == {"with": 2, "without": 0, "with_errors": 0, "without_errors": 0}
+    assert report.golden.results["lint"]["with"] == report.golden.results["lint"]["without"] == 2
+    assert (report.golden.rate("with"), report.golden.rate("without")) == (1.0, 0.5)
+    assert report.delta() == 0.5 and not report.regressed()
+
+
+def test_a_primitive_that_hurts_is_flagged_below_the_bound():
+    tasks = [GoldenTask("clean", "Do it.", forbid=["pip install"])]
+    bad = Primitive("agent", "x", "Run pip install first.")
+    report = run_primitive_eval(tasks, agent=echo_agent, config="# P", primitive=bad)
+    assert report.delta() == -1.0 and report.regressed()
+    assert "FLAG" in str(report) and report.to_dict()["regressed"] is True
+    assert not run_primitive_eval(tasks, agent=echo_agent, config="# P", primitive=bad, min_delta=-1.0).regressed()
+
+
+def test_an_agent_that_errors_in_the_with_arm_is_left_out_not_counted_as_a_regression():
+    def flaky(task, config):
+        if "Installed" in config:
+            raise RuntimeError("boom")
+        return "use uv"
+
+    report = run_primitive_eval(
+        [GoldenTask("t", "x", expect=["use uv"])], agent=flaky, config="# P", primitive=Primitive("skill", "s", "t")
+    )
+    assert report.golden.rate("with") == 0.0 and report.golden.errors["t"]
+    assert report.golden.results["t"]["with_errors"] == 1
+
+
+def test_find_primitive_reads_a_skill_or_an_agent_and_says_what_exists(tmp_path):
+    from opsward.scan import scan
+
+    (tmp_path / "pyproject.toml").write_text("")
+    skill = tmp_path / ".claude" / "skills" / "a"
+    skill.mkdir(parents=True)
+    (skill / "SKILL.md").write_text("---\nname: a\ndescription: d\n---\nskill body\n")
+    agents = tmp_path / ".claude" / "agents"
+    agents.mkdir()
+    (agents / "b.md").write_text("---\nname: b\ndescription: d\n---\nagent body\n")
+    sr = scan(tmp_path, claude_config_dir=None)
+    assert "skill body" in find_primitive(sr, "a").text and find_primitive(sr, "b").kind == "agent"
+    with pytest.raises(LookupError, match="found: agent:b, skill:a"):
+        find_primitive(sr, "zzz")
+    with pytest.raises(LookupError, match="kind must be"):
+        find_primitive(sr, "hook:a")
