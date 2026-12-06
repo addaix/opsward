@@ -9,6 +9,7 @@ opsward.svgkit
    .. autosummary::
    
       KIND_COLOURS
+      ALERT
       TOKENS
       ICONS
    
