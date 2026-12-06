@@ -181,6 +181,7 @@ def test_default_homes_without_astern_is_the_claude_dir(tmp_path, monkeypatch):
     import sys
 
     monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))  # Windows reads this one
     monkeypatch.setitem(sys.modules, "astern", None)  # an import of it raises ImportError
     monkeypatch.setitem(sys.modules, "astern.sources", None)
     assert s.known_homes() == [Path(tmp_path / ".claude")]
