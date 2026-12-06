@@ -19,7 +19,7 @@ Requires `opsward` to be installed (`pip install opsward`). If the command is no
 opsward maintain . --format json
 ```
 
-This returns issues categorized as: stale_path, sync_issue, outdated_doc, incomplete_skill, empty_doc, subagent_twin (a skill's declared subagent twin is missing, stale, or hand-written; see the `opsward-subagents` skill), stale_adr (a decision record cites a path that no longer exists, or has no Status: write a superseding ADR or a log entry; the accepted one is only edited to point its Status at the successor). Also run the text version:
+This returns issues categorized as: stale_path, sync_issue, outdated_doc, incomplete_skill, empty_doc, subagent_twin (a skill's declared subagent twin is missing, stale, or hand-written; see the `opsward-subagents` skill), stale_adr (a decision record cites a path that no longer exists, or has no Status: write a superseding ADR or a log entry; the accepted one is only edited to point its Status at the successor).  card_drift (a committed primitive-card SVG no longer matches what the renderer draws: `opsward cards render NAME`). Also run the text version:
 
 ```bash
 opsward maintain .
