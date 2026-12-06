@@ -1,4 +1,4 @@
-> built 2026-12-06 14:34 UTC from a6e0a54 (main) · opsward 0.0.58. Details: build_info.json
+> built 2026-12-06 14:42 UTC from 8526c67 (main) · opsward 0.0.59. Details: build_info.json
 
 # index.html.md
 
@@ -296,6 +296,8 @@ print(
 `pip install 'opsward[eval]'` for the paid judge and agent. Without them, `judge_claude_md` defaults to `rubric_judge` (opsward’s own rubric, free) and `echo_agent` exercises the golden-task harness without a model.
 
 From the shell, `opsward eval` runs both and exits 0 whenever it ran (a report, never a gate; 2 on a usage error). It finds a repo’s golden tasks at `<docs>/evals/golden_tasks.json` (`misc/docs/` for Python, `docs/` for JS/TS) unless `--tasks` names a file:
+
+**One skill or agent.** `opsward eval PROJECT --primitive NAME` runs the same golden tasks with that primitive’s text installed next to CLAUDE.md and without it, and reports both pass rates, the delta, and a `FLAG` when the delta is below `--min-delta` (default 0: the primitive does worse than none). Name a skill and its twin agent as `skill:NAME` or `agent:NAME`. Still a report (exit 0); the free default runs only the harness, and a real model run is `--judge anthropic`, which costs money. In Python: `run_primitive_eval(tasks, agent=..., config=..., primitive=find_primitive(scan_result, name))`.
 
 ```bash
 opsward eval .                                   # free: the rubric judge and the echo agent
@@ -902,7 +904,7 @@ Diagnose the AI agent setup of one or more projects.
   * **verbose** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – show additional detail in text output
   * **min_score** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – minimum overall score to pass (exit 0); below this exits 1
 
-### opsward.cli.eval_(project_root, , judge='rubric', samples=1, tasks='', runs=1, format='text')
+### opsward.cli.eval_(project_root, , judge='rubric', samples=1, tasks='', runs=1, format='text', primitive='', min_delta=0.0)
 
 Report-only evals of a project’s agent setup: an LLM judge of CLAUDE.md, and golden tasks.
 
@@ -914,6 +916,13 @@ quotes the config: it checks the harness, not a model); –judge anthropic makes
 calls (pip install ‘opsward[eval]’). Exits 0 whenever it ran (a report, never a gate);
 2 only on a usage error.
 
+–primitive NAME evaluates one skill or agent instead: the same golden tasks run with
+that primitive’s text installed next to CLAUDE.md and without it, and the report gives
+both pass rates, the delta, and a FLAG when the delta is below –min-delta (the judge
+is skipped; a run in which no call completed is INCONCLUSIVE, not a flag). The arms
+measure the primitive’s text as always-on context next to CLAUDE.md, not how Claude Code
+loads it. Name a skill and its twin agent as skill:NAME or agent:NAME.
+
 * **Parameters:**
   * **project_root** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – the project directory
   * **judge** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – ‘rubric’ (free) or ‘anthropic’ (paid model calls)
@@ -921,6 +930,8 @@ calls (pip install ‘opsward[eval]’). Exits 0 whenever it ran (a report, neve
   * **tasks** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – golden-tasks JSON file (default: <docs>/evals/golden_tasks.json, if present)
   * **runs** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – runs per golden task and arm
   * **format** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – output format — ‘text’ or ‘json’
+  * **primitive** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – one skill or agent to evaluate (NAME, skill:NAME or agent:NAME)
+  * **min_delta** ([`float`](https://docs.python.org/3/builtins/functions.html#float)) – with –primitive, flag a with-minus-without pass-rate delta below this
 
 ### opsward.cli.find(query, \*project_roots, kinds='skill,agent', semantic=False, limit=10)
 
@@ -1336,6 +1347,9 @@ nondeterministic, so the deterministic rubric stays the only gate):
 * **Golden tasks**: [`run_golden_tasks()`](_autosummary/opsward.evals.html.md#opsward.evals.run_golden_tasks) runs an *agent* on repo-specific tasks with
   and without a candidate config, and checks each output against the task’s `expect` /
   `forbid` patterns. The with-minus-without pass rate is the signal that a config helps.
+  [`run_primitive_eval()`](_autosummary/opsward.evals.html.md#opsward.evals.run_primitive_eval) is the same two arms for one skill or agent: the config as it
+  > is, with and without that primitive’s text, and a bound on the delta below which the
+  > primitive is flagged as hurting (`--primitive NAME --min-delta BOUND`).
 
 The judge and the agent are injected. [`rubric_judge()`](_autosummary/opsward.evals.html.md#opsward.evals.rubric_judge) (the default judge) and
 [`echo_agent()`](_autosummary/opsward.evals.html.md#opsward.evals.echo_agent) are free and deterministic – they exercise the harness and anchor the
@@ -1367,21 +1381,25 @@ the `anthropic` SDK (`pip install 'opsward[eval]'`) and are never used by defaul
 |-----------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------|
 | [`anthropic_judge`](_autosummary/opsward.evals.html.md#opsward.evals.anthropic_judge)(\*[, model, client, max_tokens])   | A paid judge over the Messages API.                                                                                             |
 | [`echo_agent`](_autosummary/opsward.evals.html.md#opsward.evals.echo_agent)(task, config)                           | The free agent: "does" the task by quoting its config, so a config that states the convention passes and an empty one does not. |
+| [`find_primitive`](_autosummary/opsward.evals.html.md#opsward.evals.find_primitive)(scan_result, spec)                  | The skill or agent named `spec` (`name`, `skill:name` or `agent:name`).                                                         |
 | [`golden_tasks_path`](_autosummary/opsward.evals.html.md#opsward.evals.golden_tasks_path)(scan_result)                     | The default golden-tasks file of a scanned project (it may not exist).                                                          |
 | [`judge_claude_md`](_autosummary/opsward.evals.html.md#opsward.evals.judge_claude_md)(content, \*[, judge, ...])         | Score CLAUDE.md `content` on each subjective dimension, `samples` times each.                                                   |
 | [`load_golden_tasks`](_autosummary/opsward.evals.html.md#opsward.evals.load_golden_tasks)(path)                            | Tasks from a JSON list of `{"name", "prompt", "expect": [...], "forbid": [...]}`.                                               |
 | [`parse_verdict`](_autosummary/opsward.evals.html.md#opsward.evals.parse_verdict)(reply, \*, max_score)                | `(score, reasoning)` from a judge reply: the *last* JSON object in it with a `score`.                                           |
 | [`rubric_judge`](_autosummary/opsward.evals.html.md#opsward.evals.rubric_judge)(request)                              | The free, deterministic judge: answers with opsward's own rubric score.                                                         |
 | [`run_golden_tasks`](_autosummary/opsward.evals.html.md#opsward.evals.run_golden_tasks)(tasks, \*, agent, config[, ...])  | Run every task `runs` times under `config` and under `baseline`; count passes.                                                  |
+| [`run_primitive_eval`](_autosummary/opsward.evals.html.md#opsward.evals.run_primitive_eval)(tasks, \*, agent, config, ...)  | Run the golden tasks with `primitive` installed next to `config`, and without it.                                               |
 
 ### Classes
 
 | [`DimensionVerdict`](_autosummary/opsward.evals.html.md#opsward.evals.DimensionVerdict)(score, max_score, rubric_score)   | A dimension's judged score (median of the samples) next to the rubric's own.               |
 |-----------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------|
-| [`GoldenReport`](_autosummary/opsward.evals.html.md#opsward.evals.GoldenReport)(runs[, results, errors])              | Per task and arm (`with` / `without` the config): runs passed and runs that errored.       |
+| [`GoldenReport`](_autosummary/opsward.evals.html.md#opsward.evals.GoldenReport)(runs[, results, errors, arm_label])   | Per task and arm (`with` / `without` the config): runs passed and runs that errored.       |
 | [`GoldenTask`](_autosummary/opsward.evals.html.md#opsward.evals.GoldenTask)(name, prompt[, expect, forbid])         | A repo-specific task, passed when the output matches every `expect` regex and no `forbid`. |
 | [`JudgeReport`](_autosummary/opsward.evals.html.md#opsward.evals.JudgeReport)(judge[, scores])                       | Every judged dimension.                                                                    |
 | [`JudgeRequest`](_autosummary/opsward.evals.html.md#opsward.evals.JudgeRequest)(dimension, content)                   | One dimension to judge: the rubric, the content, and the rendered prompt.                  |
+| [`Primitive`](_autosummary/opsward.evals.html.md#opsward.evals.Primitive)(kind, name, text)                        | One skill or agent of a project, as the text a run would have installed.                   |
+| [`PrimitiveReport`](_autosummary/opsward.evals.html.md#opsward.evals.PrimitiveReport)(primitive, golden[, min_delta])    | The golden-task report of one primitive: with it installed vs without, and the bound.      |
 
 ### opsward.evals.Agent
 
@@ -1404,7 +1422,7 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 A dimension’s judged score (median of the samples) next to the rubric’s own.
 
-### *class* opsward.evals.GoldenReport(runs, results=dict(), errors=dict())
+### *class* opsward.evals.GoldenReport(runs, results=dict(), errors=dict(), arm_label='the config')
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -1412,6 +1430,13 @@ Per task and arm (`with` / `without` the config): runs passed and runs that erro
 
 A run whose agent raised is left out of its arm’s pass rate (it says nothing about the
 config), so a flaky agent cannot skew [`delta()`](_autosummary/opsward.evals.html.md#opsward.evals.GoldenReport.delta); the errors are listed.
+
+#### completed(arm)
+
+Runs in `arm` whose agent did not raise (the sample size of its pass rate).
+
+* **Return type:**
+  [`int`](https://docs.python.org/3/builtins/functions.html#int)
 
 #### delta()
 
@@ -1461,6 +1486,39 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 One dimension to judge: the rubric, the content, and the rendered prompt.
 
+### *class* opsward.evals.Primitive(kind, name, text)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+One skill or agent of a project, as the text a run would have installed.
+
+### *class* opsward.evals.PrimitiveReport(primitive, golden, min_delta=0.0)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+The golden-task report of one primitive: with it installed vs without, and the bound.
+
+`min_delta` is the lowest with-minus-without pass-rate difference that is acceptable:
+below it the primitive is flagged (a report, never a gate). When either arm completed no
+run (every agent call raised) there is no delta to judge: the verdict is `inconclusive`,
+never a flag and never an `ok`. The arms measure the primitive’s text as always-on
+context next to CLAUDE.md, not Claude Code’s own loading (a skill’s body is read on
+invocation, an agent runs in its own context).
+
+#### regressed()
+
+The delta is below the bound: the primitive does worse than none at all.
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
+
+#### verdict()
+
+`inconclusive`, `flag` or `ok`.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
 ### opsward.evals.anthropic_agent(, model='claude-opus-5-5', client=None, max_tokens=16000)
 
 A paid single-call agent: the config is the system prompt, the task the user turn.
@@ -1482,6 +1540,30 @@ convention passes and an empty one does not. It tests the harness, not a model.
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### opsward.evals.find_primitive(scan_result, spec)
+
+The skill or agent named `spec` (`name`, `skill:name` or `agent:name`).
+
+A skill and its subagent twin share a name: the bare name is then ambiguous and the
+error says to qualify it. A primitive with no readable text is refused: both arms
+would be the same and the delta would mean nothing.
+
+```pycon
+>>> from opsward.base import ScanResult, SkillInfo
+>>> import tempfile
+>>> d = Path(tempfile.mkdtemp()); _ = (d / "SKILL.md").write_text("Do x.")
+>>> sr = ScanResult(project_root=d, skills=[SkillInfo(name="x", path=d, has_skill_md=True)])
+>>> find_primitive(sr, "x").kind, find_primitive(sr, "skill:x").text
+('skill', 'Do x.')
+>>> find_primitive(sr, "agent:x")
+Traceback (most recent call last):
+...
+LookupError: no agent named 'x' (found: skill:x)
+```
+
+* **Return type:**
+  [`Primitive`](_autosummary/opsward.evals.html.md#opsward.evals.Primitive)
 
 ### opsward.evals.golden_tasks_path(scan_result)
 
@@ -1555,6 +1637,28 @@ An agent error is recorded, never raised, and leaves that run out of the pass ra
   [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – two tasks share a name, or `runs < 1`.
 * **Return type:**
   [`GoldenReport`](_autosummary/opsward.evals.html.md#opsward.evals.GoldenReport)
+
+### opsward.evals.run_primitive_eval(tasks, , agent, config, primitive, runs=1, min_delta=0.0)
+
+Run the golden tasks with `primitive` installed next to `config`, and without it.
+
+The arms differ only by the primitive’s text, so the pass-rate delta is that primitive’s.
+The text goes after a bare `---` divider (no header that a task’s regex could match).
+
+```pycon
+>>> tasks = [GoldenTask("t", "Write f", expect=["use uv"])]
+>>> p = Primitive("skill", "py", "Always use uv.")
+>>> run_primitive_eval(tasks, agent=echo_agent, config="# P", primitive=p).delta()
+1.0
+>>> bad = Primitive("skill", "py", "Always use pip.")
+>>> run_primitive_eval(tasks, agent=echo_agent, config="# P", primitive=bad, min_delta=0.5).regressed()
+True
+>>> run_primitive_eval(tasks, agent=lambda t, c: 1 / 0, config="# P", primitive=p).verdict()
+'inconclusive'
+```
+
+* **Return type:**
+  [`PrimitiveReport`](_autosummary/opsward.evals.html.md#opsward.evals.PrimitiveReport)
 
 
 # _autosummary/opsward.fleet.html.md
@@ -3854,7 +3958,7 @@ found in two is read once); `home` is the single-home form and `homes` wins.
 
 # About this build
 
-This documentation was built on **2026-12-06 14:34 UTC** from commit <a href="https://github.com/addaix/opsward/commit/a6e0a544b7ac1cbed3028048a3b5a4c147b40cb0"><code>a6e0a54</code></a> on branch <code>main</code>, for **opsward 0.0.58** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-06 14:42 UTC** from commit <a href="https://github.com/addaix/opsward/commit/8526c67faa2a4f086b9d528c03591243786f971c"><code>8526c67</code></a> on branch <code>main</code>, for **opsward 0.0.59** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -3863,7 +3967,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                       |
 |---------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/addaix/opsward/commit/a6e0a544b7ac1cbed3028048a3b5a4c147b40cb0"><code>a6e0a544b7ac1cbed3028048a3b5a4c147b40cb0</code></a> |
+| Commit              | <a href="https://github.com/addaix/opsward/commit/8526c67faa2a4f086b9d528c03591243786f971c"><code>8526c67faa2a4f086b9d528c03591243786f971c</code></a> |
 | Branch              | <code>main</code>                                                                                                                                     |
 | Tags at this commit | none                                                                                                                                                  |
 | Working tree        | clean                                                                                                                                                 |
@@ -3874,9 +3978,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>addaix/opsward</code>                                                                |
-| Run          | <a href="https://github.com/addaix/opsward/actions/runs/47661498986">47661498986</a>       |
+| Run          | <a href="https://github.com/addaix/opsward/actions/runs/47662336111">47662336111</a>       |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>a6e0a544b7ac1cbed3028048a3b5a4c147b40cb0</code> (in the history of the built commit) |
+| Event commit | <code>8526c67faa2a4f086b9d528c03591243786f971c</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -3901,13 +4005,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/opsward/0.0.58/">0.0.58</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/opsward/0.0.59/">0.0.59</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/opsward && cd opsward
-git checkout a6e0a544b7ac1cbed3028048a3b5a4c147b40cb0
+git checkout 8526c67faa2a4f086b9d528c03591243786f971c
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

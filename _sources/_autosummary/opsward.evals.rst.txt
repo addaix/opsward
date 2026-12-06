@@ -21,12 +21,14 @@ opsward.evals
       anthropic_agent
       anthropic_judge
       echo_agent
+      find_primitive
       golden_tasks_path
       judge_claude_md
       load_golden_tasks
       parse_verdict
       rubric_judge
       run_golden_tasks
+      run_primitive_eval
    
    .. rubric:: Classes
 
@@ -37,4 +39,6 @@ opsward.evals
       GoldenTask
       JudgeReport
       JudgeRequest
+      Primitive
+      PrimitiveReport
    

@@ -445,6 +445,7 @@ known_issues.md, and content quality.</p>
 </div>
 <p><code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">'opsward[eval]'</span></code> for the paid judge and agent. Without them, <code class="docutils literal notranslate"><span class="pre">judge_claude_md</span></code> defaults to <code class="docutils literal notranslate"><span class="pre">rubric_judge</span></code> (opsward’s own rubric, free) and <code class="docutils literal notranslate"><span class="pre">echo_agent</span></code> exercises the golden-task harness without a model.</p>
 <p>From the shell, <code class="docutils literal notranslate"><span class="pre">opsward</span> <span class="pre">eval</span></code> runs both and exits 0 whenever it ran (a report, never a gate; 2 on a usage error). It finds a repo’s golden tasks at <code class="docutils literal notranslate"><span class="pre">&lt;docs&gt;/evals/golden_tasks.json</span></code> (<code class="docutils literal notranslate"><span class="pre">misc/docs/</span></code> for Python, <code class="docutils literal notranslate"><span class="pre">docs/</span></code> for JS/TS) unless <code class="docutils literal notranslate"><span class="pre">--tasks</span></code> names a file:</p>
+<p><strong>One skill or agent.</strong> <code class="docutils literal notranslate"><span class="pre">opsward</span> <span class="pre">eval</span> <span class="pre">PROJECT</span> <span class="pre">--primitive</span> <span class="pre">NAME</span></code> runs the same golden tasks with that primitive’s text installed next to CLAUDE.md and without it, and reports both pass rates, the delta, and a <code class="docutils literal notranslate"><span class="pre">FLAG</span></code> when the delta is below <code class="docutils literal notranslate"><span class="pre">--min-delta</span></code> (default 0: the primitive does worse than none). Name a skill and its twin agent as <code class="docutils literal notranslate"><span class="pre">skill:NAME</span></code> or <code class="docutils literal notranslate"><span class="pre">agent:NAME</span></code>. Still a report (exit 0); the free default runs only the harness, and a real model run is <code class="docutils literal notranslate"><span class="pre">--judge</span> <span class="pre">anthropic</span></code>, which costs money. In Python: <code class="docutils literal notranslate"><span class="pre">run_primitive_eval(tasks,</span> <span class="pre">agent=...,</span> <span class="pre">config=...,</span> <span class="pre">primitive=find_primitive(scan_result,</span> <span class="pre">name))</span></code>.</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">opsward<span class="w"> </span><span class="nb">eval</span><span class="w"> </span>.<span class="w">                                   </span><span class="c1"># free: the rubric judge and the echo agent</span>
 </span><span data-line="2">opsward<span class="w"> </span><span class="nb">eval</span><span class="w"> </span>.<span class="w"> </span>--judge<span class="w"> </span>anthropic<span class="w"> </span>--samples<span class="w"> </span><span class="m">3</span><span class="w">     </span><span class="c1"># paid model calls (pip install 'opsward[eval]')</span>
 </span><span data-line="3">opsward<span class="w"> </span><span class="nb">eval</span><span class="w"> </span>.<span class="w"> </span>--tasks<span class="w"> </span>evals.json<span class="w"> </span>--runs<span class="w"> </span><span class="m">5</span><span class="w"> </span>--format<span class="w"> </span>json
@@ -553,7 +554,7 @@ known_issues.md, and content quality.</p>
 </section>
 </section>
 
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-06 14:34 UTC from <a href="https://github.com/addaix/opsward/commit/a6e0a544b7ac1cbed3028048a3b5a4c147b40cb0">a6e0a54</a> (main) · opsward 0.0.58 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-06 14:42 UTC from <a href="https://github.com/addaix/opsward/commit/8526c67faa2a4f086b9d528c03591243786f971c">8526c67</a> (main) · opsward 0.0.59 · <a href="about-this-build.html">about this build</a></p>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
     <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
@@ -588,7 +589,7 @@ known_issues.md, and content quality.</p>
     </div>
   </div>
 </footer>
-      <script src="_static/documentation_options.js?v=c3e19674"></script>
+      <script src="_static/documentation_options.js?v=6799126d"></script>
       <script src="_static/doctools.js?v=fd6eb6e6"></script>
       <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="_static/clipboard.min.js?v=a7894cd8"></script>

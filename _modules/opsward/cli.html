@@ -827,371 +827,413 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="649">    <span class="n">tasks</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
 </span><span data-line="650">    <span class="n">runs</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span><span class="p">,</span>
 </span><span data-line="651">    <span class="nb">format</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"text"</span><span class="p">,</span>
-</span><span data-line="652"><span class="p">):</span>
-</span><span data-line="653"><span class="w">    </span><span class="sd">"""Report-only evals of a project's agent setup: an LLM judge of CLAUDE.md, and golden tasks.</span>
-</span><span data-line="654">
-</span><span data-line="655"><span class="sd">    The judge scores CLAUDE.md's subjective dimensions next to the rubric's own score. The</span>
-</span><span data-line="656"><span class="sd">    golden tasks (a JSON list of {name, prompt, expect, forbid}, by default</span>
-</span><span data-line="657"><span class="sd">    &lt;docs&gt;/evals/golden_tasks.json) run with and without CLAUDE.md and report the pass-rate</span>
-</span><span data-line="658"><span class="sd">    delta. --judge rubric is free and deterministic (the rubric judge and an agent that</span>
-</span><span data-line="659"><span class="sd">    quotes the config: it checks the harness, not a model); --judge anthropic makes paid</span>
-</span><span data-line="660"><span class="sd">    calls (pip install 'opsward[eval]'). Exits 0 whenever it ran (a report, never a gate);</span>
-</span><span data-line="661"><span class="sd">    2 only on a usage error.</span>
-</span><span data-line="662">
-</span><span data-line="663"><span class="sd">    :param project_root: the project directory</span>
-</span><span data-line="664"><span class="sd">    :param judge: 'rubric' (free) or 'anthropic' (paid model calls)</span>
-</span><span data-line="665"><span class="sd">    :param samples: judge samples per dimension (the median is reported)</span>
-</span><span data-line="666"><span class="sd">    :param tasks: golden-tasks JSON file (default: &lt;docs&gt;/evals/golden_tasks.json, if present)</span>
-</span><span data-line="667"><span class="sd">    :param runs: runs per golden task and arm</span>
-</span><span data-line="668"><span class="sd">    :param format: output format — 'text' or 'json'</span>
-</span><span data-line="669"><span class="sd">    """</span>
-</span><span data-line="670">    <span class="kn">from</span><span class="w"> </span><span class="nn">opsward</span><span class="w"> </span><span class="kn">import</span> <span class="n">evals</span>
+</span><span data-line="652">    <span class="n">primitive</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+</span><span data-line="653">    <span class="n">min_delta</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span>
+</span><span data-line="654"><span class="p">):</span>
+</span><span data-line="655"><span class="w">    </span><span class="sd">"""Report-only evals of a project's agent setup: an LLM judge of CLAUDE.md, and golden tasks.</span>
+</span><span data-line="656">
+</span><span data-line="657"><span class="sd">    The judge scores CLAUDE.md's subjective dimensions next to the rubric's own score. The</span>
+</span><span data-line="658"><span class="sd">    golden tasks (a JSON list of {name, prompt, expect, forbid}, by default</span>
+</span><span data-line="659"><span class="sd">    &lt;docs&gt;/evals/golden_tasks.json) run with and without CLAUDE.md and report the pass-rate</span>
+</span><span data-line="660"><span class="sd">    delta. --judge rubric is free and deterministic (the rubric judge and an agent that</span>
+</span><span data-line="661"><span class="sd">    quotes the config: it checks the harness, not a model); --judge anthropic makes paid</span>
+</span><span data-line="662"><span class="sd">    calls (pip install 'opsward[eval]'). Exits 0 whenever it ran (a report, never a gate);</span>
+</span><span data-line="663"><span class="sd">    2 only on a usage error.</span>
+</span><span data-line="664">
+</span><span data-line="665"><span class="sd">    --primitive NAME evaluates one skill or agent instead: the same golden tasks run with</span>
+</span><span data-line="666"><span class="sd">    that primitive's text installed next to CLAUDE.md and without it, and the report gives</span>
+</span><span data-line="667"><span class="sd">    both pass rates, the delta, and a FLAG when the delta is below --min-delta (the judge</span>
+</span><span data-line="668"><span class="sd">    is skipped; a run in which no call completed is INCONCLUSIVE, not a flag). The arms</span>
+</span><span data-line="669"><span class="sd">    measure the primitive's text as always-on context next to CLAUDE.md, not how Claude Code</span>
+</span><span data-line="670"><span class="sd">    loads it. Name a skill and its twin agent as skill:NAME or agent:NAME.</span>
 </span><span data-line="671">
-</span><span data-line="672">    <span class="k">if</span> <span class="nb">format</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"text"</span><span class="p">,</span> <span class="s2">"json"</span><span class="p">):</span>
-</span><span data-line="673">        <span class="nb">print</span><span class="p">(</span><span class="s2">"Error: format must be 'text' or 'json'"</span><span class="p">,</span> <span class="n">file</span><span class="o">=</span><span class="n">sys</span><span class="o">.</span><span class="n">stderr</span><span class="p">)</span>
-</span><span data-line="674">        <span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
-</span><span data-line="675">    <span class="k">if</span> <span class="n">judge</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"rubric"</span><span class="p">,</span> <span class="s2">"anthropic"</span><span class="p">):</span>
-</span><span data-line="676">        <span class="nb">print</span><span class="p">(</span><span class="s2">"Error: judge must be 'rubric' or 'anthropic'"</span><span class="p">,</span> <span class="n">file</span><span class="o">=</span><span class="n">sys</span><span class="o">.</span><span class="n">stderr</span><span class="p">)</span>
-</span><span data-line="677">        <span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
-</span><span data-line="678">    <span class="k">if</span> <span class="n">samples</span> <span class="o">&lt;</span> <span class="mi">1</span> <span class="ow">or</span> <span class="n">runs</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">:</span>
-</span><span data-line="679">        <span class="nb">print</span><span class="p">(</span><span class="s2">"Error: samples and runs must be at least 1"</span><span class="p">,</span> <span class="n">file</span><span class="o">=</span><span class="n">sys</span><span class="o">.</span><span class="n">stderr</span><span class="p">)</span>
-</span><span data-line="680">        <span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
-</span><span data-line="681">    <span class="n">root</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">project_root</span><span class="p">)</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span>
-</span><span data-line="682">    <span class="k">if</span> <span class="ow">not</span> <span class="n">root</span><span class="o">.</span><span class="n">is_dir</span><span class="p">():</span>
-</span><span data-line="683">        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Error: </span><span class="si">{</span><span class="n">project_root</span><span class="si">}</span><span class="s2"> is not a directory"</span><span class="p">,</span> <span class="n">file</span><span class="o">=</span><span class="n">sys</span><span class="o">.</span><span class="n">stderr</span><span class="p">)</span>
-</span><span data-line="684">        <span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
-</span><span data-line="685">    <span class="n">sr</span> <span class="o">=</span> <span class="n">scan</span><span class="p">(</span><span class="n">root</span><span class="p">,</span> <span class="n">claude_config_dir</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
-</span><span data-line="686">    <span class="n">tasks_path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">tasks</span><span class="p">)</span> <span class="k">if</span> <span class="n">tasks</span> <span class="k">else</span> <span class="n">evals</span><span class="o">.</span><span class="n">golden_tasks_path</span><span class="p">(</span><span class="n">sr</span><span class="p">)</span>
-</span><span data-line="687">    <span class="k">if</span> <span class="n">tasks</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">tasks_path</span><span class="o">.</span><span class="n">is_file</span><span class="p">():</span>
-</span><span data-line="688">        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Error: </span><span class="si">{</span><span class="n">tasks</span><span class="si">}</span><span class="s2"> is not a file"</span><span class="p">,</span> <span class="n">file</span><span class="o">=</span><span class="n">sys</span><span class="o">.</span><span class="n">stderr</span><span class="p">)</span>
-</span><span data-line="689">        <span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
-</span><span data-line="690">    <span class="k">try</span><span class="p">:</span>
-</span><span data-line="691">        <span class="n">golden_tasks</span> <span class="o">=</span> <span class="p">(</span>
-</span><span data-line="692">            <span class="n">evals</span><span class="o">.</span><span class="n">load_golden_tasks</span><span class="p">(</span><span class="n">tasks_path</span><span class="p">)</span> <span class="k">if</span> <span class="n">tasks_path</span><span class="o">.</span><span class="n">is_file</span><span class="p">()</span> <span class="k">else</span> <span class="kc">None</span>
-</span><span data-line="693">        <span class="p">)</span>
-</span><span data-line="694">    <span class="k">except</span> <span class="ne">ValueError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>  <span class="c1"># JSONDecodeError is a ValueError</span>
-</span><span data-line="695">        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Error: cannot read the golden tasks: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">file</span><span class="o">=</span><span class="n">sys</span><span class="o">.</span><span class="n">stderr</span><span class="p">)</span>
-</span><span data-line="696">        <span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
-</span><span data-line="697">    <span class="k">if</span> <span class="n">judge</span> <span class="o">==</span> <span class="s2">"anthropic"</span><span class="p">:</span>
-</span><span data-line="698">        <span class="k">try</span><span class="p">:</span>
-</span><span data-line="699">            <span class="n">the_judge</span><span class="p">,</span> <span class="n">agent</span> <span class="o">=</span> <span class="n">evals</span><span class="o">.</span><span class="n">anthropic_judge</span><span class="p">(),</span> <span class="n">evals</span><span class="o">.</span><span class="n">anthropic_agent</span><span class="p">()</span>
-</span><span data-line="700">        <span class="k">except</span> <span class="p">(</span>
-</span><span data-line="701">            <span class="ne">Exception</span>
-</span><span data-line="702">        <span class="p">)</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>  <span class="c1"># no SDK (ImportError) or no API key (the SDK's own error)</span>
-</span><span data-line="703">            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Error: cannot start the paid judge: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">file</span><span class="o">=</span><span class="n">sys</span><span class="o">.</span><span class="n">stderr</span><span class="p">)</span>
-</span><span data-line="704">            <span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
-</span><span data-line="705">    <span class="k">else</span><span class="p">:</span>
-</span><span data-line="706">        <span class="n">the_judge</span><span class="p">,</span> <span class="n">agent</span> <span class="o">=</span> <span class="n">evals</span><span class="o">.</span><span class="n">rubric_judge</span><span class="p">,</span> <span class="n">evals</span><span class="o">.</span><span class="n">echo_agent</span>
-</span><span data-line="707">
-</span><span data-line="708">    <span class="kn">from</span><span class="w"> </span><span class="nn">opsward.portability</span><span class="w"> </span><span class="kn">import</span> <span class="n">claude_md_as_read</span>
-</span><span data-line="709">
-</span><span data-line="710">    <span class="n">config</span> <span class="o">=</span> <span class="n">claude_md_as_read</span><span class="p">(</span><span class="n">sr</span><span class="p">)</span>
-</span><span data-line="711">    <span class="n">judged</span> <span class="o">=</span> <span class="p">(</span>
-</span><span data-line="712">        <span class="n">evals</span><span class="o">.</span><span class="n">judge_claude_md</span><span class="p">(</span><span class="n">config</span><span class="p">,</span> <span class="n">judge</span><span class="o">=</span><span class="n">the_judge</span><span class="p">,</span> <span class="n">samples</span><span class="o">=</span><span class="n">samples</span><span class="p">)</span>
-</span><span data-line="713">        <span class="k">if</span> <span class="n">sr</span><span class="o">.</span><span class="n">claude_md_path</span>
-</span><span data-line="714">        <span class="k">else</span> <span class="kc">None</span>
-</span><span data-line="715">    <span class="p">)</span>
-</span><span data-line="716">    <span class="k">try</span><span class="p">:</span>
-</span><span data-line="717">        <span class="n">golden</span> <span class="o">=</span> <span class="p">(</span>
-</span><span data-line="718">            <span class="n">evals</span><span class="o">.</span><span class="n">run_golden_tasks</span><span class="p">(</span><span class="n">golden_tasks</span><span class="p">,</span> <span class="n">agent</span><span class="o">=</span><span class="n">agent</span><span class="p">,</span> <span class="n">config</span><span class="o">=</span><span class="n">config</span><span class="p">,</span> <span class="n">runs</span><span class="o">=</span><span class="n">runs</span><span class="p">)</span>
-</span><span data-line="719">            <span class="k">if</span> <span class="n">golden_tasks</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
-</span><span data-line="720">            <span class="k">else</span> <span class="kc">None</span>
-</span><span data-line="721">        <span class="p">)</span>
-</span><span data-line="722">    <span class="k">except</span> <span class="ne">ValueError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>  <span class="c1"># e.g. two tasks share a name</span>
-</span><span data-line="723">        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Error: bad golden tasks: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">file</span><span class="o">=</span><span class="n">sys</span><span class="o">.</span><span class="n">stderr</span><span class="p">)</span>
-</span><span data-line="724">        <span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
-</span><span data-line="725">    <span class="k">if</span> <span class="nb">format</span> <span class="o">==</span> <span class="s2">"json"</span><span class="p">:</span>
-</span><span data-line="726">        <span class="n">out</span> <span class="o">=</span> <span class="p">{</span>
-</span><span data-line="727">            <span class="s2">"project"</span><span class="p">:</span> <span class="n">root</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
-</span><span data-line="728">            <span class="s2">"judge"</span><span class="p">:</span> <span class="n">judged</span><span class="o">.</span><span class="n">to_dict</span><span class="p">()</span> <span class="k">if</span> <span class="n">judged</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="729">            <span class="s2">"golden"</span><span class="p">:</span> <span class="n">golden</span><span class="o">.</span><span class="n">to_dict</span><span class="p">()</span> <span class="k">if</span> <span class="n">golden</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="730">        <span class="p">}</span>
-</span><span data-line="731">        <span class="nb">print</span><span class="p">(</span><span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">out</span><span class="p">,</span> <span class="n">indent</span><span class="o">=</span><span class="mi">2</span><span class="p">))</span>
-</span><span data-line="732">        <span class="k">return</span>
-</span><span data-line="733">    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">root</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">: evals (report only)"</span><span class="p">)</span>
-</span><span data-line="734">    <span class="nb">print</span><span class="p">(</span><span class="n">judged</span> <span class="k">if</span> <span class="n">judged</span> <span class="k">else</span> <span class="s2">"Judge: no CLAUDE.md to judge"</span><span class="p">)</span>
-</span><span data-line="735">    <span class="k">if</span> <span class="n">golden</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="736">        <span class="nb">print</span><span class="p">(</span><span class="n">golden</span><span class="p">)</span>
-</span><span data-line="737">    <span class="k">else</span><span class="p">:</span>
-</span><span data-line="738">        <span class="nb">print</span><span class="p">(</span>
-</span><span data-line="739">            <span class="sa">f</span><span class="s2">"Golden tasks: none (add </span><span class="si">{</span><span class="n">evals</span><span class="o">.</span><span class="n">DFLT_GOLDEN_TASKS_RELPATH</span><span class="si">}</span><span class="s2"> under the "</span>
-</span><span data-line="740">            <span class="s2">"docs folder, or pass --tasks)"</span>
-</span><span data-line="741">        <span class="p">)</span></div>
+</span><span data-line="672"><span class="sd">    :param project_root: the project directory</span>
+</span><span data-line="673"><span class="sd">    :param judge: 'rubric' (free) or 'anthropic' (paid model calls)</span>
+</span><span data-line="674"><span class="sd">    :param samples: judge samples per dimension (the median is reported)</span>
+</span><span data-line="675"><span class="sd">    :param tasks: golden-tasks JSON file (default: &lt;docs&gt;/evals/golden_tasks.json, if present)</span>
+</span><span data-line="676"><span class="sd">    :param runs: runs per golden task and arm</span>
+</span><span data-line="677"><span class="sd">    :param format: output format — 'text' or 'json'</span>
+</span><span data-line="678"><span class="sd">    :param primitive: one skill or agent to evaluate (NAME, skill:NAME or agent:NAME)</span>
+</span><span data-line="679"><span class="sd">    :param min_delta: with --primitive, flag a with-minus-without pass-rate delta below this</span>
+</span><span data-line="680"><span class="sd">    """</span>
+</span><span data-line="681">    <span class="kn">from</span><span class="w"> </span><span class="nn">opsward</span><span class="w"> </span><span class="kn">import</span> <span class="n">evals</span>
+</span><span data-line="682">
+</span><span data-line="683">    <span class="k">if</span> <span class="nb">format</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"text"</span><span class="p">,</span> <span class="s2">"json"</span><span class="p">):</span>
+</span><span data-line="684">        <span class="nb">print</span><span class="p">(</span><span class="s2">"Error: format must be 'text' or 'json'"</span><span class="p">,</span> <span class="n">file</span><span class="o">=</span><span class="n">sys</span><span class="o">.</span><span class="n">stderr</span><span class="p">)</span>
+</span><span data-line="685">        <span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+</span><span data-line="686">    <span class="k">if</span> <span class="n">judge</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"rubric"</span><span class="p">,</span> <span class="s2">"anthropic"</span><span class="p">):</span>
+</span><span data-line="687">        <span class="nb">print</span><span class="p">(</span><span class="s2">"Error: judge must be 'rubric' or 'anthropic'"</span><span class="p">,</span> <span class="n">file</span><span class="o">=</span><span class="n">sys</span><span class="o">.</span><span class="n">stderr</span><span class="p">)</span>
+</span><span data-line="688">        <span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+</span><span data-line="689">    <span class="k">if</span> <span class="n">samples</span> <span class="o">&lt;</span> <span class="mi">1</span> <span class="ow">or</span> <span class="n">runs</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">:</span>
+</span><span data-line="690">        <span class="nb">print</span><span class="p">(</span><span class="s2">"Error: samples and runs must be at least 1"</span><span class="p">,</span> <span class="n">file</span><span class="o">=</span><span class="n">sys</span><span class="o">.</span><span class="n">stderr</span><span class="p">)</span>
+</span><span data-line="691">        <span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+</span><span data-line="692">    <span class="k">if</span> <span class="ow">not</span> <span class="o">-</span><span class="mf">1.0</span> <span class="o">&lt;=</span> <span class="n">min_delta</span> <span class="o">&lt;=</span> <span class="mf">1.0</span><span class="p">:</span>
+</span><span data-line="693">        <span class="nb">print</span><span class="p">(</span><span class="s2">"Error: min-delta must be between -1 and 1"</span><span class="p">,</span> <span class="n">file</span><span class="o">=</span><span class="n">sys</span><span class="o">.</span><span class="n">stderr</span><span class="p">)</span>
+</span><span data-line="694">        <span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+</span><span data-line="695">    <span class="k">if</span> <span class="n">min_delta</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">primitive</span><span class="p">:</span>
+</span><span data-line="696">        <span class="nb">print</span><span class="p">(</span><span class="s2">"Error: --min-delta needs --primitive"</span><span class="p">,</span> <span class="n">file</span><span class="o">=</span><span class="n">sys</span><span class="o">.</span><span class="n">stderr</span><span class="p">)</span>
+</span><span data-line="697">        <span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+</span><span data-line="698">    <span class="n">root</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">project_root</span><span class="p">)</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span>
+</span><span data-line="699">    <span class="k">if</span> <span class="ow">not</span> <span class="n">root</span><span class="o">.</span><span class="n">is_dir</span><span class="p">():</span>
+</span><span data-line="700">        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Error: </span><span class="si">{</span><span class="n">project_root</span><span class="si">}</span><span class="s2"> is not a directory"</span><span class="p">,</span> <span class="n">file</span><span class="o">=</span><span class="n">sys</span><span class="o">.</span><span class="n">stderr</span><span class="p">)</span>
+</span><span data-line="701">        <span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+</span><span data-line="702">    <span class="n">sr</span> <span class="o">=</span> <span class="n">scan</span><span class="p">(</span><span class="n">root</span><span class="p">,</span> <span class="n">claude_config_dir</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+</span><span data-line="703">    <span class="n">tasks_path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">tasks</span><span class="p">)</span> <span class="k">if</span> <span class="n">tasks</span> <span class="k">else</span> <span class="n">evals</span><span class="o">.</span><span class="n">golden_tasks_path</span><span class="p">(</span><span class="n">sr</span><span class="p">)</span>
+</span><span data-line="704">    <span class="k">if</span> <span class="n">tasks</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">tasks_path</span><span class="o">.</span><span class="n">is_file</span><span class="p">():</span>
+</span><span data-line="705">        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Error: </span><span class="si">{</span><span class="n">tasks</span><span class="si">}</span><span class="s2"> is not a file"</span><span class="p">,</span> <span class="n">file</span><span class="o">=</span><span class="n">sys</span><span class="o">.</span><span class="n">stderr</span><span class="p">)</span>
+</span><span data-line="706">        <span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+</span><span data-line="707">    <span class="k">try</span><span class="p">:</span>
+</span><span data-line="708">        <span class="n">golden_tasks</span> <span class="o">=</span> <span class="p">(</span>
+</span><span data-line="709">            <span class="n">evals</span><span class="o">.</span><span class="n">load_golden_tasks</span><span class="p">(</span><span class="n">tasks_path</span><span class="p">)</span> <span class="k">if</span> <span class="n">tasks_path</span><span class="o">.</span><span class="n">is_file</span><span class="p">()</span> <span class="k">else</span> <span class="kc">None</span>
+</span><span data-line="710">        <span class="p">)</span>
+</span><span data-line="711">    <span class="k">except</span> <span class="ne">ValueError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>  <span class="c1"># JSONDecodeError is a ValueError</span>
+</span><span data-line="712">        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Error: cannot read the golden tasks: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">file</span><span class="o">=</span><span class="n">sys</span><span class="o">.</span><span class="n">stderr</span><span class="p">)</span>
+</span><span data-line="713">        <span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+</span><span data-line="714">    <span class="k">if</span> <span class="n">judge</span> <span class="o">==</span> <span class="s2">"anthropic"</span><span class="p">:</span>
+</span><span data-line="715">        <span class="k">try</span><span class="p">:</span>
+</span><span data-line="716">            <span class="n">the_judge</span><span class="p">,</span> <span class="n">agent</span> <span class="o">=</span> <span class="n">evals</span><span class="o">.</span><span class="n">anthropic_judge</span><span class="p">(),</span> <span class="n">evals</span><span class="o">.</span><span class="n">anthropic_agent</span><span class="p">()</span>
+</span><span data-line="717">        <span class="k">except</span> <span class="p">(</span>
+</span><span data-line="718">            <span class="ne">Exception</span>
+</span><span data-line="719">        <span class="p">)</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>  <span class="c1"># no SDK (ImportError) or no API key (the SDK's own error)</span>
+</span><span data-line="720">            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Error: cannot start the paid judge: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">file</span><span class="o">=</span><span class="n">sys</span><span class="o">.</span><span class="n">stderr</span><span class="p">)</span>
+</span><span data-line="721">            <span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+</span><span data-line="722">    <span class="k">else</span><span class="p">:</span>
+</span><span data-line="723">        <span class="n">the_judge</span><span class="p">,</span> <span class="n">agent</span> <span class="o">=</span> <span class="n">evals</span><span class="o">.</span><span class="n">rubric_judge</span><span class="p">,</span> <span class="n">evals</span><span class="o">.</span><span class="n">echo_agent</span>
+</span><span data-line="724">
+</span><span data-line="725">    <span class="kn">from</span><span class="w"> </span><span class="nn">opsward.portability</span><span class="w"> </span><span class="kn">import</span> <span class="n">claude_md_as_read</span>
+</span><span data-line="726">
+</span><span data-line="727">    <span class="n">config</span> <span class="o">=</span> <span class="n">claude_md_as_read</span><span class="p">(</span><span class="n">sr</span><span class="p">)</span>
+</span><span data-line="728">    <span class="n">the_primitive</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span data-line="729">    <span class="k">if</span> <span class="n">primitive</span><span class="p">:</span>
+</span><span data-line="730">        <span class="k">try</span><span class="p">:</span>
+</span><span data-line="731">            <span class="n">the_primitive</span> <span class="o">=</span> <span class="n">evals</span><span class="o">.</span><span class="n">find_primitive</span><span class="p">(</span><span class="n">sr</span><span class="p">,</span> <span class="n">primitive</span><span class="p">)</span>
+</span><span data-line="732">        <span class="k">except</span> <span class="ne">LookupError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+</span><span data-line="733">            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Error: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">file</span><span class="o">=</span><span class="n">sys</span><span class="o">.</span><span class="n">stderr</span><span class="p">)</span>
+</span><span data-line="734">            <span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+</span><span data-line="735">        <span class="k">if</span> <span class="n">golden_tasks</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="736">            <span class="nb">print</span><span class="p">(</span>
+</span><span data-line="737">                <span class="s2">"Error: --primitive needs golden tasks (add "</span>
+</span><span data-line="738">                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">evals</span><span class="o">.</span><span class="n">DFLT_GOLDEN_TASKS_RELPATH</span><span class="si">}</span><span class="s2"> under the docs folder, or pass --tasks)"</span><span class="p">,</span>
+</span><span data-line="739">                <span class="n">file</span><span class="o">=</span><span class="n">sys</span><span class="o">.</span><span class="n">stderr</span><span class="p">,</span>
+</span><span data-line="740">            <span class="p">)</span>
+</span><span data-line="741">            <span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+</span><span data-line="742">    <span class="n">judged</span> <span class="o">=</span> <span class="p">(</span>
+</span><span data-line="743">        <span class="n">evals</span><span class="o">.</span><span class="n">judge_claude_md</span><span class="p">(</span><span class="n">config</span><span class="p">,</span> <span class="n">judge</span><span class="o">=</span><span class="n">the_judge</span><span class="p">,</span> <span class="n">samples</span><span class="o">=</span><span class="n">samples</span><span class="p">)</span>
+</span><span data-line="744">        <span class="k">if</span> <span class="n">sr</span><span class="o">.</span><span class="n">claude_md_path</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">the_primitive</span>
+</span><span data-line="745">        <span class="k">else</span> <span class="kc">None</span>
+</span><span data-line="746">    <span class="p">)</span>
+</span><span data-line="747">    <span class="k">try</span><span class="p">:</span>
+</span><span data-line="748">        <span class="k">if</span> <span class="n">golden_tasks</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="749">            <span class="n">golden</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span data-line="750">        <span class="k">elif</span> <span class="n">the_primitive</span><span class="p">:</span>
+</span><span data-line="751">            <span class="n">golden</span> <span class="o">=</span> <span class="n">evals</span><span class="o">.</span><span class="n">run_primitive_eval</span><span class="p">(</span>
+</span><span data-line="752">                <span class="n">golden_tasks</span><span class="p">,</span>
+</span><span data-line="753">                <span class="n">agent</span><span class="o">=</span><span class="n">agent</span><span class="p">,</span>
+</span><span data-line="754">                <span class="n">config</span><span class="o">=</span><span class="n">config</span><span class="p">,</span>
+</span><span data-line="755">                <span class="n">primitive</span><span class="o">=</span><span class="n">the_primitive</span><span class="p">,</span>
+</span><span data-line="756">                <span class="n">runs</span><span class="o">=</span><span class="n">runs</span><span class="p">,</span>
+</span><span data-line="757">                <span class="n">min_delta</span><span class="o">=</span><span class="n">min_delta</span><span class="p">,</span>
+</span><span data-line="758">            <span class="p">)</span>
+</span><span data-line="759">        <span class="k">else</span><span class="p">:</span>
+</span><span data-line="760">            <span class="n">golden</span> <span class="o">=</span> <span class="n">evals</span><span class="o">.</span><span class="n">run_golden_tasks</span><span class="p">(</span>
+</span><span data-line="761">                <span class="n">golden_tasks</span><span class="p">,</span> <span class="n">agent</span><span class="o">=</span><span class="n">agent</span><span class="p">,</span> <span class="n">config</span><span class="o">=</span><span class="n">config</span><span class="p">,</span> <span class="n">runs</span><span class="o">=</span><span class="n">runs</span>
+</span><span data-line="762">            <span class="p">)</span>
+</span><span data-line="763">    <span class="k">except</span> <span class="ne">ValueError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>  <span class="c1"># e.g. two tasks share a name</span>
+</span><span data-line="764">        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Error: bad golden tasks: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">file</span><span class="o">=</span><span class="n">sys</span><span class="o">.</span><span class="n">stderr</span><span class="p">)</span>
+</span><span data-line="765">        <span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+</span><span data-line="766">    <span class="k">if</span> <span class="nb">format</span> <span class="o">==</span> <span class="s2">"json"</span><span class="p">:</span>
+</span><span data-line="767">        <span class="n">out</span> <span class="o">=</span> <span class="p">{</span>
+</span><span data-line="768">            <span class="s2">"project"</span><span class="p">:</span> <span class="n">root</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
+</span><span data-line="769">            <span class="s2">"judge"</span><span class="p">:</span> <span class="n">judged</span><span class="o">.</span><span class="n">to_dict</span><span class="p">()</span> <span class="k">if</span> <span class="n">judged</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="770">            <span class="s2">"golden"</span><span class="p">:</span> <span class="n">golden</span><span class="o">.</span><span class="n">to_dict</span><span class="p">()</span> <span class="k">if</span> <span class="n">golden</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="771">        <span class="p">}</span>
+</span><span data-line="772">        <span class="nb">print</span><span class="p">(</span><span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">out</span><span class="p">,</span> <span class="n">indent</span><span class="o">=</span><span class="mi">2</span><span class="p">))</span>
+</span><span data-line="773">        <span class="k">return</span>
+</span><span data-line="774">    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">root</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">: evals (report only)"</span><span class="p">)</span>
+</span><span data-line="775">    <span class="k">if</span> <span class="ow">not</span> <span class="n">the_primitive</span><span class="p">:</span>
+</span><span data-line="776">        <span class="nb">print</span><span class="p">(</span><span class="n">judged</span> <span class="k">if</span> <span class="n">judged</span> <span class="k">else</span> <span class="s2">"Judge: no CLAUDE.md to judge"</span><span class="p">)</span>
+</span><span data-line="777">    <span class="k">if</span> <span class="n">golden</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="778">        <span class="nb">print</span><span class="p">(</span><span class="n">golden</span><span class="p">)</span>
+</span><span data-line="779">    <span class="k">else</span><span class="p">:</span>
+</span><span data-line="780">        <span class="nb">print</span><span class="p">(</span>
+</span><span data-line="781">            <span class="sa">f</span><span class="s2">"Golden tasks: none (add </span><span class="si">{</span><span class="n">evals</span><span class="o">.</span><span class="n">DFLT_GOLDEN_TASKS_RELPATH</span><span class="si">}</span><span class="s2"> under the "</span>
+</span><span data-line="782">            <span class="s2">"docs folder, or pass --tasks)"</span>
+</span><span data-line="783">        <span class="p">)</span></div>
 
-</span><span data-line="742">
-</span><span data-line="743">
+</span><span data-line="784">
+</span><span data-line="785">
 <div class="viewcode-block" id="weekly">
 <a class="viewcode-back" href="../../_autosummary/opsward.cli.html#opsward.cli.weekly">[docs]</a>
-</span><span data-line="744"><span class="k">def</span><span class="w"> </span><span class="nf">weekly</span><span class="p">(</span>
-</span><span data-line="745">    <span class="n">days</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mi">30</span><span class="p">,</span>
-</span><span data-line="746">    <span class="nb">format</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"text"</span><span class="p">,</span>
-</span><span data-line="747">    <span class="n">no_save</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
-</span><span data-line="748"><span class="p">):</span>
-</span><span data-line="749"><span class="w">    </span><span class="sd">"""Print the agent setup's five numbers over the last DAYS, and one proposed change.</span>
-</span><span data-line="750">
-</span><span data-line="751"><span class="sd">    Search before write, skills never invoked, package CLAUDE.md loaded before edit,</span>
-</span><span data-line="752"><span class="sd">    component issues per week, corrections written back: read from this machine's Claude</span>
-</span><span data-line="753"><span class="sd">    Code transcripts, its skills folder, ``gh`` and the fix-at-source event log, compared</span>
-</span><span data-line="754"><span class="sd">    with the last run (kept in ~/.local/share/opsward/weekly). Report-only: the change is</span>
-</span><span data-line="755"><span class="sd">    yours to pick.</span>
-</span><span data-line="756">
-</span><span data-line="757"><span class="sd">    :param days: the window, in days</span>
-</span><span data-line="758"><span class="sd">    :param format: output format — 'text' (a markdown page) or 'json'</span>
-</span><span data-line="759"><span class="sd">    :param no_save: do not record this run as the next one's "last time"</span>
-</span><span data-line="760"><span class="sd">    """</span>
-</span><span data-line="761">    <span class="kn">from</span><span class="w"> </span><span class="nn">opsward.weekly</span><span class="w"> </span><span class="kn">import</span> <span class="n">render</span>
-</span><span data-line="762">    <span class="kn">from</span><span class="w"> </span><span class="nn">opsward.weekly</span><span class="w"> </span><span class="kn">import</span> <span class="n">weekly</span> <span class="k">as</span> <span class="n">look</span>
-</span><span data-line="763">
-</span><span data-line="764">    <span class="k">if</span> <span class="nb">format</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"text"</span><span class="p">,</span> <span class="s2">"json"</span><span class="p">):</span>
-</span><span data-line="765">        <span class="nb">print</span><span class="p">(</span><span class="s2">"Error: format must be 'text' or 'json'"</span><span class="p">,</span> <span class="n">file</span><span class="o">=</span><span class="n">sys</span><span class="o">.</span><span class="n">stderr</span><span class="p">)</span>
-</span><span data-line="766">        <span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
-</span><span data-line="767">    <span class="n">result</span> <span class="o">=</span> <span class="n">look</span><span class="p">(</span><span class="n">days</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="n">days</span><span class="p">),</span> <span class="n">save</span><span class="o">=</span><span class="ow">not</span> <span class="n">no_save</span><span class="p">)</span>
-</span><span data-line="768">    <span class="nb">print</span><span class="p">(</span><span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="n">indent</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span> <span class="k">if</span> <span class="nb">format</span> <span class="o">==</span> <span class="s2">"json"</span> <span class="k">else</span> <span class="n">render</span><span class="p">(</span><span class="n">result</span><span class="p">),</span> <span class="n">end</span><span class="o">=</span><span class="s2">""</span><span class="p">)</span></div>
+</span><span data-line="786"><span class="k">def</span><span class="w"> </span><span class="nf">weekly</span><span class="p">(</span>
+</span><span data-line="787">    <span class="n">days</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mi">30</span><span class="p">,</span>
+</span><span data-line="788">    <span class="nb">format</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"text"</span><span class="p">,</span>
+</span><span data-line="789">    <span class="n">no_save</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+</span><span data-line="790"><span class="p">):</span>
+</span><span data-line="791"><span class="w">    </span><span class="sd">"""Print the agent setup's five numbers over the last DAYS, and one proposed change.</span>
+</span><span data-line="792">
+</span><span data-line="793"><span class="sd">    Search before write, skills never invoked, package CLAUDE.md loaded before edit,</span>
+</span><span data-line="794"><span class="sd">    component issues per week, corrections written back: read from this machine's Claude</span>
+</span><span data-line="795"><span class="sd">    Code transcripts, its skills folder, ``gh`` and the fix-at-source event log, compared</span>
+</span><span data-line="796"><span class="sd">    with the last run (kept in ~/.local/share/opsward/weekly). Report-only: the change is</span>
+</span><span data-line="797"><span class="sd">    yours to pick.</span>
+</span><span data-line="798">
+</span><span data-line="799"><span class="sd">    :param days: the window, in days</span>
+</span><span data-line="800"><span class="sd">    :param format: output format — 'text' (a markdown page) or 'json'</span>
+</span><span data-line="801"><span class="sd">    :param no_save: do not record this run as the next one's "last time"</span>
+</span><span data-line="802"><span class="sd">    """</span>
+</span><span data-line="803">    <span class="kn">from</span><span class="w"> </span><span class="nn">opsward.weekly</span><span class="w"> </span><span class="kn">import</span> <span class="n">render</span>
+</span><span data-line="804">    <span class="kn">from</span><span class="w"> </span><span class="nn">opsward.weekly</span><span class="w"> </span><span class="kn">import</span> <span class="n">weekly</span> <span class="k">as</span> <span class="n">look</span>
+</span><span data-line="805">
+</span><span data-line="806">    <span class="k">if</span> <span class="nb">format</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"text"</span><span class="p">,</span> <span class="s2">"json"</span><span class="p">):</span>
+</span><span data-line="807">        <span class="nb">print</span><span class="p">(</span><span class="s2">"Error: format must be 'text' or 'json'"</span><span class="p">,</span> <span class="n">file</span><span class="o">=</span><span class="n">sys</span><span class="o">.</span><span class="n">stderr</span><span class="p">)</span>
+</span><span data-line="808">        <span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+</span><span data-line="809">    <span class="n">result</span> <span class="o">=</span> <span class="n">look</span><span class="p">(</span><span class="n">days</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="n">days</span><span class="p">),</span> <span class="n">save</span><span class="o">=</span><span class="ow">not</span> <span class="n">no_save</span><span class="p">)</span>
+</span><span data-line="810">    <span class="nb">print</span><span class="p">(</span><span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="n">indent</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span> <span class="k">if</span> <span class="nb">format</span> <span class="o">==</span> <span class="s2">"json"</span> <span class="k">else</span> <span class="n">render</span><span class="p">(</span><span class="n">result</span><span class="p">),</span> <span class="n">end</span><span class="o">=</span><span class="s2">""</span><span class="p">)</span></div>
 
-</span><span data-line="769">
-</span><span data-line="770">
+</span><span data-line="811">
+</span><span data-line="812">
 <div class="viewcode-block" id="roster">
 <a class="viewcode-back" href="../../_autosummary/opsward.cli.html#opsward.cli.roster">[docs]</a>
-</span><span data-line="771"><span class="k">def</span><span class="w"> </span><span class="nf">roster</span><span class="p">(</span>
-</span><span data-line="772">    <span class="n">project</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-</span><span data-line="773">    <span class="n">check</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
-</span><span data-line="774">    <span class="n">out</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
-</span><span data-line="775"><span class="p">):</span>
-</span><span data-line="776"><span class="w">    </span><span class="sd">"""Write (or check) roster.yaml from the metadata.equerry of skills and agents.</span>
-</span><span data-line="777">
-</span><span data-line="778"><span class="sd">    Reads .claude/skills/*/SKILL.md and .claude/agents/*.md of PROJECT; a primitive that</span>
-</span><span data-line="779"><span class="sd">    declares ``metadata: equerry: {team: ..., class: ..., origin: ..., version: ...,</span>
-</span><span data-line="780"><span class="sd">    status: ...}`` is one roster entry (id team/name). Exits 2, writing nothing, when a</span>
-</span><span data-line="781"><span class="sd">    declaration is malformed. With --check nothing is written: exit 1 when the file on</span>
-</span><span data-line="782"><span class="sd">    disk is not what the primitives declare.</span>
-</span><span data-line="783">
-</span><span data-line="784"><span class="sd">    :param project: the project directory</span>
-</span><span data-line="785"><span class="sd">    :param check: compare roster.yaml with the primitives instead of writing it</span>
-</span><span data-line="786"><span class="sd">    :param out: the roster file (default: PROJECT/roster.yaml)</span>
-</span><span data-line="787"><span class="sd">    """</span>
-</span><span data-line="788">    <span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
-</span><span data-line="789">
-</span><span data-line="790">    <span class="kn">from</span><span class="w"> </span><span class="nn">opsward</span><span class="w"> </span><span class="kn">import</span> <span class="n">roster</span> <span class="k">as</span> <span class="n">r</span>
-</span><span data-line="791">
-</span><span data-line="792">    <span class="n">items</span><span class="p">,</span> <span class="n">problems</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">entries</span><span class="p">(</span><span class="n">project</span><span class="p">)</span>
-</span><span data-line="793">    <span class="k">if</span> <span class="n">problems</span><span class="p">:</span>
-</span><span data-line="794">        <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">problems</span><span class="p">:</span>
-</span><span data-line="795">            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Error: </span><span class="si">{</span><span class="n">p</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">file</span><span class="o">=</span><span class="n">sys</span><span class="o">.</span><span class="n">stderr</span><span class="p">)</span>
-</span><span data-line="796">        <span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
-</span><span data-line="797">    <span class="n">target</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">out</span><span class="p">)</span> <span class="k">if</span> <span class="n">out</span> <span class="k">else</span> <span class="n">Path</span><span class="p">(</span><span class="n">project</span><span class="p">)</span> <span class="o">/</span> <span class="n">r</span><span class="o">.</span><span class="n">ROSTER_FILE</span>
-</span><span data-line="798">    <span class="k">if</span> <span class="n">check</span><span class="p">:</span>
-</span><span data-line="799">        <span class="n">ok</span><span class="p">,</span> <span class="n">why</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">check</span><span class="p">(</span><span class="n">project</span><span class="p">,</span> <span class="n">path</span><span class="o">=</span><span class="n">target</span><span class="p">)</span>
-</span><span data-line="800">        <span class="nb">print</span><span class="p">(</span>
-</span><span data-line="801">            <span class="s2">"roster.yaml is current"</span> <span class="k">if</span> <span class="n">ok</span> <span class="k">else</span> <span class="sa">f</span><span class="s2">"Error: </span><span class="si">{</span><span class="n">why</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
-</span><span data-line="802">            <span class="n">file</span><span class="o">=</span><span class="kc">None</span> <span class="k">if</span> <span class="n">ok</span> <span class="k">else</span> <span class="n">sys</span><span class="o">.</span><span class="n">stderr</span><span class="p">,</span>
-</span><span data-line="803">        <span class="p">)</span>
-</span><span data-line="804">        <span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="mi">0</span> <span class="k">if</span> <span class="n">ok</span> <span class="k">else</span> <span class="mi">1</span><span class="p">)</span>
-</span><span data-line="805">    <span class="n">target</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">render</span><span class="p">(</span><span class="n">items</span><span class="p">),</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span>
-</span><span data-line="806">    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">target</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">items</span><span class="p">)</span><span class="si">}</span><span class="s2"> primitive(s)"</span><span class="p">)</span></div>
+</span><span data-line="813"><span class="k">def</span><span class="w"> </span><span class="nf">roster</span><span class="p">(</span>
+</span><span data-line="814">    <span class="n">project</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+</span><span data-line="815">    <span class="n">check</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+</span><span data-line="816">    <span class="n">out</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+</span><span data-line="817"><span class="p">):</span>
+</span><span data-line="818"><span class="w">    </span><span class="sd">"""Write (or check) roster.yaml from the metadata.equerry of skills and agents.</span>
+</span><span data-line="819">
+</span><span data-line="820"><span class="sd">    Reads .claude/skills/*/SKILL.md and .claude/agents/*.md of PROJECT; a primitive that</span>
+</span><span data-line="821"><span class="sd">    declares ``metadata: equerry: {team: ..., class: ..., origin: ..., version: ...,</span>
+</span><span data-line="822"><span class="sd">    status: ...}`` is one roster entry (id team/name). Exits 2, writing nothing, when a</span>
+</span><span data-line="823"><span class="sd">    declaration is malformed. With --check nothing is written: exit 1 when the file on</span>
+</span><span data-line="824"><span class="sd">    disk is not what the primitives declare.</span>
+</span><span data-line="825">
+</span><span data-line="826"><span class="sd">    :param project: the project directory</span>
+</span><span data-line="827"><span class="sd">    :param check: compare roster.yaml with the primitives instead of writing it</span>
+</span><span data-line="828"><span class="sd">    :param out: the roster file (default: PROJECT/roster.yaml)</span>
+</span><span data-line="829"><span class="sd">    """</span>
+</span><span data-line="830">    <span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+</span><span data-line="831">
+</span><span data-line="832">    <span class="kn">from</span><span class="w"> </span><span class="nn">opsward</span><span class="w"> </span><span class="kn">import</span> <span class="n">roster</span> <span class="k">as</span> <span class="n">r</span>
+</span><span data-line="833">
+</span><span data-line="834">    <span class="n">items</span><span class="p">,</span> <span class="n">problems</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">entries</span><span class="p">(</span><span class="n">project</span><span class="p">)</span>
+</span><span data-line="835">    <span class="k">if</span> <span class="n">problems</span><span class="p">:</span>
+</span><span data-line="836">        <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">problems</span><span class="p">:</span>
+</span><span data-line="837">            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Error: </span><span class="si">{</span><span class="n">p</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">file</span><span class="o">=</span><span class="n">sys</span><span class="o">.</span><span class="n">stderr</span><span class="p">)</span>
+</span><span data-line="838">        <span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+</span><span data-line="839">    <span class="n">target</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">out</span><span class="p">)</span> <span class="k">if</span> <span class="n">out</span> <span class="k">else</span> <span class="n">Path</span><span class="p">(</span><span class="n">project</span><span class="p">)</span> <span class="o">/</span> <span class="n">r</span><span class="o">.</span><span class="n">ROSTER_FILE</span>
+</span><span data-line="840">    <span class="k">if</span> <span class="n">check</span><span class="p">:</span>
+</span><span data-line="841">        <span class="n">ok</span><span class="p">,</span> <span class="n">why</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">check</span><span class="p">(</span><span class="n">project</span><span class="p">,</span> <span class="n">path</span><span class="o">=</span><span class="n">target</span><span class="p">)</span>
+</span><span data-line="842">        <span class="nb">print</span><span class="p">(</span>
+</span><span data-line="843">            <span class="s2">"roster.yaml is current"</span> <span class="k">if</span> <span class="n">ok</span> <span class="k">else</span> <span class="sa">f</span><span class="s2">"Error: </span><span class="si">{</span><span class="n">why</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+</span><span data-line="844">            <span class="n">file</span><span class="o">=</span><span class="kc">None</span> <span class="k">if</span> <span class="n">ok</span> <span class="k">else</span> <span class="n">sys</span><span class="o">.</span><span class="n">stderr</span><span class="p">,</span>
+</span><span data-line="845">        <span class="p">)</span>
+</span><span data-line="846">        <span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="mi">0</span> <span class="k">if</span> <span class="n">ok</span> <span class="k">else</span> <span class="mi">1</span><span class="p">)</span>
+</span><span data-line="847">    <span class="n">target</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">render</span><span class="p">(</span><span class="n">items</span><span class="p">),</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span>
+</span><span data-line="848">    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">target</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">items</span><span class="p">)</span><span class="si">}</span><span class="s2"> primitive(s)"</span><span class="p">)</span></div>
 
-</span><span data-line="807">
-</span><span data-line="808">
+</span><span data-line="849">
+</span><span data-line="850">
 <div class="viewcode-block" id="memory_audit">
 <a class="viewcode-back" href="../../_autosummary/opsward.cli.html#opsward.cli.memory_audit">[docs]</a>
-</span><span data-line="809"><span class="k">def</span><span class="w"> </span><span class="nf">memory_audit</span><span class="p">(</span>
-</span><span data-line="810">    <span class="n">kinds</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"feedback"</span><span class="p">,</span>
-</span><span data-line="811">    <span class="nb">format</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"text"</span><span class="p">,</span>
-</span><span data-line="812"><span class="p">):</span>
-</span><span data-line="813"><span class="w">    </span><span class="sd">"""List auto-memories that hold fleet-wide rules, and propose who should own each.</span>
-</span><span data-line="814">
-</span><span data-line="815"><span class="sd">    Reads this machine's Claude Code auto-memory (~/.claude/projects/*/memory/*.md). For</span>
-</span><span data-line="816"><span class="sd">    each memory: project or fleet scope (with the reason), near-duplicates in other folders,</span>
-</span><span data-line="817"><span class="sd">    for a fleet-wide one the skill or ~/.claude/CLAUDE.md that should hold it and whether it</span>
-</span><span data-line="818"><span class="sd">    already does, and stubs that only point elsewhere. Report-only: nothing is changed.</span>
-</span><span data-line="819">
-</span><span data-line="820"><span class="sd">    :param kinds: comma-separated memory kinds (user, feedback, project, reference)</span>
-</span><span data-line="821"><span class="sd">    :param format: output format — 'text' (a markdown page) or 'json'</span>
-</span><span data-line="822"><span class="sd">    """</span>
-</span><span data-line="823">    <span class="kn">from</span><span class="w"> </span><span class="nn">opsward.memory_audit</span><span class="w"> </span><span class="kn">import</span> <span class="n">KINDS</span><span class="p">,</span> <span class="n">audit</span><span class="p">,</span> <span class="n">render</span>
-</span><span data-line="824">
-</span><span data-line="825">    <span class="n">chosen</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">k</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">kinds</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">","</span><span class="p">)</span> <span class="k">if</span> <span class="n">k</span><span class="o">.</span><span class="n">strip</span><span class="p">())</span>
-</span><span data-line="826">    <span class="k">if</span> <span class="nb">format</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"text"</span><span class="p">,</span> <span class="s2">"json"</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">chosen</span> <span class="ow">or</span> <span class="nb">set</span><span class="p">(</span><span class="n">chosen</span><span class="p">)</span> <span class="o">-</span> <span class="nb">set</span><span class="p">(</span><span class="n">KINDS</span><span class="p">):</span>
-</span><span data-line="827">        <span class="nb">print</span><span class="p">(</span>
-</span><span data-line="828">            <span class="sa">f</span><span class="s2">"Error: format must be 'text' or 'json', kinds among </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">KINDS</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
-</span><span data-line="829">            <span class="n">file</span><span class="o">=</span><span class="n">sys</span><span class="o">.</span><span class="n">stderr</span><span class="p">,</span>
-</span><span data-line="830">        <span class="p">)</span>
-</span><span data-line="831">        <span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
-</span><span data-line="832">    <span class="n">result</span> <span class="o">=</span> <span class="n">audit</span><span class="p">(</span><span class="n">kinds</span><span class="o">=</span><span class="n">chosen</span><span class="p">)</span>
-</span><span data-line="833">    <span class="nb">print</span><span class="p">(</span><span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="n">indent</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span> <span class="k">if</span> <span class="nb">format</span> <span class="o">==</span> <span class="s2">"json"</span> <span class="k">else</span> <span class="n">render</span><span class="p">(</span><span class="n">result</span><span class="p">),</span> <span class="n">end</span><span class="o">=</span><span class="s2">""</span><span class="p">)</span></div>
-
-</span><span data-line="834">
-</span><span data-line="835">
-</span><span data-line="836"><span class="k">def</span><span class="w"> </span><span class="nf">_card_targets</span><span class="p">(</span><span class="n">targets</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">:</span>
-</span><span data-line="837"><span class="w">    </span><span class="sd">"""Card files for CLI targets: card files, directories holding cards, or card names.</span>
-</span><span data-line="838">
-</span><span data-line="839"><span class="sd">    No target means every card behind this machine's installed skills, agents and hooks.</span>
-</span><span data-line="840"><span class="sd">    A target that yields no card is a usage error (exit 2), never a silent pass.</span>
-</span><span data-line="841"><span class="sd">    """</span>
-</span><span data-line="842">    <span class="kn">from</span><span class="w"> </span><span class="nn">opsward.cards</span><span class="w"> </span><span class="kn">import</span> <span class="n">card_files</span><span class="p">,</span> <span class="n">find_card</span><span class="p">,</span> <span class="n">installed_roots</span>
-</span><span data-line="843">
-</span><span data-line="844">    <span class="k">if</span> <span class="ow">not</span> <span class="n">targets</span><span class="p">:</span>
-</span><span data-line="845">        <span class="k">return</span> <span class="nb">list</span><span class="p">(</span><span class="n">card_files</span><span class="p">(</span><span class="o">*</span><span class="n">installed_roots</span><span class="p">()))</span>
-</span><span data-line="846">    <span class="n">paths</span> <span class="o">=</span> <span class="p">[]</span>
-</span><span data-line="847">    <span class="k">for</span> <span class="n">target</span> <span class="ow">in</span> <span class="n">targets</span><span class="p">:</span>
-</span><span data-line="848">        <span class="n">found</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">card_files</span><span class="p">(</span><span class="n">target</span><span class="p">))</span> <span class="k">if</span> <span class="n">Path</span><span class="p">(</span><span class="n">target</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">()</span> <span class="k">else</span> <span class="p">[]</span>
-</span><span data-line="849">        <span class="k">if</span> <span class="ow">not</span> <span class="n">found</span><span class="p">:</span>
-</span><span data-line="850">            <span class="k">try</span><span class="p">:</span>
-</span><span data-line="851">                <span class="n">found</span> <span class="o">=</span> <span class="p">[</span><span class="n">find_card</span><span class="p">(</span><span class="n">target</span><span class="p">)]</span>
-</span><span data-line="852">            <span class="k">except</span> <span class="ne">LookupError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
-</span><span data-line="853">                <span class="n">exists</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">target</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">()</span>
-</span><span data-line="854">                <span class="nb">print</span><span class="p">(</span>
-</span><span data-line="855">                    <span class="sa">f</span><span class="s2">"Error: no card in </span><span class="si">{</span><span class="n">target</span><span class="si">}</span><span class="s2">"</span> <span class="k">if</span> <span class="n">exists</span> <span class="k">else</span> <span class="sa">f</span><span class="s2">"Error: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
-</span><span data-line="856">                    <span class="n">file</span><span class="o">=</span><span class="n">sys</span><span class="o">.</span><span class="n">stderr</span><span class="p">,</span>
-</span><span data-line="857">                <span class="p">)</span>
-</span><span data-line="858">                <span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
-</span><span data-line="859">        <span class="n">paths</span> <span class="o">+=</span> <span class="n">found</span>
-</span><span data-line="860">    <span class="k">return</span> <span class="nb">list</span><span class="p">(</span><span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">(</span><span class="n">paths</span><span class="p">))</span>
+</span><span data-line="851"><span class="k">def</span><span class="w"> </span><span class="nf">memory_audit</span><span class="p">(</span>
+</span><span data-line="852">    <span class="n">kinds</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"feedback"</span><span class="p">,</span>
+</span><span data-line="853">    <span class="nb">format</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"text"</span><span class="p">,</span>
+</span><span data-line="854"><span class="p">):</span>
+</span><span data-line="855"><span class="w">    </span><span class="sd">"""List auto-memories that hold fleet-wide rules, and propose who should own each.</span>
+</span><span data-line="856">
+</span><span data-line="857"><span class="sd">    Reads this machine's Claude Code auto-memory (~/.claude/projects/*/memory/*.md). For</span>
+</span><span data-line="858"><span class="sd">    each memory: project or fleet scope (with the reason), near-duplicates in other folders,</span>
+</span><span data-line="859"><span class="sd">    for a fleet-wide one the skill or ~/.claude/CLAUDE.md that should hold it and whether it</span>
+</span><span data-line="860"><span class="sd">    already does, and stubs that only point elsewhere. Report-only: nothing is changed.</span>
 </span><span data-line="861">
-</span><span data-line="862">
+</span><span data-line="862"><span class="sd">    :param kinds: comma-separated memory kinds (user, feedback, project, reference)</span>
+</span><span data-line="863"><span class="sd">    :param format: output format — 'text' (a markdown page) or 'json'</span>
+</span><span data-line="864"><span class="sd">    """</span>
+</span><span data-line="865">    <span class="kn">from</span><span class="w"> </span><span class="nn">opsward.memory_audit</span><span class="w"> </span><span class="kn">import</span> <span class="n">KINDS</span><span class="p">,</span> <span class="n">audit</span><span class="p">,</span> <span class="n">render</span>
+</span><span data-line="866">
+</span><span data-line="867">    <span class="n">chosen</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">k</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">kinds</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">","</span><span class="p">)</span> <span class="k">if</span> <span class="n">k</span><span class="o">.</span><span class="n">strip</span><span class="p">())</span>
+</span><span data-line="868">    <span class="k">if</span> <span class="nb">format</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"text"</span><span class="p">,</span> <span class="s2">"json"</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">chosen</span> <span class="ow">or</span> <span class="nb">set</span><span class="p">(</span><span class="n">chosen</span><span class="p">)</span> <span class="o">-</span> <span class="nb">set</span><span class="p">(</span><span class="n">KINDS</span><span class="p">):</span>
+</span><span data-line="869">        <span class="nb">print</span><span class="p">(</span>
+</span><span data-line="870">            <span class="sa">f</span><span class="s2">"Error: format must be 'text' or 'json', kinds among </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">KINDS</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+</span><span data-line="871">            <span class="n">file</span><span class="o">=</span><span class="n">sys</span><span class="o">.</span><span class="n">stderr</span><span class="p">,</span>
+</span><span data-line="872">        <span class="p">)</span>
+</span><span data-line="873">        <span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+</span><span data-line="874">    <span class="n">result</span> <span class="o">=</span> <span class="n">audit</span><span class="p">(</span><span class="n">kinds</span><span class="o">=</span><span class="n">chosen</span><span class="p">)</span>
+</span><span data-line="875">    <span class="nb">print</span><span class="p">(</span><span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="n">indent</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span> <span class="k">if</span> <span class="nb">format</span> <span class="o">==</span> <span class="s2">"json"</span> <span class="k">else</span> <span class="n">render</span><span class="p">(</span><span class="n">result</span><span class="p">),</span> <span class="n">end</span><span class="o">=</span><span class="s2">""</span><span class="p">)</span></div>
+
+</span><span data-line="876">
+</span><span data-line="877">
+</span><span data-line="878"><span class="k">def</span><span class="w"> </span><span class="nf">_card_targets</span><span class="p">(</span><span class="n">targets</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">:</span>
+</span><span data-line="879"><span class="w">    </span><span class="sd">"""Card files for CLI targets: card files, directories holding cards, or card names.</span>
+</span><span data-line="880">
+</span><span data-line="881"><span class="sd">    No target means every card behind this machine's installed skills, agents and hooks.</span>
+</span><span data-line="882"><span class="sd">    A target that yields no card is a usage error (exit 2), never a silent pass.</span>
+</span><span data-line="883"><span class="sd">    """</span>
+</span><span data-line="884">    <span class="kn">from</span><span class="w"> </span><span class="nn">opsward.cards</span><span class="w"> </span><span class="kn">import</span> <span class="n">card_files</span><span class="p">,</span> <span class="n">find_card</span><span class="p">,</span> <span class="n">installed_roots</span>
+</span><span data-line="885">
+</span><span data-line="886">    <span class="k">if</span> <span class="ow">not</span> <span class="n">targets</span><span class="p">:</span>
+</span><span data-line="887">        <span class="k">return</span> <span class="nb">list</span><span class="p">(</span><span class="n">card_files</span><span class="p">(</span><span class="o">*</span><span class="n">installed_roots</span><span class="p">()))</span>
+</span><span data-line="888">    <span class="n">paths</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span data-line="889">    <span class="k">for</span> <span class="n">target</span> <span class="ow">in</span> <span class="n">targets</span><span class="p">:</span>
+</span><span data-line="890">        <span class="n">found</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">card_files</span><span class="p">(</span><span class="n">target</span><span class="p">))</span> <span class="k">if</span> <span class="n">Path</span><span class="p">(</span><span class="n">target</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">()</span> <span class="k">else</span> <span class="p">[]</span>
+</span><span data-line="891">        <span class="k">if</span> <span class="ow">not</span> <span class="n">found</span><span class="p">:</span>
+</span><span data-line="892">            <span class="k">try</span><span class="p">:</span>
+</span><span data-line="893">                <span class="n">found</span> <span class="o">=</span> <span class="p">[</span><span class="n">find_card</span><span class="p">(</span><span class="n">target</span><span class="p">)]</span>
+</span><span data-line="894">            <span class="k">except</span> <span class="ne">LookupError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+</span><span data-line="895">                <span class="n">exists</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">target</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">()</span>
+</span><span data-line="896">                <span class="nb">print</span><span class="p">(</span>
+</span><span data-line="897">                    <span class="sa">f</span><span class="s2">"Error: no card in </span><span class="si">{</span><span class="n">target</span><span class="si">}</span><span class="s2">"</span> <span class="k">if</span> <span class="n">exists</span> <span class="k">else</span> <span class="sa">f</span><span class="s2">"Error: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+</span><span data-line="898">                    <span class="n">file</span><span class="o">=</span><span class="n">sys</span><span class="o">.</span><span class="n">stderr</span><span class="p">,</span>
+</span><span data-line="899">                <span class="p">)</span>
+</span><span data-line="900">                <span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+</span><span data-line="901">        <span class="n">paths</span> <span class="o">+=</span> <span class="n">found</span>
+</span><span data-line="902">    <span class="k">return</span> <span class="nb">list</span><span class="p">(</span><span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">(</span><span class="n">paths</span><span class="p">))</span>
+</span><span data-line="903">
+</span><span data-line="904">
 <div class="viewcode-block" id="cards_ls">
 <a class="viewcode-back" href="../../_autosummary/opsward.cli.html#opsward.cli.cards_ls">[docs]</a>
-</span><span data-line="863"><span class="k">def</span><span class="w"> </span><span class="nf">cards_ls</span><span class="p">(</span><span class="o">*</span><span class="n">targets</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="nb">format</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"text"</span><span class="p">):</span>
-</span><span data-line="864"><span class="w">    </span><span class="sd">"""List primitive cards: state, kind, name and file.</span>
-</span><span data-line="865">
-</span><span data-line="866"><span class="sd">    A target is a card file, a directory holding cards (a repository, a skills folder),</span>
-</span><span data-line="867"><span class="sd">    or a card's name; none means every card behind this machine's installed skills,</span>
-</span><span data-line="868"><span class="sd">    agents and hooks.</span>
-</span><span data-line="869">
-</span><span data-line="870"><span class="sd">    :param targets: card files, directories, or card names</span>
-</span><span data-line="871"><span class="sd">    :param format: output format — 'text' or 'json'</span>
-</span><span data-line="872"><span class="sd">    """</span>
-</span><span data-line="873">    <span class="kn">from</span><span class="w"> </span><span class="nn">opsward.cards</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_card</span><span class="p">,</span> <span class="n">statuses</span>
-</span><span data-line="874">
-</span><span data-line="875">    <span class="n">cards</span> <span class="o">=</span> <span class="p">[</span><span class="n">load_card</span><span class="p">(</span><span class="n">p</span><span class="p">)</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">_card_targets</span><span class="p">(</span><span class="n">targets</span><span class="p">)]</span>
-</span><span data-line="876">    <span class="n">rows</span> <span class="o">=</span> <span class="p">[</span>
-</span><span data-line="877">        <span class="p">{</span>
-</span><span data-line="878">            <span class="s2">"name"</span><span class="p">:</span> <span class="n">st</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
-</span><span data-line="879">            <span class="s2">"kind"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">c</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"kind"</span><span class="p">,</span> <span class="s2">"?"</span><span class="p">)),</span>
-</span><span data-line="880">            <span class="s2">"state"</span><span class="p">:</span> <span class="n">st</span><span class="o">.</span><span class="n">state</span><span class="p">,</span>
-</span><span data-line="881">            <span class="s2">"path"</span><span class="p">:</span> <span class="n">st</span><span class="o">.</span><span class="n">path</span><span class="p">,</span>
-</span><span data-line="882">            <span class="s2">"tagline"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">c</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"tagline"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)),</span>
-</span><span data-line="883">        <span class="p">}</span>
-</span><span data-line="884">        <span class="k">for</span> <span class="n">c</span><span class="p">,</span> <span class="n">st</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">cards</span><span class="p">,</span> <span class="n">statuses</span><span class="p">(</span><span class="n">cards</span><span class="p">))</span>
-</span><span data-line="885">    <span class="p">]</span>
-</span><span data-line="886">    <span class="k">if</span> <span class="nb">format</span> <span class="o">==</span> <span class="s2">"json"</span><span class="p">:</span>
-</span><span data-line="887">        <span class="nb">print</span><span class="p">(</span><span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">rows</span><span class="p">,</span> <span class="n">indent</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">ensure_ascii</span><span class="o">=</span><span class="kc">False</span><span class="p">))</span>
-</span><span data-line="888">    <span class="k">else</span><span class="p">:</span>
-</span><span data-line="889">        <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">rows</span><span class="p">:</span>
-</span><span data-line="890">            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">r</span><span class="p">[</span><span class="s1">'state'</span><span class="p">]</span><span class="si">:</span><span class="s2">&lt;14</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">r</span><span class="p">[</span><span class="s1">'kind'</span><span class="p">]</span><span class="si">:</span><span class="s2">&lt;6</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">r</span><span class="p">[</span><span class="s1">'name'</span><span class="p">]</span><span class="si">:</span><span class="s2">&lt;24</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">r</span><span class="p">[</span><span class="s1">'path'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span></div>
+</span><span data-line="905"><span class="k">def</span><span class="w"> </span><span class="nf">cards_ls</span><span class="p">(</span><span class="o">*</span><span class="n">targets</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="nb">format</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"text"</span><span class="p">):</span>
+</span><span data-line="906"><span class="w">    </span><span class="sd">"""List primitive cards: state, kind, name and file.</span>
+</span><span data-line="907">
+</span><span data-line="908"><span class="sd">    A target is a card file, a directory holding cards (a repository, a skills folder),</span>
+</span><span data-line="909"><span class="sd">    or a card's name; none means every card behind this machine's installed skills,</span>
+</span><span data-line="910"><span class="sd">    agents and hooks.</span>
+</span><span data-line="911">
+</span><span data-line="912"><span class="sd">    :param targets: card files, directories, or card names</span>
+</span><span data-line="913"><span class="sd">    :param format: output format — 'text' or 'json'</span>
+</span><span data-line="914"><span class="sd">    """</span>
+</span><span data-line="915">    <span class="kn">from</span><span class="w"> </span><span class="nn">opsward.cards</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_card</span><span class="p">,</span> <span class="n">statuses</span>
+</span><span data-line="916">
+</span><span data-line="917">    <span class="n">cards</span> <span class="o">=</span> <span class="p">[</span><span class="n">load_card</span><span class="p">(</span><span class="n">p</span><span class="p">)</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">_card_targets</span><span class="p">(</span><span class="n">targets</span><span class="p">)]</span>
+</span><span data-line="918">    <span class="n">rows</span> <span class="o">=</span> <span class="p">[</span>
+</span><span data-line="919">        <span class="p">{</span>
+</span><span data-line="920">            <span class="s2">"name"</span><span class="p">:</span> <span class="n">st</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
+</span><span data-line="921">            <span class="s2">"kind"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">c</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"kind"</span><span class="p">,</span> <span class="s2">"?"</span><span class="p">)),</span>
+</span><span data-line="922">            <span class="s2">"state"</span><span class="p">:</span> <span class="n">st</span><span class="o">.</span><span class="n">state</span><span class="p">,</span>
+</span><span data-line="923">            <span class="s2">"path"</span><span class="p">:</span> <span class="n">st</span><span class="o">.</span><span class="n">path</span><span class="p">,</span>
+</span><span data-line="924">            <span class="s2">"tagline"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">c</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"tagline"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)),</span>
+</span><span data-line="925">        <span class="p">}</span>
+</span><span data-line="926">        <span class="k">for</span> <span class="n">c</span><span class="p">,</span> <span class="n">st</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">cards</span><span class="p">,</span> <span class="n">statuses</span><span class="p">(</span><span class="n">cards</span><span class="p">))</span>
+</span><span data-line="927">    <span class="p">]</span>
+</span><span data-line="928">    <span class="k">if</span> <span class="nb">format</span> <span class="o">==</span> <span class="s2">"json"</span><span class="p">:</span>
+</span><span data-line="929">        <span class="nb">print</span><span class="p">(</span><span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">rows</span><span class="p">,</span> <span class="n">indent</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">ensure_ascii</span><span class="o">=</span><span class="kc">False</span><span class="p">))</span>
+</span><span data-line="930">    <span class="k">else</span><span class="p">:</span>
+</span><span data-line="931">        <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">rows</span><span class="p">:</span>
+</span><span data-line="932">            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">r</span><span class="p">[</span><span class="s1">'state'</span><span class="p">]</span><span class="si">:</span><span class="s2">&lt;14</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">r</span><span class="p">[</span><span class="s1">'kind'</span><span class="p">]</span><span class="si">:</span><span class="s2">&lt;6</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">r</span><span class="p">[</span><span class="s1">'name'</span><span class="p">]</span><span class="si">:</span><span class="s2">&lt;24</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">r</span><span class="p">[</span><span class="s1">'path'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span></div>
 
-</span><span data-line="891">
-</span><span data-line="892">
+</span><span data-line="933">
+</span><span data-line="934">
 <div class="viewcode-block" id="cards_check">
 <a class="viewcode-back" href="../../_autosummary/opsward.cli.html#opsward.cli.cards_check">[docs]</a>
-</span><span data-line="893"><span class="k">def</span><span class="w"> </span><span class="nf">cards_check</span><span class="p">(</span><span class="o">*</span><span class="n">targets</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">source</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span> <span class="nb">format</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"text"</span><span class="p">):</span>
-</span><span data-line="894"><span class="w">    </span><span class="sd">"""Report cards out of step with their primitive; exit 1 if any fails.</span>
-</span><span data-line="895">
-</span><span data-line="896"><span class="sd">    Failing states: stale (the primitive's description, headings or docstring changed</span>
-</span><span data-line="897"><span class="sd">    since the card was acknowledged), unreviewed, unrendered (the SVG is missing or was</span>
-</span><span data-line="898"><span class="sd">    drawn from other JSON), missing-source, duplicate-name, invalid. Advice only:</span>
-</span><span data-line="899"><span class="sd">    re-render (an older renderer drew it), re-ack (an older fingerprint algorithm).</span>
-</span><span data-line="900">
-</span><span data-line="901"><span class="sd">    :param targets: card files, directories, or card names</span>
-</span><span data-line="902"><span class="sd">    :param source: only the cards that list this file among their sources</span>
-</span><span data-line="903"><span class="sd">    :param format: output format — 'text' or 'json'</span>
-</span><span data-line="904"><span class="sd">    """</span>
-</span><span data-line="905">    <span class="kn">from</span><span class="w"> </span><span class="nn">opsward.cards</span><span class="w"> </span><span class="kn">import</span> <span class="n">cards_for_source</span><span class="p">,</span> <span class="n">load_card</span><span class="p">,</span> <span class="n">statuses</span>
-</span><span data-line="906">
-</span><span data-line="907">    <span class="n">paths</span> <span class="o">=</span> <span class="n">_card_targets</span><span class="p">(</span><span class="n">targets</span><span class="p">)</span>
-</span><span data-line="908">    <span class="n">cards</span> <span class="o">=</span> <span class="p">[</span><span class="n">load_card</span><span class="p">(</span><span class="n">p</span><span class="p">)</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">paths</span><span class="p">]</span>
-</span><span data-line="909">    <span class="n">found</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">statuses</span><span class="p">(</span><span class="n">cards</span><span class="p">))</span>
-</span><span data-line="910">    <span class="k">if</span> <span class="n">source</span><span class="p">:</span>
-</span><span data-line="911">        <span class="n">wanted</span> <span class="o">=</span> <span class="p">{</span><span class="n">c</span><span class="p">[</span><span class="s2">"_path"</span><span class="p">]</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">cards_for_source</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="o">*</span><span class="n">paths</span><span class="p">)}</span>
-</span><span data-line="912">        <span class="n">found</span> <span class="o">=</span> <span class="p">[</span><span class="n">s</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">found</span> <span class="k">if</span> <span class="n">s</span><span class="o">.</span><span class="n">path</span> <span class="ow">in</span> <span class="n">wanted</span><span class="p">]</span>
-</span><span data-line="913">    <span class="n">bad</span> <span class="o">=</span> <span class="p">[</span><span class="n">s</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">found</span> <span class="k">if</span> <span class="n">s</span><span class="o">.</span><span class="n">failing</span><span class="p">]</span>
-</span><span data-line="914">    <span class="k">if</span> <span class="nb">format</span> <span class="o">==</span> <span class="s2">"json"</span><span class="p">:</span>
-</span><span data-line="915">        <span class="nb">print</span><span class="p">(</span>
-</span><span data-line="916">            <span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span>
-</span><span data-line="917">                <span class="p">[</span><span class="nb">dict</span><span class="p">(</span><span class="n">asdict</span><span class="p">(</span><span class="n">s</span><span class="p">),</span> <span class="n">failing</span><span class="o">=</span><span class="n">s</span><span class="o">.</span><span class="n">failing</span><span class="p">)</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">found</span><span class="p">],</span>
-</span><span data-line="918">                <span class="n">indent</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>
-</span><span data-line="919">                <span class="n">ensure_ascii</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
-</span><span data-line="920">            <span class="p">)</span>
-</span><span data-line="921">        <span class="p">)</span>
-</span><span data-line="922">    <span class="k">else</span><span class="p">:</span>
-</span><span data-line="923">        <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">found</span><span class="p">:</span>
-</span><span data-line="924">            <span class="k">if</span> <span class="n">s</span><span class="o">.</span><span class="n">state</span> <span class="o">!=</span> <span class="s2">"fresh"</span><span class="p">:</span>
-</span><span data-line="925">                <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">s</span><span class="o">.</span><span class="n">state</span><span class="si">:</span><span class="s2">&lt;14</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">s</span><span class="o">.</span><span class="n">name</span><span class="si">:</span><span class="s2">&lt;24</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">s</span><span class="o">.</span><span class="n">note</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-</span><span data-line="926">        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">found</span><span class="p">)</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nb">len</span><span class="p">(</span><span class="n">bad</span><span class="p">)</span><span class="si">}</span><span class="s2"> of </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">found</span><span class="p">)</span><span class="si">}</span><span class="s2"> cards pass"</span><span class="p">)</span>
-</span><span data-line="927">    <span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="mi">1</span> <span class="k">if</span> <span class="n">bad</span> <span class="k">else</span> <span class="mi">0</span><span class="p">)</span></div>
-
-</span><span data-line="928">
-</span><span data-line="929">
-<div class="viewcode-block" id="cards_render">
-<a class="viewcode-back" href="../../_autosummary/opsward.cli.html#opsward.cli.cards_render">[docs]</a>
-</span><span data-line="930"><span class="k">def</span><span class="w"> </span><span class="nf">cards_render</span><span class="p">(</span><span class="o">*</span><span class="n">targets</span><span class="p">:</span> <span class="nb">str</span><span class="p">):</span>
-</span><span data-line="931"><span class="w">    </span><span class="sd">"""Write each card's SVG beside its JSON (card.json -&gt; card.svg).</span>
-</span><span data-line="932">
-</span><span data-line="933"><span class="sd">    :param targets: card files, directories, or card names</span>
-</span><span data-line="934"><span class="sd">    """</span>
-</span><span data-line="935">    <span class="kn">from</span><span class="w"> </span><span class="nn">opsward.cards</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_card</span><span class="p">,</span> <span class="n">render_card_file</span>
-</span><span data-line="936">
-</span><span data-line="937">    <span class="n">failed</span> <span class="o">=</span> <span class="kc">False</span>
-</span><span data-line="938">    <span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="n">_card_targets</span><span class="p">(</span><span class="n">targets</span><span class="p">):</span>
-</span><span data-line="939">        <span class="k">try</span><span class="p">:</span>
-</span><span data-line="940">            <span class="nb">print</span><span class="p">(</span><span class="n">render_card_file</span><span class="p">(</span><span class="n">load_card</span><span class="p">(</span><span class="n">path</span><span class="p">)))</span>
-</span><span data-line="941">        <span class="k">except</span> <span class="ne">ValueError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
-</span><span data-line="942">            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Error: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">file</span><span class="o">=</span><span class="n">sys</span><span class="o">.</span><span class="n">stderr</span><span class="p">)</span>
-</span><span data-line="943">            <span class="n">failed</span> <span class="o">=</span> <span class="kc">True</span>
-</span><span data-line="944">    <span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="mi">2</span> <span class="k">if</span> <span class="n">failed</span> <span class="k">else</span> <span class="mi">0</span><span class="p">)</span></div>
-
-</span><span data-line="945">
-</span><span data-line="946">
-<div class="viewcode-block" id="cards_ack">
-<a class="viewcode-back" href="../../_autosummary/opsward.cli.html#opsward.cli.cards_ack">[docs]</a>
-</span><span data-line="947"><span class="k">def</span><span class="w"> </span><span class="nf">cards_ack</span><span class="p">(</span><span class="o">*</span><span class="n">targets</span><span class="p">:</span> <span class="nb">str</span><span class="p">):</span>
-</span><span data-line="948"><span class="w">    </span><span class="sd">"""Record that each card still holds for its primitive as it is now, and redraw it.</span>
-</span><span data-line="949">
-</span><span data-line="950"><span class="sd">    Run it after reading the primitive and updating the card if it needed it; the</span>
-</span><span data-line="951"><span class="sd">    fingerprint written then is what `opsward cards check` compares. An invalid card is</span>
-</span><span data-line="952"><span class="sd">    refused (exit 2) and left untouched.</span>
-</span><span data-line="953">
-</span><span data-line="954"><span class="sd">    :param targets: card files, directories, or card names</span>
-</span><span data-line="955"><span class="sd">    """</span>
-</span><span data-line="956">    <span class="kn">from</span><span class="w"> </span><span class="nn">opsward.cards</span><span class="w"> </span><span class="kn">import</span> <span class="n">ack_card</span><span class="p">,</span> <span class="n">load_card</span>
-</span><span data-line="957">
-</span><span data-line="958">    <span class="k">if</span> <span class="ow">not</span> <span class="n">targets</span><span class="p">:</span>
-</span><span data-line="959">        <span class="nb">print</span><span class="p">(</span><span class="s2">"Error: name the cards to acknowledge"</span><span class="p">,</span> <span class="n">file</span><span class="o">=</span><span class="n">sys</span><span class="o">.</span><span class="n">stderr</span><span class="p">)</span>
-</span><span data-line="960">        <span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
-</span><span data-line="961">    <span class="n">failed</span> <span class="o">=</span> <span class="kc">False</span>
-</span><span data-line="962">    <span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="n">_card_targets</span><span class="p">(</span><span class="n">targets</span><span class="p">):</span>
-</span><span data-line="963">        <span class="k">try</span><span class="p">:</span>
-</span><span data-line="964">            <span class="n">card</span> <span class="o">=</span> <span class="n">ack_card</span><span class="p">(</span><span class="n">load_card</span><span class="p">(</span><span class="n">path</span><span class="p">))</span>
-</span><span data-line="965">            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">card</span><span class="p">[</span><span class="s1">'name'</span><span class="p">]</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">card</span><span class="p">[</span><span class="s1">'reviewed'</span><span class="p">][</span><span class="s1">'fingerprint'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-</span><span data-line="966">        <span class="k">except</span> <span class="ne">ValueError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
-</span><span data-line="967">            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Error: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">file</span><span class="o">=</span><span class="n">sys</span><span class="o">.</span><span class="n">stderr</span><span class="p">)</span>
-</span><span data-line="968">            <span class="n">failed</span> <span class="o">=</span> <span class="kc">True</span>
-</span><span data-line="969">    <span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="mi">2</span> <span class="k">if</span> <span class="n">failed</span> <span class="k">else</span> <span class="mi">0</span><span class="p">)</span></div>
+</span><span data-line="935"><span class="k">def</span><span class="w"> </span><span class="nf">cards_check</span><span class="p">(</span><span class="o">*</span><span class="n">targets</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">source</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span> <span class="nb">format</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"text"</span><span class="p">):</span>
+</span><span data-line="936"><span class="w">    </span><span class="sd">"""Report cards out of step with their primitive; exit 1 if any fails.</span>
+</span><span data-line="937">
+</span><span data-line="938"><span class="sd">    Failing states: stale (the primitive's description, headings or docstring changed</span>
+</span><span data-line="939"><span class="sd">    since the card was acknowledged), unreviewed, unrendered (the SVG is missing or was</span>
+</span><span data-line="940"><span class="sd">    drawn from other JSON), missing-source, duplicate-name, invalid. Advice only:</span>
+</span><span data-line="941"><span class="sd">    re-render (an older renderer drew it), re-ack (an older fingerprint algorithm).</span>
+</span><span data-line="942">
+</span><span data-line="943"><span class="sd">    :param targets: card files, directories, or card names</span>
+</span><span data-line="944"><span class="sd">    :param source: only the cards that list this file among their sources</span>
+</span><span data-line="945"><span class="sd">    :param format: output format — 'text' or 'json'</span>
+</span><span data-line="946"><span class="sd">    """</span>
+</span><span data-line="947">    <span class="kn">from</span><span class="w"> </span><span class="nn">opsward.cards</span><span class="w"> </span><span class="kn">import</span> <span class="n">cards_for_source</span><span class="p">,</span> <span class="n">load_card</span><span class="p">,</span> <span class="n">statuses</span>
+</span><span data-line="948">
+</span><span data-line="949">    <span class="n">paths</span> <span class="o">=</span> <span class="n">_card_targets</span><span class="p">(</span><span class="n">targets</span><span class="p">)</span>
+</span><span data-line="950">    <span class="n">cards</span> <span class="o">=</span> <span class="p">[</span><span class="n">load_card</span><span class="p">(</span><span class="n">p</span><span class="p">)</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">paths</span><span class="p">]</span>
+</span><span data-line="951">    <span class="n">found</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">statuses</span><span class="p">(</span><span class="n">cards</span><span class="p">))</span>
+</span><span data-line="952">    <span class="k">if</span> <span class="n">source</span><span class="p">:</span>
+</span><span data-line="953">        <span class="n">wanted</span> <span class="o">=</span> <span class="p">{</span><span class="n">c</span><span class="p">[</span><span class="s2">"_path"</span><span class="p">]</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">cards_for_source</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="o">*</span><span class="n">paths</span><span class="p">)}</span>
+</span><span data-line="954">        <span class="n">found</span> <span class="o">=</span> <span class="p">[</span><span class="n">s</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">found</span> <span class="k">if</span> <span class="n">s</span><span class="o">.</span><span class="n">path</span> <span class="ow">in</span> <span class="n">wanted</span><span class="p">]</span>
+</span><span data-line="955">    <span class="n">bad</span> <span class="o">=</span> <span class="p">[</span><span class="n">s</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">found</span> <span class="k">if</span> <span class="n">s</span><span class="o">.</span><span class="n">failing</span><span class="p">]</span>
+</span><span data-line="956">    <span class="k">if</span> <span class="nb">format</span> <span class="o">==</span> <span class="s2">"json"</span><span class="p">:</span>
+</span><span data-line="957">        <span class="nb">print</span><span class="p">(</span>
+</span><span data-line="958">            <span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span>
+</span><span data-line="959">                <span class="p">[</span><span class="nb">dict</span><span class="p">(</span><span class="n">asdict</span><span class="p">(</span><span class="n">s</span><span class="p">),</span> <span class="n">failing</span><span class="o">=</span><span class="n">s</span><span class="o">.</span><span class="n">failing</span><span class="p">)</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">found</span><span class="p">],</span>
+</span><span data-line="960">                <span class="n">indent</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>
+</span><span data-line="961">                <span class="n">ensure_ascii</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+</span><span data-line="962">            <span class="p">)</span>
+</span><span data-line="963">        <span class="p">)</span>
+</span><span data-line="964">    <span class="k">else</span><span class="p">:</span>
+</span><span data-line="965">        <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">found</span><span class="p">:</span>
+</span><span data-line="966">            <span class="k">if</span> <span class="n">s</span><span class="o">.</span><span class="n">state</span> <span class="o">!=</span> <span class="s2">"fresh"</span><span class="p">:</span>
+</span><span data-line="967">                <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">s</span><span class="o">.</span><span class="n">state</span><span class="si">:</span><span class="s2">&lt;14</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">s</span><span class="o">.</span><span class="n">name</span><span class="si">:</span><span class="s2">&lt;24</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">s</span><span class="o">.</span><span class="n">note</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span data-line="968">        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">found</span><span class="p">)</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nb">len</span><span class="p">(</span><span class="n">bad</span><span class="p">)</span><span class="si">}</span><span class="s2"> of </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">found</span><span class="p">)</span><span class="si">}</span><span class="s2"> cards pass"</span><span class="p">)</span>
+</span><span data-line="969">    <span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="mi">1</span> <span class="k">if</span> <span class="n">bad</span> <span class="k">else</span> <span class="mi">0</span><span class="p">)</span></div>
 
 </span><span data-line="970">
 </span><span data-line="971">
-</span><span data-line="972"><span class="c1"># The SSOT of the CLI surface: a name -&gt; command mapping, with nested groups.</span>
-</span><span data-line="973"><span class="n">_dispatch_funcs</span> <span class="o">=</span> <span class="p">{</span>
-</span><span data-line="974">    <span class="s2">"diagnose"</span><span class="p">:</span> <span class="n">diagnose</span><span class="p">,</span>
-</span><span data-line="975">    <span class="s2">"generate"</span><span class="p">:</span> <span class="n">generate</span><span class="p">,</span>
-</span><span data-line="976">    <span class="s2">"maintain"</span><span class="p">:</span> <span class="n">maintain</span><span class="p">,</span>
-</span><span data-line="977">    <span class="s2">"recommend"</span><span class="p">:</span> <span class="n">recommend</span><span class="p">,</span>
-</span><span data-line="978">    <span class="s2">"install-skills"</span><span class="p">:</span> <span class="n">install_skills</span><span class="p">,</span>
-</span><span data-line="979">    <span class="s2">"find"</span><span class="p">:</span> <span class="n">find</span><span class="p">,</span>
-</span><span data-line="980">    <span class="s2">"fleet"</span><span class="p">:</span> <span class="n">fleet</span><span class="p">,</span>
-</span><span data-line="981">    <span class="s2">"lint"</span><span class="p">:</span> <span class="n">lint</span><span class="p">,</span>
-</span><span data-line="982">    <span class="s2">"portability"</span><span class="p">:</span> <span class="n">portability</span><span class="p">,</span>
-</span><span data-line="983">    <span class="s2">"eval"</span><span class="p">:</span> <span class="n">eval_</span><span class="p">,</span>
-</span><span data-line="984">    <span class="s2">"weekly"</span><span class="p">:</span> <span class="n">weekly</span><span class="p">,</span>
-</span><span data-line="985">    <span class="s2">"memory-audit"</span><span class="p">:</span> <span class="n">memory_audit</span><span class="p">,</span>
-</span><span data-line="986">    <span class="s2">"roster"</span><span class="p">:</span> <span class="n">roster</span><span class="p">,</span>
-</span><span data-line="987">    <span class="s2">"decision"</span><span class="p">:</span> <span class="p">[</span><span class="n">new</span><span class="p">,</span> <span class="n">note</span><span class="p">],</span>
-</span><span data-line="988">    <span class="s2">"cards"</span><span class="p">:</span> <span class="p">{</span>
-</span><span data-line="989">        <span class="s2">"ls"</span><span class="p">:</span> <span class="n">cards_ls</span><span class="p">,</span>
-</span><span data-line="990">        <span class="s2">"check"</span><span class="p">:</span> <span class="n">cards_check</span><span class="p">,</span>
-</span><span data-line="991">        <span class="s2">"render"</span><span class="p">:</span> <span class="n">cards_render</span><span class="p">,</span>
-</span><span data-line="992">        <span class="s2">"ack"</span><span class="p">:</span> <span class="n">cards_ack</span><span class="p">,</span>
-</span><span data-line="993">    <span class="p">},</span>
-</span><span data-line="994"><span class="p">}</span>
+<div class="viewcode-block" id="cards_render">
+<a class="viewcode-back" href="../../_autosummary/opsward.cli.html#opsward.cli.cards_render">[docs]</a>
+</span><span data-line="972"><span class="k">def</span><span class="w"> </span><span class="nf">cards_render</span><span class="p">(</span><span class="o">*</span><span class="n">targets</span><span class="p">:</span> <span class="nb">str</span><span class="p">):</span>
+</span><span data-line="973"><span class="w">    </span><span class="sd">"""Write each card's SVG beside its JSON (card.json -&gt; card.svg).</span>
+</span><span data-line="974">
+</span><span data-line="975"><span class="sd">    :param targets: card files, directories, or card names</span>
+</span><span data-line="976"><span class="sd">    """</span>
+</span><span data-line="977">    <span class="kn">from</span><span class="w"> </span><span class="nn">opsward.cards</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_card</span><span class="p">,</span> <span class="n">render_card_file</span>
+</span><span data-line="978">
+</span><span data-line="979">    <span class="n">failed</span> <span class="o">=</span> <span class="kc">False</span>
+</span><span data-line="980">    <span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="n">_card_targets</span><span class="p">(</span><span class="n">targets</span><span class="p">):</span>
+</span><span data-line="981">        <span class="k">try</span><span class="p">:</span>
+</span><span data-line="982">            <span class="nb">print</span><span class="p">(</span><span class="n">render_card_file</span><span class="p">(</span><span class="n">load_card</span><span class="p">(</span><span class="n">path</span><span class="p">)))</span>
+</span><span data-line="983">        <span class="k">except</span> <span class="ne">ValueError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+</span><span data-line="984">            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Error: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">file</span><span class="o">=</span><span class="n">sys</span><span class="o">.</span><span class="n">stderr</span><span class="p">)</span>
+</span><span data-line="985">            <span class="n">failed</span> <span class="o">=</span> <span class="kc">True</span>
+</span><span data-line="986">    <span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="mi">2</span> <span class="k">if</span> <span class="n">failed</span> <span class="k">else</span> <span class="mi">0</span><span class="p">)</span></div>
+
+</span><span data-line="987">
+</span><span data-line="988">
+<div class="viewcode-block" id="cards_ack">
+<a class="viewcode-back" href="../../_autosummary/opsward.cli.html#opsward.cli.cards_ack">[docs]</a>
+</span><span data-line="989"><span class="k">def</span><span class="w"> </span><span class="nf">cards_ack</span><span class="p">(</span><span class="o">*</span><span class="n">targets</span><span class="p">:</span> <span class="nb">str</span><span class="p">):</span>
+</span><span data-line="990"><span class="w">    </span><span class="sd">"""Record that each card still holds for its primitive as it is now, and redraw it.</span>
+</span><span data-line="991">
+</span><span data-line="992"><span class="sd">    Run it after reading the primitive and updating the card if it needed it; the</span>
+</span><span data-line="993"><span class="sd">    fingerprint written then is what `opsward cards check` compares. An invalid card is</span>
+</span><span data-line="994"><span class="sd">    refused (exit 2) and left untouched.</span>
+</span><span data-line="995">
+</span><span data-line="996"><span class="sd">    :param targets: card files, directories, or card names</span>
+</span><span data-line="997"><span class="sd">    """</span>
+</span><span data-line="998">    <span class="kn">from</span><span class="w"> </span><span class="nn">opsward.cards</span><span class="w"> </span><span class="kn">import</span> <span class="n">ack_card</span><span class="p">,</span> <span class="n">load_card</span>
+</span><span data-line="999">
+</span><span data-line="1000">    <span class="k">if</span> <span class="ow">not</span> <span class="n">targets</span><span class="p">:</span>
+</span><span data-line="1001">        <span class="nb">print</span><span class="p">(</span><span class="s2">"Error: name the cards to acknowledge"</span><span class="p">,</span> <span class="n">file</span><span class="o">=</span><span class="n">sys</span><span class="o">.</span><span class="n">stderr</span><span class="p">)</span>
+</span><span data-line="1002">        <span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+</span><span data-line="1003">    <span class="n">failed</span> <span class="o">=</span> <span class="kc">False</span>
+</span><span data-line="1004">    <span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="n">_card_targets</span><span class="p">(</span><span class="n">targets</span><span class="p">):</span>
+</span><span data-line="1005">        <span class="k">try</span><span class="p">:</span>
+</span><span data-line="1006">            <span class="n">card</span> <span class="o">=</span> <span class="n">ack_card</span><span class="p">(</span><span class="n">load_card</span><span class="p">(</span><span class="n">path</span><span class="p">))</span>
+</span><span data-line="1007">            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">card</span><span class="p">[</span><span class="s1">'name'</span><span class="p">]</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">card</span><span class="p">[</span><span class="s1">'reviewed'</span><span class="p">][</span><span class="s1">'fingerprint'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span data-line="1008">        <span class="k">except</span> <span class="ne">ValueError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+</span><span data-line="1009">            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Error: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">file</span><span class="o">=</span><span class="n">sys</span><span class="o">.</span><span class="n">stderr</span><span class="p">)</span>
+</span><span data-line="1010">            <span class="n">failed</span> <span class="o">=</span> <span class="kc">True</span>
+</span><span data-line="1011">    <span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="mi">2</span> <span class="k">if</span> <span class="n">failed</span> <span class="k">else</span> <span class="mi">0</span><span class="p">)</span></div>
+
+</span><span data-line="1012">
+</span><span data-line="1013">
+</span><span data-line="1014"><span class="c1"># The SSOT of the CLI surface: a name -&gt; command mapping, with nested groups.</span>
+</span><span data-line="1015"><span class="n">_dispatch_funcs</span> <span class="o">=</span> <span class="p">{</span>
+</span><span data-line="1016">    <span class="s2">"diagnose"</span><span class="p">:</span> <span class="n">diagnose</span><span class="p">,</span>
+</span><span data-line="1017">    <span class="s2">"generate"</span><span class="p">:</span> <span class="n">generate</span><span class="p">,</span>
+</span><span data-line="1018">    <span class="s2">"maintain"</span><span class="p">:</span> <span class="n">maintain</span><span class="p">,</span>
+</span><span data-line="1019">    <span class="s2">"recommend"</span><span class="p">:</span> <span class="n">recommend</span><span class="p">,</span>
+</span><span data-line="1020">    <span class="s2">"install-skills"</span><span class="p">:</span> <span class="n">install_skills</span><span class="p">,</span>
+</span><span data-line="1021">    <span class="s2">"find"</span><span class="p">:</span> <span class="n">find</span><span class="p">,</span>
+</span><span data-line="1022">    <span class="s2">"fleet"</span><span class="p">:</span> <span class="n">fleet</span><span class="p">,</span>
+</span><span data-line="1023">    <span class="s2">"lint"</span><span class="p">:</span> <span class="n">lint</span><span class="p">,</span>
+</span><span data-line="1024">    <span class="s2">"portability"</span><span class="p">:</span> <span class="n">portability</span><span class="p">,</span>
+</span><span data-line="1025">    <span class="s2">"eval"</span><span class="p">:</span> <span class="n">eval_</span><span class="p">,</span>
+</span><span data-line="1026">    <span class="s2">"weekly"</span><span class="p">:</span> <span class="n">weekly</span><span class="p">,</span>
+</span><span data-line="1027">    <span class="s2">"memory-audit"</span><span class="p">:</span> <span class="n">memory_audit</span><span class="p">,</span>
+</span><span data-line="1028">    <span class="s2">"roster"</span><span class="p">:</span> <span class="n">roster</span><span class="p">,</span>
+</span><span data-line="1029">    <span class="s2">"decision"</span><span class="p">:</span> <span class="p">[</span><span class="n">new</span><span class="p">,</span> <span class="n">note</span><span class="p">],</span>
+</span><span data-line="1030">    <span class="s2">"cards"</span><span class="p">:</span> <span class="p">{</span>
+</span><span data-line="1031">        <span class="s2">"ls"</span><span class="p">:</span> <span class="n">cards_ls</span><span class="p">,</span>
+</span><span data-line="1032">        <span class="s2">"check"</span><span class="p">:</span> <span class="n">cards_check</span><span class="p">,</span>
+</span><span data-line="1033">        <span class="s2">"render"</span><span class="p">:</span> <span class="n">cards_render</span><span class="p">,</span>
+</span><span data-line="1034">        <span class="s2">"ack"</span><span class="p">:</span> <span class="n">cards_ack</span><span class="p">,</span>
+</span><span data-line="1035">    <span class="p">},</span>
+</span><span data-line="1036"><span class="p">}</span>
 </span></pre></div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
@@ -1219,7 +1261,7 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </footer>
-      <script src="../../_static/documentation_options.js?v=c3e19674"></script>
+      <script src="../../_static/documentation_options.js?v=6799126d"></script>
       <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>

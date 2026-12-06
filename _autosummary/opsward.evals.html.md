@@ -11,6 +11,9 @@ nondeterministic, so the deterministic rubric stays the only gate):
 * **Golden tasks**: [`run_golden_tasks()`](#opsward.evals.run_golden_tasks) runs an *agent* on repo-specific tasks with
   and without a candidate config, and checks each output against the task’s `expect` /
   `forbid` patterns. The with-minus-without pass rate is the signal that a config helps.
+  [`run_primitive_eval()`](#opsward.evals.run_primitive_eval) is the same two arms for one skill or agent: the config as it
+  > is, with and without that primitive’s text, and a bound on the delta below which the
+  > primitive is flagged as hurting (`--primitive NAME --min-delta BOUND`).
 
 The judge and the agent are injected. [`rubric_judge()`](#opsward.evals.rubric_judge) (the default judge) and
 [`echo_agent()`](#opsward.evals.echo_agent) are free and deterministic – they exercise the harness and anchor the
@@ -42,21 +45,25 @@ the `anthropic` SDK (`pip install 'opsward[eval]'`) and are never used by defaul
 |-----------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------|
 | [`anthropic_judge`](#opsward.evals.anthropic_judge)(\*[, model, client, max_tokens])   | A paid judge over the Messages API.                                                                                             |
 | [`echo_agent`](#opsward.evals.echo_agent)(task, config)                           | The free agent: "does" the task by quoting its config, so a config that states the convention passes and an empty one does not. |
+| [`find_primitive`](#opsward.evals.find_primitive)(scan_result, spec)                  | The skill or agent named `spec` (`name`, `skill:name` or `agent:name`).                                                         |
 | [`golden_tasks_path`](#opsward.evals.golden_tasks_path)(scan_result)                     | The default golden-tasks file of a scanned project (it may not exist).                                                          |
 | [`judge_claude_md`](#opsward.evals.judge_claude_md)(content, \*[, judge, ...])         | Score CLAUDE.md `content` on each subjective dimension, `samples` times each.                                                   |
 | [`load_golden_tasks`](#opsward.evals.load_golden_tasks)(path)                            | Tasks from a JSON list of `{"name", "prompt", "expect": [...], "forbid": [...]}`.                                               |
 | [`parse_verdict`](#opsward.evals.parse_verdict)(reply, \*, max_score)                | `(score, reasoning)` from a judge reply: the *last* JSON object in it with a `score`.                                           |
 | [`rubric_judge`](#opsward.evals.rubric_judge)(request)                              | The free, deterministic judge: answers with opsward's own rubric score.                                                         |
 | [`run_golden_tasks`](#opsward.evals.run_golden_tasks)(tasks, \*, agent, config[, ...])  | Run every task `runs` times under `config` and under `baseline`; count passes.                                                  |
+| [`run_primitive_eval`](#opsward.evals.run_primitive_eval)(tasks, \*, agent, config, ...)  | Run the golden tasks with `primitive` installed next to `config`, and without it.                                               |
 
 ### Classes
 
 | [`DimensionVerdict`](#opsward.evals.DimensionVerdict)(score, max_score, rubric_score)   | A dimension's judged score (median of the samples) next to the rubric's own.               |
 |-----------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------|
-| [`GoldenReport`](#opsward.evals.GoldenReport)(runs[, results, errors])              | Per task and arm (`with` / `without` the config): runs passed and runs that errored.       |
+| [`GoldenReport`](#opsward.evals.GoldenReport)(runs[, results, errors, arm_label])   | Per task and arm (`with` / `without` the config): runs passed and runs that errored.       |
 | [`GoldenTask`](#opsward.evals.GoldenTask)(name, prompt[, expect, forbid])         | A repo-specific task, passed when the output matches every `expect` regex and no `forbid`. |
 | [`JudgeReport`](#opsward.evals.JudgeReport)(judge[, scores])                       | Every judged dimension.                                                                    |
 | [`JudgeRequest`](#opsward.evals.JudgeRequest)(dimension, content)                   | One dimension to judge: the rubric, the content, and the rendered prompt.                  |
+| [`Primitive`](#opsward.evals.Primitive)(kind, name, text)                        | One skill or agent of a project, as the text a run would have installed.                   |
+| [`PrimitiveReport`](#opsward.evals.PrimitiveReport)(primitive, golden[, min_delta])    | The golden-task report of one primitive: with it installed vs without, and the bound.      |
 
 ### opsward.evals.Agent
 
@@ -79,7 +86,7 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 A dimension’s judged score (median of the samples) next to the rubric’s own.
 
-### *class* opsward.evals.GoldenReport(runs, results=dict(), errors=dict())
+### *class* opsward.evals.GoldenReport(runs, results=dict(), errors=dict(), arm_label='the config')
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -87,6 +94,13 @@ Per task and arm (`with` / `without` the config): runs passed and runs that erro
 
 A run whose agent raised is left out of its arm’s pass rate (it says nothing about the
 config), so a flaky agent cannot skew [`delta()`](#opsward.evals.GoldenReport.delta); the errors are listed.
+
+#### completed(arm)
+
+Runs in `arm` whose agent did not raise (the sample size of its pass rate).
+
+* **Return type:**
+  [`int`](https://docs.python.org/3/builtins/functions.html#int)
 
 #### delta()
 
@@ -136,6 +150,39 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 One dimension to judge: the rubric, the content, and the rendered prompt.
 
+### *class* opsward.evals.Primitive(kind, name, text)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+One skill or agent of a project, as the text a run would have installed.
+
+### *class* opsward.evals.PrimitiveReport(primitive, golden, min_delta=0.0)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+The golden-task report of one primitive: with it installed vs without, and the bound.
+
+`min_delta` is the lowest with-minus-without pass-rate difference that is acceptable:
+below it the primitive is flagged (a report, never a gate). When either arm completed no
+run (every agent call raised) there is no delta to judge: the verdict is `inconclusive`,
+never a flag and never an `ok`. The arms measure the primitive’s text as always-on
+context next to CLAUDE.md, not Claude Code’s own loading (a skill’s body is read on
+invocation, an agent runs in its own context).
+
+#### regressed()
+
+The delta is below the bound: the primitive does worse than none at all.
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
+
+#### verdict()
+
+`inconclusive`, `flag` or `ok`.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
 ### opsward.evals.anthropic_agent(, model='claude-opus-5-5', client=None, max_tokens=16000)
 
 A paid single-call agent: the config is the system prompt, the task the user turn.
@@ -157,6 +204,30 @@ convention passes and an empty one does not. It tests the harness, not a model.
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### opsward.evals.find_primitive(scan_result, spec)
+
+The skill or agent named `spec` (`name`, `skill:name` or `agent:name`).
+
+A skill and its subagent twin share a name: the bare name is then ambiguous and the
+error says to qualify it. A primitive with no readable text is refused: both arms
+would be the same and the delta would mean nothing.
+
+```pycon
+>>> from opsward.base import ScanResult, SkillInfo
+>>> import tempfile
+>>> d = Path(tempfile.mkdtemp()); _ = (d / "SKILL.md").write_text("Do x.")
+>>> sr = ScanResult(project_root=d, skills=[SkillInfo(name="x", path=d, has_skill_md=True)])
+>>> find_primitive(sr, "x").kind, find_primitive(sr, "skill:x").text
+('skill', 'Do x.')
+>>> find_primitive(sr, "agent:x")
+Traceback (most recent call last):
+...
+LookupError: no agent named 'x' (found: skill:x)
+```
+
+* **Return type:**
+  [`Primitive`](#opsward.evals.Primitive)
 
 ### opsward.evals.golden_tasks_path(scan_result)
 
@@ -230,3 +301,25 @@ An agent error is recorded, never raised, and leaves that run out of the pass ra
   [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – two tasks share a name, or `runs < 1`.
 * **Return type:**
   [`GoldenReport`](#opsward.evals.GoldenReport)
+
+### opsward.evals.run_primitive_eval(tasks, , agent, config, primitive, runs=1, min_delta=0.0)
+
+Run the golden tasks with `primitive` installed next to `config`, and without it.
+
+The arms differ only by the primitive’s text, so the pass-rate delta is that primitive’s.
+The text goes after a bare `---` divider (no header that a task’s regex could match).
+
+```pycon
+>>> tasks = [GoldenTask("t", "Write f", expect=["use uv"])]
+>>> p = Primitive("skill", "py", "Always use uv.")
+>>> run_primitive_eval(tasks, agent=echo_agent, config="# P", primitive=p).delta()
+1.0
+>>> bad = Primitive("skill", "py", "Always use pip.")
+>>> run_primitive_eval(tasks, agent=echo_agent, config="# P", primitive=bad, min_delta=0.5).regressed()
+True
+>>> run_primitive_eval(tasks, agent=lambda t, c: 1 / 0, config="# P", primitive=p).verdict()
+'inconclusive'
+```
+
+* **Return type:**
+  [`PrimitiveReport`](#opsward.evals.PrimitiveReport)

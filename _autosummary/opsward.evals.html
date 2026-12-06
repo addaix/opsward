@@ -116,6 +116,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#opsward.evals.DFLT_JUDGE_MODEL"><code class="docutils literal notranslate"><span class="pre">DFLT_JUDGE_MODEL</span></code></a></li>
 <li><a class="reference internal" href="#opsward.evals.DimensionVerdict"><code class="docutils literal notranslate"><span class="pre">DimensionVerdict</span></code></a></li>
 <li><a class="reference internal" href="#opsward.evals.GoldenReport"><code class="docutils literal notranslate"><span class="pre">GoldenReport</span></code></a><ul>
+<li><a class="reference internal" href="#opsward.evals.GoldenReport.completed"><code class="docutils literal notranslate"><span class="pre">GoldenReport.completed()</span></code></a></li>
 <li><a class="reference internal" href="#opsward.evals.GoldenReport.delta"><code class="docutils literal notranslate"><span class="pre">GoldenReport.delta()</span></code></a></li>
 <li><a class="reference internal" href="#opsward.evals.GoldenReport.rate"><code class="docutils literal notranslate"><span class="pre">GoldenReport.rate()</span></code></a></li>
 </ul>
@@ -125,15 +126,23 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#opsward.evals.Judge"><code class="docutils literal notranslate"><span class="pre">Judge</span></code></a></li>
 <li><a class="reference internal" href="#opsward.evals.JudgeReport"><code class="docutils literal notranslate"><span class="pre">JudgeReport</span></code></a></li>
 <li><a class="reference internal" href="#opsward.evals.JudgeRequest"><code class="docutils literal notranslate"><span class="pre">JudgeRequest</span></code></a></li>
+<li><a class="reference internal" href="#opsward.evals.Primitive"><code class="docutils literal notranslate"><span class="pre">Primitive</span></code></a></li>
+<li><a class="reference internal" href="#opsward.evals.PrimitiveReport"><code class="docutils literal notranslate"><span class="pre">PrimitiveReport</span></code></a><ul>
+<li><a class="reference internal" href="#opsward.evals.PrimitiveReport.regressed"><code class="docutils literal notranslate"><span class="pre">PrimitiveReport.regressed()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.evals.PrimitiveReport.verdict"><code class="docutils literal notranslate"><span class="pre">PrimitiveReport.verdict()</span></code></a></li>
+</ul>
+</li>
 <li><a class="reference internal" href="#opsward.evals.anthropic_agent"><code class="docutils literal notranslate"><span class="pre">anthropic_agent()</span></code></a></li>
 <li><a class="reference internal" href="#opsward.evals.anthropic_judge"><code class="docutils literal notranslate"><span class="pre">anthropic_judge()</span></code></a></li>
 <li><a class="reference internal" href="#opsward.evals.echo_agent"><code class="docutils literal notranslate"><span class="pre">echo_agent()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.evals.find_primitive"><code class="docutils literal notranslate"><span class="pre">find_primitive()</span></code></a></li>
 <li><a class="reference internal" href="#opsward.evals.golden_tasks_path"><code class="docutils literal notranslate"><span class="pre">golden_tasks_path()</span></code></a></li>
 <li><a class="reference internal" href="#opsward.evals.judge_claude_md"><code class="docutils literal notranslate"><span class="pre">judge_claude_md()</span></code></a></li>
 <li><a class="reference internal" href="#opsward.evals.load_golden_tasks"><code class="docutils literal notranslate"><span class="pre">load_golden_tasks()</span></code></a></li>
 <li><a class="reference internal" href="#opsward.evals.parse_verdict"><code class="docutils literal notranslate"><span class="pre">parse_verdict()</span></code></a></li>
 <li><a class="reference internal" href="#opsward.evals.rubric_judge"><code class="docutils literal notranslate"><span class="pre">rubric_judge()</span></code></a></li>
 <li><a class="reference internal" href="#opsward.evals.run_golden_tasks"><code class="docutils literal notranslate"><span class="pre">run_golden_tasks()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.evals.run_primitive_eval"><code class="docutils literal notranslate"><span class="pre">run_primitive_eval()</span></code></a></li>
 </ul>
 </div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
   </aside>
@@ -186,7 +195,13 @@ nondeterministic, so the deterministic rubric stays the only gate):</p>
 </li>
 <li><p><strong>Golden tasks</strong>: <a class="reference internal" href="#opsward.evals.run_golden_tasks" title="opsward.evals.run_golden_tasks"><code class="xref py py-func docutils literal notranslate"><span class="pre">run_golden_tasks()</span></code></a> runs an <em>agent</em> on repo-specific tasks with
 and without a candidate config, and checks each output against the task’s <code class="docutils literal notranslate"><span class="pre">expect</span></code> /
-<code class="docutils literal notranslate"><span class="pre">forbid</span></code> patterns. The with-minus-without pass rate is the signal that a config helps.</p></li>
+<code class="docutils literal notranslate"><span class="pre">forbid</span></code> patterns. The with-minus-without pass rate is the signal that a config helps.
+<a class="reference internal" href="#opsward.evals.run_primitive_eval" title="opsward.evals.run_primitive_eval"><code class="xref py py-func docutils literal notranslate"><span class="pre">run_primitive_eval()</span></code></a> is the same two arms for one skill or agent: the config as it</p>
+<blockquote>
+<div><p>is, with and without that primitive’s text, and a bound on the delta below which the
+primitive is flagged as hurting (<code class="docutils literal notranslate"><span class="pre">--primitive</span> <span class="pre">NAME</span> <span class="pre">--min-delta</span> <span class="pre">BOUND</span></code>).</p>
+</div></blockquote>
+</li>
 </ul>
 <p>The judge and the agent are injected. <a class="reference internal" href="#opsward.evals.rubric_judge" title="opsward.evals.rubric_judge"><code class="xref py py-func docutils literal notranslate"><span class="pre">rubric_judge()</span></code></a> (the default judge) and
 <a class="reference internal" href="#opsward.evals.echo_agent" title="opsward.evals.echo_agent"><code class="xref py py-func docutils literal notranslate"><span class="pre">echo_agent()</span></code></a> are free and deterministic – they exercise the harness and anchor the
@@ -236,23 +251,29 @@ the <code class="docutils literal notranslate"><span class="pre">anthropic</span
 <tr class="row-odd"><td><p><a class="reference internal" href="#opsward.evals.echo_agent" title="opsward.evals.echo_agent"><code class="xref py py-obj docutils literal notranslate"><span class="pre">echo_agent</span></code></a>(task, config)</p></td>
 <td><p>The free agent: &quot;does&quot; the task by quoting its config, so a config that states the convention passes and an empty one does not.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#opsward.evals.golden_tasks_path" title="opsward.evals.golden_tasks_path"><code class="xref py py-obj docutils literal notranslate"><span class="pre">golden_tasks_path</span></code></a>(scan_result)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.evals.find_primitive" title="opsward.evals.find_primitive"><code class="xref py py-obj docutils literal notranslate"><span class="pre">find_primitive</span></code></a>(scan_result, spec)</p></td>
+<td><p>The skill or agent named <code class="docutils literal notranslate"><span class="pre">spec</span></code> (<code class="docutils literal notranslate"><span class="pre">name</span></code>, <code class="docutils literal notranslate"><span class="pre">skill:name</span></code> or <code class="docutils literal notranslate"><span class="pre">agent:name</span></code>).</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.evals.golden_tasks_path" title="opsward.evals.golden_tasks_path"><code class="xref py py-obj docutils literal notranslate"><span class="pre">golden_tasks_path</span></code></a>(scan_result)</p></td>
 <td><p>The default golden-tasks file of a scanned project (it may not exist).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.evals.judge_claude_md" title="opsward.evals.judge_claude_md"><code class="xref py py-obj docutils literal notranslate"><span class="pre">judge_claude_md</span></code></a>(content, *[, judge, ...])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.evals.judge_claude_md" title="opsward.evals.judge_claude_md"><code class="xref py py-obj docutils literal notranslate"><span class="pre">judge_claude_md</span></code></a>(content, *[, judge, ...])</p></td>
 <td><p>Score CLAUDE.md <code class="docutils literal notranslate"><span class="pre">content</span></code> on each subjective dimension, <code class="docutils literal notranslate"><span class="pre">samples</span></code> times each.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#opsward.evals.load_golden_tasks" title="opsward.evals.load_golden_tasks"><code class="xref py py-obj docutils literal notranslate"><span class="pre">load_golden_tasks</span></code></a>(path)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.evals.load_golden_tasks" title="opsward.evals.load_golden_tasks"><code class="xref py py-obj docutils literal notranslate"><span class="pre">load_golden_tasks</span></code></a>(path)</p></td>
 <td><p>Tasks from a JSON list of <code class="docutils literal notranslate"><span class="pre">{&quot;name&quot;,</span> <span class="pre">&quot;prompt&quot;,</span> <span class="pre">&quot;expect&quot;:</span> <span class="pre">[...],</span> <span class="pre">&quot;forbid&quot;:</span> <span class="pre">[...]}</span></code>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.evals.parse_verdict" title="opsward.evals.parse_verdict"><code class="xref py py-obj docutils literal notranslate"><span class="pre">parse_verdict</span></code></a>(reply, *, max_score)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.evals.parse_verdict" title="opsward.evals.parse_verdict"><code class="xref py py-obj docutils literal notranslate"><span class="pre">parse_verdict</span></code></a>(reply, *, max_score)</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">(score,</span> <span class="pre">reasoning)</span></code> from a judge reply: the <em>last</em> JSON object in it with a <code class="docutils literal notranslate"><span class="pre">score</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#opsward.evals.rubric_judge" title="opsward.evals.rubric_judge"><code class="xref py py-obj docutils literal notranslate"><span class="pre">rubric_judge</span></code></a>(request)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.evals.rubric_judge" title="opsward.evals.rubric_judge"><code class="xref py py-obj docutils literal notranslate"><span class="pre">rubric_judge</span></code></a>(request)</p></td>
 <td><p>The free, deterministic judge: answers with opsward's own rubric score.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.evals.run_golden_tasks" title="opsward.evals.run_golden_tasks"><code class="xref py py-obj docutils literal notranslate"><span class="pre">run_golden_tasks</span></code></a>(tasks, *, agent, config[, ...])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.evals.run_golden_tasks" title="opsward.evals.run_golden_tasks"><code class="xref py py-obj docutils literal notranslate"><span class="pre">run_golden_tasks</span></code></a>(tasks, *, agent, config[, ...])</p></td>
 <td><p>Run every task <code class="docutils literal notranslate"><span class="pre">runs</span></code> times under <code class="docutils literal notranslate"><span class="pre">config</span></code> and under <code class="docutils literal notranslate"><span class="pre">baseline</span></code>; count passes.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.evals.run_primitive_eval" title="opsward.evals.run_primitive_eval"><code class="xref py py-obj docutils literal notranslate"><span class="pre">run_primitive_eval</span></code></a>(tasks, *, agent, config, ...)</p></td>
+<td><p>Run the golden tasks with <code class="docutils literal notranslate"><span class="pre">primitive</span></code> installed next to <code class="docutils literal notranslate"><span class="pre">config</span></code>, and without it.</p></td>
 </tr>
 </tbody>
 </table>
@@ -264,7 +285,7 @@ the <code class="docutils literal notranslate"><span class="pre">anthropic</span
 <tr class="row-odd"><td><p><a class="reference internal" href="#opsward.evals.DimensionVerdict" title="opsward.evals.DimensionVerdict"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DimensionVerdict</span></code></a>(score, max_score, rubric_score)</p></td>
 <td><p>A dimension's judged score (median of the samples) next to the rubric's own.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#opsward.evals.GoldenReport" title="opsward.evals.GoldenReport"><code class="xref py py-obj docutils literal notranslate"><span class="pre">GoldenReport</span></code></a>(runs[, results, errors])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.evals.GoldenReport" title="opsward.evals.GoldenReport"><code class="xref py py-obj docutils literal notranslate"><span class="pre">GoldenReport</span></code></a>(runs[, results, errors, arm_label])</p></td>
 <td><p>Per task and arm (<code class="docutils literal notranslate"><span class="pre">with</span></code> / <code class="docutils literal notranslate"><span class="pre">without</span></code> the config): runs passed and runs that errored.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#opsward.evals.GoldenTask" title="opsward.evals.GoldenTask"><code class="xref py py-obj docutils literal notranslate"><span class="pre">GoldenTask</span></code></a>(name, prompt[, expect, forbid])</p></td>
@@ -275,6 +296,12 @@ the <code class="docutils literal notranslate"><span class="pre">anthropic</span
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#opsward.evals.JudgeRequest" title="opsward.evals.JudgeRequest"><code class="xref py py-obj docutils literal notranslate"><span class="pre">JudgeRequest</span></code></a>(dimension, content)</p></td>
 <td><p>One dimension to judge: the rubric, the content, and the rendered prompt.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.evals.Primitive" title="opsward.evals.Primitive"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Primitive</span></code></a>(kind, name, text)</p></td>
+<td><p>One skill or agent of a project, as the text a run would have installed.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.evals.PrimitiveReport" title="opsward.evals.PrimitiveReport"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PrimitiveReport</span></code></a>(primitive, golden[, min_delta])</p></td>
+<td><p>The golden-task report of one primitive: with it installed vs without, and the bound.</p></td>
 </tr>
 </tbody>
 </table>
@@ -310,13 +337,24 @@ the <code class="docutils literal notranslate"><span class="pre">anthropic</span
 
 <dl class="py class">
 <dt class="sig sig-object py" id="opsward.evals.GoldenReport">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">opsward.evals.</span></span><span class="sig-name descname"><span class="pre">GoldenReport</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">runs</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">results</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">dict()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">errors</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">dict()</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/evals.html#GoldenReport"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.evals.GoldenReport" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">opsward.evals.</span></span><span class="sig-name descname"><span class="pre">GoldenReport</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">runs</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">results</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">dict()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">errors</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">dict()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">arm_label</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'the</span> <span class="pre">config'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/evals.html#GoldenReport"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.evals.GoldenReport" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
 <p>Per task and arm (<code class="docutils literal notranslate"><span class="pre">with</span></code> / <code class="docutils literal notranslate"><span class="pre">without</span></code> the config): runs passed and runs that errored.</p>
 <p>A run whose agent raised is left out of its arm’s pass rate (it says nothing about the
 config), so a flaky agent cannot skew <a class="reference internal" href="#opsward.evals.GoldenReport.delta" title="opsward.evals.GoldenReport.delta"><code class="xref py py-meth docutils literal notranslate"><span class="pre">delta()</span></code></a>; the errors are listed.</p>
 <dl class="field-list simple">
 </dl>
+<dl class="py method">
+<dt class="sig sig-object py" id="opsward.evals.GoldenReport.completed">
+<span class="sig-name descname"><span class="pre">completed</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">arm</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/evals.html#GoldenReport.completed"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.evals.GoldenReport.completed" title="Link to this definition">#</a></dt>
+<dd><p>Runs in <code class="docutils literal notranslate"><span class="pre">arm</span></code> whose agent did not raise (the sample size of its pass rate).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
 <dl class="py method">
 <dt class="sig sig-object py" id="opsward.evals.GoldenReport.delta">
 <span class="sig-name descname"><span class="pre">delta</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/evals.html#GoldenReport.delta"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.evals.GoldenReport.delta" title="Link to this definition">#</a></dt>
@@ -391,6 +429,52 @@ config), so a flaky agent cannot skew <a class="reference internal" href="#opswa
 </dl>
 </dd></dl>
 
+<dl class="py class">
+<dt class="sig sig-object py" id="opsward.evals.Primitive">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">opsward.evals.</span></span><span class="sig-name descname"><span class="pre">Primitive</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">kind</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">name</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">text</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/evals.html#Primitive"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.evals.Primitive" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
+<p>One skill or agent of a project, as the text a run would have installed.</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="opsward.evals.PrimitiveReport">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">opsward.evals.</span></span><span class="sig-name descname"><span class="pre">PrimitiveReport</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">primitive</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">golden</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_delta</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/evals.html#PrimitiveReport"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.evals.PrimitiveReport" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
+<p>The golden-task report of one primitive: with it installed vs without, and the bound.</p>
+<p><code class="docutils literal notranslate"><span class="pre">min_delta</span></code> is the lowest with-minus-without pass-rate difference that is acceptable:
+below it the primitive is flagged (a report, never a gate). When either arm completed no
+run (every agent call raised) there is no delta to judge: the verdict is <code class="docutils literal notranslate"><span class="pre">inconclusive</span></code>,
+never a flag and never an <code class="docutils literal notranslate"><span class="pre">ok</span></code>. The arms measure the primitive’s text as always-on
+context next to CLAUDE.md, not Claude Code’s own loading (a skill’s body is read on
+invocation, an agent runs in its own context).</p>
+<dl class="field-list simple">
+</dl>
+<dl class="py method">
+<dt class="sig sig-object py" id="opsward.evals.PrimitiveReport.regressed">
+<span class="sig-name descname"><span class="pre">regressed</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/evals.html#PrimitiveReport.regressed"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.evals.PrimitiveReport.regressed" title="Link to this definition">#</a></dt>
+<dd><p>The delta is below the bound: the primitive does worse than none at all.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="opsward.evals.PrimitiveReport.verdict">
+<span class="sig-name descname"><span class="pre">verdict</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/evals.html#PrimitiveReport.verdict"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.evals.PrimitiveReport.verdict" title="Link to this definition">#</a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">inconclusive</span></code>, <code class="docutils literal notranslate"><span class="pre">flag</span></code> or <code class="docutils literal notranslate"><span class="pre">ok</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+</dd></dl>
+
 <dl class="py function">
 <dt class="sig sig-object py" id="opsward.evals.anthropic_agent">
 <span class="sig-prename descclassname"><span class="pre">opsward.evals.</span></span><span class="sig-name descname"><span class="pre">anthropic_agent</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">model</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'claude-opus-5-5'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">client</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_tokens</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">16000</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/evals.html#anthropic_agent"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.evals.anthropic_agent" title="Link to this definition">#</a></dt>
@@ -421,6 +505,32 @@ convention passes and an empty one does not. It tests the harness, not a model.<
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="opsward.evals.find_primitive">
+<span class="sig-prename descclassname"><span class="pre">opsward.evals.</span></span><span class="sig-name descname"><span class="pre">find_primitive</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">scan_result</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">spec</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/evals.html#find_primitive"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.evals.find_primitive" title="Link to this definition">#</a></dt>
+<dd><p>The skill or agent named <code class="docutils literal notranslate"><span class="pre">spec</span></code> (<code class="docutils literal notranslate"><span class="pre">name</span></code>, <code class="docutils literal notranslate"><span class="pre">skill:name</span></code> or <code class="docutils literal notranslate"><span class="pre">agent:name</span></code>).</p>
+<p>A skill and its subagent twin share a name: the bare name is then ambiguous and the
+error says to qualify it. A primitive with no readable text is refused: both arms
+would be the same and the delta would mean nothing.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">opsward.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">ScanResult</span><span class="p">,</span> <span class="n">SkillInfo</span>
+</span><span data-line="2"><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">tempfile</span>
+</span><span data-line="3"><span class="gp">&gt;&gt;&gt; </span><span class="n">d</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">tempfile</span><span class="o">.</span><span class="n">mkdtemp</span><span class="p">());</span> <span class="n">_</span> <span class="o">=</span> <span class="p">(</span><span class="n">d</span> <span class="o">/</span> <span class="s2">"SKILL.md"</span><span class="p">)</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="s2">"Do x."</span><span class="p">)</span>
+</span><span data-line="4"><span class="gp">&gt;&gt;&gt; </span><span class="n">sr</span> <span class="o">=</span> <span class="n">ScanResult</span><span class="p">(</span><span class="n">project_root</span><span class="o">=</span><span class="n">d</span><span class="p">,</span> <span class="n">skills</span><span class="o">=</span><span class="p">[</span><span class="n">SkillInfo</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"x"</span><span class="p">,</span> <span class="n">path</span><span class="o">=</span><span class="n">d</span><span class="p">,</span> <span class="n">has_skill_md</span><span class="o">=</span><span class="kc">True</span><span class="p">)])</span>
+</span><span data-line="5"><span class="gp">&gt;&gt;&gt; </span><span class="n">find_primitive</span><span class="p">(</span><span class="n">sr</span><span class="p">,</span> <span class="s2">"x"</span><span class="p">)</span><span class="o">.</span><span class="n">kind</span><span class="p">,</span> <span class="n">find_primitive</span><span class="p">(</span><span class="n">sr</span><span class="p">,</span> <span class="s2">"skill:x"</span><span class="p">)</span><span class="o">.</span><span class="n">text</span>
+</span><span data-line="6"><span class="go">('skill', 'Do x.')</span>
+</span><span data-line="7"><span class="gp">&gt;&gt;&gt; </span><span class="n">find_primitive</span><span class="p">(</span><span class="n">sr</span><span class="p">,</span> <span class="s2">"agent:x"</span><span class="p">)</span>
+</span><span data-line="8"><span class="gt">Traceback (most recent call last):</span>
+</span><span data-line="9"><span class="c">...</span>
+</span><span data-line="10"><span class="gr">LookupError</span>: <span class="n">no agent named 'x' (found: skill:x)</span>
+</span></pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#opsward.evals.Primitive" title="opsward.evals.Primitive"><code class="xref py py-class docutils literal notranslate"><span class="pre">Primitive</span></code></a></span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -519,6 +629,30 @@ read next to it), but it is not an independent opinion.</p>
 </dl>
 </dd></dl>
 
+<dl class="py function">
+<dt class="sig sig-object py" id="opsward.evals.run_primitive_eval">
+<span class="sig-prename descclassname"><span class="pre">opsward.evals.</span></span><span class="sig-name descname"><span class="pre">run_primitive_eval</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">tasks</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">agent</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">config</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">primitive</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">runs</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_delta</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/evals.html#run_primitive_eval"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.evals.run_primitive_eval" title="Link to this definition">#</a></dt>
+<dd><p>Run the golden tasks with <code class="docutils literal notranslate"><span class="pre">primitive</span></code> installed next to <code class="docutils literal notranslate"><span class="pre">config</span></code>, and without it.</p>
+<p>The arms differ only by the primitive’s text, so the pass-rate delta is that primitive’s.
+The text goes after a bare <code class="docutils literal notranslate"><span class="pre">---</span></code> divider (no header that a task’s regex could match).</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">tasks</span> <span class="o">=</span> <span class="p">[</span><span class="n">GoldenTask</span><span class="p">(</span><span class="s2">"t"</span><span class="p">,</span> <span class="s2">"Write f"</span><span class="p">,</span> <span class="n">expect</span><span class="o">=</span><span class="p">[</span><span class="s2">"use uv"</span><span class="p">])]</span>
+</span><span data-line="2"><span class="gp">&gt;&gt;&gt; </span><span class="n">p</span> <span class="o">=</span> <span class="n">Primitive</span><span class="p">(</span><span class="s2">"skill"</span><span class="p">,</span> <span class="s2">"py"</span><span class="p">,</span> <span class="s2">"Always use uv."</span><span class="p">)</span>
+</span><span data-line="3"><span class="gp">&gt;&gt;&gt; </span><span class="n">run_primitive_eval</span><span class="p">(</span><span class="n">tasks</span><span class="p">,</span> <span class="n">agent</span><span class="o">=</span><span class="n">echo_agent</span><span class="p">,</span> <span class="n">config</span><span class="o">=</span><span class="s2">"# P"</span><span class="p">,</span> <span class="n">primitive</span><span class="o">=</span><span class="n">p</span><span class="p">)</span><span class="o">.</span><span class="n">delta</span><span class="p">()</span>
+</span><span data-line="4"><span class="go">1.0</span>
+</span><span data-line="5"><span class="gp">&gt;&gt;&gt; </span><span class="n">bad</span> <span class="o">=</span> <span class="n">Primitive</span><span class="p">(</span><span class="s2">"skill"</span><span class="p">,</span> <span class="s2">"py"</span><span class="p">,</span> <span class="s2">"Always use pip."</span><span class="p">)</span>
+</span><span data-line="6"><span class="gp">&gt;&gt;&gt; </span><span class="n">run_primitive_eval</span><span class="p">(</span><span class="n">tasks</span><span class="p">,</span> <span class="n">agent</span><span class="o">=</span><span class="n">echo_agent</span><span class="p">,</span> <span class="n">config</span><span class="o">=</span><span class="s2">"# P"</span><span class="p">,</span> <span class="n">primitive</span><span class="o">=</span><span class="n">bad</span><span class="p">,</span> <span class="n">min_delta</span><span class="o">=</span><span class="mf">0.5</span><span class="p">)</span><span class="o">.</span><span class="n">regressed</span><span class="p">()</span>
+</span><span data-line="7"><span class="go">True</span>
+</span><span data-line="8"><span class="gp">&gt;&gt;&gt; </span><span class="n">run_primitive_eval</span><span class="p">(</span><span class="n">tasks</span><span class="p">,</span> <span class="n">agent</span><span class="o">=</span><span class="k">lambda</span> <span class="n">t</span><span class="p">,</span> <span class="n">c</span><span class="p">:</span> <span class="mi">1</span> <span class="o">/</span> <span class="mi">0</span><span class="p">,</span> <span class="n">config</span><span class="o">=</span><span class="s2">"# P"</span><span class="p">,</span> <span class="n">primitive</span><span class="o">=</span><span class="n">p</span><span class="p">)</span><span class="o">.</span><span class="n">verdict</span><span class="p">()</span>
+</span><span data-line="9"><span class="go">'inconclusive'</span>
+</span></pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#opsward.evals.PrimitiveReport" title="opsward.evals.PrimitiveReport"><code class="xref py py-class docutils literal notranslate"><span class="pre">PrimitiveReport</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
 </section>
 
         </article><button class="back-to-top" type="button">
@@ -561,7 +695,7 @@ read next to it), but it is not an independent opinion.</p>
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=c3e19674"></script>
+      <script src="../_static/documentation_options.js?v=6799126d"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
