@@ -25,5 +25,6 @@ opsward.cli
       note
       portability
       recommend
+      roster
       weekly
    

@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en" data-accent-color="crimson" data-content_root="../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>opsward.roster - opsward</title><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="opsward.scan" href="opsward.scan.html" /><link rel="prev" title="opsward.recommend" href="opsward.recommend.html" /><script>
+    function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
+    setColorMode(localStorage._theme||"auto");
+  </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=d88b86f9" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx_autodoc_typehints.css?v=057ac668" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+}
+</style>
+    
+  <meta property="og:type" content="website"/><meta property="og:title" content="opsward.roster"/>
+    <meta name="twitter:card" content="summary"/>
+  
+<link rel="alternate" type="text/markdown" href="opsward.roster.html.md">
+<link rel="describedby" href="../llms.txt" type="text/markdown">
+</head>
+<body><div class="sy-head">
+  <div class="sy-head-blur"></div>
+  <div class="sy-head-inner sy-container mx-auto">
+    <a class="sy-head-brand" href="../index.html">
+      
+      
+      <strong>opsward</strong>
+    </a>
+    <div class="sy-head-nav" id="head-nav">
+      <nav class="sy-head-links"></nav>
+      <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../search.html" method="get">
+  <input type="text" name="q" placeholder="Search" />
+  <kbd>/</kbd>
+</form><div class="sy-head-socials">
+  <a href="https://github.com/addaix/opsward" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div></div>
+    </div>
+    <div class="sy-head-actions flex items-center shrink-0 print:hidden"><button class="js-theme theme-switch flex items-center"
+data-aria-auto="Switch to light color mode"
+data-aria-light="Switch to dark color mode"
+data-aria-dark="Switch to auto color mode">
+<i class="i-lucide theme-icon"></i>
+</button><button class="md:hidden flex items-center js-menu" aria-label="Menu" type="button" aria-controls="head-nav" aria-expanded="false">
+        <div class="hamburger">
+          <span class="hamburger_1"></span>
+          <span class="hamburger_2"></span>
+          <span class="hamburger_3"></span>
+        </div>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="sy-page sy-container flex mx-auto">
+  <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
+    <div class="sy-lside-inner md:sticky">
+      <div class="sy-scrollbar p-6">
+        <div class="globaltoc" data-expand-depth="0"><ul class="current">
+<li class="toctree-l1 current"><a class="reference internal" href="../api.html">API reference</a><ul class="current">
+<li class="toctree-l2 current"><a class="reference internal" href="opsward.html">opsward</a><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="opsward.base.html">opsward.base</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.cards.html">opsward.cards</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.cli.html">opsward.cli</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.data.html">opsward.data</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="opsward.data.templates.html">opsward.data.templates</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.decisions.html">opsward.decisions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.discover.html">opsward.discover</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.evals.html">opsward.evals</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.fleet.html">opsward.fleet</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.generate.html">opsward.generate</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.lint.html">opsward.lint</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.maintain.html">opsward.maintain</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.memory_audit.html">opsward.memory_audit</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.portability.html">opsward.portability</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.recommend.html">opsward.recommend</a></li>
+<li class="toctree-l3 current"><a class="current reference internal" href="#">opsward.roster</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.scan.html">opsward.scan</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.scheduled.html">opsward.scheduled</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.score.html">opsward.score</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.security.html">opsward.security</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.subagents.html">opsward.subagents</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.svgcard.html">opsward.svgcard</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.svgkit.html">opsward.svgkit</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.util.html">opsward.util</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.weekly.html">opsward.weekly</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../ai-agents.html">For AI agents</a></li>
+</ul>
+
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="lside-overlay js-menu" role="button" aria-label="Close left sidebar" aria-controls="lside" aria-expanded="false"></div>
+  <aside id="rside" class="sy-rside pb-3 w-64 shrink-0 order-last">
+    <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
+      <i class="i-lucide close"></i>
+    </button>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#opsward.roster.check"><code class="docutils literal notranslate"><span class="pre">check()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.roster.entries"><code class="docutils literal notranslate"><span class="pre">entries()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.roster.parse_declaration"><code class="docutils literal notranslate"><span class="pre">parse_declaration()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.roster.problems_of"><code class="docutils literal notranslate"><span class="pre">problems_of()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.roster.render"><code class="docutils literal notranslate"><span class="pre">render()</span></code></a></li>
+</ul>
+</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+  </aside>
+  <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
+  <main class="sy-main w-full max-sm:max-w-full print:pt-6">
+<div class="sy-breadcrumbs" role="navigation">
+  <div class="sy-breadcrumbs-inner flex items-center">
+    <div class="md:hidden mr-3">
+      <button class="js-menu" aria-label="Menu" type="button" aria-controls="lside" aria-expanded="false">
+        <i class="i-lucide menu"></i>
+      </button>
+    </div>
+    <ol class="flex-1" itemscope itemtype="https://schema.org/BreadcrumbList"><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../index.html"><span itemprop="name">opsward</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="1" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../api.html"><span itemprop="name">API reference</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="2" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="opsward.html"><span itemprop="name">opsward</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="3" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <strong itemprop="name">opsward.roster</strong>
+        <meta itemprop="position" content="4" />
+      </li></ol>
+    <div class="xl:hidden ml-1">
+      <button class="js-menu" aria-label="Show table of contents" type="button" aria-controls="rside"
+        aria-expanded="false">
+        <i class="i-lucide outdent"></i>
+      </button>
+    </div>
+  </div>
+</div><div class="flex flex-col break-words justify-between">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue dark-code" role="main">
+          <section id="module-opsward.roster">
+<span id="opsward-roster"></span><h1>opsward.roster<a class="headerlink" href="#module-opsward.roster" title="Link to this heading">#</a></h1>
+<p>A team roster generated from <code class="docutils literal notranslate"><span class="pre">metadata.equerry</span></code> (opsward#82, part 1).</p>
+<p>A skill or an agent that belongs to a team says so in its own frontmatter, with the facts the
+roster needs, so the roster is derived and never hand-kept (equerry <code class="docutils literal notranslate"><span class="pre">docs/teams.md</span></code>):</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="o">---</span>
+</span><span data-line="2"><span class="n">name</span><span class="p">:</span> <span class="n">ip</span><span class="o">-</span><span class="n">chain</span><span class="o">-</span><span class="n">check</span>
+</span><span data-line="3"><span class="n">description</span><span class="p">:</span> <span class="o">...</span>
+</span><span data-line="4"><span class="n">metadata</span><span class="p">:</span>
+</span><span data-line="5">  <span class="n">equerry</span><span class="p">:</span> <span class="p">{</span><span class="n">team</span><span class="p">:</span> <span class="n">legal</span><span class="p">,</span> <span class="n">class</span><span class="p">:</span> <span class="n">mechanic</span><span class="p">,</span> <span class="n">origin</span><span class="p">:</span> <span class="n">agent</span><span class="p">,</span> <span class="n">version</span><span class="p">:</span> <span class="s2">"2"</span><span class="p">,</span> <span class="n">status</span><span class="p">:</span> <span class="n">active</span><span class="p">}</span>
+</span><span data-line="6"><span class="o">---</span>
+</span></pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">team</span></code>, <code class="docutils literal notranslate"><span class="pre">class</span></code>, <code class="docutils literal notranslate"><span class="pre">origin</span></code>, <code class="docutils literal notranslate"><span class="pre">version</span></code> and <code class="docutils literal notranslate"><span class="pre">status</span></code> are required; <code class="docutils literal notranslate"><span class="pre">origin_ask</span></code>,
+<code class="docutils literal notranslate"><span class="pre">author_model</span></code> and <code class="docutils literal notranslate"><span class="pre">sources</span></code> are optional. The value may be a flow map (a string, which
+is all the Agent Skills spec allows under <code class="docutils literal notranslate"><span class="pre">metadata</span></code>) or a nested map. <a class="reference internal" href="#opsward.roster.entries" title="opsward.roster.entries"><code class="xref py py-func docutils literal notranslate"><span class="pre">entries()</span></code></a>
+reads <code class="docutils literal notranslate"><span class="pre">.claude/skills/*/SKILL.md</span></code> and <code class="docutils literal notranslate"><span class="pre">.claude/agents/*.md</span></code> and returns the roster
+entries sorted by id, and the problems found in malformed declarations; <a class="reference internal" href="#opsward.roster.render" title="opsward.roster.render"><code class="xref py py-func docutils literal notranslate"><span class="pre">render()</span></code></a>
+writes them as YAML; <a class="reference internal" href="#opsward.roster.check" title="opsward.roster.check"><code class="xref py py-func docutils literal notranslate"><span class="pre">check()</span></code></a> says whether a <code class="docutils literal notranslate"><span class="pre">roster.yaml</span></code> on disk is current.</p>
+<p>The generated file has no dates: the same primitives give the same bytes, so a committed
+roster can be checked. <code class="docutils literal notranslate"><span class="pre">created</span></code> and <code class="docutils literal notranslate"><span class="pre">last_validated</span></code> stay with whoever validates.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">parse_declaration</span><span class="p">(</span><span class="s2">"{team: legal, class: mechanic, origin: human, version: 1, status: active}"</span><span class="p">)[</span><span class="s2">"team"</span><span class="p">]</span>
+</span><span data-line="2"><span class="go">'legal'</span>
+</span></pre></div>
+</div>
+<p class="rubric">Functions</p>
+<div class="table-wrapper autosummary longtable docutils container">
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.roster.check" title="opsward.roster.check"><code class="xref py py-obj docutils literal notranslate"><span class="pre">check</span></code></a>(project, *[, path])</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">(is</span> <span class="pre">the</span> <span class="pre">roster</span> <span class="pre">file</span> <span class="pre">current,</span> <span class="pre">what</span> <span class="pre">is</span> <span class="pre">wrong)</span></code>; a missing file is not current.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.roster.entries" title="opsward.roster.entries"><code class="xref py py-obj docutils literal notranslate"><span class="pre">entries</span></code></a>(project)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">(roster</span> <span class="pre">entries</span> <span class="pre">sorted</span> <span class="pre">by</span> <span class="pre">id,</span> <span class="pre">problems)</span></code> for the primitives of <em>project</em> that declare <code class="docutils literal notranslate"><span class="pre">metadata.equerry</span></code>; one without the key is not on a roster and is skipped.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.roster.parse_declaration" title="opsward.roster.parse_declaration"><code class="xref py py-obj docutils literal notranslate"><span class="pre">parse_declaration</span></code></a>(value)</p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">metadata.equerry</span></code> declaration as a dict, from a mapping or a flow-map string (<code class="docutils literal notranslate"><span class="pre">{team:</span> <span class="pre">legal,</span> <span class="pre">sources:</span> <span class="pre">[a,</span> <span class="pre">b]}</span></code>); <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> when it is neither.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.roster.problems_of" title="opsward.roster.problems_of"><code class="xref py py-obj docutils literal notranslate"><span class="pre">problems_of</span></code></a>(decl)</p></td>
+<td><p>What is wrong with a parsed declaration (empty when it is well-formed).</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.roster.render" title="opsward.roster.render"><code class="xref py py-obj docutils literal notranslate"><span class="pre">render</span></code></a>(items)</p></td>
+<td><p>The roster as YAML (every scalar JSON-quoted, which YAML reads), one block per entry.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<dl class="py function">
+<dt class="sig sig-object py" id="opsward.roster.check">
+<span class="sig-prename descclassname"><span class="pre">opsward.roster.</span></span><span class="sig-name descname"><span class="pre">check</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">project</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">path</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/roster.html#check"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.roster.check" title="Link to this definition">#</a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">(is</span> <span class="pre">the</span> <span class="pre">roster</span> <span class="pre">file</span> <span class="pre">current,</span> <span class="pre">what</span> <span class="pre">is</span> <span class="pre">wrong)</span></code>; a missing file is not current.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a>, <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="opsward.roster.entries">
+<span class="sig-prename descclassname"><span class="pre">opsward.roster.</span></span><span class="sig-name descname"><span class="pre">entries</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">project</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/roster.html#entries"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.roster.entries" title="Link to this definition">#</a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">(roster</span> <span class="pre">entries</span> <span class="pre">sorted</span> <span class="pre">by</span> <span class="pre">id,</span> <span class="pre">problems)</span></code> for the primitives of <em>project</em> that
+declare <code class="docutils literal notranslate"><span class="pre">metadata.equerry</span></code>; one without the key is not on a roster and is skipped.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>], <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="opsward.roster.parse_declaration">
+<span class="sig-prename descclassname"><span class="pre">opsward.roster.</span></span><span class="sig-name descname"><span class="pre">parse_declaration</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">value</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/roster.html#parse_declaration"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.roster.parse_declaration" title="Link to this definition">#</a></dt>
+<dd><p>The <code class="docutils literal notranslate"><span class="pre">metadata.equerry</span></code> declaration as a dict, from a mapping or a flow-map string
+(<code class="docutils literal notranslate"><span class="pre">{team:</span> <span class="pre">legal,</span> <span class="pre">sources:</span> <span class="pre">[a,</span> <span class="pre">b]}</span></code>); <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> when it is neither.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">parse_declaration</span><span class="p">(</span><span class="s2">"{team: legal, sources: [a, b], origin_ask: 'x, y'}"</span><span class="p">)</span>
+</span><span data-line="2"><span class="go">{'team': 'legal', 'sources': ['a', 'b'], 'origin_ask': 'x, y'}</span>
+</span></pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="opsward.roster.problems_of">
+<span class="sig-prename descclassname"><span class="pre">opsward.roster.</span></span><span class="sig-name descname"><span class="pre">problems_of</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">decl</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/roster.html#problems_of"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.roster.problems_of" title="Link to this definition">#</a></dt>
+<dd><p>What is wrong with a parsed declaration (empty when it is well-formed).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="opsward.roster.render">
+<span class="sig-prename descclassname"><span class="pre">opsward.roster.</span></span><span class="sig-name descname"><span class="pre">render</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">items</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/roster.html#render"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.roster.render" title="Link to this definition">#</a></dt>
+<dd><p>The roster as YAML (every scalar JSON-quoted, which YAML reads), one block per entry.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
+
+        </article><button class="back-to-top" type="button">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+  </svg>
+  <span>Back to top</span>
+</button><div class="navigation flex print:hidden"><div class="navigation-prev">
+    <a href="opsward.recommend.html">
+      <i class="i-lucide chevron-left"></i>
+      <div class="page-info">
+        <span>Previous</span><div class="title">opsward.recommend</div></div>
+    </a>
+  </div><div class="navigation-next">
+    <a href="opsward.scan.html">
+      <div class="page-info">
+        <span>Next</span>
+        <div class="title">opsward.scan</div>
+      </div>
+      <i class="i-lucide chevron-right"></i>
+    </a>
+  </div></div></div>
+    </div>
+  </main>
+</div>
+<footer class="sy-foot">
+  <div class="sy-foot-inner sy-container mx-auto">
+    <div class="sy-foot-reserved md:flex justify-between items-center">
+      <div class="sy-foot-copyright">
+  <p>
+    Made with
+    
+    <a href="https://shibuya.lepture.com">Shibuya theme</a>.
+  </p>
+</div>
+      <div class="sy-foot-socials">
+  <a href="https://github.com/addaix/opsward" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
+    </div>
+  </div>
+</footer>
+      <script src="../_static/documentation_options.js?v=8f83b1af"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../_static/copybutton.js?v=fd10adb8"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script></body>
+</html>

@@ -24,6 +24,7 @@
    memory_audit
    portability
    recommend
+   roster
    scan
    scheduled
    score

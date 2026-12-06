@@ -1,4 +1,4 @@
-> built 2026-12-06 09:09 UTC from 2b61bc6 (main) · opsward 0.0.55. Details: build_info.json
+> built 2026-12-06 09:46 UTC from a743b2e (main) · opsward 0.0.56. Details: build_info.json
 
 # index.html.md
 
@@ -113,6 +113,8 @@ opsward weekly --days 7 --format json --no-save
 ```
 
 Only metadata is read (tool names, paths, skill names, times), never prompt or file text. In Python, `opsward.weekly.weekly(...)` takes every source as a keyword argument.
+
+**A team roster from the primitives.** `opsward roster PROJECT` writes `roster.yaml` from the `metadata.equerry` of the skills and agents under `.claude/` (a flow map: `equerry: {team: legal, class: mechanic, origin: agent, version: "2", status: active}`, plus optional `origin_ask`, `author_model`, `sources`), one entry per primitive with id `team/name`, so the roster is derived and never hand-kept. It writes nothing and exits 2 when a declaration is malformed; `--check` writes nothing either and exits 1 when the file on disk is not what the primitives declare. Part 2 of [#82](https://github.com/addaix/opsward/issues/82) (a with/without eval of one primitive) is not built.
 
 **As a scheduled job.** `python -m opsward.scheduled` is the quiet form: it reads every Claude home [astern](https://github.com/thorwhalen/astern) knows (else `~/.claude`), always saves the run to its own history (`scheduled/` under the weekly folder, only after the report went out), adds the memory audit’s count of stranded rules, and prints nothing unless a number newly crossed a threshold; then it updates one standing issue in the configured repository (found by a hidden marker and its author, never duplicated; a comment carries the news, since an edit notifies nobody) and says all clear once when every number is back, or prints the report when none is configured. The whenthen intent `opsward-weekly` ships as package data (`opsward/data/intents/opsward-weekly.json`; `python -m opsward.scheduled --print-intent` prints its path; register it with `whenthen intent-add --from <that path>` and `whenthen add opsward-weekly --intent opsward-weekly --every 7d`). Thresholds, homes and the repository come from `~/.config/opsward/weekly.json` (or `$OPSWARD_WEEKLY_CONFIG`):
 
@@ -710,6 +712,7 @@ CLI dispatch for opsward.
 | [`note`](_autosummary/opsward.cli.html.md#opsward.cli.note)(text[, write, project_root])                 | Append TEXT as a dated one-line decision (a Y-statement) to decisions/log.md (dry run unless --write). |
 | [`portability`](_autosummary/opsward.cli.html.md#opsward.cli.portability)(\*project_roots[, format])            | Show which agent hosts find project instructions, and how renders drift from AGENTS.md.                |
 | [`recommend`](_autosummary/opsward.cli.html.md#opsward.cli.recommend)(\*project_roots[, format])              | Recommend ecosystem skills based on the project's tech stack.                                          |
+| [`roster`](_autosummary/opsward.cli.html.md#opsward.cli.roster)(project[, check, out])                     | Write (or check) roster.yaml from the metadata.equerry of skills and agents.                           |
 | [`weekly`](_autosummary/opsward.cli.html.md#opsward.cli.weekly)([days, format, no_save])                   | Print the agent setup's five numbers over the last DAYS, and one proposed change.                      |
 
 ### opsward.cli.cards_ack(\*targets)
@@ -925,6 +928,21 @@ Analyzes dependencies and suggests skills from the community catalog.
 * **Parameters:**
   * **project_roots** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – one or more paths to project directories
   * **format** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – output format — ‘text’ or ‘json’
+
+### opsward.cli.roster(project, check=False, out='')
+
+Write (or check) roster.yaml from the metadata.equerry of skills and agents.
+
+Reads .claude/skills/ */SKILL.md and .claude/agents/*.md of PROJECT; a primitive that
+declares `metadata: equerry: {team: ..., class: ..., origin: ..., version: ...,
+status: ...}` is one roster entry (id team/name). Exits 2, writing nothing, when a
+declaration is malformed. With –check nothing is written: exit 1 when the file on
+disk is not what the primitives declare.
+
+* **Parameters:**
+  * **project** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – the project directory
+  * **check** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – compare roster.yaml with the primitives instead of writing it
+  * **out** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – the roster file (default: PROJECT/roster.yaml)
 
 ### opsward.cli.weekly(days=30, format='text', no_save=False)
 
@@ -1465,6 +1483,7 @@ Diagnose, generate, and maintain the AI agent setup of your projects.
 | [`memory_audit`](_autosummary/opsward.memory_audit.html.md#module-opsward.memory_audit)                           | Memory audit: fleet-wide rules stranded in project-local auto-memory, and who should own them.                                               |
 | [`portability`](_autosummary/opsward.portability.html.md#module-opsward.portability)                             | Multi-host portability: which agent hosts a repo satisfies, and canonical↔render drift.                                                      |
 | [`recommend`](_autosummary/opsward.recommend.html.md#module-opsward.recommend)                                 | Recommend skills from the ecosystem based on project tech stack.                                                                             |
+| [`roster`](_autosummary/opsward.roster.html.md#module-opsward.roster)                                       | A team roster generated from `metadata.equerry` (opsward#82, part 1).                                                                        |
 | [`scan`](_autosummary/opsward.scan.html.md#opsward.scan)(project_root, \*[, claude_config_dir, ...])      | Scan *project_root* and return a ScanResult.                                                                                                 |
 | [`scheduled`](_autosummary/opsward.scheduled.html.md#module-opsward.scheduled)                                 | `opsward weekly` and `memory-audit` as a scheduled job that speaks only when it must (opsward#95).                                           |
 | [`score`](_autosummary/opsward.score.html.md#module-opsward.score)                                         | Pure scoring functions.                                                                                                                      |
@@ -2188,6 +2207,91 @@ Recommend ecosystem skills based on detected tech stack.
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`SkillRecommendation`](_autosummary/opsward.recommend.html.md#opsward.recommend.SkillRecommendation)]
+
+
+# _autosummary/opsward.roster.html.md
+
+# opsward.roster
+
+A team roster generated from `metadata.equerry` (opsward#82, part 1).
+
+A skill or an agent that belongs to a team says so in its own frontmatter, with the facts the
+roster needs, so the roster is derived and never hand-kept (equerry `docs/teams.md`):
+
+```default
+---
+name: ip-chain-check
+description: ...
+metadata:
+  equerry: {team: legal, class: mechanic, origin: agent, version: "2", status: active}
+---
+```
+
+`team`, `class`, `origin`, `version` and `status` are required; `origin_ask`,
+`author_model` and `sources` are optional. The value may be a flow map (a string, which
+is all the Agent Skills spec allows under `metadata`) or a nested map. [`entries()`](_autosummary/opsward.roster.html.md#opsward.roster.entries)
+reads `.claude/skills/*/SKILL.md` and `.claude/agents/*.md` and returns the roster
+entries sorted by id, and the problems found in malformed declarations; [`render()`](_autosummary/opsward.roster.html.md#opsward.roster.render)
+writes them as YAML; [`check()`](_autosummary/opsward.roster.html.md#opsward.roster.check) says whether a `roster.yaml` on disk is current.
+
+The generated file has no dates: the same primitives give the same bytes, so a committed
+roster can be checked. `created` and `last_validated` stay with whoever validates.
+
+```pycon
+>>> parse_declaration("{team: legal, class: mechanic, origin: human, version: 1, status: active}")["team"]
+'legal'
+```
+
+### Functions
+
+| [`check`](_autosummary/opsward.roster.html.md#opsward.roster.check)(project, \*[, path])   | `(is the roster file current, what is wrong)`; a missing file is not current.                                                                                     |
+|-------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`entries`](_autosummary/opsward.roster.html.md#opsward.roster.entries)(project)             | `(roster entries sorted by id, problems)` for the primitives of *project* that declare `metadata.equerry`; one without the key is not on a roster and is skipped. |
+| [`parse_declaration`](_autosummary/opsward.roster.html.md#opsward.roster.parse_declaration)(value)     | The `metadata.equerry` declaration as a dict, from a mapping or a flow-map string (`{team: legal, sources: [a, b]}`); `ValueError` when it is neither.            |
+| [`problems_of`](_autosummary/opsward.roster.html.md#opsward.roster.problems_of)(decl)            | What is wrong with a parsed declaration (empty when it is well-formed).                                                                                           |
+| [`render`](_autosummary/opsward.roster.html.md#opsward.roster.render)(items)                | The roster as YAML (every scalar JSON-quoted, which YAML reads), one block per entry.                                                                             |
+
+### opsward.roster.check(project, , path=None)
+
+`(is the roster file current, what is wrong)`; a missing file is not current.
+
+* **Return type:**
+  [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`bool`](https://docs.python.org/3/builtins/functions.html#bool), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+### opsward.roster.entries(project)
+
+`(roster entries sorted by id, problems)` for the primitives of *project* that
+declare `metadata.equerry`; one without the key is not on a roster and is skipped.
+
+* **Return type:**
+  [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)], [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]
+
+### opsward.roster.parse_declaration(value)
+
+The `metadata.equerry` declaration as a dict, from a mapping or a flow-map string
+(`{team: legal, sources: [a, b]}`); `ValueError` when it is neither.
+
+```pycon
+>>> parse_declaration("{team: legal, sources: [a, b], origin_ask: 'x, y'}")
+{'team': 'legal', 'sources': ['a', 'b'], 'origin_ask': 'x, y'}
+```
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### opsward.roster.problems_of(decl)
+
+What is wrong with a parsed declaration (empty when it is well-formed).
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+### opsward.roster.render(items)
+
+The roster as YAML (every scalar JSON-quoted, which YAML reads), one block per entry.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
 
 # _autosummary/opsward.scan.html.md
@@ -3479,7 +3583,7 @@ found in two is read once); `home` is the single-home form and `homes` wins.
 
 # About this build
 
-This documentation was built on **2026-12-06 09:09 UTC** from commit <a href="https://github.com/addaix/opsward/commit/2b61bc6832aa5a1e4faca4b0baea8db92ea6a122"><code>2b61bc6</code></a> on branch <code>main</code>, for **opsward 0.0.55** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-06 09:46 UTC** from commit <a href="https://github.com/addaix/opsward/commit/a743b2e8c03f257cbedf7d15d9f54005073396d4"><code>a743b2e</code></a> on branch <code>main</code>, for **opsward 0.0.56** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -3488,7 +3592,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                       |
 |---------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/addaix/opsward/commit/2b61bc6832aa5a1e4faca4b0baea8db92ea6a122"><code>2b61bc6832aa5a1e4faca4b0baea8db92ea6a122</code></a> |
+| Commit              | <a href="https://github.com/addaix/opsward/commit/a743b2e8c03f257cbedf7d15d9f54005073396d4"><code>a743b2e8c03f257cbedf7d15d9f54005073396d4</code></a> |
 | Branch              | <code>main</code>                                                                                                                                     |
 | Tags at this commit | none                                                                                                                                                  |
 | Working tree        | clean                                                                                                                                                 |
@@ -3499,9 +3603,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>addaix/opsward</code>                                                                |
-| Run          | <a href="https://github.com/addaix/opsward/actions/runs/47631477701">47631477701</a>       |
+| Run          | <a href="https://github.com/addaix/opsward/actions/runs/47634719437">47634719437</a>       |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>2b61bc6832aa5a1e4faca4b0baea8db92ea6a122</code> (in the history of the built commit) |
+| Event commit | <code>a743b2e8c03f257cbedf7d15d9f54005073396d4</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -3526,13 +3630,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/opsward/0.0.55/">0.0.55</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/opsward/0.0.56/">0.0.56</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/opsward && cd opsward
-git checkout 2b61bc6832aa5a1e4faca4b0baea8db92ea6a122
+git checkout a743b2e8c03f257cbedf7d15d9f54005073396d4
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

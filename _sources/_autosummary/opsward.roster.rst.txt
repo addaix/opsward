@@ -1,0 +1,16 @@
+opsward.roster
+==============
+
+.. automodule:: opsward.roster
+
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      check
+      entries
+      parse_declaration
+      problems_of
+      render
+   

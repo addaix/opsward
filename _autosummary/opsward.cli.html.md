@@ -22,6 +22,7 @@ CLI dispatch for opsward.
 | [`note`](#opsward.cli.note)(text[, write, project_root])                 | Append TEXT as a dated one-line decision (a Y-statement) to decisions/log.md (dry run unless --write). |
 | [`portability`](#opsward.cli.portability)(\*project_roots[, format])            | Show which agent hosts find project instructions, and how renders drift from AGENTS.md.                |
 | [`recommend`](#opsward.cli.recommend)(\*project_roots[, format])              | Recommend ecosystem skills based on the project's tech stack.                                          |
+| [`roster`](#opsward.cli.roster)(project[, check, out])                     | Write (or check) roster.yaml from the metadata.equerry of skills and agents.                           |
 | [`weekly`](#opsward.cli.weekly)([days, format, no_save])                   | Print the agent setup's five numbers over the last DAYS, and one proposed change.                      |
 
 ### opsward.cli.cards_ack(\*targets)
@@ -237,6 +238,21 @@ Analyzes dependencies and suggests skills from the community catalog.
 * **Parameters:**
   * **project_roots** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – one or more paths to project directories
   * **format** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – output format — ‘text’ or ‘json’
+
+### opsward.cli.roster(project, check=False, out='')
+
+Write (or check) roster.yaml from the metadata.equerry of skills and agents.
+
+Reads .claude/skills/ */SKILL.md and .claude/agents/*.md of PROJECT; a primitive that
+declares `metadata: equerry: {team: ..., class: ..., origin: ..., version: ...,
+status: ...}` is one roster entry (id team/name). Exits 2, writing nothing, when a
+declaration is malformed. With –check nothing is written: exit 1 when the file on
+disk is not what the primitives declare.
+
+* **Parameters:**
+  * **project** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – the project directory
+  * **check** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – compare roster.yaml with the primitives instead of writing it
+  * **out** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – the roster file (default: PROJECT/roster.yaml)
 
 ### opsward.cli.weekly(days=30, format='text', no_save=False)
 
