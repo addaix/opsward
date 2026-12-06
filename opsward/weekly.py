@@ -549,6 +549,7 @@ def weekly(
     *,
     days: float = DFLT_DAYS,
     home: str | None = None,
+    homes: Iterable[str | os.PathLike] | None = None,
     sessions: Iterable[Session] | None = None,
     skills_dirs: Iterable[str | os.PathLike] | None = None,
     search: Callable[..., int] = gh_component_issues,
@@ -561,17 +562,31 @@ def weekly(
 
     Saves this run's numbers to ``history`` (``$OPSWARD_WEEKLY_DIR``, else
     ``~/.local/share/opsward/weekly``) as ``YYYY-MM-DD.json`` unless ``save=False``.
+
+    ``homes`` reads several Claude homes at once (transcripts and skills of each; a session
+    found in two is read once); ``home`` is the single-home form and ``homes`` wins.
     """
     now = now or datetime.now(timezone.utc)
-    claude_home = Path(home or DFLT_CLAUDE_HOME).expanduser()
-    sessions = list(
-        sessions if sessions is not None else transcripts(claude_home, days=days)
-    )
+    claude_homes = [
+        Path(h).expanduser() for h in (homes or [home or DFLT_CLAUDE_HOME])
+    ]
+    if sessions is None:
+        seen: set[str] = set()
+        sessions = []
+        for h in claude_homes:
+            for sid, records in transcripts(h, days=days):
+                if sid not in seen:
+                    seen.add(sid)
+                    sessions.append((sid, records))
+    sessions = list(sessions)
     skills_dirs = (
-        list(skills_dirs) if skills_dirs is not None else [claude_home / "skills"]
+        list(skills_dirs)
+        if skills_dirs is not None
+        else [h / "skills" for h in claude_homes]
     )
     result: dict = {
         "window_days": days,
+        "homes": [str(h) for h in claude_homes],
         "at": now.isoformat(timespec="seconds"),
         "sessions": len(sessions),
         "search_before_write": search_before_write(sessions),

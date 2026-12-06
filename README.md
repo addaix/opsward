@@ -108,6 +108,15 @@ opsward weekly --days 7 --format json --no-save
 
 Only metadata is read (tool names, paths, skill names, times), never prompt or file text. In Python, `opsward.weekly.weekly(...)` takes every source as a keyword argument.
 
+**As a scheduled job.** `python -m opsward.scheduled` is the quiet form: it reads every Claude home [astern](https://github.com/thorwhalen/astern) knows (else `~/.claude`), always saves the run to the history, adds the memory audit's count of stranded rules, and prints nothing unless a number newly crossed a threshold; then it updates one standing issue in the configured repository (found by a hidden marker, never duplicated), or prints the report when none is configured. The whenthen intent `opsward-weekly` ships as package data (`opsward/data/intents/opsward-weekly.json`; register it with `whenthen intent-add --from ... ` and `whenthen add opsward-weekly --intent opsward-weekly --every 7d`). Thresholds, homes and the repository come from `~/.config/opsward/weekly.json` (or `$OPSWARD_WEEKLY_CONFIG`):
+
+```json
+{"repo": "owner/name", "days": 30, "homes": ["~/.claude"],
+ "thresholds": {"search_before_write": {"min": 0.6}, "stranded_rules": {"max": 3}}}
+```
+
+In Python, `opsward.scheduled.run(update_issue=...)` takes the issue update as a seam, so a test or another tracker can stand in for `gh`.
+
 ### Memory audit
 
 Claude Code's auto-memory is kept per working directory, so a correction that holds for every project, once saved as a `feedback` memory in one folder, loads only there. `opsward memory-audit` lists those memories and, for each one, says whether it reads as project-specific or fleet-wide (and why), which memories in other folders say nearly the same thing, which skill (or `~/.claude/CLAUDE.md`) should own a fleet-wide one and whether it already says it, and which memories are stubs that only point elsewhere. Report-only: it never moves or deletes a memory.

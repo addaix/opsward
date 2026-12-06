@@ -1,0 +1,10 @@
+{
+  "key": "opsward-weekly",
+  "command": "{python} -m opsward.scheduled",
+  "phrases": [
+    "run the opsward weekly look",
+    "check the agent setup's weekly numbers"
+  ],
+  "description": "Read the setup's five numbers over every Claude home this machine knows (else ~/.claude), save the run to the weekly history, count the memory-audit's stranded rules, and speak only when a number newly crossed a configured threshold: then update one marker-deduplicated standing issue in the configured repository (else print the report). Silent otherwise. Config: $OPSWARD_WEEKLY_CONFIG or ~/.config/opsward/weekly.json. Exit 0: done or silent; 1: the issue update failed.",
+  "contributed_by": "opsward"
+}
