@@ -483,7 +483,13 @@ def thumb(
     ids = f"{scope}-thumb-{_slug(name)}"
     body = [
         icon(KIND_ICON[kind], pad, pad, size * 0.18, f"ks-{kind}"),
-        caps(pad + size * 0.18 + 6, pad + size * 0.18 * 0.72, kind, size=label, cls=f"sans k-{kind}"),
+        caps(
+            pad + size * 0.18 + 6,
+            pad + size * 0.18 * 0.72,
+            kind,
+            size=label,
+            cls=f"sans k-{kind}",
+        ),
     ]
     lines = wrap_name(name, inner, face)
     if len(lines) > 3:
@@ -491,7 +497,15 @@ def thumb(
         lines[-1] = lines[-1].rstrip("-_./ ") + "…"
     y = size - pad - (len(lines) - 1) * face * 1.2
     body += [
-        text(pad, y + i * face * 1.2, esc(ln), size=face, weight=700, cls="mono fg", raw=True)
+        text(
+            pad,
+            y + i * face * 1.2,
+            esc(ln),
+            size=face,
+            weight=700,
+            cls="mono fg",
+            raw=True,
+        )
         for i, ln in enumerate(lines)
     ]
     stripe = ""
