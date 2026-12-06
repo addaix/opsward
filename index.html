@@ -84,6 +84,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/opsward.portability.html">opsward.portability</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/opsward.recommend.html">opsward.recommend</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/opsward.scan.html">opsward.scan</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/opsward.scheduled.html">opsward.scheduled</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/opsward.score.html">opsward.score</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/opsward.security.html">opsward.security</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/opsward.subagents.html">opsward.subagents</a></li>
@@ -255,6 +256,12 @@ skill templates, and agents — only what’s missing, never overwrites existing
 </span></pre></div>
 </div>
 <p>Only metadata is read (tool names, paths, skill names, times), never prompt or file text. In Python, <code class="docutils literal notranslate"><span class="pre">opsward.weekly.weekly(...)</span></code> takes every source as a keyword argument.</p>
+<p><strong>As a scheduled job.</strong> <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">opsward.scheduled</span></code> is the quiet form: it reads every Claude home <a class="reference external" href="https://github.com/thorwhalen/astern">astern</a> knows (else <code class="docutils literal notranslate"><span class="pre">~/.claude</span></code>), always saves the run to its own history (<code class="docutils literal notranslate"><span class="pre">scheduled/</span></code> under the weekly folder, only after the report went out), adds the memory audit’s count of stranded rules, and prints nothing unless a number newly crossed a threshold; then it updates one standing issue in the configured repository (found by a hidden marker and its author, never duplicated; a comment carries the news, since an edit notifies nobody) and says all clear once when every number is back, or prints the report when none is configured. The whenthen intent <code class="docutils literal notranslate"><span class="pre">opsward-weekly</span></code> ships as package data (<code class="docutils literal notranslate"><span class="pre">opsward/data/intents/opsward-weekly.json</span></code>; <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">opsward.scheduled</span> <span class="pre">--print-intent</span></code> prints its path; register it with <code class="docutils literal notranslate"><span class="pre">whenthen</span> <span class="pre">intent-add</span> <span class="pre">--from</span> <span class="pre">&lt;that</span> <span class="pre">path&gt;</span></code> and <code class="docutils literal notranslate"><span class="pre">whenthen</span> <span class="pre">add</span> <span class="pre">opsward-weekly</span> <span class="pre">--intent</span> <span class="pre">opsward-weekly</span> <span class="pre">--every</span> <span class="pre">7d</span></code>). Thresholds, homes and the repository come from <code class="docutils literal notranslate"><span class="pre">~/.config/opsward/weekly.json</span></code> (or <code class="docutils literal notranslate"><span class="pre">$OPSWARD_WEEKLY_CONFIG</span></code>):</p>
+<div class="highlight-json notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="p">{</span><span class="nt">"repo"</span><span class="p">:</span><span class="w"> </span><span class="s2">"owner/name"</span><span class="p">,</span><span class="w"> </span><span class="nt">"days"</span><span class="p">:</span><span class="w"> </span><span class="mi">30</span><span class="p">,</span><span class="w"> </span><span class="nt">"homes"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"~/.claude"</span><span class="p">],</span>
+</span><span data-line="2"><span class="w"> </span><span class="nt">"thresholds"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"search_before_write"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"min"</span><span class="p">:</span><span class="w"> </span><span class="mf">0.6</span><span class="p">},</span><span class="w"> </span><span class="nt">"stranded_rules"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"max"</span><span class="p">:</span><span class="w"> </span><span class="mi">3</span><span class="p">}}}</span>
+</span></pre></div>
+</div>
+<p>In Python, <code class="docutils literal notranslate"><span class="pre">opsward.scheduled.run(update_issue=...)</span></code> takes the issue update as a seam, so a test or another tracker can stand in for <code class="docutils literal notranslate"><span class="pre">gh</span></code>.</p>
 </section>
 <section id="memory-audit">
 <h3>Memory audit<a class="headerlink" href="#memory-audit" title="Link to this heading">#</a></h3>
@@ -538,7 +545,7 @@ known_issues.md, and content quality.</p>
 </section>
 </section>
 
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-06 09:00 UTC from <a href="https://github.com/addaix/opsward/commit/0e4d2b5f17d31698b1ba7402840f36acec6cf5d5">0e4d2b5</a> (main) · opsward 0.0.53 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-06 09:09 UTC from <a href="https://github.com/addaix/opsward/commit/2b61bc6832aa5a1e4faca4b0baea8db92ea6a122">2b61bc6</a> (main) · opsward 0.0.55 · <a href="about-this-build.html">about this build</a></p>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
     <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
@@ -573,7 +580,7 @@ known_issues.md, and content quality.</p>
     </div>
   </div>
 </footer>
-      <script src="_static/documentation_options.js?v=d78a2f11"></script>
+      <script src="_static/documentation_options.js?v=b87b3bc5"></script>
       <script src="_static/doctools.js?v=fd6eb6e6"></script>
       <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="_static/clipboard.min.js?v=a7894cd8"></script>

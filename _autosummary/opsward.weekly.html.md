@@ -57,7 +57,7 @@ text. Every source is a keyword argument (`sessions`, `skills_dirs`, `search`,
 | [`tool_uses`](#opsward.weekly.tool_uses)(records)                             | `(cwd, tool name, input)` for every tool call in a transcript, in order.                                                                                       |
 | [`transcript_counts`](#opsward.weekly.transcript_counts)(sessions, \*[, ...])         | The default counts provider: one pass over the transcripts' tool calls.                                                                                        |
 | [`transcripts`](#opsward.weekly.transcripts)([home, days])                      | Top-level Claude Code transcripts under `home` (default `~/.claude`) modified within `days`, as `(session_id, records)`; a session found twice is read once.   |
-| [`weekly`](#opsward.weekly.weekly)(\*[, days, home, sessions, ...])        | The five numbers over the last `days`, last time's values, and one proposed change.                                                                            |
+| [`weekly`](#opsward.weekly.weekly)(\*[, days, home, homes, sessions, ...]) | The five numbers over the last `days`, last time's values, and one proposed change.                                                                            |
 
 ### Classes
 
@@ -277,12 +277,15 @@ Top-level Claude Code transcripts under `home` (default `~/.claude`) modified wi
 * **Return type:**
   [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)]]
 
-### opsward.weekly.weekly(\*, days=30, home=None, sessions=None, skills_dirs=None, search=<function gh_component_issues>, events=None, history=None, save=True, now=None)
+### opsward.weekly.weekly(\*, days=30, home=None, homes=None, sessions=None, skills_dirs=None, search=<function gh_component_issues>, events=None, history=None, save=True, now=None)
 
 The five numbers over the last `days`, last time’s values, and one proposed change.
 
 Saves this run’s numbers to `history` (`$OPSWARD_WEEKLY_DIR`, else
 `~/.local/share/opsward/weekly`) as `YYYY-MM-DD.json` unless `save=False`.
+
+`homes` reads several Claude homes at once (transcripts and skills of each; a session
+found in two is read once); `home` is the single-home form and `homes` wins.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)

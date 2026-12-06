@@ -25,6 +25,7 @@
    portability
    recommend
    scan
+   scheduled
    score
    security
    subagents

@@ -1,4 +1,4 @@
-> built 2026-12-06 09:00 UTC from 0e4d2b5 (main) · opsward 0.0.53. Details: build_info.json
+> built 2026-12-06 09:09 UTC from 2b61bc6 (main) · opsward 0.0.55. Details: build_info.json
 
 # index.html.md
 
@@ -113,6 +113,15 @@ opsward weekly --days 7 --format json --no-save
 ```
 
 Only metadata is read (tool names, paths, skill names, times), never prompt or file text. In Python, `opsward.weekly.weekly(...)` takes every source as a keyword argument.
+
+**As a scheduled job.** `python -m opsward.scheduled` is the quiet form: it reads every Claude home [astern](https://github.com/thorwhalen/astern) knows (else `~/.claude`), always saves the run to its own history (`scheduled/` under the weekly folder, only after the report went out), adds the memory audit’s count of stranded rules, and prints nothing unless a number newly crossed a threshold; then it updates one standing issue in the configured repository (found by a hidden marker and its author, never duplicated; a comment carries the news, since an edit notifies nobody) and says all clear once when every number is back, or prints the report when none is configured. The whenthen intent `opsward-weekly` ships as package data (`opsward/data/intents/opsward-weekly.json`; `python -m opsward.scheduled --print-intent` prints its path; register it with `whenthen intent-add --from <that path>` and `whenthen add opsward-weekly --intent opsward-weekly --every 7d`). Thresholds, homes and the repository come from `~/.config/opsward/weekly.json` (or `$OPSWARD_WEEKLY_CONFIG`):
+
+```json
+{"repo": "owner/name", "days": 30, "homes": ["~/.claude"],
+ "thresholds": {"search_before_write": {"min": 0.6}, "stranded_rules": {"max": 3}}}
+```
+
+In Python, `opsward.scheduled.run(update_issue=...)` takes the issue update as a seam, so a test or another tracker can stand in for `gh`.
 
 ### Memory audit
 
@@ -1457,6 +1466,7 @@ Diagnose, generate, and maintain the AI agent setup of your projects.
 | [`portability`](_autosummary/opsward.portability.html.md#module-opsward.portability)                             | Multi-host portability: which agent hosts a repo satisfies, and canonical↔render drift.                                                      |
 | [`recommend`](_autosummary/opsward.recommend.html.md#module-opsward.recommend)                                 | Recommend skills from the ecosystem based on project tech stack.                                                                             |
 | [`scan`](_autosummary/opsward.scan.html.md#opsward.scan)(project_root, \*[, claude_config_dir, ...])      | Scan *project_root* and return a ScanResult.                                                                                                 |
+| [`scheduled`](_autosummary/opsward.scheduled.html.md#module-opsward.scheduled)                                 | `opsward weekly` and `memory-audit` as a scheduled job that speaks only when it must (opsward#95).                                           |
 | [`score`](_autosummary/opsward.score.html.md#module-opsward.score)                                         | Pure scoring functions.                                                                                                                      |
 | [`security`](_autosummary/opsward.security.html.md#module-opsward.security)                                   | Security advisories (opsward#17, gap 5): "valid" is not "safe to ship".                                                                      |
 | [`subagents`](_autosummary/opsward.subagents.html.md#module-opsward.subagents)                                 | Reuse a skill as a subagent: declare it in the skill, generate the twin, check the sync.                                                     |
@@ -2206,6 +2216,180 @@ this project consumes; by default the one the optional `portulan` package finds,
 
 * **Return type:**
   [`ScanResult`](_autosummary/opsward.base.html.md#opsward.base.ScanResult)
+
+
+# _autosummary/opsward.scheduled.html.md
+
+# opsward.scheduled
+
+`opsward weekly` and `memory-audit` as a scheduled job that speaks only when it must (opsward#95).
+
+`python -m opsward.scheduled` is what the whenthen intent `opsward-weekly` (package data,
+`data/intents/opsward-weekly.json`) runs. One run:
+
+1. reads every Claude home this machine knows (astern’s, when installed; else `~/.claude`),
+   or the `homes` of the config;
+2. runs [`opsward.weekly.weekly()`](_autosummary/opsward.weekly.html.md#opsward.weekly.weekly) over them, **saving the run to the history** (the
+   default here, not a flag), and counts the memory audit’s *stranded rules* (fleet-wide
+   rules that sit in one folder’s auto-memory and are not covered by their owner);
+3. compares each number with its threshold and with what was last *reported*: a number is
+   *news* when it is on the wrong side of its bound and was not reported, or was reported
+   at a better value (so a value hovering past its bound is not news every other week);
+4. says nothing when no number is news (exit 0, no output, no issue touched). Otherwise it
+   updates one standing issue in the configured `repo`, found by a hidden marker (and its
+   author) so it is never duplicated, and adds a comment, since an edit notifies nobody;
+   or prints the report when no repo is configured. When every reported number is back on
+   the right side the issue gets an all-clear.
+
+The scheduled job keeps its own history (`<history>/scheduled`), so a manual `opsward
+weekly` with another window or home never becomes its comparison point, and a run is
+recorded only after its report went out: a failed post is retried next week.
+
+The standing-issue update is the seam `update_issue(repo, marker, title, body) -> str`
+(default [`gh_update_issue()`](_autosummary/opsward.scheduled.html.md#opsward.scheduled.gh_update_issue), which calls `gh`); tests pass a fake.
+
+Config (JSON; `$OPSWARD_WEEKLY_CONFIG` or `~/.config/opsward/weekly.json`):
+
+```default
+{"repo": "owner/name", "days": 30, "homes": ["~/.claude"],
+ "thresholds": {"search_before_write": {"min": 0.6}, "stranded_rules": {"max": 3}}}
+```
+
+```pycon
+>>> trips({"numbers": {"corrections": 0.2}}, {"corrections": {"min": 0.5}})
+[Trip(key='corrections', value=0.2, bound='min', limit=0.5)]
+```
+
+### Module Attributes
+
+| [`DFLT_THRESHOLDS`](_autosummary/opsward.scheduled.html.md#opsward.scheduled.DFLT_THRESHOLDS)   | it must stay at or above; `max`: at or below.   |
+|--------------------------------------------------------------------|-------------------------------------------------|
+
+### Functions
+
+| [`gh_update_issue`](_autosummary/opsward.scheduled.html.md#opsward.scheduled.gh_update_issue)(repo, marker, title, body)   | Create, or update and comment on, the one open issue of `repo` that this account opened and whose body holds `marker`; its URL.       |
+|-----------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------|
+| [`issue_body`](_autosummary/opsward.scheduled.html.md#opsward.scheduled.issue_body)(result, found)                    | The standing issue's body: the marker, what crossed, then the weekly page.                                                            |
+| [`known_homes`](_autosummary/opsward.scheduled.html.md#opsward.scheduled.known_homes)()                                | Every Claude home astern knows, else `~/.claude`.                                                                                     |
+| [`load_config`](_autosummary/opsward.scheduled.html.md#opsward.scheduled.load_config)([path])                          | The config file, validated (missing: empty); a threshold in it replaces the default of that number, and `{}` switches the number off. |
+| [`main`](_autosummary/opsward.scheduled.html.md#opsward.scheduled.main)([argv])                                 | `python -m opsward.scheduled`: silent unless a number is news.                                                                        |
+| [`news`](_autosummary/opsward.scheduled.html.md#opsward.scheduled.news)(result, reported[, thresholds])         | The trips not yet reported, or worse than when they were (`reported`: key to value).                                                  |
+| [`run`](_autosummary/opsward.scheduled.html.md#opsward.scheduled.run)(\*[, config, homes, update_issue, ...])  | One scheduled run: `{"spoke": bool, "news": [keys], "issue": url or None}`.                                                           |
+| [`stranded_rules`](_autosummary/opsward.scheduled.html.md#opsward.scheduled.stranded_rules)(homes)                        | Fleet-wide, non-stub auto-memories their owner does not yet cover, over `homes`.                                                      |
+| [`trips`](_autosummary/opsward.scheduled.html.md#opsward.scheduled.trips)(result[, thresholds])                  | The numbers of `result` (its `numbers` mapping) past their bounds.                                                                    |
+
+### Classes
+
+| [`Trip`](_autosummary/opsward.scheduled.html.md#opsward.scheduled.Trip)(key, value, bound, limit)   | One number on the wrong side of its bound.   |
+|-----------------------------------------------------------------------------------|----------------------------------------------|
+
+### opsward.scheduled.DFLT_THRESHOLDS *: [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [float](https://docs.python.org/3/builtins/functions.html#float)]]* *= {'claude_md_before_edit': {'min': 0.5}, 'component_issues': {'min': 1}, 'corrections': {'min': 0.5}, 'search_before_write': {'min': 0.5}, 'skill_use': {'max': 0.5}, 'stranded_rules': {'max': 5}}*
+
+it must stay at or above;
+`max`: at or below. `stranded_rules` comes from the memory audit.
+
+* **Type:**
+  A number on the wrong side of its bound is a trip. `min`
+
+### *class* opsward.scheduled.Trip(key, value, bound, limit)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+One number on the wrong side of its bound.
+
+#### beyond(value)
+
+Whether `value` is on this trip’s wrong side of its limit.
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
+
+#### worse_than(before)
+
+Whether this value is worse than `before`.
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
+
+### opsward.scheduled.gh_update_issue(repo, marker, title, body)
+
+Create, or update and comment on, the one open issue of `repo` that this account
+opened and whose body holds `marker`; its URL.
+
+An edit notifies nobody, so an existing issue gets its body replaced (the current state)
+and a comment with the same text (the notification).
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### opsward.scheduled.issue_body(result, found)
+
+The standing issue’s body: the marker, what crossed, then the weekly page.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### opsward.scheduled.known_homes()
+
+Every Claude home astern knows, else `~/.claude`.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)]
+
+### opsward.scheduled.load_config(path=None)
+
+The config file, validated (missing: empty); a threshold in it replaces the default of
+that number, and `{}` switches the number off.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### opsward.scheduled.main(argv=None)
+
+`python -m opsward.scheduled`: silent unless a number is news.
+
+* **Return type:**
+  [`int`](https://docs.python.org/3/builtins/functions.html#int)
+
+### opsward.scheduled.news(result, reported, thresholds={'claude_md_before_edit': {'min': 0.5}, 'component_issues': {'min': 1}, 'corrections': {'min': 0.5}, 'search_before_write': {'min': 0.5}, 'skill_use': {'max': 0.5}, 'stranded_rules': {'max': 5}})
+
+The trips not yet reported, or worse than when they were (`reported`: key to value).
+
+```pycon
+>>> r = {"numbers": {"corrections": 0.2}}
+>>> th = {"corrections": {"min": 0.5}}
+>>> len(news(r, {}, th)), len(news(r, {"corrections": 0.2}, th))
+(1, 0)
+>>> len(news(r, {"corrections": 0.3}, th)), len(news(r, {"corrections": 0.1}, th))
+(1, 0)
+```
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Trip`](_autosummary/opsward.scheduled.html.md#opsward.scheduled.Trip)]
+
+### opsward.scheduled.run(\*, config=None, homes=None, update_issue=<function gh_update_issue>, weekly_kwargs=None)
+
+One scheduled run: `{"spoke": bool, "news": [keys], "issue": url or None}`.
+
+The run is saved to the history only after its report went out (or when there was
+nothing to report), with `reported`: what the standing issue currently says.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### opsward.scheduled.stranded_rules(homes)
+
+Fleet-wide, non-stub auto-memories their owner does not yet cover, over `homes`.
+
+* **Return type:**
+  [`int`](https://docs.python.org/3/builtins/functions.html#int)
+
+### opsward.scheduled.trips(result, thresholds={'claude_md_before_edit': {'min': 0.5}, 'component_issues': {'min': 1}, 'corrections': {'min': 0.5}, 'search_before_write': {'min': 0.5}, 'skill_use': {'max': 0.5}, 'stranded_rules': {'max': 5}})
+
+The numbers of `result` (its `numbers` mapping) past their bounds.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Trip`](_autosummary/opsward.scheduled.html.md#opsward.scheduled.Trip)]
 
 
 # _autosummary/opsward.score.html.md
@@ -3055,7 +3239,7 @@ text. Every source is a keyword argument (`sessions`, `skills_dirs`, `search`,
 | [`tool_uses`](_autosummary/opsward.weekly.html.md#opsward.weekly.tool_uses)(records)                             | `(cwd, tool name, input)` for every tool call in a transcript, in order.                                                                                       |
 | [`transcript_counts`](_autosummary/opsward.weekly.html.md#opsward.weekly.transcript_counts)(sessions, \*[, ...])         | The default counts provider: one pass over the transcripts' tool calls.                                                                                        |
 | [`transcripts`](_autosummary/opsward.weekly.html.md#opsward.weekly.transcripts)([home, days])                      | Top-level Claude Code transcripts under `home` (default `~/.claude`) modified within `days`, as `(session_id, records)`; a session found twice is read once.   |
-| [`weekly`](_autosummary/opsward.weekly.html.md#opsward.weekly.weekly)(\*[, days, home, sessions, ...])        | The five numbers over the last `days`, last time's values, and one proposed change.                                                                            |
+| [`weekly`](_autosummary/opsward.weekly.html.md#opsward.weekly.weekly)(\*[, days, home, homes, sessions, ...]) | The five numbers over the last `days`, last time's values, and one proposed change.                                                                            |
 
 ### Classes
 
@@ -3275,12 +3459,15 @@ Top-level Claude Code transcripts under `home` (default `~/.claude`) modified wi
 * **Return type:**
   [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)]]
 
-### opsward.weekly.weekly(\*, days=30, home=None, sessions=None, skills_dirs=None, search=<function gh_component_issues>, events=None, history=None, save=True, now=None)
+### opsward.weekly.weekly(\*, days=30, home=None, homes=None, sessions=None, skills_dirs=None, search=<function gh_component_issues>, events=None, history=None, save=True, now=None)
 
 The five numbers over the last `days`, last time’s values, and one proposed change.
 
 Saves this run’s numbers to `history` (`$OPSWARD_WEEKLY_DIR`, else
 `~/.local/share/opsward/weekly`) as `YYYY-MM-DD.json` unless `save=False`.
+
+`homes` reads several Claude homes at once (transcripts and skills of each; a session
+found in two is read once); `home` is the single-home form and `homes` wins.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
@@ -3292,18 +3479,16 @@ Saves this run’s numbers to `history` (`$OPSWARD_WEEKLY_DIR`, else
 
 # About this build
 
-This documentation was built on **2026-12-06 09:00 UTC** from commit <a href="https://github.com/addaix/opsward/commit/0e4d2b5f17d31698b1ba7402840f36acec6cf5d5"><code>0e4d2b5</code></a> on branch <code>main</code>, for **opsward 0.0.53** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-06 09:09 UTC** from commit <a href="https://github.com/addaix/opsward/commit/2b61bc6832aa5a1e4faca4b0baea8db92ea6a122"><code>2b61bc6</code></a> on branch <code>main</code>, for **opsward 0.0.55** (from <code>pyproject.toml</code>).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.0.53) is behind the latest release on PyPI (0.0.54): `pip install opsward` gives newer code than these docs describe.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                                                                                                                                       |
 |---------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/addaix/opsward/commit/0e4d2b5f17d31698b1ba7402840f36acec6cf5d5"><code>0e4d2b5f17d31698b1ba7402840f36acec6cf5d5</code></a> |
+| Commit              | <a href="https://github.com/addaix/opsward/commit/2b61bc6832aa5a1e4faca4b0baea8db92ea6a122"><code>2b61bc6832aa5a1e4faca4b0baea8db92ea6a122</code></a> |
 | Branch              | <code>main</code>                                                                                                                                     |
 | Tags at this commit | none                                                                                                                                                  |
 | Working tree        | clean                                                                                                                                                 |
@@ -3314,9 +3499,9 @@ The documentation and the package may be misaligned:
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>addaix/opsward</code>                                                                |
-| Run          | <a href="https://github.com/addaix/opsward/actions/runs/47630645226">47630645226</a>       |
+| Run          | <a href="https://github.com/addaix/opsward/actions/runs/47631477701">47631477701</a>       |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>0e4d2b5f17d31698b1ba7402840f36acec6cf5d5</code> (in the history of the built commit) |
+| Event commit | <code>2b61bc6832aa5a1e4faca4b0baea8db92ea6a122</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -3341,13 +3526,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/opsward/0.0.54/">0.0.54</a>, newer than the documented version (0.0.53).
+Latest release: <a href="https://pypi.org/project/opsward/0.0.55/">0.0.55</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/opsward && cd opsward
-git checkout 0e4d2b5f17d31698b1ba7402840f36acec6cf5d5
+git checkout 2b61bc6832aa5a1e4faca4b0baea8db92ea6a122
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

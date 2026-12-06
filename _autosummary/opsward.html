@@ -84,6 +84,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l3"><a class="reference internal" href="opsward.portability.html">opsward.portability</a></li>
 <li class="toctree-l3"><a class="reference internal" href="opsward.recommend.html">opsward.recommend</a></li>
 <li class="toctree-l3"><a class="reference internal" href="opsward.scan.html">opsward.scan</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.scheduled.html">opsward.scheduled</a></li>
 <li class="toctree-l3"><a class="reference internal" href="opsward.score.html">opsward.score</a></li>
 <li class="toctree-l3"><a class="reference internal" href="opsward.security.html">opsward.security</a></li>
 <li class="toctree-l3"><a class="reference internal" href="opsward.subagents.html">opsward.subagents</a></li>
@@ -184,25 +185,28 @@ data-aria-dark="Switch to auto color mode">
 <tr class="row-odd"><td><p><a class="reference internal" href="opsward.scan.html#opsward.scan" title="opsward.scan"><code class="xref py py-obj docutils literal notranslate"><span class="pre">scan</span></code></a>(project_root, *[, claude_config_dir, ...])</p></td>
 <td><p>Scan <em>project_root</em> and return a ScanResult.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="opsward.score.html#module-opsward.score" title="opsward.score"><code class="xref py py-obj docutils literal notranslate"><span class="pre">score</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="opsward.scheduled.html#module-opsward.scheduled" title="opsward.scheduled"><code class="xref py py-obj docutils literal notranslate"><span class="pre">scheduled</span></code></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">opsward</span> <span class="pre">weekly</span></code> and <code class="docutils literal notranslate"><span class="pre">memory-audit</span></code> as a scheduled job that speaks only when it must (opsward#95).</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="opsward.score.html#module-opsward.score" title="opsward.score"><code class="xref py py-obj docutils literal notranslate"><span class="pre">score</span></code></a></p></td>
 <td><p>Pure scoring functions.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="opsward.security.html#module-opsward.security" title="opsward.security"><code class="xref py py-obj docutils literal notranslate"><span class="pre">security</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="opsward.security.html#module-opsward.security" title="opsward.security"><code class="xref py py-obj docutils literal notranslate"><span class="pre">security</span></code></a></p></td>
 <td><p>Security advisories (opsward#17, gap 5): &quot;valid&quot; is not &quot;safe to ship&quot;.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="opsward.subagents.html#module-opsward.subagents" title="opsward.subagents"><code class="xref py py-obj docutils literal notranslate"><span class="pre">subagents</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="opsward.subagents.html#module-opsward.subagents" title="opsward.subagents"><code class="xref py py-obj docutils literal notranslate"><span class="pre">subagents</span></code></a></p></td>
 <td><p>Reuse a skill as a subagent: declare it in the skill, generate the twin, check the sync.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="opsward.svgcard.html#module-opsward.svgcard" title="opsward.svgcard"><code class="xref py py-obj docutils literal notranslate"><span class="pre">svgcard</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="opsward.svgcard.html#module-opsward.svgcard" title="opsward.svgcard"><code class="xref py py-obj docutils literal notranslate"><span class="pre">svgcard</span></code></a></p></td>
 <td><p>Draw a primitive card as one self-contained SVG, with <a class="reference internal" href="opsward.svgkit.html#module-opsward.svgkit" title="opsward.svgkit"><code class="xref py py-mod docutils literal notranslate"><span class="pre">opsward.svgkit</span></code></a>.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="opsward.svgkit.html#module-opsward.svgkit" title="opsward.svgkit"><code class="xref py py-obj docutils literal notranslate"><span class="pre">svgkit</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="opsward.svgkit.html#module-opsward.svgkit" title="opsward.svgkit"><code class="xref py py-obj docutils literal notranslate"><span class="pre">svgkit</span></code></a></p></td>
 <td><p>A small kit for self-contained, phone-first SVG infographics, in light and dark.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="opsward.util.html#module-opsward.util" title="opsward.util"><code class="xref py py-obj docutils literal notranslate"><span class="pre">util</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="opsward.util.html#module-opsward.util" title="opsward.util"><code class="xref py py-obj docutils literal notranslate"><span class="pre">util</span></code></a></p></td>
 <td><p>Shared helpers for opsward.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="opsward.weekly.html#module-opsward.weekly" title="opsward.weekly"><code class="xref py py-obj docutils literal notranslate"><span class="pre">weekly</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="opsward.weekly.html#module-opsward.weekly" title="opsward.weekly"><code class="xref py py-obj docutils literal notranslate"><span class="pre">weekly</span></code></a></p></td>
 <td><p>The weekly look: the agent setup's five numbers, against last week, and one proposed change.</p></td>
 </tr>
 </tbody>
@@ -250,7 +254,7 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=d78a2f11"></script>
+      <script src="../_static/documentation_options.js?v=b87b3bc5"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
