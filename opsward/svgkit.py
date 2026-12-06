@@ -17,6 +17,8 @@ that should look like the same family (a map of the agents that links to their c
   drops the characters XML 1.0 forbids.
 - **Marks:** :func:`text`, :func:`caps`, :func:`icon` (Lucide; ``icons=`` adds or overrides
   some), :func:`chips`.
+- **Thumbnail:** :func:`thumb`, a square tile (kind icon, kind word, name) in the same
+  classes, for lists and link previews where a whole card is too tall.
 
 Nothing here knows about cards. Standard library only.
 """
@@ -445,3 +447,69 @@ def chips(
             x += w + gap
         y += h + gap
     return els, y - gap, [rw for _, rw in rows]
+
+
+# ------------------------------------------------------------------ thumbnail
+def _slug(name: str) -> str:
+    return re.sub(r"[^a-z0-9-]", "-", str(name).lower())
+
+
+def thumb(
+    name: str,
+    kind: str,
+    *,
+    parts: Iterable[str] = (),
+    size: int = 120,
+    scope: str = "pc",
+) -> str:
+    """A square thumbnail: a kind-tinted tile with the kind's icon and word, and the name.
+
+    Same style classes as a card (``scope`` is the root class, default ``pc``), so it
+    themes with ``prefers-color-scheme`` and sits beside a full card without restyling
+    it. ``parts`` (a group's member kinds) draws the group's stripe in their colours.
+    The viewBox is ``0 0 size size``; the name is wrapped to at most three lines and the
+    last is cut with an ellipsis when it still does not fit.
+
+    >>> t = thumb("demo", "skill")
+    >>> 'viewBox="0 0 120 120"' in t and 'class="mono fg"' in t
+    True
+    """
+    if kind not in KIND_ICON:
+        raise KeyError(f"no kind {kind!r}; use one of {sorted(KIND_ICON)}")
+    pad, r = size * 0.1, size * 0.12
+    inner = size - 2 * pad
+    label = max(10.0, size * 0.1)
+    face = max(12.0, size * 0.14)
+    ids = f"{scope}-thumb-{_slug(name)}"
+    body = [
+        icon(KIND_ICON[kind], pad, pad, size * 0.18, f"ks-{kind}"),
+        caps(pad + size * 0.18 + 6, pad + size * 0.18 * 0.72, kind, size=label, cls=f"sans k-{kind}"),
+    ]
+    lines = wrap_name(name, inner, face)
+    if len(lines) > 3:
+        lines = lines[:3]
+        lines[-1] = lines[-1].rstrip("-_./ ") + "…"
+    y = size - pad - (len(lines) - 1) * face * 1.2
+    body += [
+        text(pad, y + i * face * 1.2, esc(ln), size=face, weight=700, cls="mono fg", raw=True)
+        for i, ln in enumerate(lines)
+    ]
+    stripe = ""
+    kinds = list(parts)
+    if kinds:
+        seg = size / len(kinds)
+        stripe = "".join(
+            f'<rect class="kf-{k}" x="{i * seg:.1f}" y="0" width="{seg + 0.5:.1f}" height="4"/>'
+            for i, k in enumerate(kinds)
+        )
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" class="{scope}" width="{size}" height="{size}" '
+        f'viewBox="0 0 {size} {size}" role="img" aria-labelledby="{ids}-t">'
+        f'<title id="{ids}-t">{esc(name)} ({esc(kind)})</title>'
+        f"{style_block(scope)}"
+        f'<clipPath id="{ids}-c"><rect x="0.5" y="0.5" width="{size - 1}" height="{size - 1}" rx="{r:.0f}"/></clipPath>'
+        f'<g clip-path="url(#{ids}-c)"><rect class="kt-{kind}" x="0" y="0" width="{size}" height="{size}"/>{stripe}</g>'
+        f'<rect class="rule" x="0.5" y="0.5" width="{size - 1}" height="{size - 1}" rx="{r:.0f}" fill="none" stroke-width="1"/>'
+        + "".join(body)
+        + "</svg>\n"
+    )
