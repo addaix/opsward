@@ -108,6 +108,7 @@ data-aria-dark="Switch to auto color mode">
       <i class="i-lucide close"></i>
     </button>
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#opsward.weekly.CENSUS_THRESHOLD"><code class="docutils literal notranslate"><span class="pre">CENSUS_THRESHOLD</span></code></a></li>
 <li><a class="reference internal" href="#opsward.weekly.LOCAL_SEARCH_TOOLS"><code class="docutils literal notranslate"><span class="pre">LOCAL_SEARCH_TOOLS</span></code></a></li>
 <li><a class="reference internal" href="#opsward.weekly.Number"><code class="docutils literal notranslate"><span class="pre">Number</span></code></a></li>
 <li><a class="reference internal" href="#opsward.weekly.SEARCH_AGENTS"><code class="docutils literal notranslate"><span class="pre">SEARCH_AGENTS</span></code></a></li>
@@ -176,8 +177,8 @@ the session had searched what the fleet already has (an Explore agent, a search 
 such as <code class="docutils literal notranslate"><span class="pre">fleet-protocol</span></code>, or <code class="docutils literal notranslate"><span class="pre">ir</span></code>/<code class="docutils literal notranslate"><span class="pre">projreg</span></code>/<code class="docutils literal notranslate"><span class="pre">priv</span> <span class="pre">find</span></code>/<code class="docutils literal notranslate"><span class="pre">gh</span> <span class="pre">search</span></code> in Bash).
 Local greps are counted beside it as context: agents run them in nearly every session.
 A file counts as new when the session writes it without having read or edited it first.</p></li>
-<li><p><strong>Skills never invoked</strong>: the share of installed skills no session invoked (with the
-invocation count per skill). Never-invoked skills are candidates for name-only or
+<li><p><strong>Skills never invoked</strong>: the share of installed skills no session loaded, by the Skill
+tool or by reading its SKILL.md (with the count per skill and per way). Never-invoked skills are candidates for name-only or
 deletion, not for a longer description.</p></li>
 <li><p><strong>CLAUDE.md before edit</strong>: of the packages a session edited, the share whose nearest
 <code class="docutils literal notranslate"><span class="pre">CLAUDE.md</span></code> the session had loaded first (its cwd is inside the package, or it read the
@@ -205,6 +206,9 @@ text. Every source is a keyword argument (<code class="docutils literal notransl
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#opsward.weekly.Session" title="opsward.weekly.Session"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Session</span></code></a></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">(session_id,</span> <span class="pre">records)</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.weekly.CENSUS_THRESHOLD" title="opsward.weekly.CENSUS_THRESHOLD"><code class="xref py py-obj docutils literal notranslate"><span class="pre">CENSUS_THRESHOLD</span></code></a></p></td>
+<td><p>A session that reads this many distinct SKILL.md files is an audit or census, not a use.</p></td>
 </tr>
 </tbody>
 </table>
@@ -240,8 +244,8 @@ text. Every source is a keyword argument (<code class="docutils literal notransl
 <tr class="row-odd"><td><p><a class="reference internal" href="#opsward.weekly.search_before_write" title="opsward.weekly.search_before_write"><code class="xref py py-obj docutils literal notranslate"><span class="pre">search_before_write</span></code></a>(sessions, *[, suffixes])</p></td>
 <td><p>Number 1: new source files written after a fleet search, over all new source files.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#opsward.weekly.skill_use" title="opsward.weekly.skill_use"><code class="xref py py-obj docutils literal notranslate"><span class="pre">skill_use</span></code></a>(sessions, *, installed)</p></td>
-<td><p>Number 2: invocations per skill, and the installed skills no session invoked.</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.weekly.skill_use" title="opsward.weekly.skill_use"><code class="xref py py-obj docutils literal notranslate"><span class="pre">skill_use</span></code></a>(sessions, *, installed[, ...])</p></td>
+<td><p>Number 2: how each skill was loaded, and the installed skills no session loaded at all.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#opsward.weekly.tool_uses" title="opsward.weekly.tool_uses"><code class="xref py py-obj docutils literal notranslate"><span class="pre">tool_uses</span></code></a>(records)</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">(cwd,</span> <span class="pre">tool</span> <span class="pre">name,</span> <span class="pre">input)</span></code> for every tool call in a transcript, in order.</p></td>
@@ -265,6 +269,12 @@ text. Every source is a keyword argument (<code class="docutils literal notransl
 </tbody>
 </table>
 </div>
+<dl class="py data">
+<dt class="sig sig-object py" id="opsward.weekly.CENSUS_THRESHOLD">
+<span class="sig-prename descclassname"><span class="pre">opsward.weekly.</span></span><span class="sig-name descname"><span class="pre">CENSUS_THRESHOLD</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">20</span></span><a class="headerlink" href="#opsward.weekly.CENSUS_THRESHOLD" title="Link to this definition">#</a></dt>
+<dd><p>A session that reads this many distinct SKILL.md files is an audit or census, not a use.</p>
+</dd></dl>
+
 <dl class="py data">
 <dt class="sig sig-object py" id="opsward.weekly.LOCAL_SEARCH_TOOLS">
 <span class="sig-prename descclassname"><span class="pre">opsward.weekly.</span></span><span class="sig-name descname"><span class="pre">LOCAL_SEARCH_TOOLS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">('Grep',</span> <span class="pre">'Glob')</span></span><a class="headerlink" href="#opsward.weekly.LOCAL_SEARCH_TOOLS" title="Link to this definition">#</a></dt>
@@ -430,8 +440,21 @@ history, the weakest of the shares (a share’s distance from its best value).</
 
 <dl class="py function">
 <dt class="sig sig-object py" id="opsward.weekly.skill_use">
-<span class="sig-prename descclassname"><span class="pre">opsward.weekly.</span></span><span class="sig-name descname"><span class="pre">skill_use</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">sessions</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">installed</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/weekly.html#skill_use"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.weekly.skill_use" title="Link to this definition">#</a></dt>
-<dd><p>Number 2: invocations per skill, and the installed skills no session invoked.</p>
+<span class="sig-prename descclassname"><span class="pre">opsward.weekly.</span></span><span class="sig-name descname"><span class="pre">skill_use</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">sessions</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">installed</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">census_threshold</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">20</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/weekly.html#skill_use"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.weekly.skill_use" title="Link to this definition">#</a></dt>
+<dd><p>Number 2: how each skill was loaded, and the installed skills no session loaded at all.</p>
+<p>A skill is loaded when the Skill tool names it (<code class="docutils literal notranslate"><span class="pre">invoked</span></code>: calls) or a session reads
+its SKILL.md with Read or <code class="docutils literal notranslate"><span class="pre">cat</span></code> (<code class="docutils literal notranslate"><span class="pre">read</span></code>: sessions). Setups that tell sessions to
+read a skill by path would otherwise look unused. A session that reads
+<code class="docutils literal notranslate"><span class="pre">census_threshold</span></code> or more distinct SKILL.md files is an audit, counted in
+<code class="docutils literal notranslate"><span class="pre">census_sessions</span></code> and left out of <code class="docutils literal notranslate"><span class="pre">read</span></code>. <code class="docutils literal notranslate"><span class="pre">never_invoked</span></code> lists the installed
+skills with neither; <code class="docutils literal notranslate"><span class="pre">never_by_skill_tool</span></code> those the Skill tool never named.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="k">def</span><span class="w"> </span><span class="nf">use</span><span class="p">(</span><span class="n">tool</span><span class="p">,</span> <span class="o">**</span><span class="n">args</span><span class="p">):</span>
+</span><span data-line="2"><span class="gp">... </span>    <span class="k">return</span> <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"assistant"</span><span class="p">,</span> <span class="s2">"message"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"content"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"tool_use"</span><span class="p">,</span> <span class="s2">"name"</span><span class="p">:</span> <span class="n">tool</span><span class="p">,</span> <span class="s2">"input"</span><span class="p">:</span> <span class="n">args</span><span class="p">}]}}</span>
+</span><span data-line="3"><span class="gp">&gt;&gt;&gt; </span><span class="n">r</span> <span class="o">=</span> <span class="n">skill_use</span><span class="p">([(</span><span class="s2">"s"</span><span class="p">,</span> <span class="p">[</span><span class="n">use</span><span class="p">(</span><span class="s2">"Read"</span><span class="p">,</span> <span class="n">file_path</span><span class="o">=</span><span class="s2">"/h/skills/a/SKILL.md"</span><span class="p">),</span> <span class="n">use</span><span class="p">(</span><span class="s2">"Skill"</span><span class="p">,</span> <span class="n">skill</span><span class="o">=</span><span class="s2">"b"</span><span class="p">)])],</span> <span class="n">installed</span><span class="o">=</span><span class="p">[</span><span class="s2">"a"</span><span class="p">,</span> <span class="s2">"b"</span><span class="p">,</span> <span class="s2">"c"</span><span class="p">])</span>
+</span><span data-line="4"><span class="gp">&gt;&gt;&gt; </span><span class="n">r</span><span class="p">[</span><span class="s2">"never_invoked"</span><span class="p">],</span> <span class="n">r</span><span class="p">[</span><span class="s2">"never_by_skill_tool"</span><span class="p">],</span> <span class="n">r</span><span class="p">[</span><span class="s2">"read"</span><span class="p">]</span>
+</span><span data-line="5"><span class="go">(['c'], ['a', 'c'], {'a': 1})</span>
+</span></pre></div>
+</div>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a></span></p>
@@ -523,7 +546,7 @@ history, the weakest of the shares (a share’s distance from its best value).</
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=0356c229"></script>
+      <script src="../_static/documentation_options.js?v=e072a57b"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

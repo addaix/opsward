@@ -1,4 +1,4 @@
-> built 2026-12-05 12:43 UTC from 248f1a2 (main) · opsward 0.0.49. Details: build_info.json
+> built 2026-12-06 04:02 UTC from 44fd5b4 (main) · opsward 0.0.50. Details: build_info.json
 
 # index.html.md
 
@@ -2936,8 +2936,8 @@ The five numbers, over the last `days` (30 by default):
    such as `fleet-protocol`, or `ir`/`projreg`/`priv find`/`gh search` in Bash).
    Local greps are counted beside it as context: agents run them in nearly every session.
    A file counts as new when the session writes it without having read or edited it first.
-2. **Skills never invoked**: the share of installed skills no session invoked (with the
-   invocation count per skill). Never-invoked skills are candidates for name-only or
+2. **Skills never invoked**: the share of installed skills no session loaded, by the Skill
+   tool or by reading its SKILL.md (with the count per skill and per way). Never-invoked skills are candidates for name-only or
    deletion, not for a longer description.
 3. **CLAUDE.md before edit**: of the packages a session edited, the share whose nearest
    `CLAUDE.md` the session had loaded first (its cwd is inside the package, or it read the
@@ -2961,6 +2961,7 @@ text. Every source is a keyword argument (`sessions`, `skills_dirs`, `search`,
 |---------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------|
 | [`LOCAL_SEARCH_TOOLS`](_autosummary/opsward.weekly.html.md#opsward.weekly.LOCAL_SEARCH_TOOLS) | Grep and Glob, or rg/grep/find/fd starting a Bash command.                                                       |
 | [`Session`](_autosummary/opsward.weekly.html.md#opsward.weekly.Session)            | `(session_id, records)`.                                                                                         |
+| [`CENSUS_THRESHOLD`](_autosummary/opsward.weekly.html.md#opsward.weekly.CENSUS_THRESHOLD)   | A session that reads this many distinct SKILL.md files is an audit or census, not a use.                         |
 
 ### Functions
 
@@ -2974,7 +2975,7 @@ text. Every source is a keyword argument (`sessions`, `skills_dirs`, `search`,
 | [`read_events`](_autosummary/opsward.weekly.html.md#opsward.weekly.read_events)([path])                            | The fix-at-source hook's events (`$FIX_AT_SOURCE_LOG`, else its default path).                                                                                 |
 | [`render`](_autosummary/opsward.weekly.html.md#opsward.weekly.render)(result)                                 | The weekly look as a markdown page: the numbers, the change since last time, one proposal.                                                                     |
 | [`search_before_write`](_autosummary/opsward.weekly.html.md#opsward.weekly.search_before_write)(sessions, \*[, suffixes])  | Number 1: new source files written after a fleet search, over all new source files.                                                                            |
-| [`skill_use`](_autosummary/opsward.weekly.html.md#opsward.weekly.skill_use)(sessions, \*, installed)             | Number 2: invocations per skill, and the installed skills no session invoked.                                                                                  |
+| [`skill_use`](_autosummary/opsward.weekly.html.md#opsward.weekly.skill_use)(sessions, \*, installed[, ...])      | Number 2: how each skill was loaded, and the installed skills no session loaded at all.                                                                        |
 | [`tool_uses`](_autosummary/opsward.weekly.html.md#opsward.weekly.tool_uses)(records)                             | `(cwd, tool name, input)` for every tool call in a transcript, in order.                                                                                       |
 | [`transcripts`](_autosummary/opsward.weekly.html.md#opsward.weekly.transcripts)([home, days])                      | Top-level Claude Code transcripts under `home` (default `~/.claude`) modified within `days`, as `(session_id, records)`; a session found twice is read once.   |
 | [`weekly`](_autosummary/opsward.weekly.html.md#opsward.weekly.weekly)(\*[, days, home, sessions, ...])        | The five numbers over the last `days`, last time's values, and one proposed change.                                                                            |
@@ -2983,6 +2984,10 @@ text. Every source is a keyword argument (`sessions`, `skills_dirs`, `search`,
 
 | [`Number`](_autosummary/opsward.weekly.html.md#opsward.weekly.Number)(key, label, field, better, target)   | One of the five: where its value is in the result, which way is better, and the change it suggests.   |
 |----------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------|
+
+### opsward.weekly.CENSUS_THRESHOLD *= 20*
+
+A session that reads this many distinct SKILL.md files is an audit or census, not a use.
 
 ### opsward.weekly.LOCAL_SEARCH_TOOLS *= ('Grep', 'Glob')*
 
@@ -3101,9 +3106,24 @@ Number 1: new source files written after a fleet search, over all new source fil
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### opsward.weekly.skill_use(sessions, , installed)
+### opsward.weekly.skill_use(sessions, , installed, census_threshold=20)
 
-Number 2: invocations per skill, and the installed skills no session invoked.
+Number 2: how each skill was loaded, and the installed skills no session loaded at all.
+
+A skill is loaded when the Skill tool names it (`invoked`: calls) or a session reads
+its SKILL.md with Read or `cat` (`read`: sessions). Setups that tell sessions to
+read a skill by path would otherwise look unused. A session that reads
+`census_threshold` or more distinct SKILL.md files is an audit, counted in
+`census_sessions` and left out of `read`. `never_invoked` lists the installed
+skills with neither; `never_by_skill_tool` those the Skill tool never named.
+
+```pycon
+>>> def use(tool, **args):
+...     return {"type": "assistant", "message": {"content": [{"type": "tool_use", "name": tool, "input": args}]}}
+>>> r = skill_use([("s", [use("Read", file_path="/h/skills/a/SKILL.md"), use("Skill", skill="b")])], installed=["a", "b", "c"])
+>>> r["never_invoked"], r["never_by_skill_tool"], r["read"]
+(['c'], ['a', 'c'], {'a': 1})
+```
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
@@ -3147,18 +3167,16 @@ Saves this run’s numbers to `history` (`$OPSWARD_WEEKLY_DIR`, else
 
 # About this build
 
-This documentation was built on **2026-12-05 12:43 UTC** from commit <a href="https://github.com/addaix/opsward/commit/248f1a2f9d3bcc8ef110efcb7e086b1b534f2894"><code>248f1a2</code></a> on branch <code>main</code>, for **opsward 0.0.49** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-06 04:02 UTC** from commit <a href="https://github.com/addaix/opsward/commit/44fd5b4a2c853048476913219f3f6e6d889cfd8f"><code>44fd5b4</code></a> on branch <code>main</code>, for **opsward 0.0.50** (from <code>pyproject.toml</code>).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.0.49) is behind the latest release on PyPI (0.0.50): `pip install opsward` gives newer code than these docs describe.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                                                                                                                                       |
 |---------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/addaix/opsward/commit/248f1a2f9d3bcc8ef110efcb7e086b1b534f2894"><code>248f1a2f9d3bcc8ef110efcb7e086b1b534f2894</code></a> |
+| Commit              | <a href="https://github.com/addaix/opsward/commit/44fd5b4a2c853048476913219f3f6e6d889cfd8f"><code>44fd5b4a2c853048476913219f3f6e6d889cfd8f</code></a> |
 | Branch              | <code>main</code>                                                                                                                                     |
 | Tags at this commit | none                                                                                                                                                  |
 | Working tree        | clean                                                                                                                                                 |
@@ -3169,9 +3187,9 @@ The documentation and the package may be misaligned:
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>addaix/opsward</code>                                                                |
-| Run          | <a href="https://github.com/addaix/opsward/actions/runs/47521039845">47521039845</a>       |
+| Run          | <a href="https://github.com/addaix/opsward/actions/runs/47606084324">47606084324</a>       |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>248f1a2f9d3bcc8ef110efcb7e086b1b534f2894</code> (in the history of the built commit) |
+| Event commit | <code>44fd5b4a2c853048476913219f3f6e6d889cfd8f</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -3196,13 +3214,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/opsward/0.0.50/">0.0.50</a>, newer than the documented version (0.0.49).
+Latest release: <a href="https://pypi.org/project/opsward/0.0.50/">0.0.50</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/opsward && cd opsward
-git checkout 248f1a2f9d3bcc8ef110efcb7e086b1b534f2894
+git checkout 44fd5b4a2c853048476913219f3f6e6d889cfd8f
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

@@ -11,6 +11,7 @@ opsward.weekly
       SEARCH_AGENTS
       LOCAL_SEARCH_TOOLS
       Session
+      CENSUS_THRESHOLD
    
    .. rubric:: Functions
 
