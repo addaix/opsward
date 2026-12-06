@@ -67,3 +67,29 @@ def test_a_failing_issue_search_is_reported_not_raised(tmp_path):
     out = w.weekly(home=str(tmp_path), search=broken, events=[], history=tmp_path / "h", save=False, now=NOW)
     assert out["component_issues"]["error"].startswith("gh") and out["numbers"]["component_issues"] is None
     assert "not counted" in w.render(out) and not (tmp_path / "h").exists()
+
+
+def _skill_sessions():
+    loaded_by_read = [_use("Read", file_path="/h/.claude/skills/landing/SKILL.md")]
+    by_cat = [_use("Bash", command="cat ~/.claude/skills/catted/SKILL.md")]
+    by_tool = [_use("Skill", skill="plugin:tooled")]
+    audit = [_use("Read", file_path=f"/h/.claude/skills/audited{i}/SKILL.md") for i in range(3)]
+    return [("a", loaded_by_read), ("b", by_cat), ("c", by_tool), ("d", audit)]
+
+
+def test_a_skill_loaded_only_by_reading_its_skill_md_is_not_never_invoked():
+    installed = ["landing", "catted", "tooled", "idle", "audited0"]
+    found = w.skill_use(_skill_sessions(), installed=installed, census_threshold=3)
+    assert found["never_invoked"] == ["audited0", "idle"]
+    assert found["never_by_skill_tool"] == ["audited0", "catted", "idle", "landing"]
+    assert found["read"] == {"landing": 1, "catted": 1}
+    assert found["invoked"] == {"tooled": 1} and found["census_sessions"] == 1
+
+
+def test_other_files_in_a_skill_folder_do_not_count_as_loading_it():
+    records = [
+        _use("Read", file_path="/h/.claude/skills/x/references/SKILL.md.bak"),
+        _use("Read", file_path="/h/.claude/skills/x/notes.md"),
+        _use("Bash", command="ls ~/.claude/skills/x/SKILL.md"),
+    ]
+    assert w.skill_use([("s", records)], installed=["x"])["never_invoked"] == ["x"]

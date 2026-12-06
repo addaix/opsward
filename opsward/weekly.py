@@ -11,8 +11,8 @@ The five numbers, over the last ``days`` (30 by default):
    such as ``fleet-protocol``, or ``ir``/``projreg``/``priv find``/``gh search`` in Bash).
    Local greps are counted beside it as context: agents run them in nearly every session.
    A file counts as new when the session writes it without having read or edited it first.
-2. **Skills never invoked**: the share of installed skills no session invoked (with the
-   invocation count per skill). Never-invoked skills are candidates for name-only or
+2. **Skills never invoked**: the share of installed skills no session loaded, by the Skill
+   tool or by reading its SKILL.md (with the count per skill and per way). Never-invoked skills are candidates for name-only or
    deletion, not for a longer description.
 3. **CLAUDE.md before edit**: of the packages a session edited, the share whose nearest
    ``CLAUDE.md`` the session had loaded first (its cwd is inside the package, or it read the
@@ -245,17 +245,73 @@ def search_before_write(
     }
 
 
-def skill_use(sessions: Iterable[Session], *, installed: Iterable[str]) -> dict:
-    """Number 2: invocations per skill, and the installed skills no session invoked."""
+#: A session that reads this many distinct SKILL.md files is an audit or census, not a use.
+CENSUS_THRESHOLD = 20
+_SKILL_MD = re.compile(r"(?:^|/)skills/([^/\s'\"]+)/SKILL\.md$")
+_SKILL_MD_IN_COMMAND = re.compile(
+    r"\b(?:cat|head|tail|sed|less|bat|nl)\b[^|;&\n]*?skills/([^/\s'\"]+)/SKILL\.md"
+)
+
+
+def _skills_read(name: str, args: Mapping) -> set[str]:
+    """The skill names a Read or a ``cat``-like Bash call loads by opening their SKILL.md.
+
+    >>> _skills_read("Read", {"file_path": "/h/.claude/skills/landing/SKILL.md"})
+    {'landing'}
+    >>> _skills_read("Bash", {"command": "cat ~/.claude/skills/a/SKILL.md | head"})
+    {'a'}
+    >>> _skills_read("Read", {"file_path": "/h/.claude/skills/landing/notes.md"})
+    set()
+    """
+    if name == "Read":
+        found = _SKILL_MD.search(str(args.get("file_path") or ""))
+        return {found.group(1)} if found else set()
+    if name == "Bash":
+        return set(_SKILL_MD_IN_COMMAND.findall(str(args.get("command") or "")))
+    return set()
+
+
+def skill_use(
+    sessions: Iterable[Session],
+    *,
+    installed: Iterable[str],
+    census_threshold: int = CENSUS_THRESHOLD,
+) -> dict:
+    """Number 2: how each skill was loaded, and the installed skills no session loaded at all.
+
+    A skill is loaded when the Skill tool names it (``invoked``: calls) or a session reads
+    its SKILL.md with Read or ``cat`` (``read``: sessions). Setups that tell sessions to
+    read a skill by path would otherwise look unused. A session that reads
+    ``census_threshold`` or more distinct SKILL.md files is an audit, counted in
+    ``census_sessions`` and left out of ``read``. ``never_invoked`` lists the installed
+    skills with neither; ``never_by_skill_tool`` those the Skill tool never named.
+
+    >>> def use(tool, **args):
+    ...     return {"type": "assistant", "message": {"content": [{"type": "tool_use", "name": tool, "input": args}]}}
+    >>> r = skill_use([("s", [use("Read", file_path="/h/skills/a/SKILL.md"), use("Skill", skill="b")])], installed=["a", "b", "c"])
+    >>> r["never_invoked"], r["never_by_skill_tool"], r["read"]
+    (['c'], ['a', 'c'], {'a': 1})
+    """
     counts: Counter = Counter()
+    read: Counter = Counter()
+    census = 0
     for _, records in sessions:
+        opened: set[str] = set()
         for _, name, args in tool_uses(records):
             if name == "Skill" and args.get("skill"):
                 counts[str(args["skill"]).split(":")[-1]] += 1
+            opened |= _skills_read(name, args)
+        if len(opened) >= census_threshold:
+            census += 1
+        else:
+            read.update(opened)
     installed = sorted(set(installed))
-    never = [s for s in installed if not counts[s]]
+    never = [s for s in installed if not counts[s] and not read[s]]
     return {
-        "installed": len(installed), "invoked": dict(counts.most_common()), "never_invoked": never,
+        "installed": len(installed), "invoked": dict(counts.most_common()),
+        "read": dict(read.most_common()), "census_sessions": census,
+        "never_invoked": never,
+        "never_by_skill_tool": [s for s in installed if not counts[s]],
         "never_share": _ratio(len(never), len(installed)),
     }  # fmt: skip
 
@@ -503,7 +559,7 @@ def render(result: Mapping) -> str:
         )
         lines += [
             "",
-            f"Never invoked ({len(skills['never_invoked'])} of {skills['installed']}): {listed}{more}.",
+            f"Never loaded, by the Skill tool or by reading SKILL.md ({len(skills['never_invoked'])} of {skills['installed']}): {listed}{more}.",
         ]
     if "error" in result["component_issues"]:
         lines += [
