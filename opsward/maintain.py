@@ -42,6 +42,7 @@ def maintain(
     suggestions.extend(check_decisions(scan_result))
     suggestions.extend(_check_config_changelog(scan_result))
     suggestions.extend(_check_contract_tests(scan_result))
+    suggestions.extend(_check_card_drift(scan_result))
 
     return [
         s if s.triage else replace(s, triage=DFLT_TRIAGE.get(s.category, "align"))
@@ -69,6 +70,7 @@ DFLT_TRIAGE: dict[str, str] = {
     "subagent_twin": "align",
     "stale_adr": "align",
     "config_changelog": "align",
+    "card_drift": "align",
 }
 
 
@@ -373,3 +375,44 @@ def _check_contract_tests(sr: ScanResult) -> Iterable[MaintenanceSuggestion]:
                     category="contract_test",
                     description=f"`{rel}`: the fleet map names it as the contract test for `{r['id']}`, but it does not exist",
                 )
+
+
+# ---------------------------------------------------------------------------
+# Primitive cards whose committed SVG no longer matches the renderer
+# ---------------------------------------------------------------------------
+
+
+def _check_card_drift(sr: ScanResult) -> Iterable[MaintenanceSuggestion]:
+    """A committed card SVG that differs from what the renderer draws for its card.
+
+    Content changes are the business of ``opsward cards``; this catches the other
+    cause: the renderer or its style changed and the committed drawing was not
+    redrawn. A card that is invalid, or has no SVG yet, is left to ``opsward cards``.
+    """
+    from opsward.cards import card_files, load_card, svg_path, validate_card
+    from opsward.svgcard import render_card
+
+    for path in card_files(sr.project_root):
+        card = load_card(path)
+        if validate_card(card):
+            continue
+        svg = svg_path(path)
+        if not svg.is_file():
+            continue
+        try:
+            committed = svg.read_text(encoding="utf-8")
+            drawn = render_card(card)
+        except (OSError, ValueError, KeyError):
+            continue
+        if committed != drawn:
+            try:
+                rel = svg.relative_to(sr.project_root)
+            except ValueError:
+                rel = svg
+            yield MaintenanceSuggestion(
+                category="card_drift",
+                description=(
+                    f"`{rel}` no longer matches what the renderer draws for its card; "
+                    f"run: opsward cards render {card['name']}"
+                ),
+            )
