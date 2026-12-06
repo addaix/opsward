@@ -1,4 +1,4 @@
-> built 2026-12-06 04:06 UTC from 5f386eb (main) · opsward 0.0.51. Details: build_info.json
+> built 2026-12-06 07:22 UTC from f428780 (main) · opsward 0.0.52. Details: build_info.json
 
 # index.html.md
 
@@ -3010,8 +3010,9 @@ text. Every source is a keyword argument (`sessions`, `skills_dirs`, `search`,
 
 ### Functions
 
-| [`claude_md_before_edit`](_autosummary/opsward.weekly.html.md#opsward.weekly.claude_md_before_edit)(sessions, \*[, ...])     | Number 3: (session, package) pairs whose nearest `CLAUDE.md` was loaded before the first edit.                                                                 |
+| [`astern_counts`](_autosummary/opsward.weekly.html.md#opsward.weekly.astern_counts)([store, lens])                   | A counts provider that reads astern's `tooling` findings instead of the transcripts.                                                                           |
 |-------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`claude_md_before_edit`](_autosummary/opsward.weekly.html.md#opsward.weekly.claude_md_before_edit)(sessions, \*[, ...])     | Number 3: (session, package) pairs whose nearest `CLAUDE.md` was loaded before the first edit.                                                                 |
 | [`component_issues`](_autosummary/opsward.weekly.html.md#opsward.weekly.component_issues)(\*, days, now[, search])      | Number 4: `Component:` issues filed in the window, and per week.                                                                                               |
 | [`corrections`](_autosummary/opsward.weekly.html.md#opsward.weekly.corrections)(events, \*, days, now)             | Number 5: corrections written back (`writeback-seen`) over triggers, in the window.                                                                            |
 | [`gh_component_issues`](_autosummary/opsward.weekly.html.md#opsward.weekly.gh_component_issues)(\*, since[, title, limit]) | How many issues the `gh` user filed since `since` (a date) whose title has `title`.                                                                            |
@@ -3022,13 +3023,15 @@ text. Every source is a keyword argument (`sessions`, `skills_dirs`, `search`,
 | [`search_before_write`](_autosummary/opsward.weekly.html.md#opsward.weekly.search_before_write)(sessions, \*[, suffixes])  | Number 1: new source files written after a fleet search, over all new source files.                                                                            |
 | [`skill_use`](_autosummary/opsward.weekly.html.md#opsward.weekly.skill_use)(sessions, \*, installed[, ...])      | Number 2: how each skill was loaded, and the installed skills no session loaded at all.                                                                        |
 | [`tool_uses`](_autosummary/opsward.weekly.html.md#opsward.weekly.tool_uses)(records)                             | `(cwd, tool name, input)` for every tool call in a transcript, in order.                                                                                       |
+| [`transcript_counts`](_autosummary/opsward.weekly.html.md#opsward.weekly.transcript_counts)(sessions, \*[, ...])         | The default counts provider: one pass over the transcripts' tool calls.                                                                                        |
 | [`transcripts`](_autosummary/opsward.weekly.html.md#opsward.weekly.transcripts)([home, days])                      | Top-level Claude Code transcripts under `home` (default `~/.claude`) modified within `days`, as `(session_id, records)`; a session found twice is read once.   |
 | [`weekly`](_autosummary/opsward.weekly.html.md#opsward.weekly.weekly)(\*[, days, home, sessions, ...])        | The five numbers over the last `days`, last time's values, and one proposed change.                                                                            |
 
 ### Classes
 
-| [`Number`](_autosummary/opsward.weekly.html.md#opsward.weekly.Number)(key, label, field, better, target)   | One of the five: where its value is in the result, which way is better, and the change it suggests.   |
-|----------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------|
+| [`Number`](_autosummary/opsward.weekly.html.md#opsward.weekly.Number)(key, label, field, better, target)     | One of the five: where its value is in the result, which way is better, and the change it suggests.           |
+|------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------|
+| [`SkillCounts`](_autosummary/opsward.weekly.html.md#opsward.weekly.SkillCounts)(invoked, read[, census_sessions]) | What a counts provider returns: Skill-tool calls per skill, sessions that read each SKILL.md, audit sessions. |
 
 ### opsward.weekly.CENSUS_THRESHOLD *= 20*
 
@@ -3064,6 +3067,34 @@ search skill, or a fleet search command at the start of a Bash command (not afte
   One transcript
 
 alias of [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)]
+
+### *class* opsward.weekly.SkillCounts(invoked, read, census_sessions=0)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+What a counts provider returns: Skill-tool calls per skill, sessions that read each SKILL.md, audit sessions.
+
+### opsward.weekly.astern_counts(store=None, , lens='tooling')
+
+A counts provider that reads astern’s `tooling` findings instead of the transcripts.
+
+Only the sessions in the window are counted (astern keys findings `<lens>/<session id>`).
+astern’s `tooling` lens counts Skill-tool calls; it does not see a SKILL.md opened with
+Read or `cat`, so `read` is empty and a setup that reads skills by path looks less used
+than the transcript pass says (compare before switching the default, #100). `store` is an
+astern store, a directory, or None for astern’s default; astern is imported only here, so
+opsward does not depend on it.
+
+```pycon
+>>> class S:  # a stand-in store
+...     findings = {"tooling/s1": [{"evidence": {"skills": {"p:a": 2}}}]}
+>>> c = astern_counts(S())([("s1", []), ("s2", [])])
+>>> dict(c.invoked), dict(c.read)
+({'a': 2}, {})
+```
+
+* **Return type:**
+  [`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`Iterable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterable)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)]]], [`SkillCounts`](_autosummary/opsward.weekly.html.md#opsward.weekly.SkillCounts)]
 
 ### opsward.weekly.claude_md_before_edit(sessions, , is_file=None, stop='~')
 
@@ -3151,7 +3182,7 @@ Number 1: new source files written after a fleet search, over all new source fil
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### opsward.weekly.skill_use(sessions, , installed, census_threshold=20)
+### opsward.weekly.skill_use(sessions, , installed, census_threshold=20, counts=None)
 
 Number 2: how each skill was loaded, and the installed skills no session loaded at all.
 
@@ -3161,6 +3192,10 @@ read a skill by path would otherwise look unused. A session that reads
 `census_threshold` or more distinct SKILL.md files is an audit, counted in
 `census_sessions` and left out of `read`. `never_invoked` lists the installed
 skills with neither; `never_by_skill_tool` those the Skill tool never named.
+
+`counts` is the seam for where the counts come from: a callable from the sessions to
+[`SkillCounts`](_autosummary/opsward.weekly.html.md#opsward.weekly.SkillCounts). The default is [`transcript_counts()`](_autosummary/opsward.weekly.html.md#opsward.weekly.transcript_counts); [`astern_counts()`](_autosummary/opsward.weekly.html.md#opsward.weekly.astern_counts)
+reads astern’s lens findings instead. The default is not switched (see #100).
 
 ```pycon
 >>> def use(tool, **args):
@@ -3187,6 +3222,21 @@ skills with neither; `never_by_skill_tool` those the Skill tool never named.
 * **Return type:**
   [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Mapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping)]]
 
+### opsward.weekly.transcript_counts(sessions, , census_threshold=20)
+
+The default counts provider: one pass over the transcripts’ tool calls.
+
+```pycon
+>>> def use(tool, **args):
+...     return {"type": "assistant", "message": {"content": [{"type": "tool_use", "name": tool, "input": args}]}}
+>>> c = transcript_counts([("s", [use("Skill", skill="p:b"), use("Read", file_path="/h/skills/a/SKILL.md")])])
+>>> dict(c.invoked), dict(c.read)
+({'b': 1}, {'a': 1})
+```
+
+* **Return type:**
+  [`SkillCounts`](_autosummary/opsward.weekly.html.md#opsward.weekly.SkillCounts)
+
 ### opsward.weekly.transcripts(home=None, , days=30)
 
 Top-level Claude Code transcripts under `home` (default `~/.claude`) modified within
@@ -3212,16 +3262,18 @@ Saves this run’s numbers to `history` (`$OPSWARD_WEEKLY_DIR`, else
 
 # About this build
 
-This documentation was built on **2026-12-06 04:06 UTC** from commit <a href="https://github.com/addaix/opsward/commit/5f386ebda96a554b7c456328f400d56fefe7bb41"><code>5f386eb</code></a> on branch <code>main</code>, for **opsward 0.0.51** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-06 07:22 UTC** from commit <a href="https://github.com/addaix/opsward/commit/f4287801547e57c925e2431f763e6a634f6d13d4"><code>f428780</code></a> on branch <code>main</code>, for **opsward 0.0.52** (from <code>pyproject.toml</code>).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.0.52) is behind the latest release on PyPI (0.0.53): `pip install opsward` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                                                                                                                                       |
 |---------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/addaix/opsward/commit/5f386ebda96a554b7c456328f400d56fefe7bb41"><code>5f386ebda96a554b7c456328f400d56fefe7bb41</code></a> |
+| Commit              | <a href="https://github.com/addaix/opsward/commit/f4287801547e57c925e2431f763e6a634f6d13d4"><code>f4287801547e57c925e2431f763e6a634f6d13d4</code></a> |
 | Branch              | <code>main</code>                                                                                                                                     |
 | Tags at this commit | none                                                                                                                                                  |
 | Working tree        | clean                                                                                                                                                 |
@@ -3232,9 +3284,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>addaix/opsward</code>                                                                |
-| Run          | <a href="https://github.com/addaix/opsward/actions/runs/47606401005">47606401005</a>       |
+| Run          | <a href="https://github.com/addaix/opsward/actions/runs/47622370258">47622370258</a>       |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>5f386ebda96a554b7c456328f400d56fefe7bb41</code> (in the history of the built commit) |
+| Event commit | <code>f4287801547e57c925e2431f763e6a634f6d13d4</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -3259,13 +3311,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/opsward/0.0.51/">0.0.51</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/opsward/0.0.53/">0.0.53</a>, newer than the documented version (0.0.52).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/opsward && cd opsward
-git checkout 5f386ebda96a554b7c456328f400d56fefe7bb41
+git checkout f4287801547e57c925e2431f763e6a634f6d13d4
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

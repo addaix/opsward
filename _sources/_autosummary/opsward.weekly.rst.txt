@@ -17,6 +17,7 @@ opsward.weekly
 
    .. autosummary::
    
+      astern_counts
       claude_md_before_edit
       component_issues
       corrections
@@ -28,6 +29,7 @@ opsward.weekly
       search_before_write
       skill_use
       tool_uses
+      transcript_counts
       transcripts
       weekly
    
@@ -36,4 +38,5 @@ opsward.weekly
    .. autosummary::
    
       Number
+      SkillCounts
    
