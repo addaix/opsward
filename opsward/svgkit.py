@@ -15,7 +15,8 @@ that should look like the same family (a map of the agents that links to their c
   browser), :func:`wrap` (no one-word last line, over-long words broken),
   :func:`wrap_path`, :func:`wrap_name`, :func:`fit_size`, and :func:`esc`, which also
   drops the characters XML 1.0 forbids.
-- **Marks:** :func:`text`, :func:`caps`, :func:`icon` (Lucide), :func:`chips`.
+- **Marks:** :func:`text`, :func:`caps`, :func:`icon` (Lucide; ``icons=`` adds or overrides
+  some), :func:`chips`.
 
 Nothing here knows about cards. Standard library only.
 """
@@ -48,6 +49,9 @@ KIND_COLOURS = {
     "hook": ("#9a4a05", "#f0b25c", "#fbecd9", "#30220e"),
     "group": ("#334155", "#c3ccd8", "#e8ecf1", "#1e252e"),
 }
+#: The alert colour, (light text/stroke, dark text/stroke, light tint, dark tint), for the
+#: one thing in a drawing that needs attention; with an icon and a word, like a kind.
+ALERT = ("#b42318", "#ff8a80", "#fdeceb", "#3a1614")
 ON_KIND = ("#ffffff", "#111214")  # text on a solid kind fill, light / dark
 KIND_ICON = {"skill": "book-open", "agent": "bot", "hook": "zap", "group": "boxes"}
 
@@ -84,6 +88,8 @@ def _theme_rules(s: str, t: Mapping, mode: int) -> str:
         f"{s}.ink{{fill:{t['fg']}}}{s}.onink{{fill:{t['bg']}}}{s}.arrow{{fill:{t['strong']}}}",
         f"{s}.ico.fgs{{stroke:{t['fg']}}}{s}.ico.muts{{stroke:{t['mut']}}}{s}.ico.oninks{{stroke:{t['bg']}}}",
         f"{s}.dashb{{fill:none;stroke:{t['strong']}}}",
+        f"{s}.inks{{stroke:{t['fg']}}}{s}.muts{{stroke:{t['mut']}}}{s}.cardf{{fill:{t['bg']}}}",
+        f"{s}.alert{{fill:{ALERT[mode]}}}{s}.alerts{{stroke:{ALERT[mode]}}}{s}.alertt{{fill:{ALERT[2 + mode]}}}",
     ]
     for k, v in KIND_COLOURS.items():
         rules.append(
@@ -243,9 +249,19 @@ def fit_size(
     face: str = "mono",
     weight: int = 700,
     floor: float = 0.6,
+    caps: bool = False,
 ) -> float:
-    """The largest size up to ``size`` (down to ``floor`` of it) at which ``text`` fits."""
-    w = text_width(text, size, face, weight)
+    """The largest size up to ``size`` (down to ``floor`` of it) at which ``text`` fits.
+
+    ``caps=True`` measures it as a :func:`caps` label (bold capitals plus tracking), whose
+    width is not ``text_width``'s.
+
+    >>> fit_size("abcdef", 200, 10, caps=True)
+    10
+    >>> fit_size("abcdef", 20, 10, caps=True) < 10
+    True
+    """
+    w = caps_width(text, size) if caps else text_width(text, size, face, weight)
     return round(size if w <= width else max(size * floor, size * width / w), 1)
 
 
@@ -281,8 +297,18 @@ def text(
     )
 
 
-def caps(x, y, s, *, size, cls):
-    """A capitals label (700, tracked)."""
+def caps(x, y, s, *, size, cls, anchor=None):
+    """A capitals label (700, tracked); ``anchor`` is ``start``, ``middle`` or ``end``.
+
+    The tracking is added after every letter, the last one too, so an ``end`` or ``middle``
+    anchor is nudged by the trailing space to keep the letters themselves on ``x``.
+
+    >>> 'x="100.0"' in caps(100, 0, "ab", size=10, cls="mut")
+    True
+    >>> 'x="100.8"' in caps(100, 0, "ab", size=10, cls="mut", anchor="end")
+    True
+    """
+    x += {"end": 1, "middle": 0.5}.get(anchor or "", 0) * CAPS_TRACK * size
     return text(
         x,
         y,
@@ -291,6 +317,7 @@ def caps(x, y, s, *, size, cls):
         weight=700,
         cls=cls,
         track=f"{CAPS_TRACK}em",
+        anchor=anchor,
         raw=True,
     )
 
@@ -324,13 +351,46 @@ ICONS = {
     "square-check-big": '<path d="M21 10.656V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12.344"/><path d="m9 11 3 3L22 4"/>',
     "terminal": '<path d="M12 19h8"/><path d="m4 17 6-6-6-6"/>',
     "user": '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+    "clock": '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+    "file-text": '<path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>',
+    "circle-dot": '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="1"/>',
+    "git-merge": '<circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M6 21V9a9 9 0 0 0 9 9"/>',
+    "message-square": '<path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"/>',
+    "droplet": '<path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/>',
+    "refresh-cw": '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
+    "list-checks": '<path d="M13 5h8"/><path d="M13 12h8"/><path d="M13 19h8"/><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/>',
+    "calendar": '<path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/>',
 }
 
 
-def icon(name: str, x: float, y: float, size: float, cls: str) -> str:
+def icon(
+    name: str,
+    x: float,
+    y: float,
+    size: float,
+    cls: str,
+    *,
+    icons: Mapping[str, str] | None = None,
+) -> str:
+    """A 24x24 stroke icon drawn at ``size``; ``icons`` (name to inner SVG) is merged over :data:`ICONS`.
+
+    >>> '<circle' in icon("clock", 0, 0, 24, "muts")
+    True
+    >>> icon("mine", 0, 0, 24, "muts", icons={"mine": "<path d='M0 0'/>"}).count("<path")
+    1
+    >>> icon("nope", 0, 0, 24, "muts")
+    Traceback (most recent call last):
+    ...
+    KeyError: "no icon 'nope'; pass icons={'nope': '<path .../>'} or use one of ICONS"
+    """
+    known = {**ICONS, **icons} if icons else ICONS
+    if name not in known:
+        raise KeyError(
+            f"no icon {name!r}; pass icons={{{name!r}: '<path .../>'}} or use one of ICONS"
+        )
     return (
         f'<g class="ico {cls}" transform="translate({x:.1f} {y:.1f}) '
-        f'scale({size / 24:.4f})">{ICONS[name]}</g>'
+        f'scale({size / 24:.4f})">{known[name]}</g>'
     )
 
 
