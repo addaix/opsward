@@ -406,7 +406,7 @@ def _check_card_drift(sr: ScanResult) -> Iterable[MaintenanceSuggestion]:
             continue
         if committed != drawn:
             try:
-                rel = svg.relative_to(sr.project_root)
+                rel = svg.relative_to(sr.project_root).as_posix()
             except ValueError:
                 rel = svg
             yield MaintenanceSuggestion(
