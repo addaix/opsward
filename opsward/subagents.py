@@ -135,7 +135,9 @@ def _names(value: object) -> list[str]:
     return [str(v).strip() for v in value if str(v).strip()]
 
 
-def subagent_spec(skill: SkillInfo, *, text: Optional[str] = None) -> Optional[SubagentSpec]:
+def subagent_spec(
+    skill: SkillInfo, *, text: Optional[str] = None
+) -> Optional[SubagentSpec]:
     """Return the twin a skill declares, or ``None``.
 
     A twin is declared by a non-empty ``coact:`` block (``tools`` and ``model`` read from
@@ -239,7 +241,9 @@ def coact_renderer(spec: SubagentSpec) -> str:
     # a description only: without `returns` coact stamps its default JSON schema into the file
     block.setdefault(
         "returns",
-        {"description": f"At most {spec.reply_lines} lines; longer output goes in a file the reply names."},
+        {
+            "description": f"At most {spec.reply_lines} lines; longer output goes in a file the reply names."
+        },
     )
     skill = Skill(
         meta=SkillMeta(
@@ -380,7 +384,9 @@ def twin_status(sr: ScanResult) -> Iterator[TwinStatus]:
             spec.name
         )  # a file in the way counts too
         if agent is None:
-            yield TwinStatus(skill.name, spec.name, "missing", True, content, alias=spec.alias)
+            yield TwinStatus(
+                skill.name, spec.name, "missing", True, content, alias=spec.alias
+            )
             continue
         marker = _read_marker(agent)
         if marker is None:
@@ -389,11 +395,23 @@ def twin_status(sr: ScanResult) -> Iterator[TwinStatus]:
             )
         elif marker[1] != _content_hash(content):
             yield TwinStatus(
-                skill.name, spec.name, "stale", True, content, path=rel(agent), alias=spec.alias
+                skill.name,
+                spec.name,
+                "stale",
+                True,
+                content,
+                path=rel(agent),
+                alias=spec.alias,
             )
         else:
             yield TwinStatus(
-                skill.name, spec.name, "in_sync", True, content, path=rel(agent), alias=spec.alias
+                skill.name,
+                spec.name,
+                "in_sync",
+                True,
+                content,
+                path=rel(agent),
+                alias=spec.alias,
             )
     for skill in sr.skills:
         if skill.name in declared_skills:
@@ -481,7 +499,7 @@ def check_subagent_twins(sr: ScanResult) -> Iterable[MaintenanceSuggestion]:
         elif t.state == "handwritten":
             text = (
                 f"Agent `{agent_path}` is a hand-written twin of skill `{t.skill}` — declare "
-                'a `coact:` block (`tools`, `model`) in the skill and let opsward generate it, so the two cannot drift'
+                "a `coact:` block (`tools`, `model`) in the skill and let opsward generate it, so the two cannot drift"
             )
         else:
             text = ""
@@ -493,7 +511,7 @@ def check_subagent_twins(sr: ScanResult) -> Iterable[MaintenanceSuggestion]:
             yield MaintenanceSuggestion(
                 category=_SUGGESTION_CATEGORY,
                 description=(
-                    f"Skill `{t.skill}` declares its twin with `metadata: subagent: \"true\"`, "
+                    f'Skill `{t.skill}` declares its twin with `metadata: subagent: "true"`, '
                     "a deprecated alias (it carries no extras and is read for one more release) — "
                     "declare it in a `coact:` block (`tools`, `model`) instead"
                 ),
