@@ -113,7 +113,9 @@ def _coact_block(skill: SkillInfo, text: Optional[str]):
     text = text if text is not None else read_text_safe(skill.path / "SKILL.md")
     if not text or "coact" not in text:
         return None
-    from coact.frontmatter import parse_coact_meta  # a missing dependency must fail loudly
+    from coact.frontmatter import (
+        parse_coact_meta,
+    )  # a missing dependency must fail loudly
 
     try:
         meta = parse_coact_meta(text)
