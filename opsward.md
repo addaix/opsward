@@ -1,4 +1,4 @@
-> built 2026-12-06 14:42 UTC from 8526c67 (main) · opsward 0.0.59. Details: build_info.json
+> built 2026-12-08 10:36 UTC from 6a7ed8a (main) · opsward 0.0.60. Details: build_info.json
 
 # index.html.md
 
@@ -87,6 +87,8 @@ myproject: 3 issue(s)
 ```
 
 Each finding carries a recommended triage: **align** (the code is right, update the config), **revert** (the config is right, restore the code) or **ignore** (the reference is legitimately volatile). To ignore one, put `<!-- opsward: ignore-path -->` at the end of its line, or alone on the line before it; every path check (stale paths, the currency score, cross-references, ADR drift) then skips it.
+
+**Contradictions are not judged here.** `opsward maintain` finds stale references deterministically across projects; for instructions that contradict each other, run Claude Code’s [`/doctor prompt-audit`](https://code.claude.com/docs/en/memory#audit-your-instruction-files) (v2.1.283 or later), which reports findings and changes nothing until asked.
 
 **Config changelog** (opt-in): create `config_changelog.md` in the docs folder and give every change to the agent config (CLAUDE.md, AGENTS.md, `.claude/`) one dated line, newest first, saying what changed and why, e.g. `- 2026-10-20: moved the CLI-golden procedure out of CLAUDE.md (over budget); align`. Once the file exists, `opsward maintain` reports a `config_changelog` finding whenever a config commit is newer than the last changelog commit.
 
@@ -3958,7 +3960,7 @@ found in two is read once); `home` is the single-home form and `homes` wins.
 
 # About this build
 
-This documentation was built on **2026-12-06 14:42 UTC** from commit <a href="https://github.com/addaix/opsward/commit/8526c67faa2a4f086b9d528c03591243786f971c"><code>8526c67</code></a> on branch <code>main</code>, for **opsward 0.0.59** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-08 10:36 UTC** from commit <a href="https://github.com/addaix/opsward/commit/6a7ed8a4ad9a70e3bc90cb714270307b20776083"><code>6a7ed8a</code></a> on branch <code>main</code>, for **opsward 0.0.60** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -3967,7 +3969,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                       |
 |---------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/addaix/opsward/commit/8526c67faa2a4f086b9d528c03591243786f971c"><code>8526c67faa2a4f086b9d528c03591243786f971c</code></a> |
+| Commit              | <a href="https://github.com/addaix/opsward/commit/6a7ed8a4ad9a70e3bc90cb714270307b20776083"><code>6a7ed8a4ad9a70e3bc90cb714270307b20776083</code></a> |
 | Branch              | <code>main</code>                                                                                                                                     |
 | Tags at this commit | none                                                                                                                                                  |
 | Working tree        | clean                                                                                                                                                 |
@@ -3978,9 +3980,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>addaix/opsward</code>                                                                |
-| Run          | <a href="https://github.com/addaix/opsward/actions/runs/47662336111">47662336111</a>       |
+| Run          | <a href="https://github.com/addaix/opsward/actions/runs/48041143406">48041143406</a>       |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>8526c67faa2a4f086b9d528c03591243786f971c</code> (in the history of the built commit) |
+| Event commit | <code>6a7ed8a4ad9a70e3bc90cb714270307b20776083</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -4005,13 +4007,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/opsward/0.0.59/">0.0.59</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/opsward/0.0.60/">0.0.60</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/opsward && cd opsward
-git checkout 8526c67faa2a4f086b9d528c03591243786f971c
+git checkout 6a7ed8a4ad9a70e3bc90cb714270307b20776083
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
