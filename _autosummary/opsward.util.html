@@ -83,6 +83,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l3"><a class="reference internal" href="opsward.maintain.html">opsward.maintain</a></li>
 <li class="toctree-l3"><a class="reference internal" href="opsward.memory_audit.html">opsward.memory_audit</a></li>
 <li class="toctree-l3"><a class="reference internal" href="opsward.portability.html">opsward.portability</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.publication.html">opsward.publication</a></li>
 <li class="toctree-l3"><a class="reference internal" href="opsward.recommend.html">opsward.recommend</a></li>
 <li class="toctree-l3"><a class="reference internal" href="opsward.roster.html">opsward.roster</a></li>
 <li class="toctree-l3"><a class="reference internal" href="opsward.scan.html">opsward.scan</a></li>
@@ -118,6 +119,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#opsward.util.iter_subdirs"><code class="docutils literal notranslate"><span class="pre">iter_subdirs()</span></code></a></li>
 <li><a class="reference internal" href="#opsward.util.read_json_safe"><code class="docutils literal notranslate"><span class="pre">read_json_safe()</span></code></a></li>
 <li><a class="reference internal" href="#opsward.util.read_text_safe"><code class="docutils literal notranslate"><span class="pre">read_text_safe()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.util.without_generated_regions"><code class="docutils literal notranslate"><span class="pre">without_generated_regions()</span></code></a></li>
 </ul>
 </div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
   </aside>
@@ -191,6 +193,9 @@ data-aria-dark="Switch to auto color mode">
 <tr class="row-even"><td><p><a class="reference internal" href="#opsward.util.read_text_safe" title="opsward.util.read_text_safe"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_text_safe</span></code></a>(path)</p></td>
 <td><p>Read a text file, returning '' if it doesn't exist or can't be decoded.</p></td>
 </tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.util.without_generated_regions" title="opsward.util.without_generated_regions"><code class="xref py py-obj docutils literal notranslate"><span class="pre">without_generated_regions</span></code></a>(content)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">content</span></code> with every generated region (its marker lines included) removed.</p></td>
+</tr>
 </tbody>
 </table>
 </div>
@@ -226,7 +231,8 @@ and the paths on it are not checked; alone on its line, it covers the next line 
 <span class="sig-prename descclassname"><span class="pre">opsward.util.</span></span><span class="sig-name descname"><span class="pre">extract_paths</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">content</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/util.html#extract_paths"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.util.extract_paths" title="Link to this definition">#</a></dt>
 <dd><p>Plausible repo-relative file paths cited in markdown, minus URLs and ignored lines.</p>
 <p>The one extractor behind the currency score, the cross-reference check, the stale-path
-finding and the ADR drift check, so <code class="docutils literal notranslate"><span class="pre">opsward:</span> <span class="pre">ignore-path</span></code> silences all of them.</p>
+finding and the ADR drift check, so <code class="docutils literal notranslate"><span class="pre">opsward:</span> <span class="pre">ignore-path</span></code> silences all of them. Paths
+inside a generated region (<a class="reference internal" href="#opsward.util.without_generated_regions" title="opsward.util.without_generated_regions"><code class="xref py py-func docutils literal notranslate"><span class="pre">without_generated_regions()</span></code></a>) are not cited by hand.</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">extract_paths</span><span class="p">(</span><span class="s2">"See `src/a.py`, https://x.io/b.html and ./docs/c.md"</span><span class="p">)</span>
 </span><span data-line="2"><span class="go">['src/a.py', './docs/c.md']</span>
 </span></pre></div>
@@ -285,6 +291,26 @@ cannot be read is skipped rather than raised.</p>
 </dl>
 </dd></dl>
 
+<dl class="py function">
+<dt class="sig sig-object py" id="opsward.util.without_generated_regions">
+<span class="sig-prename descclassname"><span class="pre">opsward.util.</span></span><span class="sig-name descname"><span class="pre">without_generated_regions</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">content</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/util.html#without_generated_regions"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.util.without_generated_regions" title="Link to this definition">#</a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">content</span></code> with every generated region (its marker lines included) removed.</p>
+<p>A begin marker with no end marker after it removes nothing. Linear in the lines.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">without_generated_regions</span><span class="p">(</span><span class="s2">"a/b.py</span><span class="se">\n</span><span class="s2">&lt;!-- q:map:begin --&gt;</span><span class="se">\n</span><span class="s2">x/y.md</span><span class="se">\n</span><span class="s2">&lt;!-- q:map:end --&gt;</span><span class="se">\n</span><span class="s2">c/d.py"</span><span class="p">)</span>
+</span><span data-line="2"><span class="go">'a/b.py\nc/d.py'</span>
+</span><span data-line="3"><span class="gp">&gt;&gt;&gt; </span><span class="n">without_generated_regions</span><span class="p">(</span><span class="s2">"Between `&lt;!-- q:map:begin --&gt;` and the end</span><span class="se">\n</span><span class="s2">src/real.py"</span><span class="p">)</span>
+</span><span data-line="4"><span class="go">'Between `&lt;!-- q:map:begin --&gt;` and the end\nsrc/real.py'</span>
+</span><span data-line="5"><span class="gp">&gt;&gt;&gt; </span><span class="n">without_generated_regions</span><span class="p">(</span><span class="s2">"&lt;!-- q:map:begin --&gt;</span><span class="se">\n</span><span class="s2">kept/a.py"</span><span class="p">)</span>
+</span><span data-line="6"><span class="go">'&lt;!-- q:map:begin --&gt;\nkept/a.py'</span>
+</span></pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
 </section>
 
         </article><button class="back-to-top" type="button">
@@ -327,7 +353,7 @@ cannot be read is skipped rather than raised.</p>
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=4d22d5b7"></script>
+      <script src="../_static/documentation_options.js?v=e95a51ae"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

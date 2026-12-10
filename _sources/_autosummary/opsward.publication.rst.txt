@@ -1,0 +1,22 @@
+opsward.publication
+===================
+
+.. automodule:: opsward.publication
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      CHECK_FAILED
+      CHECKER_AUTO
+      IGNORE_TOP_LEVEL
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      is_publication
+      read_publication
+      stamp_status
+   

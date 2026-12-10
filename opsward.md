@@ -1,4 +1,4 @@
-> built 2026-12-08 10:36 UTC from 6a7ed8a (main) · opsward 0.0.60. Details: build_info.json
+> built 2026-12-10 01:51 UTC from c67f6d6 (main) · opsward 0.0.61. Details: build_info.json
 
 # index.html.md
 
@@ -397,17 +397,18 @@ All dataclasses and type definitions for opsward.
 
 ### Classes
 
-| [`AgentInfo`](_autosummary/opsward.base.html.md#opsward.base.AgentInfo)(name, path[, description])            | An agent found in .claude/agents/.                                 |
-|--------------------------------------------------------------------------------------------------|--------------------------------------------------------------------|
-| [`ComponentScore`](_autosummary/opsward.base.html.md#opsward.base.ComponentScore)(name, score[, max_score, notes]) | Score for a single component (0–100) with optional notes.          |
-| [`DiagnosisReport`](_autosummary/opsward.base.html.md#opsward.base.DiagnosisReport)(project_root, project_type)     | Report card produced by scoring a ScanResult.                      |
-| [`DocSpec`](_autosummary/opsward.base.html.md#opsward.base.DocSpec)(name, path[, size_bytes])               | A document found in the docs directory.                            |
-| [`GeneratedFile`](_autosummary/opsward.base.html.md#opsward.base.GeneratedFile)(target_path, content[, ...])      | A file to be written by the generate step.                         |
-| [`MaintenanceSuggestion`](_autosummary/opsward.base.html.md#opsward.base.MaintenanceSuggestion)(category, description)    | A single maintenance action proposed by maintain.py.               |
-| [`ProjectType`](_autosummary/opsward.base.html.md#opsward.base.ProjectType)(\*values)                           | Detected project type.                                             |
-| [`RuleInfo`](_autosummary/opsward.base.html.md#opsward.base.RuleInfo)(name, path[, content])                 | A rule found in .claude/rules/.                                    |
-| [`ScanResult`](_autosummary/opsward.base.html.md#opsward.base.ScanResult)(project_root[, project_type, ...])   | Everything we learned by reading (never writing) a target project. |
-| [`SkillInfo`](_autosummary/opsward.base.html.md#opsward.base.SkillInfo)(name, path[, has_skill_md, ...])      | A skill found in .claude/skills/.                                  |
+| [`AgentInfo`](_autosummary/opsward.base.html.md#opsward.base.AgentInfo)(name, path[, description])            | An agent found in .claude/agents/.                                         |
+|--------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------|
+| [`ComponentScore`](_autosummary/opsward.base.html.md#opsward.base.ComponentScore)(name, score[, max_score, notes]) | Score for a single component (0–100) with optional notes.                  |
+| [`DiagnosisReport`](_autosummary/opsward.base.html.md#opsward.base.DiagnosisReport)(project_root, project_type)     | Report card produced by scoring a ScanResult.                              |
+| [`DocSpec`](_autosummary/opsward.base.html.md#opsward.base.DocSpec)(name, path[, size_bytes])               | A document found in the docs directory.                                    |
+| [`GeneratedFile`](_autosummary/opsward.base.html.md#opsward.base.GeneratedFile)(target_path, content[, ...])      | A file to be written by the generate step.                                 |
+| [`MaintenanceSuggestion`](_autosummary/opsward.base.html.md#opsward.base.MaintenanceSuggestion)(category, description)    | A single maintenance action proposed by maintain.py.                       |
+| [`ProjectType`](_autosummary/opsward.base.html.md#opsward.base.ProjectType)(\*values)                           | Detected project type.                                                     |
+| [`PublicationInfo`](_autosummary/opsward.base.html.md#opsward.base.PublicationInfo)([areas, missing_rules, ...])    | The layout of a publication project (a book or report repo run by agents). |
+| [`RuleInfo`](_autosummary/opsward.base.html.md#opsward.base.RuleInfo)(name, path[, content])                 | A rule found in .claude/rules/.                                            |
+| [`ScanResult`](_autosummary/opsward.base.html.md#opsward.base.ScanResult)(project_root[, project_type, ...])   | Everything we learned by reading (never writing) a target project.         |
+| [`SkillInfo`](_autosummary/opsward.base.html.md#opsward.base.SkillInfo)(name, path[, has_skill_md, ...])      | A skill found in .claude/skills/.                                          |
 
 ### *class* opsward.base.AgentInfo(name, path, description='')
 
@@ -462,13 +463,22 @@ Bases: [`Enum`](https://docs.python.org/3/library/enum.html#enum.Enum)
 
 Detected project type.
 
+### *class* opsward.base.PublicationInfo(areas=dict(), missing_rules=(), top_level_dirs=(), has_map_markers=False, has_team_roster=False, has_team_ledger=False, claim_ledgers=(), generated=dict(), verifier='', verifier_guarded=False, checker_findings=None)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+The layout of a publication project (a book or report repo run by agents).
+
+Read by [`opsward.publication.read_publication()`](_autosummary/opsward.publication.html.md#opsward.publication.read_publication); see that module for the
+layout. Paths are root-relative POSIX strings.
+
 ### *class* opsward.base.RuleInfo(name, path, content='')
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 A rule found in .claude/rules/.
 
-### *class* opsward.base.ScanResult(project_root, project_type=ProjectType.unknown, claude_md_path=None, claude_md_content='', skills=list(), agents=list(), rules=list(), hooks_path=None, hooks_config=None, docs=list(), has_docs_guide=False, docs_guide_path=None, agents_md_path=None, agents_md_content='', host_files=dict(), is_monorepo=False, monorepo_packages=list(), decisions=list(), global_skills=list(), global_skills_dir=None, fleet_relations=list())
+### *class* opsward.base.ScanResult(project_root, project_type=ProjectType.unknown, claude_md_path=None, claude_md_content='', skills=list(), agents=list(), rules=list(), hooks_path=None, hooks_config=None, docs=list(), has_docs_guide=False, docs_guide_path=None, agents_md_path=None, agents_md_content='', host_files=dict(), is_monorepo=False, monorepo_packages=list(), decisions=list(), global_skills=list(), global_skills_dir=None, fleet_relations=list(), publication=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -1722,6 +1732,7 @@ Diagnose, generate, and maintain the AI agent setup of your projects.
 | [`maintain`](_autosummary/opsward.maintain.html.md#opsward.maintain)(scan_result, \*[, previous_report, ...]) | Detect maintenance issues and return suggestions.                                                                                            |
 | [`memory_audit`](_autosummary/opsward.memory_audit.html.md#module-opsward.memory_audit)                           | Memory audit: fleet-wide rules stranded in project-local auto-memory, and who should own them.                                               |
 | [`portability`](_autosummary/opsward.portability.html.md#module-opsward.portability)                             | Multi-host portability: which agent hosts a repo satisfies, and canonical↔render drift.                                                      |
+| [`publication`](_autosummary/opsward.publication.html.md#module-opsward.publication)                             | Publication projects: a book or report repository run by agents (opsward#114).                                                               |
 | [`recommend`](_autosummary/opsward.recommend.html.md#module-opsward.recommend)                                 | Recommend skills from the ecosystem based on project tech stack.                                                                             |
 | [`roster`](_autosummary/opsward.roster.html.md#module-opsward.roster)                                       | A team roster generated from `metadata.equerry` (opsward#82, part 1).                                                                        |
 | [`scan`](_autosummary/opsward.scan.html.md#opsward.scan)(project_root, \*[, claude_config_dir, ...])      | Scan *project_root* and return a ScanResult.                                                                                                 |
@@ -2410,6 +2421,102 @@ One diagnose suggestion per drifting render.
   [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
 
+# _autosummary/opsward.publication.html.md
+
+# opsward.publication
+
+Publication projects: a book or report repository run by agents (opsward#114).
+
+A publication project keeps its map, its team and its claims as data, and renders
+the agent-facing files from them. opsward recognises the layout quiresmith writes:
+
+- `map.yaml`: the one source of the repository map. `AGENTS.md` shows it as
+  tables between `<!-- quiresmith:map:begin -->` and `<!-- quiresmith:map:end -->`,
+  and `CLAUDE.md` is one line, `@AGENTS.md`.
+- `.claude/agents/<role>.md` and `.claude/skills/quiresmith-*/SKILL.md` are
+  *rendered*: each carries a `GENERATED by quiresmith ... sha256=<hex>` stamp line,
+  the hash of the file without that line. The editable source is
+  `team/overlays/<role>.yaml` over a pinned base.
+- `team/team.yaml` (the roster) and `team/ledger.jsonl` (its change log).
+- `claims/<stem>.jsonl`: one ledger of factual claims per output file, checked by a
+  `verifier` agent whose write guard is a `PreToolUse` hook.
+- `.claude/rules/*.md`: path-scoped rule files named per area in `map.yaml`.
+
+[`read_publication()`](_autosummary/opsward.publication.html.md#opsward.publication.read_publication) is the scan side: read-only, `None` for any other project.
+When the optional `quiresmith` package is installed it also runs quiresmith’s own
+read-only checks (`map --check` and `team check`); otherwise the facts come from
+reading the files. Scoring them is `opsward.score`’s job.
+
+### Module Attributes
+
+| [`CHECK_FAILED`](_autosummary/opsward.publication.html.md#opsward.publication.CHECK_FAILED)     | The rule of the finding a check that failed leaves, with `check` naming it (`"map"` or `"team"`): the scan then falls back to the files for that check.                            |
+|-------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`CHECKER_AUTO`](_autosummary/opsward.publication.html.md#opsward.publication.CHECKER_AUTO)     | "quiresmith's own checks when the package is installed".                                                                                                                           |
+| [`IGNORE_TOP_LEVEL`](_autosummary/opsward.publication.html.md#opsward.publication.IGNORE_TOP_LEVEL) | Top-level folders a map need not list, as quiresmith's own default (`checks.map.ignore_top_level` in its `data/checks.yaml`); a project's `.quiresmith.yaml` may replace the list. |
+
+### Functions
+
+| [`is_publication`](_autosummary/opsward.publication.html.md#opsward.publication.is_publication)(project_root)                  | A `map.yaml` with `areas:`, plus a team roster or the map markers in `AGENTS.md`.   |
+|------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------|
+| [`read_publication`](_autosummary/opsward.publication.html.md#opsward.publication.read_publication)(project_root, \*[, checker]) | The publication layout of *project_root*, or None when it is not one.               |
+| [`stamp_status`](_autosummary/opsward.publication.html.md#opsward.publication.stamp_status)(text)                            | `"generated"` if *text*'s stamp hash matches, `"hand-edited"` if not, else None.    |
+
+### opsward.publication.CHECKER_AUTO *= <object object>*
+
+“quiresmith’s own checks when the package is installed”.
+
+* **Type:**
+  Sentinel
+
+### opsward.publication.CHECK_FAILED *= 'check-failed'*
+
+The rule of the finding a check that failed leaves, with `check` naming it
+(`"map"` or `"team"`): the scan then falls back to the files for that check.
+
+### opsward.publication.IGNORE_TOP_LEVEL *= ('build',)*
+
+Top-level folders a map need not list, as quiresmith’s own default
+(`checks.map.ignore_top_level` in its `data/checks.yaml`); a project’s
+`.quiresmith.yaml` may replace the list.
+
+### opsward.publication.is_publication(project_root)
+
+A `map.yaml` with `areas:`, plus a team roster or the map markers in `AGENTS.md`.
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
+
+### opsward.publication.read_publication(project_root, \*, checker=<object object>)
+
+The publication layout of *project_root*, or None when it is not one. Read-only.
+
+`checker` runs a publication tool’s own read-only checks and yields its findings
+(dicts with `level`, `rule`, `message`): by default quiresmith’s when it is
+installed, `None` to run none.
+
+* **Return type:**
+  [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`PublicationInfo`](_autosummary/opsward.base.html.md#opsward.base.PublicationInfo)]
+
+### opsward.publication.stamp_status(text)
+
+`"generated"` if *text*’s stamp hash matches, `"hand-edited"` if not, else None.
+
+```pycon
+>>> body = "---\nname: x\n---\nHello\n"
+>>> digest = hashlib.sha256(body.encode()).hexdigest()
+>>> stamped = body.replace("---\nHello", f"---\n<!-- GENERATED by quiresmith 1; sha256={digest}. -->\nHello")
+>>> stamp_status(stamped)
+'generated'
+>>> stamp_status(stamped.replace("Hello", "Hi"))
+'hand-edited'
+>>> stamp_status(body) is None
+True
+```
+
+* **Return type:**
+  [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+
 # _autosummary/opsward.recommend.html.md
 
 # opsward.recommend
@@ -2538,7 +2645,7 @@ The roster as YAML (every scalar JSON-quoted, which YAML reads), one block per e
 
 # opsward.scan
 
-### opsward.scan(project_root, \*, claude_config_dir=<object object>, fleet_map=<object object>)
+### opsward.scan(project_root, \*, claude_config_dir=<object object>, fleet_map=<object object>, publication_checker=<object object>)
 
 Scan *project_root* and return a ScanResult.
 
@@ -2550,6 +2657,9 @@ outside the project (tests, portable goldens). Reading it is still read-only.
 `fleet_map` is the fleet integration map (a `fleet-map.yaml`) whose relations
 this project consumes; by default the one the optional `portulan` package finds,
 `None` to read none.
+
+`publication_checker` runs a publication project’s own read-only checks
+(by default quiresmith’s, when it is installed); `None` runs none.
 
 ```pycon
 >>> import tempfile, pathlib
@@ -3506,6 +3616,7 @@ Shared helpers for opsward.
 | [`iter_subdirs`](_autosummary/opsward.util.html.md#opsward.util.iter_subdirs)(directory)                  | Yield immediate subdirectories of *directory*, sorted by name.                      |
 | [`read_json_safe`](_autosummary/opsward.util.html.md#opsward.util.read_json_safe)(path)                     | Read a JSON file, returning None on any failure.                                    |
 | [`read_text_safe`](_autosummary/opsward.util.html.md#opsward.util.read_text_safe)(path)                     | Read a text file, returning '' if it doesn't exist or can't be decoded.             |
+| [`without_generated_regions`](_autosummary/opsward.util.html.md#opsward.util.without_generated_regions)(content)       | `content` with every generated region (its marker lines included) removed.          |
 
 ### opsward.util.IGNORE_PATH_MARKER *= 'opsward: ignore-path'*
 
@@ -3535,7 +3646,8 @@ A marker quoted in backticks (prose *about* the marker) is not a marker.
 Plausible repo-relative file paths cited in markdown, minus URLs and ignored lines.
 
 The one extractor behind the currency score, the cross-reference check, the stale-path
-finding and the ADR drift check, so `opsward: ignore-path` silences all of them.
+finding and the ADR drift check, so `opsward: ignore-path` silences all of them. Paths
+inside a generated region ([`without_generated_regions()`](_autosummary/opsward.util.html.md#opsward.util.without_generated_regions)) are not cited by hand.
 
 ```pycon
 >>> extract_paths("See `src/a.py`, https://x.io/b.html and ./docs/c.md")
@@ -3573,6 +3685,24 @@ Read a text file, returning ‘’ if it doesn’t exist or can’t be decoded.
 >>> from pathlib import Path
 >>> read_text_safe(Path('/nonexistent/file.txt'))
 ''
+```
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### opsward.util.without_generated_regions(content)
+
+`content` with every generated region (its marker lines included) removed.
+
+A begin marker with no end marker after it removes nothing. Linear in the lines.
+
+```pycon
+>>> without_generated_regions("a/b.py\n<!-- q:map:begin -->\nx/y.md\n<!-- q:map:end -->\nc/d.py")
+'a/b.py\nc/d.py'
+>>> without_generated_regions("Between `<!-- q:map:begin -->` and the end\nsrc/real.py")
+'Between `<!-- q:map:begin -->` and the end\nsrc/real.py'
+>>> without_generated_regions("<!-- q:map:begin -->\nkept/a.py")
+'<!-- q:map:begin -->\nkept/a.py'
 ```
 
 * **Return type:**
@@ -3960,7 +4090,7 @@ found in two is read once); `home` is the single-home form and `homes` wins.
 
 # About this build
 
-This documentation was built on **2026-12-08 10:36 UTC** from commit <a href="https://github.com/addaix/opsward/commit/6a7ed8a4ad9a70e3bc90cb714270307b20776083"><code>6a7ed8a</code></a> on branch <code>main</code>, for **opsward 0.0.60** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-10 01:51 UTC** from commit <a href="https://github.com/addaix/opsward/commit/c67f6d6547ca5d40a02524d687576f864d493d11"><code>c67f6d6</code></a> on branch <code>main</code>, for **opsward 0.0.61** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -3969,7 +4099,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                       |
 |---------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/addaix/opsward/commit/6a7ed8a4ad9a70e3bc90cb714270307b20776083"><code>6a7ed8a4ad9a70e3bc90cb714270307b20776083</code></a> |
+| Commit              | <a href="https://github.com/addaix/opsward/commit/c67f6d6547ca5d40a02524d687576f864d493d11"><code>c67f6d6547ca5d40a02524d687576f864d493d11</code></a> |
 | Branch              | <code>main</code>                                                                                                                                     |
 | Tags at this commit | none                                                                                                                                                  |
 | Working tree        | clean                                                                                                                                                 |
@@ -3980,9 +4110,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>addaix/opsward</code>                                                                |
-| Run          | <a href="https://github.com/addaix/opsward/actions/runs/48041143406">48041143406</a>       |
+| Run          | <a href="https://github.com/addaix/opsward/actions/runs/48451558619">48451558619</a>       |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>6a7ed8a4ad9a70e3bc90cb714270307b20776083</code> (in the history of the built commit) |
+| Event commit | <code>c67f6d6547ca5d40a02524d687576f864d493d11</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -4007,13 +4137,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/opsward/0.0.60/">0.0.60</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/opsward/0.0.61/">0.0.61</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/opsward && cd opsward
-git checkout 6a7ed8a4ad9a70e3bc90cb714270307b20776083
+git checkout c67f6d6547ca5d40a02524d687576f864d493d11
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

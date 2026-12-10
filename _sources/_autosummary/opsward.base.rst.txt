@@ -15,6 +15,7 @@ opsward.base
       GeneratedFile
       MaintenanceSuggestion
       ProjectType
+      PublicationInfo
       RuleInfo
       ScanResult
       SkillInfo

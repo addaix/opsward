@@ -16,6 +16,7 @@ Shared helpers for opsward.
 | [`iter_subdirs`](#opsward.util.iter_subdirs)(directory)                  | Yield immediate subdirectories of *directory*, sorted by name.                      |
 | [`read_json_safe`](#opsward.util.read_json_safe)(path)                     | Read a JSON file, returning None on any failure.                                    |
 | [`read_text_safe`](#opsward.util.read_text_safe)(path)                     | Read a text file, returning '' if it doesn't exist or can't be decoded.             |
+| [`without_generated_regions`](#opsward.util.without_generated_regions)(content)       | `content` with every generated region (its marker lines included) removed.          |
 
 ### opsward.util.IGNORE_PATH_MARKER *= 'opsward: ignore-path'*
 
@@ -45,7 +46,8 @@ A marker quoted in backticks (prose *about* the marker) is not a marker.
 Plausible repo-relative file paths cited in markdown, minus URLs and ignored lines.
 
 The one extractor behind the currency score, the cross-reference check, the stale-path
-finding and the ADR drift check, so `opsward: ignore-path` silences all of them.
+finding and the ADR drift check, so `opsward: ignore-path` silences all of them. Paths
+inside a generated region ([`without_generated_regions()`](#opsward.util.without_generated_regions)) are not cited by hand.
 
 ```pycon
 >>> extract_paths("See `src/a.py`, https://x.io/b.html and ./docs/c.md")
@@ -83,6 +85,24 @@ Read a text file, returning ‘’ if it doesn’t exist or can’t be decoded.
 >>> from pathlib import Path
 >>> read_text_safe(Path('/nonexistent/file.txt'))
 ''
+```
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### opsward.util.without_generated_regions(content)
+
+`content` with every generated region (its marker lines included) removed.
+
+A begin marker with no end marker after it removes nothing. Linear in the lines.
+
+```pycon
+>>> without_generated_regions("a/b.py\n<!-- q:map:begin -->\nx/y.md\n<!-- q:map:end -->\nc/d.py")
+'a/b.py\nc/d.py'
+>>> without_generated_regions("Between `<!-- q:map:begin -->` and the end\nsrc/real.py")
+'Between `<!-- q:map:begin -->` and the end\nsrc/real.py'
+>>> without_generated_regions("<!-- q:map:begin -->\nkept/a.py")
+'<!-- q:map:begin -->\nkept/a.py'
 ```
 
 * **Return type:**

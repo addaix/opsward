@@ -24,6 +24,7 @@
    maintain
    memory_audit
    portability
+   publication
    recommend
    roster
    scan

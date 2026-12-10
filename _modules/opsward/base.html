@@ -80,6 +80,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/opsward.maintain.html">opsward.maintain</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/opsward.memory_audit.html">opsward.memory_audit</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/opsward.portability.html">opsward.portability</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../_autosummary/opsward.publication.html">opsward.publication</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/opsward.recommend.html">opsward.recommend</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/opsward.roster.html">opsward.roster</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/opsward.scan.html">opsward.scan</a></li>
@@ -212,215 +213,245 @@ data-aria-dark="Switch to auto color mode">
 
 </span><span data-line="58">
 </span><span data-line="59">
+<div class="viewcode-block" id="PublicationInfo">
+<a class="viewcode-back" href="../../_autosummary/opsward.base.html#opsward.base.PublicationInfo">[docs]</a>
+</span><span data-line="60"><span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span data-line="61"><span class="k">class</span><span class="w"> </span><span class="nc">PublicationInfo</span><span class="p">:</span>
+</span><span data-line="62"><span class="w">    </span><span class="sd">"""The layout of a publication project (a book or report repo run by agents).</span>
+</span><span data-line="63">
+</span><span data-line="64"><span class="sd">    Read by :func:`opsward.publication.read_publication`; see that module for the</span>
+</span><span data-line="65"><span class="sd">    layout. Paths are root-relative POSIX strings.</span>
+</span><span data-line="66"><span class="sd">    """</span>
+</span><span data-line="67">
+</span><span data-line="68">    <span class="n">areas</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">dict</span><span class="p">)</span>  <span class="c1"># map.yaml area path -&gt; rule file named, or ""</span>
+</span><span data-line="69">    <span class="n">missing_rules</span><span class="p">:</span> <span class="nb">tuple</span> <span class="o">=</span> <span class="p">()</span>  <span class="c1"># rule files map.yaml names that do not exist</span>
+</span><span data-line="70">    <span class="n">top_level_dirs</span><span class="p">:</span> <span class="nb">tuple</span> <span class="o">=</span> <span class="p">()</span>  <span class="c1"># non-hidden top-level folders</span>
+</span><span data-line="71">    <span class="n">has_map_markers</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>  <span class="c1"># AGENTS.md carries both map markers</span>
+</span><span data-line="72">    <span class="n">has_team_roster</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>  <span class="c1"># team/team.yaml</span>
+</span><span data-line="73">    <span class="n">has_team_ledger</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>  <span class="c1"># team/ledger.jsonl</span>
+</span><span data-line="74">    <span class="n">claim_ledgers</span><span class="p">:</span> <span class="nb">tuple</span> <span class="o">=</span> <span class="p">()</span>  <span class="c1"># claims/*.jsonl</span>
+</span><span data-line="75">    <span class="n">generated</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">dict</span><span class="p">)</span>  <span class="c1"># stamped file -&gt; "generated" | "hand-edited"</span>
+</span><span data-line="76">    <span class="n">verifier</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span>  <span class="c1"># the verifier agent's file, "" when there is none</span>
+</span><span data-line="77">    <span class="n">verifier_guarded</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>  <span class="c1"># a PreToolUse write guard covers it</span>
+</span><span data-line="78">    <span class="c1"># The publication tool's own read-only checks (quiresmith ``map --check`` and</span>
+</span><span data-line="79">    <span class="c1"># ``team check``), each a dict with level, rule, message; None when not run.</span>
+</span><span data-line="80">    <span class="n">checker_findings</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">tuple</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span></div>
+
+</span><span data-line="81">
+</span><span data-line="82">
 <div class="viewcode-block" id="DocSpec">
 <a class="viewcode-back" href="../../_autosummary/opsward.base.html#opsward.base.DocSpec">[docs]</a>
-</span><span data-line="60"><span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-</span><span data-line="61"><span class="k">class</span><span class="w"> </span><span class="nc">DocSpec</span><span class="p">:</span>
-</span><span data-line="62"><span class="w">    </span><span class="sd">"""A document found in the docs directory."""</span>
-</span><span data-line="63">
-</span><span data-line="64">    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span>
-</span><span data-line="65">    <span class="n">path</span><span class="p">:</span> <span class="n">Path</span>
-</span><span data-line="66">    <span class="n">size_bytes</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>  <span class="c1"># content size, line endings normalized to LF</span></div>
+</span><span data-line="83"><span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span data-line="84"><span class="k">class</span><span class="w"> </span><span class="nc">DocSpec</span><span class="p">:</span>
+</span><span data-line="85"><span class="w">    </span><span class="sd">"""A document found in the docs directory."""</span>
+</span><span data-line="86">
+</span><span data-line="87">    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span>
+</span><span data-line="88">    <span class="n">path</span><span class="p">:</span> <span class="n">Path</span>
+</span><span data-line="89">    <span class="n">size_bytes</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>  <span class="c1"># content size, line endings normalized to LF</span></div>
 
-</span><span data-line="67">
-</span><span data-line="68">
-</span><span data-line="69"><span class="c1"># ---------------------------------------------------------------------------</span>
-</span><span data-line="70"><span class="c1"># Scan output</span>
-</span><span data-line="71"><span class="c1"># ---------------------------------------------------------------------------</span>
-</span><span data-line="72">
-</span><span data-line="73">
+</span><span data-line="90">
+</span><span data-line="91">
+</span><span data-line="92"><span class="c1"># ---------------------------------------------------------------------------</span>
+</span><span data-line="93"><span class="c1"># Scan output</span>
+</span><span data-line="94"><span class="c1"># ---------------------------------------------------------------------------</span>
+</span><span data-line="95">
+</span><span data-line="96">
 <div class="viewcode-block" id="ScanResult">
 <a class="viewcode-back" href="../../_autosummary/opsward.base.html#opsward.base.ScanResult">[docs]</a>
-</span><span data-line="74"><span class="nd">@dataclass</span>
-</span><span data-line="75"><span class="k">class</span><span class="w"> </span><span class="nc">ScanResult</span><span class="p">:</span>
-</span><span data-line="76"><span class="w">    </span><span class="sd">"""Everything we learned by reading (never writing) a target project."""</span>
-</span><span data-line="77">
-</span><span data-line="78">    <span class="n">project_root</span><span class="p">:</span> <span class="n">Path</span>
-</span><span data-line="79">    <span class="n">project_type</span><span class="p">:</span> <span class="n">ProjectType</span> <span class="o">=</span> <span class="n">ProjectType</span><span class="o">.</span><span class="n">unknown</span>
-</span><span data-line="80">
-</span><span data-line="81">    <span class="c1"># CLAUDE.md</span>
-</span><span data-line="82">    <span class="n">claude_md_path</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Path</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
-</span><span data-line="83">    <span class="n">claude_md_content</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span>
-</span><span data-line="84">
-</span><span data-line="85">    <span class="c1"># .claude/ inventories</span>
-</span><span data-line="86">    <span class="n">skills</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">SkillInfo</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">list</span><span class="p">)</span>
-</span><span data-line="87">    <span class="n">agents</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">AgentInfo</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">list</span><span class="p">)</span>
-</span><span data-line="88">    <span class="n">rules</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">RuleInfo</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">list</span><span class="p">)</span>
-</span><span data-line="89">
-</span><span data-line="90">    <span class="c1"># Hooks</span>
-</span><span data-line="91">    <span class="n">hooks_path</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Path</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
-</span><span data-line="92">    <span class="n">hooks_config</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">dict</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
-</span><span data-line="93">
-</span><span data-line="94">    <span class="c1"># Docs</span>
-</span><span data-line="95">    <span class="n">docs</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">DocSpec</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">list</span><span class="p">)</span>
-</span><span data-line="96">    <span class="n">has_docs_guide</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
-</span><span data-line="97">    <span class="n">docs_guide_path</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Path</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
-</span><span data-line="98">
-</span><span data-line="99">    <span class="c1"># AGENTS.md</span>
-</span><span data-line="100">    <span class="n">agents_md_path</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Path</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
-</span><span data-line="101">    <span class="n">agents_md_content</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span>
-</span><span data-line="102">
-</span><span data-line="103">    <span class="c1"># Other hosts' instruction files and rule folders, keyed by root-relative path</span>
-</span><span data-line="104">    <span class="c1"># (``opsward.portability.HostFile``); compared against AGENTS.md (opsward#15)</span>
-</span><span data-line="105">    <span class="n">host_files</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">dict</span><span class="p">)</span>
-</span><span data-line="106">
-</span><span data-line="107">    <span class="c1"># Monorepo detection</span>
-</span><span data-line="108">    <span class="n">is_monorepo</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
-</span><span data-line="109">    <span class="n">monorepo_packages</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">list</span><span class="p">)</span>
-</span><span data-line="110">
-</span><span data-line="111">    <span class="c1"># Decision records: ``&lt;docs&gt;/decisions/*.md`` (ADRs, the log, the template)</span>
-</span><span data-line="112">    <span class="n">decisions</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">DocSpec</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">list</span><span class="p">)</span>
-</span><span data-line="113">
-</span><span data-line="114">    <span class="c1"># The user's global skill scope (``$CLAUDE_CONFIG_DIR/skills`` or ``~/.claude/skills``),</span>
-</span><span data-line="115">    <span class="c1"># read so that shadowing and the listing budget can be judged; empty when disabled.</span>
-</span><span data-line="116">    <span class="n">global_skills</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">SkillInfo</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">list</span><span class="p">)</span>
-</span><span data-line="117">    <span class="n">global_skills_dir</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Path</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
-</span><span data-line="118">
-</span><span data-line="119">    <span class="c1"># The fleet integration map: the relations in which this project is the consumer,</span>
-</span><span data-line="120">    <span class="c1"># each a dict with id, provider, pattern, contract_status and tests. Read through</span>
-</span><span data-line="121">    <span class="c1"># the optional ``portulan`` package when it is installed; empty otherwise.</span>
-</span><span data-line="122">    <span class="n">fleet_relations</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">list</span><span class="p">)</span></div>
-
-</span><span data-line="123">
-</span><span data-line="124">
-</span><span data-line="125"><span class="c1"># ---------------------------------------------------------------------------</span>
-</span><span data-line="126"><span class="c1"># Scoring / diagnosis output</span>
-</span><span data-line="127"><span class="c1"># ---------------------------------------------------------------------------</span>
-</span><span data-line="128">
+</span><span data-line="97"><span class="nd">@dataclass</span>
+</span><span data-line="98"><span class="k">class</span><span class="w"> </span><span class="nc">ScanResult</span><span class="p">:</span>
+</span><span data-line="99"><span class="w">    </span><span class="sd">"""Everything we learned by reading (never writing) a target project."""</span>
+</span><span data-line="100">
+</span><span data-line="101">    <span class="n">project_root</span><span class="p">:</span> <span class="n">Path</span>
+</span><span data-line="102">    <span class="n">project_type</span><span class="p">:</span> <span class="n">ProjectType</span> <span class="o">=</span> <span class="n">ProjectType</span><span class="o">.</span><span class="n">unknown</span>
+</span><span data-line="103">
+</span><span data-line="104">    <span class="c1"># CLAUDE.md</span>
+</span><span data-line="105">    <span class="n">claude_md_path</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Path</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span data-line="106">    <span class="n">claude_md_content</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span>
+</span><span data-line="107">
+</span><span data-line="108">    <span class="c1"># .claude/ inventories</span>
+</span><span data-line="109">    <span class="n">skills</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">SkillInfo</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">list</span><span class="p">)</span>
+</span><span data-line="110">    <span class="n">agents</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">AgentInfo</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">list</span><span class="p">)</span>
+</span><span data-line="111">    <span class="n">rules</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">RuleInfo</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">list</span><span class="p">)</span>
+</span><span data-line="112">
+</span><span data-line="113">    <span class="c1"># Hooks</span>
+</span><span data-line="114">    <span class="n">hooks_path</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Path</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span data-line="115">    <span class="n">hooks_config</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">dict</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span data-line="116">
+</span><span data-line="117">    <span class="c1"># Docs</span>
+</span><span data-line="118">    <span class="n">docs</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">DocSpec</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">list</span><span class="p">)</span>
+</span><span data-line="119">    <span class="n">has_docs_guide</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
+</span><span data-line="120">    <span class="n">docs_guide_path</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Path</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span data-line="121">
+</span><span data-line="122">    <span class="c1"># AGENTS.md</span>
+</span><span data-line="123">    <span class="n">agents_md_path</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Path</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span data-line="124">    <span class="n">agents_md_content</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span>
+</span><span data-line="125">
+</span><span data-line="126">    <span class="c1"># Other hosts' instruction files and rule folders, keyed by root-relative path</span>
+</span><span data-line="127">    <span class="c1"># (``opsward.portability.HostFile``); compared against AGENTS.md (opsward#15)</span>
+</span><span data-line="128">    <span class="n">host_files</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">dict</span><span class="p">)</span>
 </span><span data-line="129">
+</span><span data-line="130">    <span class="c1"># Monorepo detection</span>
+</span><span data-line="131">    <span class="n">is_monorepo</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
+</span><span data-line="132">    <span class="n">monorepo_packages</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">list</span><span class="p">)</span>
+</span><span data-line="133">
+</span><span data-line="134">    <span class="c1"># Decision records: ``&lt;docs&gt;/decisions/*.md`` (ADRs, the log, the template)</span>
+</span><span data-line="135">    <span class="n">decisions</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">DocSpec</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">list</span><span class="p">)</span>
+</span><span data-line="136">
+</span><span data-line="137">    <span class="c1"># The user's global skill scope (``$CLAUDE_CONFIG_DIR/skills`` or ``~/.claude/skills``),</span>
+</span><span data-line="138">    <span class="c1"># read so that shadowing and the listing budget can be judged; empty when disabled.</span>
+</span><span data-line="139">    <span class="n">global_skills</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">SkillInfo</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">list</span><span class="p">)</span>
+</span><span data-line="140">    <span class="n">global_skills_dir</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Path</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span data-line="141">
+</span><span data-line="142">    <span class="c1"># The fleet integration map: the relations in which this project is the consumer,</span>
+</span><span data-line="143">    <span class="c1"># each a dict with id, provider, pattern, contract_status and tests. Read through</span>
+</span><span data-line="144">    <span class="c1"># the optional ``portulan`` package when it is installed; empty otherwise.</span>
+</span><span data-line="145">    <span class="n">fleet_relations</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">list</span><span class="p">)</span>
+</span><span data-line="146">
+</span><span data-line="147">    <span class="c1"># A publication project's layout (map.yaml, team/, claims/, rendered agent files);</span>
+</span><span data-line="148">    <span class="c1"># None for any other project (opsward#114)</span>
+</span><span data-line="149">    <span class="n">publication</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">PublicationInfo</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span></div>
+
+</span><span data-line="150">
+</span><span data-line="151">
+</span><span data-line="152"><span class="c1"># ---------------------------------------------------------------------------</span>
+</span><span data-line="153"><span class="c1"># Scoring / diagnosis output</span>
+</span><span data-line="154"><span class="c1"># ---------------------------------------------------------------------------</span>
+</span><span data-line="155">
+</span><span data-line="156">
 <div class="viewcode-block" id="ComponentScore">
 <a class="viewcode-back" href="../../_autosummary/opsward.base.html#opsward.base.ComponentScore">[docs]</a>
-</span><span data-line="130"><span class="nd">@dataclass</span>
-</span><span data-line="131"><span class="k">class</span><span class="w"> </span><span class="nc">ComponentScore</span><span class="p">:</span>
-</span><span data-line="132"><span class="w">    </span><span class="sd">"""Score for a single component (0–100) with optional notes."""</span>
-</span><span data-line="133">
-</span><span data-line="134">    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span>
-</span><span data-line="135">    <span class="n">score</span><span class="p">:</span> <span class="nb">int</span>
-</span><span data-line="136">    <span class="n">max_score</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">100</span>
-</span><span data-line="137">    <span class="n">notes</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">list</span><span class="p">)</span></div>
+</span><span data-line="157"><span class="nd">@dataclass</span>
+</span><span data-line="158"><span class="k">class</span><span class="w"> </span><span class="nc">ComponentScore</span><span class="p">:</span>
+</span><span data-line="159"><span class="w">    </span><span class="sd">"""Score for a single component (0–100) with optional notes."""</span>
+</span><span data-line="160">
+</span><span data-line="161">    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span>
+</span><span data-line="162">    <span class="n">score</span><span class="p">:</span> <span class="nb">int</span>
+</span><span data-line="163">    <span class="n">max_score</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">100</span>
+</span><span data-line="164">    <span class="n">notes</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">list</span><span class="p">)</span></div>
 
-</span><span data-line="138">
-</span><span data-line="139">
+</span><span data-line="165">
+</span><span data-line="166">
 <div class="viewcode-block" id="DiagnosisReport">
 <a class="viewcode-back" href="../../_autosummary/opsward.base.html#opsward.base.DiagnosisReport">[docs]</a>
-</span><span data-line="140"><span class="nd">@dataclass</span>
-</span><span data-line="141"><span class="k">class</span><span class="w"> </span><span class="nc">DiagnosisReport</span><span class="p">:</span>
-</span><span data-line="142"><span class="w">    </span><span class="sd">"""Report card produced by scoring a ScanResult."""</span>
-</span><span data-line="143">
-</span><span data-line="144">    <span class="n">project_root</span><span class="p">:</span> <span class="n">Path</span>
-</span><span data-line="145">    <span class="n">project_type</span><span class="p">:</span> <span class="n">ProjectType</span>
-</span><span data-line="146">    <span class="n">scores</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">ComponentScore</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">list</span><span class="p">)</span>
-</span><span data-line="147">    <span class="n">missing_items</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">list</span><span class="p">)</span>
-</span><span data-line="148">    <span class="n">suggestions</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">list</span><span class="p">)</span>
-</span><span data-line="149">
-</span><span data-line="150">    <span class="c1"># Weighted overall score (0–100), set by score.py; None when not computed</span>
-</span><span data-line="151">    <span class="n">weighted_score</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
-</span><span data-line="152">
-</span><span data-line="153">    <span class="c1"># Security advisories (opsward.security.Advisory): reported, never scored</span>
-</span><span data-line="154">    <span class="n">advisories</span><span class="p">:</span> <span class="nb">list</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">list</span><span class="p">)</span>
-</span><span data-line="155">
-</span><span data-line="156">    <span class="c1"># Host coverage and AGENTS.md drift (opsward.portability.PortabilityReport):</span>
-</span><span data-line="157">    <span class="c1"># reported, never scored (opsward#15)</span>
-</span><span data-line="158">    <span class="n">portability</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">object</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
-</span><span data-line="159">
-</span><span data-line="160">    <span class="nd">@property</span>
-</span><span data-line="161">    <span class="k">def</span><span class="w"> </span><span class="nf">overall_score</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
-</span><span data-line="162"><span class="w">        </span><span class="sd">"""Weighted score if set (0.0 included), else simple average."""</span>
-</span><span data-line="163">        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">weighted_score</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="164">            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">weighted_score</span>
-</span><span data-line="165">        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">scores</span><span class="p">:</span>
-</span><span data-line="166">            <span class="k">return</span> <span class="mf">0.0</span>
-</span><span data-line="167">        <span class="k">return</span> <span class="nb">sum</span><span class="p">(</span><span class="n">s</span><span class="o">.</span><span class="n">score</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">scores</span><span class="p">)</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">scores</span><span class="p">)</span>
-</span><span data-line="168">
-</span><span data-line="169">    <span class="nd">@property</span>
-</span><span data-line="170">    <span class="k">def</span><span class="w"> </span><span class="nf">grade</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-</span><span data-line="171"><span class="w">        </span><span class="sd">"""Letter grade: A (90-100), B (80-89), C (70-79), D (60-69), F (&lt;60)."""</span>
-</span><span data-line="172">        <span class="n">s</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">overall_score</span>
-</span><span data-line="173">        <span class="k">if</span> <span class="n">s</span> <span class="o">&gt;=</span> <span class="mi">90</span><span class="p">:</span>
-</span><span data-line="174">            <span class="k">return</span> <span class="s2">"A"</span>
-</span><span data-line="175">        <span class="k">if</span> <span class="n">s</span> <span class="o">&gt;=</span> <span class="mi">80</span><span class="p">:</span>
-</span><span data-line="176">            <span class="k">return</span> <span class="s2">"B"</span>
-</span><span data-line="177">        <span class="k">if</span> <span class="n">s</span> <span class="o">&gt;=</span> <span class="mi">70</span><span class="p">:</span>
-</span><span data-line="178">            <span class="k">return</span> <span class="s2">"C"</span>
-</span><span data-line="179">        <span class="k">if</span> <span class="n">s</span> <span class="o">&gt;=</span> <span class="mi">60</span><span class="p">:</span>
-</span><span data-line="180">            <span class="k">return</span> <span class="s2">"D"</span>
-</span><span data-line="181">        <span class="k">return</span> <span class="s2">"F"</span>
+</span><span data-line="167"><span class="nd">@dataclass</span>
+</span><span data-line="168"><span class="k">class</span><span class="w"> </span><span class="nc">DiagnosisReport</span><span class="p">:</span>
+</span><span data-line="169"><span class="w">    </span><span class="sd">"""Report card produced by scoring a ScanResult."""</span>
+</span><span data-line="170">
+</span><span data-line="171">    <span class="n">project_root</span><span class="p">:</span> <span class="n">Path</span>
+</span><span data-line="172">    <span class="n">project_type</span><span class="p">:</span> <span class="n">ProjectType</span>
+</span><span data-line="173">    <span class="n">scores</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">ComponentScore</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">list</span><span class="p">)</span>
+</span><span data-line="174">    <span class="n">missing_items</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">list</span><span class="p">)</span>
+</span><span data-line="175">    <span class="n">suggestions</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">list</span><span class="p">)</span>
+</span><span data-line="176">
+</span><span data-line="177">    <span class="c1"># Weighted overall score (0–100), set by score.py; None when not computed</span>
+</span><span data-line="178">    <span class="n">weighted_score</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span data-line="179">
+</span><span data-line="180">    <span class="c1"># Security advisories (opsward.security.Advisory): reported, never scored</span>
+</span><span data-line="181">    <span class="n">advisories</span><span class="p">:</span> <span class="nb">list</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">list</span><span class="p">)</span>
 </span><span data-line="182">
-</span><span data-line="183">    <span class="k">def</span><span class="w"> </span><span class="fm">__str__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-</span><span data-line="184">        <span class="n">lines</span> <span class="o">=</span> <span class="p">[</span>
-</span><span data-line="185">            <span class="sa">f</span><span class="s2">"Diagnosis Report: </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">project_root</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
-</span><span data-line="186">            <span class="sa">f</span><span class="s2">"Project type: </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">project_type</span><span class="o">.</span><span class="n">value</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
-</span><span data-line="187">            <span class="sa">f</span><span class="s2">"Overall score: </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">overall_score</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2">/100  (Grade: </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">grade</span><span class="si">}</span><span class="s2">)"</span><span class="p">,</span>
-</span><span data-line="188">            <span class="s2">""</span><span class="p">,</span>
-</span><span data-line="189">        <span class="p">]</span>
-</span><span data-line="190">
-</span><span data-line="191">        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">scores</span><span class="p">:</span>
-</span><span data-line="192">            <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"Components:"</span><span class="p">)</span>
-</span><span data-line="193">            <span class="k">for</span> <span class="n">cs</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">scores</span><span class="p">:</span>
-</span><span data-line="194">                <span class="n">bar</span> <span class="o">=</span> <span class="n">_score_bar</span><span class="p">(</span><span class="n">cs</span><span class="o">.</span><span class="n">score</span><span class="p">,</span> <span class="n">cs</span><span class="o">.</span><span class="n">max_score</span><span class="p">)</span>
-</span><span data-line="195">                <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  </span><span class="si">{</span><span class="n">cs</span><span class="o">.</span><span class="n">name</span><span class="si">:</span><span class="s2">&lt;25s</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">bar</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">cs</span><span class="o">.</span><span class="n">score</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">cs</span><span class="o">.</span><span class="n">max_score</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-</span><span data-line="196">                <span class="k">for</span> <span class="n">note</span> <span class="ow">in</span> <span class="n">cs</span><span class="o">.</span><span class="n">notes</span><span class="p">:</span>
-</span><span data-line="197">                    <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"    - </span><span class="si">{</span><span class="n">note</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-</span><span data-line="198">            <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">""</span><span class="p">)</span>
-</span><span data-line="199">
-</span><span data-line="200">        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">missing_items</span><span class="p">:</span>
-</span><span data-line="201">            <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"Missing:"</span><span class="p">)</span>
-</span><span data-line="202">            <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">missing_items</span><span class="p">:</span>
-</span><span data-line="203">                <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  [ ] </span><span class="si">{</span><span class="n">item</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-</span><span data-line="204">            <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">""</span><span class="p">)</span>
-</span><span data-line="205">
-</span><span data-line="206">        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">suggestions</span><span class="p">:</span>
-</span><span data-line="207">            <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"Suggestions:"</span><span class="p">)</span>
-</span><span data-line="208">            <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">sug</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">suggestions</span><span class="p">,</span> <span class="mi">1</span><span class="p">):</span>
-</span><span data-line="209">                <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  </span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">. </span><span class="si">{</span><span class="n">sug</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-</span><span data-line="210">
-</span><span data-line="211">        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">advisories</span><span class="p">:</span>
-</span><span data-line="212">            <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">""</span><span class="p">)</span>
-</span><span data-line="213">            <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"Security advisories (not scored):"</span><span class="p">)</span>
-</span><span data-line="214">            <span class="n">lines</span> <span class="o">+=</span> <span class="p">[</span><span class="sa">f</span><span class="s2">"  ! </span><span class="si">{</span><span class="n">a</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">advisories</span><span class="p">]</span>
-</span><span data-line="215">
-</span><span data-line="216">        <span class="k">return</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">lines</span><span class="p">)</span></div>
-
+</span><span data-line="183">    <span class="c1"># Host coverage and AGENTS.md drift (opsward.portability.PortabilityReport):</span>
+</span><span data-line="184">    <span class="c1"># reported, never scored (opsward#15)</span>
+</span><span data-line="185">    <span class="n">portability</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">object</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span data-line="186">
+</span><span data-line="187">    <span class="nd">@property</span>
+</span><span data-line="188">    <span class="k">def</span><span class="w"> </span><span class="nf">overall_score</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+</span><span data-line="189"><span class="w">        </span><span class="sd">"""Weighted score if set (0.0 included), else simple average."""</span>
+</span><span data-line="190">        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">weighted_score</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="191">            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">weighted_score</span>
+</span><span data-line="192">        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">scores</span><span class="p">:</span>
+</span><span data-line="193">            <span class="k">return</span> <span class="mf">0.0</span>
+</span><span data-line="194">        <span class="k">return</span> <span class="nb">sum</span><span class="p">(</span><span class="n">s</span><span class="o">.</span><span class="n">score</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">scores</span><span class="p">)</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">scores</span><span class="p">)</span>
+</span><span data-line="195">
+</span><span data-line="196">    <span class="nd">@property</span>
+</span><span data-line="197">    <span class="k">def</span><span class="w"> </span><span class="nf">grade</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span data-line="198"><span class="w">        </span><span class="sd">"""Letter grade: A (90-100), B (80-89), C (70-79), D (60-69), F (&lt;60)."""</span>
+</span><span data-line="199">        <span class="n">s</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">overall_score</span>
+</span><span data-line="200">        <span class="k">if</span> <span class="n">s</span> <span class="o">&gt;=</span> <span class="mi">90</span><span class="p">:</span>
+</span><span data-line="201">            <span class="k">return</span> <span class="s2">"A"</span>
+</span><span data-line="202">        <span class="k">if</span> <span class="n">s</span> <span class="o">&gt;=</span> <span class="mi">80</span><span class="p">:</span>
+</span><span data-line="203">            <span class="k">return</span> <span class="s2">"B"</span>
+</span><span data-line="204">        <span class="k">if</span> <span class="n">s</span> <span class="o">&gt;=</span> <span class="mi">70</span><span class="p">:</span>
+</span><span data-line="205">            <span class="k">return</span> <span class="s2">"C"</span>
+</span><span data-line="206">        <span class="k">if</span> <span class="n">s</span> <span class="o">&gt;=</span> <span class="mi">60</span><span class="p">:</span>
+</span><span data-line="207">            <span class="k">return</span> <span class="s2">"D"</span>
+</span><span data-line="208">        <span class="k">return</span> <span class="s2">"F"</span>
+</span><span data-line="209">
+</span><span data-line="210">    <span class="k">def</span><span class="w"> </span><span class="fm">__str__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span data-line="211">        <span class="n">lines</span> <span class="o">=</span> <span class="p">[</span>
+</span><span data-line="212">            <span class="sa">f</span><span class="s2">"Diagnosis Report: </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">project_root</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+</span><span data-line="213">            <span class="sa">f</span><span class="s2">"Project type: </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">project_type</span><span class="o">.</span><span class="n">value</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+</span><span data-line="214">            <span class="sa">f</span><span class="s2">"Overall score: </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">overall_score</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2">/100  (Grade: </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">grade</span><span class="si">}</span><span class="s2">)"</span><span class="p">,</span>
+</span><span data-line="215">            <span class="s2">""</span><span class="p">,</span>
+</span><span data-line="216">        <span class="p">]</span>
 </span><span data-line="217">
-</span><span data-line="218">
-</span><span data-line="219"><span class="k">def</span><span class="w"> </span><span class="nf">_score_bar</span><span class="p">(</span><span class="n">score</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">max_score</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">width</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">20</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-</span><span data-line="220"><span class="w">    </span><span class="sd">"""Return a simple ASCII progress bar."""</span>
-</span><span data-line="221">    <span class="n">filled</span> <span class="o">=</span> <span class="nb">round</span><span class="p">(</span><span class="n">width</span> <span class="o">*</span> <span class="n">score</span> <span class="o">/</span> <span class="n">max_score</span><span class="p">)</span> <span class="k">if</span> <span class="n">max_score</span> <span class="k">else</span> <span class="mi">0</span>
-</span><span data-line="222">    <span class="k">return</span> <span class="s2">"["</span> <span class="o">+</span> <span class="s2">"#"</span> <span class="o">*</span> <span class="n">filled</span> <span class="o">+</span> <span class="s2">"."</span> <span class="o">*</span> <span class="p">(</span><span class="n">width</span> <span class="o">-</span> <span class="n">filled</span><span class="p">)</span> <span class="o">+</span> <span class="s2">"]"</span>
-</span><span data-line="223">
-</span><span data-line="224">
-</span><span data-line="225"><span class="c1"># ---------------------------------------------------------------------------</span>
-</span><span data-line="226"><span class="c1"># Generation output</span>
-</span><span data-line="227"><span class="c1"># ---------------------------------------------------------------------------</span>
-</span><span data-line="228">
-</span><span data-line="229">
+</span><span data-line="218">        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">scores</span><span class="p">:</span>
+</span><span data-line="219">            <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"Components:"</span><span class="p">)</span>
+</span><span data-line="220">            <span class="k">for</span> <span class="n">cs</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">scores</span><span class="p">:</span>
+</span><span data-line="221">                <span class="n">bar</span> <span class="o">=</span> <span class="n">_score_bar</span><span class="p">(</span><span class="n">cs</span><span class="o">.</span><span class="n">score</span><span class="p">,</span> <span class="n">cs</span><span class="o">.</span><span class="n">max_score</span><span class="p">)</span>
+</span><span data-line="222">                <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  </span><span class="si">{</span><span class="n">cs</span><span class="o">.</span><span class="n">name</span><span class="si">:</span><span class="s2">&lt;25s</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">bar</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">cs</span><span class="o">.</span><span class="n">score</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">cs</span><span class="o">.</span><span class="n">max_score</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span data-line="223">                <span class="k">for</span> <span class="n">note</span> <span class="ow">in</span> <span class="n">cs</span><span class="o">.</span><span class="n">notes</span><span class="p">:</span>
+</span><span data-line="224">                    <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"    - </span><span class="si">{</span><span class="n">note</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span data-line="225">            <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">""</span><span class="p">)</span>
+</span><span data-line="226">
+</span><span data-line="227">        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">missing_items</span><span class="p">:</span>
+</span><span data-line="228">            <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"Missing:"</span><span class="p">)</span>
+</span><span data-line="229">            <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">missing_items</span><span class="p">:</span>
+</span><span data-line="230">                <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  [ ] </span><span class="si">{</span><span class="n">item</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span data-line="231">            <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">""</span><span class="p">)</span>
+</span><span data-line="232">
+</span><span data-line="233">        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">suggestions</span><span class="p">:</span>
+</span><span data-line="234">            <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"Suggestions:"</span><span class="p">)</span>
+</span><span data-line="235">            <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">sug</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">suggestions</span><span class="p">,</span> <span class="mi">1</span><span class="p">):</span>
+</span><span data-line="236">                <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  </span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">. </span><span class="si">{</span><span class="n">sug</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span data-line="237">
+</span><span data-line="238">        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">advisories</span><span class="p">:</span>
+</span><span data-line="239">            <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">""</span><span class="p">)</span>
+</span><span data-line="240">            <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"Security advisories (not scored):"</span><span class="p">)</span>
+</span><span data-line="241">            <span class="n">lines</span> <span class="o">+=</span> <span class="p">[</span><span class="sa">f</span><span class="s2">"  ! </span><span class="si">{</span><span class="n">a</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">advisories</span><span class="p">]</span>
+</span><span data-line="242">
+</span><span data-line="243">        <span class="k">return</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">lines</span><span class="p">)</span></div>
+
+</span><span data-line="244">
+</span><span data-line="245">
+</span><span data-line="246"><span class="k">def</span><span class="w"> </span><span class="nf">_score_bar</span><span class="p">(</span><span class="n">score</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">max_score</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">width</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">20</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span data-line="247"><span class="w">    </span><span class="sd">"""Return a simple ASCII progress bar."""</span>
+</span><span data-line="248">    <span class="n">filled</span> <span class="o">=</span> <span class="nb">round</span><span class="p">(</span><span class="n">width</span> <span class="o">*</span> <span class="n">score</span> <span class="o">/</span> <span class="n">max_score</span><span class="p">)</span> <span class="k">if</span> <span class="n">max_score</span> <span class="k">else</span> <span class="mi">0</span>
+</span><span data-line="249">    <span class="k">return</span> <span class="s2">"["</span> <span class="o">+</span> <span class="s2">"#"</span> <span class="o">*</span> <span class="n">filled</span> <span class="o">+</span> <span class="s2">"."</span> <span class="o">*</span> <span class="p">(</span><span class="n">width</span> <span class="o">-</span> <span class="n">filled</span><span class="p">)</span> <span class="o">+</span> <span class="s2">"]"</span>
+</span><span data-line="250">
+</span><span data-line="251">
+</span><span data-line="252"><span class="c1"># ---------------------------------------------------------------------------</span>
+</span><span data-line="253"><span class="c1"># Generation output</span>
+</span><span data-line="254"><span class="c1"># ---------------------------------------------------------------------------</span>
+</span><span data-line="255">
+</span><span data-line="256">
 <div class="viewcode-block" id="GeneratedFile">
 <a class="viewcode-back" href="../../_autosummary/opsward.base.html#opsward.base.GeneratedFile">[docs]</a>
-</span><span data-line="230"><span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-</span><span data-line="231"><span class="k">class</span><span class="w"> </span><span class="nc">GeneratedFile</span><span class="p">:</span>
-</span><span data-line="232"><span class="w">    </span><span class="sd">"""A file to be written by the generate step."""</span>
-</span><span data-line="233">
-</span><span data-line="234">    <span class="n">target_path</span><span class="p">:</span> <span class="n">Path</span>
-</span><span data-line="235">    <span class="n">content</span><span class="p">:</span> <span class="nb">str</span>
-</span><span data-line="236">    <span class="n">overwrite_policy</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"skip"</span>  <span class="c1"># 'skip' | 'overwrite' | 'merge'</span></div>
+</span><span data-line="257"><span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span data-line="258"><span class="k">class</span><span class="w"> </span><span class="nc">GeneratedFile</span><span class="p">:</span>
+</span><span data-line="259"><span class="w">    </span><span class="sd">"""A file to be written by the generate step."""</span>
+</span><span data-line="260">
+</span><span data-line="261">    <span class="n">target_path</span><span class="p">:</span> <span class="n">Path</span>
+</span><span data-line="262">    <span class="n">content</span><span class="p">:</span> <span class="nb">str</span>
+</span><span data-line="263">    <span class="n">overwrite_policy</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"skip"</span>  <span class="c1"># 'skip' | 'overwrite' | 'merge'</span></div>
 
-</span><span data-line="237">
-</span><span data-line="238">
-</span><span data-line="239"><span class="c1"># ---------------------------------------------------------------------------</span>
-</span><span data-line="240"><span class="c1"># Maintenance output</span>
-</span><span data-line="241"><span class="c1"># ---------------------------------------------------------------------------</span>
-</span><span data-line="242">
-</span><span data-line="243">
+</span><span data-line="264">
+</span><span data-line="265">
+</span><span data-line="266"><span class="c1"># ---------------------------------------------------------------------------</span>
+</span><span data-line="267"><span class="c1"># Maintenance output</span>
+</span><span data-line="268"><span class="c1"># ---------------------------------------------------------------------------</span>
+</span><span data-line="269">
+</span><span data-line="270">
 <div class="viewcode-block" id="MaintenanceSuggestion">
 <a class="viewcode-back" href="../../_autosummary/opsward.base.html#opsward.base.MaintenanceSuggestion">[docs]</a>
-</span><span data-line="244"><span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-</span><span data-line="245"><span class="k">class</span><span class="w"> </span><span class="nc">MaintenanceSuggestion</span><span class="p">:</span>
-</span><span data-line="246"><span class="w">    </span><span class="sd">"""A single maintenance action proposed by maintain.py."""</span>
-</span><span data-line="247">
-</span><span data-line="248">    <span class="n">category</span><span class="p">:</span> <span class="nb">str</span>  <span class="c1"># e.g. 'stale_path', 'outdated_doc', 'sync_issue', 'claude_md_size', 'subagent_twin', 'contract_test'</span>
-</span><span data-line="249">    <span class="n">description</span><span class="p">:</span> <span class="nb">str</span>
-</span><span data-line="250">    <span class="n">diff</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span>
-</span><span data-line="251">    <span class="n">triage</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span>  <span class="c1"># recommended action: 'align' | 'revert' | 'ignore' (maintain.TRIAGE_ACTIONS)</span></div>
+</span><span data-line="271"><span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span data-line="272"><span class="k">class</span><span class="w"> </span><span class="nc">MaintenanceSuggestion</span><span class="p">:</span>
+</span><span data-line="273"><span class="w">    </span><span class="sd">"""A single maintenance action proposed by maintain.py."""</span>
+</span><span data-line="274">
+</span><span data-line="275">    <span class="n">category</span><span class="p">:</span> <span class="nb">str</span>  <span class="c1"># e.g. 'stale_path', 'outdated_doc', 'sync_issue', 'claude_md_size', 'subagent_twin', 'contract_test'</span>
+</span><span data-line="276">    <span class="n">description</span><span class="p">:</span> <span class="nb">str</span>
+</span><span data-line="277">    <span class="n">diff</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span>
+</span><span data-line="278">    <span class="n">triage</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span>  <span class="c1"># recommended action: 'align' | 'revert' | 'ignore' (maintain.TRIAGE_ACTIONS)</span></div>
 
 </span></pre></div>
         </article><button class="back-to-top" type="button">
@@ -449,7 +480,7 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </footer>
-      <script src="../../_static/documentation_options.js?v=4d22d5b7"></script>
+      <script src="../../_static/documentation_options.js?v=e95a51ae"></script>
       <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>

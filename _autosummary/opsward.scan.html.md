@@ -1,6 +1,6 @@
 # opsward.scan
 
-### opsward.scan(project_root, \*, claude_config_dir=<object object>, fleet_map=<object object>)
+### opsward.scan(project_root, \*, claude_config_dir=<object object>, fleet_map=<object object>, publication_checker=<object object>)
 
 Scan *project_root* and return a ScanResult.
 
@@ -12,6 +12,9 @@ outside the project (tests, portable goldens). Reading it is still read-only.
 `fleet_map` is the fleet integration map (a `fleet-map.yaml`) whose relations
 this project consumes; by default the one the optional `portulan` package finds,
 `None` to read none.
+
+`publication_checker` runs a publication project’s own read-only checks
+(by default quiresmith’s, when it is installed); `None` runs none.
 
 ```pycon
 >>> import tempfile, pathlib
