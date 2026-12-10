@@ -65,14 +65,18 @@ class PublicationInfo:
     layout. Paths are root-relative POSIX strings.
     """
 
-    areas: dict = field(default_factory=dict)  # map.yaml area path -> rule file named, or ""
+    areas: dict = field(
+        default_factory=dict
+    )  # map.yaml area path -> rule file named, or ""
     missing_rules: tuple = ()  # rule files map.yaml names that do not exist
     top_level_dirs: tuple = ()  # non-hidden top-level folders
     has_map_markers: bool = False  # AGENTS.md carries both map markers
     has_team_roster: bool = False  # team/team.yaml
     has_team_ledger: bool = False  # team/ledger.jsonl
     claim_ledgers: tuple = ()  # claims/*.jsonl
-    generated: dict = field(default_factory=dict)  # stamped file -> "generated" | "hand-edited"
+    generated: dict = field(
+        default_factory=dict
+    )  # stamped file -> "generated" | "hand-edited"
     verifier: str = ""  # the verifier agent's file, "" when there is none
     verifier_guarded: bool = False  # a PreToolUse write guard covers it
     # The publication tool's own read-only checks (quiresmith ``map --check`` and
