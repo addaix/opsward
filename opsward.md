@@ -1,4 +1,4 @@
-> built 2026-12-10 01:51 UTC from c67f6d6 (main) · opsward 0.0.61. Details: build_info.json
+> built 2026-12-10 01:53 UTC from 91a38c4 (main) · opsward 0.0.62. Details: build_info.json
 
 # index.html.md
 
@@ -4090,16 +4090,18 @@ found in two is read once); `home` is the single-home form and `homes` wins.
 
 # About this build
 
-This documentation was built on **2026-12-10 01:51 UTC** from commit <a href="https://github.com/addaix/opsward/commit/c67f6d6547ca5d40a02524d687576f864d493d11"><code>c67f6d6</code></a> on branch <code>main</code>, for **opsward 0.0.61** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-10 01:53 UTC** from commit <a href="https://github.com/addaix/opsward/commit/91a38c4f0f1afd4ce2aabad06d762287593966cc"><code>91a38c4</code></a> on branch <code>main</code>, for **opsward 0.0.62** (from <code>pyproject.toml</code>).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.0.62) is behind the latest release on PyPI (0.0.63): `pip install opsward` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                                                                                                                                       |
 |---------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/addaix/opsward/commit/c67f6d6547ca5d40a02524d687576f864d493d11"><code>c67f6d6547ca5d40a02524d687576f864d493d11</code></a> |
+| Commit              | <a href="https://github.com/addaix/opsward/commit/91a38c4f0f1afd4ce2aabad06d762287593966cc"><code>91a38c4f0f1afd4ce2aabad06d762287593966cc</code></a> |
 | Branch              | <code>main</code>                                                                                                                                     |
 | Tags at this commit | none                                                                                                                                                  |
 | Working tree        | clean                                                                                                                                                 |
@@ -4110,9 +4112,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>addaix/opsward</code>                                                                |
-| Run          | <a href="https://github.com/addaix/opsward/actions/runs/48451558619">48451558619</a>       |
+| Run          | <a href="https://github.com/addaix/opsward/actions/runs/48451861606">48451861606</a>       |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>c67f6d6547ca5d40a02524d687576f864d493d11</code> (in the history of the built commit) |
+| Event commit | <code>91a38c4f0f1afd4ce2aabad06d762287593966cc</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -4137,13 +4139,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/opsward/0.0.61/">0.0.61</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/opsward/0.0.63/">0.0.63</a>, newer than the documented version (0.0.62).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/opsward && cd opsward
-git checkout c67f6d6547ca5d40a02524d687576f864d493d11
+git checkout 91a38c4f0f1afd4ce2aabad06d762287593966cc
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
