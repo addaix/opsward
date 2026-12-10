@@ -9,11 +9,13 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Optional
 
+from opsward.publication import MAP_BEGIN
 from opsward.subagents import twin_summary
 from opsward.base import (
     ComponentScore,
     DiagnosisReport,
     ProjectType,
+    PublicationInfo,
     ScanResult,
     SkillInfo,
 )
@@ -52,6 +54,22 @@ _SIZE_TOP_SECTIONS = 3
 
 # Core docs the rubric expects
 _CORE_DOCS = {"architecture", "known_issues", "conventions"}
+
+#: The Publication component's share of the overall score, when the project is a
+#: publication project (opsward#114). The other weights are scaled by
+#: ``1 - _PUBLICATION_WEIGHT``, so they still sum to 1.0 and every other project
+#: scores exactly as before.
+_PUBLICATION_WEIGHT = 0.10
+# Publication sub-checks (sum = 100)
+_PUB_MAP_MAX = 25  # the generated map region of AGENTS.md is there and current
+_PUB_MAP_STALE = 10  # ... there but stale
+_PUB_RENDERED_MAX = 25  # rendered agent and skill files are unedited
+_PUB_LISTED_MAX = 15  # every top-level folder is in the map
+_PUB_RULES_MAX = 10  # every rule file the map names exists
+_PUB_VERIFIER_MAX = 10  # a verifier agent exists
+_PUB_GUARD_MAX = 15  # ... and a write guard covers it
+#: How many of the publication tool's own warnings the component's notes name.
+_PUB_NOTE_FINDINGS = 3
 
 
 # The host's skill listing budget: 1% of the context window, observed as 30,000
@@ -124,11 +142,20 @@ def diagnose(
     scores.append(_score_portability(portability, applies=has_agents_md))
     _check_agents_md(scan_result, portability, suggestions=suggestions)
 
+    # 7. Publication layout: only for a publication project (opsward#114)
+    if scan_result.publication is not None:
+        scores.append(
+            _score_publication(scan_result.publication, suggestions=suggestions)
+        )
+
     # Weighted overall
     score_map = {s.name: s.score for s in scores}
     weights = dict(_OVERALL_WEIGHTS)
     if not has_agents_md:
         weights[_PORTABILITY_FALLBACK] += weights.pop("Portability")
+    if scan_result.publication is not None:
+        weights = {k: w * (1 - _PUBLICATION_WEIGHT) for k, w in weights.items()}
+        weights["Publication"] = _PUBLICATION_WEIGHT
     weighted = sum(score_map.get(name, 0) * weight for name, weight in weights.items())
 
     from opsward import security  # advisory dimension: reported, never weighted
@@ -233,7 +260,8 @@ def _dim_commands(content: str, notes: list[str]) -> int:
 def _dim_architecture(content: str, notes: list[str]) -> int:
     """Architecture Clarity (0-20)."""
     section = _find_section(
-        content, ("architecture", "module map", "structure", "project layout")
+        content,
+        ("architecture", "module map", "structure", "project layout", "where things go"),
     )
     if not section:
         notes.append(
@@ -584,9 +612,16 @@ def _score_docs(
 ) -> ComponentScore:
     notes: list[str] = []
     total = 0
+    # A publication project's map (map.yaml, shown in AGENTS.md) is its docs index
+    # and its architecture (opsward#114).
+    map_index = sr.publication is not None and sr.publication.has_map_markers
+    if map_index:
+        notes.append(
+            "Publication project: the map in AGENTS.md stands for docs_guide.md and architecture.md"
+        )
 
     # docs_guide.md exists (25 pts)
-    if sr.has_docs_guide:
+    if sr.has_docs_guide or map_index:
         total += 25
     else:
         missing.append("docs_guide.md")
@@ -595,7 +630,7 @@ def _score_docs(
     # Core docs present (30 pts, 10 each)
     doc_names = {d.name for d in sr.docs}
     for core in sorted(_CORE_DOCS):
-        if core in doc_names:
+        if core in doc_names or (map_index and core == "architecture"):
             total += 10
         else:
             missing.append(f"docs/{core}.md")
@@ -619,7 +654,10 @@ def _score_docs(
         )
 
     # Cross-references (15 pts) — does CLAUDE.md mention docs_guide?
-    if sr.claude_md_content and "docs_guide" in sr.claude_md_content:
+    if sr.claude_md_content and (
+        "docs_guide" in sr.claude_md_content
+        or (map_index and MAP_BEGIN in sr.claude_md_content)
+    ):
         total += 15
     elif sr.claude_md_content:
         notes.append(
@@ -684,6 +722,12 @@ def _score_skills(
             for v in violations:
                 notes.append(f'Skill "{skill.name}": {v}')
         quality += q
+
+    rendered = _rendered(sr, [s.path / "SKILL.md" for s in sr.skills])
+    if rendered:
+        notes.append(
+            f"{rendered} skill(s) rendered by the publication tool: fix them at their source, not in place"
+        )
 
     # Reachability findings (opsward#35): advisory, no points either way.
     notes.extend(
@@ -926,6 +970,13 @@ _KNOWN_HOOK_EVENTS = frozenset(
 )
 
 
+def _rendered(sr: ScanResult, paths) -> int:
+    """How many of *paths* a publication project marks as rendered (stamped) files."""
+    if sr.publication is None or not sr.publication.generated:
+        return 0
+    return sum(_rel_to(p, sr.project_root) in sr.publication.generated for p in paths)
+
+
 def _rel_to(path: Path, root: Path) -> str:
     try:
         return path.relative_to(root).as_posix()
@@ -1042,6 +1093,11 @@ def _score_setup(sr: ScanResult, *, suggestions: list[str]) -> ComponentScore:
                 )
     else:
         notes.append("No agents defined")
+    rendered = _rendered(sr, [a.path for a in sr.agents])
+    if rendered:
+        notes.append(
+            f"{rendered} agent(s) rendered from team/overlays/ (generated, not hand-written)"
+        )
 
     # Skills reused as subagents (ADR 0009): report the twins, no points either way.
     twins = twin_summary(sr)
@@ -1078,6 +1134,125 @@ def _score_setup(sr: ScanResult, *, suggestions: list[str]) -> ComponentScore:
     return ComponentScore(
         name="Setup (rules/agents/hooks)", score=min(total, 100), notes=notes
     )
+
+
+# ---------------------------------------------------------------------------
+# Publication layout (0-100), publication projects only (opsward#114)
+# ---------------------------------------------------------------------------
+
+
+def _score_publication(
+    pub: PublicationInfo, *, suggestions: list[str]
+) -> ComponentScore:
+    """Score a publication project's layout: map, rendered files, coverage, verifier.
+
+    When the publication tool's own checks ran (``pub.checker_findings``), they decide
+    staleness, hand edits and unlisted folders; otherwise the scanned files do.
+
+    >>> s = _score_publication(PublicationInfo(), suggestions=[])
+    >>> s.name, s.score
+    ('Publication', 25)
+    """
+    notes: list[str] = []
+    total = 0
+    found = pub.checker_findings
+    rules_hit = {f.get("rule") for f in found or ()}
+
+    # 1. The generated map region of AGENTS.md: there, and current.
+    if not pub.has_map_markers:
+        notes.append("AGENTS.md has no generated map region")
+        suggestions.append(
+            "Render the map into AGENTS.md: `quiresmith map` (map.yaml is its source)"
+        )
+    elif "map-stale" in rules_hit:
+        total += _PUB_MAP_STALE
+        notes.append("The map region of AGENTS.md is stale")
+        suggestions.append("Regenerate the map region of AGENTS.md: `quiresmith map`")
+    else:
+        total += _PUB_MAP_MAX
+        if found is None:
+            notes.append(
+                "Map region present; currency not verified (install quiresmith for `map --check`)"
+            )
+
+    # 2. Rendered files: generated, not edited by hand.
+    edited = sorted(
+        {p for p, status in pub.generated.items() if status == "hand-edited"}
+        | {f.get("file", "") for f in found or () if f.get("rule") == "hand-edit"}
+        - {""}
+    )
+    if not pub.generated:
+        notes.append("No rendered agent or skill files")
+        suggestions.append(
+            "Render the team's agents and skills: `quiresmith team render`"
+        )
+    else:
+        ok = len(pub.generated) - len(edited)
+        total += round(_PUB_RENDERED_MAX * max(ok, 0) / len(pub.generated))
+        notes.append(f"{len(pub.generated)} rendered file(s), generated not hand-written")
+        if edited:
+            notes.append(f"Edited by hand: {', '.join(edited[:5])}")
+            suggestions.append(
+                "Move hand edits of rendered files into team/overlays/, then "
+                "`quiresmith team render`"
+            )
+
+    # 3. Map coverage: every top-level folder listed, every named rule file present.
+    listed = {a.rstrip("/") for a in pub.areas}
+    if found is not None:
+        unlisted = sorted(
+            f.get("message", "") for f in found if f.get("rule") == "map-unlisted"
+        )
+        n_unlisted = len(unlisted)
+    else:
+        unlisted = sorted(d for d in pub.top_level_dirs if d not in listed)
+        n_unlisted = len(unlisted)
+    n_dirs = max(len(pub.top_level_dirs), 1)
+    total += round(_PUB_LISTED_MAX * max(n_dirs - n_unlisted, 0) / n_dirs)
+    if n_unlisted:
+        notes.append(f"{n_unlisted} top-level folder(s) not in map.yaml")
+        suggestions.append("List every top-level folder in map.yaml")
+    named = {r for r in pub.areas.values() if r}
+    if named:
+        total += round(
+            _PUB_RULES_MAX * (len(named) - len(pub.missing_rules)) / len(named)
+        )
+        if pub.missing_rules:
+            notes.append(f"Rule files named in map.yaml but missing: {', '.join(pub.missing_rules)}")
+            suggestions.append("Create the rule files map.yaml names, or drop the names")
+    else:
+        total += _PUB_RULES_MAX  # none named, none owed
+
+    # 4. The verifier and its write guard.
+    if pub.verifier:
+        total += _PUB_VERIFIER_MAX
+        if pub.verifier_guarded:
+            total += _PUB_GUARD_MAX
+        else:
+            notes.append(f"{pub.verifier} has no PreToolUse write guard")
+            suggestions.append(
+                "Guard the verifier's writes to claims/ with a PreToolUse hook"
+            )
+    else:
+        notes.append("No verifier agent: claims are checked by nobody independent")
+        suggestions.append("Add a verifier role: `quiresmith team render`")
+
+    # Reported, never scored: the roster, the ledgers, the tool's other warnings.
+    if not pub.has_team_roster:
+        notes.append("No team/team.yaml roster")
+    notes.append(f"{len(pub.claim_ledgers)} claim ledger(s) under claims/")
+    others = [
+        f"{f.get('rule')}: {f.get('message')}"
+        for f in found or ()
+        if f.get("rule") not in {"map-stale", "hand-edit", "map-unlisted"}
+    ]
+    if others:
+        notes.append(
+            f"quiresmith check: {len(others)} other finding(s): "
+            + "; ".join(others[:_PUB_NOTE_FINDINGS])
+        )
+
+    return ComponentScore(name="Publication", score=min(total, 100), notes=notes)
 
 
 # ---------------------------------------------------------------------------

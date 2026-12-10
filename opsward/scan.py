@@ -18,6 +18,7 @@ from opsward.base import (
     SkillInfo,
 )
 from opsward.portability import read_host_files
+from opsward.publication import CHECKER_AUTO, read_publication
 from opsward.util import iter_files, iter_subdirs, read_json_safe, read_text_safe
 
 
@@ -39,6 +40,7 @@ def scan(
     *,
     claude_config_dir: object = _USER_CONFIG,
     fleet_map: object = _FLEET_MAP_AUTO,
+    publication_checker: object = CHECKER_AUTO,
 ) -> ScanResult:
     """Scan *project_root* and return a ScanResult.
 
@@ -50,6 +52,9 @@ def scan(
     ``fleet_map`` is the fleet integration map (a ``fleet-map.yaml``) whose relations
     this project consumes; by default the one the optional ``portulan`` package finds,
     ``None`` to read none.
+
+    ``publication_checker`` runs a publication project's own read-only checks
+    (by default quiresmith's, when it is installed); ``None`` runs none.
 
     >>> import tempfile, pathlib
     >>> r = scan(pathlib.Path(tempfile.mkdtemp()), claude_config_dir=None)
@@ -108,6 +113,9 @@ def scan(
 
     # Fleet integration map: relations this project consumes
     result.fleet_relations = _fleet_relations(project_root, fleet_map)
+
+    # A publication project's layout (opsward#114); None for any other project
+    result.publication = read_publication(project_root, checker=publication_checker)
 
     return result
 

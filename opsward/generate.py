@@ -9,6 +9,7 @@ from pathlib import Path
 from string import Template
 
 from opsward.base import GeneratedFile, ProjectType, ScanResult
+from opsward.scan import docs_dir_for
 from opsward.subagents import subagent_files, twin_for_rendered_skill
 from opsward.util import read_text_safe
 
@@ -31,6 +32,9 @@ _SKILL_NAMES = (
 # Agent definitions that opsward installs
 _AGENT_NAMES = ("setup-auditor",)
 
+#: Docs a publication project's map stands for, so ``generate`` does not scaffold them.
+_PUBLICATION_OWNED_DOCS = frozenset({"docs_guide", "architecture"})
+
 
 def generate(
     scan_result: ScanResult,
@@ -49,14 +53,24 @@ def generate(
     sr = scan_result
     variables = _build_variables(sr)
     docs_path = _docs_path(sr.project_type)
+    if sr.publication is not None:  # into the docs folder the map already lists
+        docs_path = (
+            docs_dir_for(sr.project_root, sr.project_type, sr.docs_guide_path)
+            .relative_to(sr.project_root)
+            .as_posix()
+        )
     existing_docs = {d.name for d in sr.docs}
     existing_skills = {s.name for s in sr.skills}
     existing_agents = {a.name for a in sr.agents}
 
     files: list[GeneratedFile] = []
+    # A publication project (opsward#114): its publication tool owns CLAUDE.md and
+    # AGENTS.md, and the map in AGENTS.md is its docs index and its architecture.
+    publication = sr.publication is not None
+    skip_docs = _PUBLICATION_OWNED_DOCS if publication else frozenset()
 
     # ---- CLAUDE.md ----
-    if sr.claude_md_path is None:
+    if sr.claude_md_path is None and not publication:
         files.append(
             _render(
                 "shared/claude_md.md",
@@ -68,7 +82,7 @@ def generate(
     # ---- Documentation layer ----
     # Always-generated docs
     for doc_name in ("docs_guide", "architecture", "known_issues", "conventions"):
-        if doc_name not in existing_docs:
+        if doc_name not in existing_docs and doc_name not in skip_docs:
             template_name = _template_for_doc(doc_name, sr.project_type)
             target = sr.project_root / docs_path / f"{doc_name}.md"
             files.append(_render(template_name, target, variables))
@@ -124,7 +138,7 @@ def generate(
                 files.append(twin)
 
     # ---- AGENTS.md (cross-platform agent instructions) ----
-    if agents_md and sr.agents_md_path is None:
+    if agents_md and sr.agents_md_path is None and not publication:
         files.append(
             _render(
                 "shared/agents_md.md",
