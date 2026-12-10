@@ -40,8 +40,26 @@ Abstention never fired in any `ir` arm. The reason is that `ir`'s `score_gap` an
 2. **No evidence that a router step beats it.** With the complete catalog and the raw prompt, C tied A at 13/14 in the first draw and scored 12/14 in the re-run; the discordant cases (`crowsnest-worker`, where A had no NONE option and C took it; `twp-deploy`, where C's answer flipped between draws) leave the two arms indistinguishable on n=14 (exact McNemar p = 1 either way). What a router step certainly adds is a separate call of ~15 s and a 79k-character context per decision.
 3. **A summary costs accuracy, and the router arm is noisy.** B scored 9/14 and 11/14 on two draws of the same prompts, against C's 13/14 and 12/14; the gap between the channels was four cases in the first draw and one in the second, and B changed three answers between draws, as much as any difference between arms. The direction is consistent across both draws and matches retrieval, where a summary is fatal (lexical 0/14, hybrid 4/14): whatever routes should see the user's words, and a paraphrase should be assumed lossy.
 4. **Lexical retrieval is the cheap layer, as `ir` is implemented today.** 12/14 top-1 on raw prompts at 0.05 s per call in-process; hybrid with RRF costs 11–13 s per call (the dense embedding path, reproducible after warm-up, not contention) for a worse score, and its scores are unusable for a gap test. `ir`'s `--fusion blend`, documented as better for abstention, was not tested. All fourteen targets are T0 skills that the listing already carries, so whether retrieval helps for skills *outside* the listing was not measured; it is the expected use, not a result.
-5. **Abstention cannot be calibrated on this corpus yet.** No floor exists for `skills`; duplicate records tie at the top; a persisted lexical floor and de-duplication by skill name are prerequisites ([i2mint/ir#111](https://github.com/i2mint/ir/issues/111)).
+5. **Abstention could not be calibrated on this corpus at the time** (done since; see § Re-run). No floor exists for `skills`; duplicate records tie at the top; a persisted lexical floor and de-duplication by skill name are prerequisites ([i2mint/ir#111](https://github.com/i2mint/ir/issues/111)).
 6. **Naming collisions are the repeat offender.** `tw-deploy`/`twp-deploy` and `zodal-ecosystem`/`zodal-collection(s|-ui)` are the misses that recur across arms; distinct names and prefixes would buy more than routing machinery, with the caveat that the `twp-deploy` label itself is arguable.
+
+## Re-run (2026-12-10)
+
+[addaix/opsward#46](https://github.com/addaix/opsward/issues/46) reproduced the relative-gap sweep of [thorwhalen/aw#8](https://github.com/thorwhalen/aw/pull/8) and calibrated the lexical floor. Scripts and outputs: `$PP/_agent_work/opsward/2026-12-10-rel-gap-sweep/` (`sweep.py`, `sweep.json`, `calibrate.py`, `cases.jsonl`), reusing the 14 raw prompts of `routing_probe.py`. The corpus had grown to 1,306 records. Retrieval: `aw.dispatch.ir_search("skills", mode="lexical", k=10)`, copies collapsed, no floor, no adjudicator; confident when the runner-up is at or below `rel_gap` times the top score.
+
+| rel_gap | confident right | escalated | confident wrong |
+|---|---|---|---|
+| 0.5 | 5 | 9 | 0 |
+| 0.6 | 8 | 6 | 0 |
+| 0.7 | 8 | 6 | 0 |
+| **0.75** | **10** | **4** | **0** |
+| 0.8 | 10 | 3 | 1 |
+| 0.85 | 11 | 2 | 1 |
+| 0.9 | 11 | 1 | 2 |
+
+Top-1 was 12/14, as at the probe. The confident-wrong answers are the two collisions of finding 6 (`tw-deploy` 41.4 over `twp-deploy` 31.3; `zodal-collection-ui` 26.5 over `zodal-collections` 23.2, gold `zodal-ecosystem` third): 0.75 is again the largest gap with none, which confirms ADR 0011's value. The aw#8 run had 9 confident-right and 5 escalated at 0.75; one more prompt now clears the gap.
+
+Floor: `ir.eval.calibrate_min_score("skills", cases, mode="lexical", k=10)` over the 14 probe prompts (gold: every corpus copy of the expected skill) and 14 hand-written off-domain requests (cooking, sport, travel, trivia) as the abstention slice. In-scope top scores 26.5 to 80.7, out-of-scope 7.2 to 13.0: perfectly separated, floor 19.77, persisted on the corpus so `ir discover ... --min-score auto` abstains by it. The floor is machine-local; n=28 hand-written cases are a small calibration set, chosen over `ir eval-gen` because that command calls a model.
 
 ## Limits
 
