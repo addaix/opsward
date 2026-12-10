@@ -116,21 +116,42 @@ def checked_lines(content: str, *, marker: str = IGNORE_PATH_MARKER) -> str:
 
 _BACKTICKED = re.compile(r"`[^`\n]*`")
 
-#: A region a tool regenerates between two markers, ``<!-- tool:name:begin -->`` and
-#: ``<!-- tool:name:end -->`` (quiresmith's map tables in AGENTS.md are one). Its paths are
-#: the generator's to keep right, often relative to a table row, so they are not checked.
-_GENERATED_REGION = re.compile(
-    r"<!--\s*([\w.-]+(?::[\w.-]+)+):begin\s*-->.*?<!--\s*\1:end\s*-->", re.DOTALL
+#: A region a tool regenerates between two marker lines, ``<!-- tool:name:begin -->`` and
+#: ``<!-- tool:name:end -->``, each alone on its line (quiresmith's map tables in AGENTS.md
+#: are one). Its paths are the generator's to keep right, often relative to a table row,
+#: so they are not checked. A marker quoted inside a sentence is not a marker.
+_REGION_MARKER = re.compile(
+    r"[ \t]*<!--\s*([\w.-]+(?::[\w.-]+)+):(begin|end)\s*-->[ \t]*"
 )
 
 
 def without_generated_regions(content: str) -> str:
-    r"""``content`` with every generated region (begin/end marker pair) removed.
+    r"""``content`` with every generated region (its marker lines included) removed.
+
+    A begin marker with no end marker after it removes nothing. Linear in the lines.
 
     >>> without_generated_regions("a/b.py\n<!-- q:map:begin -->\nx/y.md\n<!-- q:map:end -->\nc/d.py")
-    'a/b.py\n\nc/d.py'
+    'a/b.py\nc/d.py'
+    >>> without_generated_regions("Between `<!-- q:map:begin -->` and the end\nsrc/real.py")
+    'Between `<!-- q:map:begin -->` and the end\nsrc/real.py'
+    >>> without_generated_regions("<!-- q:map:begin -->\nkept/a.py")
+    '<!-- q:map:begin -->\nkept/a.py'
     """
-    return _GENERATED_REGION.sub("", content)
+    lines = content.split("\n")
+    markers = [(i, _REGION_MARKER.fullmatch(line)) for i, line in enumerate(lines)]
+    markers = [(i, m.group(1), m.group(2)) for i, m in markers if m]
+    if not markers:
+        return content
+    # the last end line of each name, so a begin knows at once whether it closes
+    last_end = {name: i for i, name, kind in markers if kind == "end"}
+    drop: set[int] = set()
+    open_at: dict[str, int] = {}
+    for i, name, kind in markers:
+        if kind == "begin" and name not in open_at and last_end.get(name, -1) > i:
+            open_at[name] = i
+        elif kind == "end" and name in open_at:
+            drop.update(range(open_at.pop(name), i + 1))
+    return "\n".join(line for i, line in enumerate(lines) if i not in drop)
 
 
 def extract_paths(content: str) -> list[str]:

@@ -9,7 +9,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Optional
 
-from opsward.publication import MAP_BEGIN
+from opsward.publication import CHECK_FAILED, MAP_BEGIN
 from opsward.subagents import twin_summary
 from opsward.base import (
     ComponentScore,
@@ -1163,6 +1163,9 @@ def _score_publication(
     total = 0
     found = pub.checker_findings
     rules_hit = {f.get("rule") for f in found or ()}
+    # A check that failed decides nothing: its part falls back to the scanned files.
+    failed = {f.get("check") for f in found or () if f.get("rule") == CHECK_FAILED}
+    map_checked = found is not None and "map" not in failed
 
     # 1. The generated map region of AGENTS.md: there, and current.
     if not pub.has_map_markers:
@@ -1176,7 +1179,7 @@ def _score_publication(
         suggestions.append("Regenerate the map region of AGENTS.md: `quiresmith map`")
     else:
         total += _PUB_MAP_MAX
-        if found is None:
+        if not map_checked:
             notes.append(
                 "Map region present; currency not verified (quiresmith's `map --check` did not run)"
             )
@@ -1218,7 +1221,7 @@ def _score_publication(
 
     # 3. Map coverage: every top-level folder listed, every named rule file present.
     listed = {a.rstrip("/") for a in pub.areas}
-    if found is not None:
+    if map_checked:
         unlisted = sorted(
             f.get("message", "") for f in found if f.get("rule") == "map-unlisted"
         )

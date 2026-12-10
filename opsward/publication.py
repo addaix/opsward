@@ -45,6 +45,10 @@ _STAMP = re.compile(
 #: Rendered files are small; anything bigger is not read for a stamp.
 _STAMP_MAX_BYTES = 200_000
 
+#: The rule of the finding a check that failed leaves, with ``check`` naming it
+#: (``"map"`` or ``"team"``): the scan then falls back to the files for that check.
+CHECK_FAILED = "check-failed"
+
 #: Sentinel: "quiresmith's own checks when the package is installed".
 CHECKER_AUTO = object()
 
@@ -259,7 +263,10 @@ def _has_write_guard(agent_text: str) -> bool:
     # Without PyYAML: the matchers of the PreToolUse block only (up to the next key at
     # its indentation or less).
     lines = front.splitlines()
-    start = next(i for i, line in enumerate(lines) if "PreToolUse" in line)
+    keys = [i for i, line in enumerate(lines) if re.match(r"\s*PreToolUse:", line)]
+    if not keys:
+        return False  # only mentioned (in a description, say), not a hooks key
+    start = keys[0]
     indent = len(lines[start]) - len(lines[start].lstrip())
     block = []
     for line in lines[start + 1 :]:
@@ -270,8 +277,11 @@ def _has_write_guard(agent_text: str) -> bool:
         ):
             break
         block.append(line)
+    entries = [line for line in block if line.lstrip().startswith("-")]
+    if not entries:
+        return False  # `PreToolUse: []`, or no entry: nothing guards
     matchers = re.findall(r"matcher:\s*(.*)", "\n".join(block))
-    return not matchers or any(_WRITE_TOOLS.search(m) for m in matchers)
+    return len(matchers) < len(entries) or any(_WRITE_TOOLS.search(m) for m in matchers)
 
 
 def _settings_guard(root: Path) -> bool:
@@ -299,14 +309,18 @@ def _quiresmith_checks(root: Path):
     """
     from quiresmith import repomap, team
 
-    for name, check in (("map --check", repomap.check_map), ("team check", team.check)):
+    for key, name, check in (
+        ("map", "map --check", repomap.check_map),
+        ("team", "team check", team.check),
+    ):
         try:
             found = list(check(root).get("findings") or [])
         except Exception as error:  # noqa: BLE001
             found = [
                 {
                     "level": "warning",
-                    "rule": "check-failed",
+                    "rule": CHECK_FAILED,
+                    "check": key,
                     "message": f"quiresmith {name} failed: {type(error).__name__}: {error}",
                 }
             ]

@@ -207,9 +207,12 @@ def cited_paths(content: str) -> list[str]:
     ['../new.md', 'pkg/live.py']
     """
     from opsward.maintain import _extract_paths  # the same extractor CLAUDE.md uses
-    from opsward.util import checked_lines  # `opsward: ignore-path` covers links too
+    from opsward.util import checked_lines, without_generated_regions
 
-    prose = _STRIKE_RE.sub("", _FENCE_RE.sub("", checked_lines(content)))
+    # `opsward: ignore-path` covers links too, and a generated region is not prose
+    prose = _STRIKE_RE.sub(
+        "", _FENCE_RE.sub("", checked_lines(without_generated_regions(content)))
+    )
     found = set()
     for line in prose.splitlines():
         historical = bool(_HISTORICAL_RE.search(line))

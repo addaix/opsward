@@ -388,3 +388,33 @@ def test_a_failing_quiresmith_check_keeps_the_others_findings(tmp_path, monkeypa
         root, claude_config_dir=None, fleet_map=None
     ).publication.checker_findings
     assert [f["rule"] for f in found] == ["map-stale", "check-failed"]
+
+
+def test_a_failed_map_check_falls_back_to_the_files(book):
+    _write(book, "drafts/x.md", "x\n")
+
+    def checker(root):
+        yield {
+            "level": "warning",
+            "rule": "check-failed",
+            "check": "map",
+            "message": "boom",
+        }
+
+    pub = _component(diagnose(_scan(book, publication_checker=checker)), "Publication")
+    plain = _component(diagnose(_scan(book)), "Publication")
+    assert pub.score == plain.score < 100  # never better than no check at all
+    assert any("not in map.yaml" in n for n in pub.notes)
+    assert any("not verified" in n for n in pub.notes)
+
+
+def test_the_guard_fallback_without_pyyaml(monkeypatch):
+    from opsward.publication import _has_write_guard
+
+    monkeypatch.setitem(sys.modules, "yaml", None)
+    assert _has_write_guard(_VERIFIER_FRONT)
+    assert not _has_write_guard("---\ndescription: guarded by a PreToolUse hook\n---\n")
+    assert not _has_write_guard("---\nhooks:\n  PreToolUse: []\n---\n")
+    assert not _has_write_guard(
+        "---\nhooks:\n  PreToolUse:\n  - matcher: Bash\n  PostToolUse:\n  - matcher: Write\n---\n"
+    )
