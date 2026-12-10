@@ -29,6 +29,7 @@ dependencies = [
     "cw>=0.1.1,<0.2",
     "coact",
     "skill",
+    "pyyaml",  # map.yaml and agent front matter (already required by skill)
 ]
 
 [project.scripts]

@@ -27,6 +27,8 @@ from collections.abc import Callable, Iterable
 from pathlib import Path
 from typing import Optional
 
+import yaml
+
 from opsward.base import PublicationInfo
 from opsward.util import iter_files, iter_subdirs, read_json_safe, read_text_safe
 
@@ -144,13 +146,11 @@ PROJECT_CONFIG = ".quiresmith.yaml"
 def _ignored_top_level(root: Path) -> frozenset:
     """The project's ``checks.map.ignore_top_level``, else :data:`IGNORE_TOP_LEVEL`."""
     try:
-        import yaml
-
         config = yaml.safe_load(read_text_safe(root / PROJECT_CONFIG)) or {}
         listed = ((config.get("checks") or {}).get("map") or {}).get("ignore_top_level")
         if isinstance(listed, list):
             return frozenset(str(x) for x in listed)
-    except Exception:  # noqa: BLE001 - no PyYAML or an unreadable config: the default
+    except Exception:  # noqa: BLE001 - an unreadable config: the default
         pass
     return frozenset(IGNORE_TOP_LEVEL)
 
@@ -158,35 +158,18 @@ def _ignored_top_level(root: Path) -> frozenset:
 def _map_areas(text: str) -> dict[str, str]:
     """``{area path: rule file named, or ""}`` from a ``map.yaml``.
 
-    Uses PyYAML when it is installed, else reads the two keys it needs line by line.
-
     >>> _map_areas("areas:\\n  - path: notes/\\n    holds: x\\n    rules: .claude/rules/notes.md\\n  - path: build/\\n")
     {'notes/': '.claude/rules/notes.md', 'build/': ''}
     """
     try:
-        import yaml
-
         data = yaml.safe_load(text) or {}
         out: dict[str, str] = {}
         for area in data.get("areas") or []:
             if isinstance(area, dict) and area.get("path"):
                 out[str(area["path"])] = str(area.get("rules") or "")
         return out
-    except ImportError:
-        pass
     except Exception:  # noqa: BLE001 - a malformed map is reported, not raised
         return {}
-    out, current = {}, None
-    for line in text.splitlines():
-        m = re.match(r"^\s*-\s+path:\s*['\"]?([^'\"#\s]+)", line)
-        if m:
-            current = m.group(1)
-            out[current] = ""
-            continue
-        m = re.match(r"^\s+rules:\s*['\"]?([^'\"#\s]+)", line)
-        if m and current is not None:
-            out[current] = m.group(1)
-    return out
 
 
 def _stamped_files(root: Path):
@@ -249,39 +232,13 @@ def _has_write_guard(agent_text: str) -> bool:
     if "PreToolUse" not in front:
         return False
     try:
-        import yaml
-
         meta = yaml.safe_load(front) or {}
-        hooks = meta.get("hooks") if isinstance(meta, dict) else None
-        return _covers_writes(
-            (hooks or {}).get("PreToolUse") if isinstance(hooks, dict) else None
-        )
-    except ImportError:
-        pass
     except Exception:  # noqa: BLE001 - malformed front matter guards nothing
         return False
-    # Without PyYAML: the matchers of the PreToolUse block only (up to the next key at
-    # its indentation or less).
-    lines = front.splitlines()
-    keys = [i for i, line in enumerate(lines) if re.match(r"\s*PreToolUse:", line)]
-    if not keys:
-        return False  # only mentioned (in a description, say), not a hooks key
-    start = keys[0]
-    indent = len(lines[start]) - len(lines[start].lstrip())
-    block = []
-    for line in lines[start + 1 :]:
-        if (
-            line.strip()
-            and len(line) - len(line.lstrip()) <= indent
-            and not line.lstrip().startswith("-")
-        ):
-            break
-        block.append(line)
-    entries = [line for line in block if line.lstrip().startswith("-")]
-    if not entries:
-        return False  # `PreToolUse: []`, or no entry: nothing guards
-    matchers = re.findall(r"matcher:\s*(.*)", "\n".join(block))
-    return len(matchers) < len(entries) or any(_WRITE_TOOLS.search(m) for m in matchers)
+    hooks = meta.get("hooks") if isinstance(meta, dict) else None
+    return _covers_writes(
+        (hooks or {}).get("PreToolUse") if isinstance(hooks, dict) else None
+    )
 
 
 def _settings_guard(root: Path) -> bool:

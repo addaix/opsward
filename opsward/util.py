@@ -121,7 +121,7 @@ _BACKTICKED = re.compile(r"`[^`\n]*`")
 #: are one). Its paths are the generator's to keep right, often relative to a table row,
 #: so they are not checked. A marker quoted inside a sentence is not a marker.
 _REGION_MARKER = re.compile(
-    r"[ \t]*<!--\s*([\w.-]+(?::[\w.-]+)+):(begin|end)\s*-->[ \t]*"
+    r"[ \t]*<!--\s*([\w.-]+(?::[\w.-]+)+):(begin|end)\s*-->[ \t\r]*"
 )
 
 

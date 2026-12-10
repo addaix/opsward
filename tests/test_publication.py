@@ -158,11 +158,6 @@ def test_hand_edit_is_detected(book):
     )
 
 
-def test_map_is_read_without_pyyaml(book, monkeypatch):
-    monkeypatch.setitem(sys.modules, "yaml", None)  # import yaml -> ImportError
-    assert _scan(book).publication.areas["chapters/"] == ".claude/rules/chapters.md"
-
-
 def test_tools_list_alone_is_not_a_guard(book):
     _write(
         book,
@@ -408,13 +403,43 @@ def test_a_failed_map_check_falls_back_to_the_files(book):
     assert any("not verified" in n for n in pub.notes)
 
 
-def test_the_guard_fallback_without_pyyaml(monkeypatch):
+def test_the_guard_reads_hooks_not_mentions():
     from opsward.publication import _has_write_guard
 
-    monkeypatch.setitem(sys.modules, "yaml", None)
     assert _has_write_guard(_VERIFIER_FRONT)
     assert not _has_write_guard("---\ndescription: guarded by a PreToolUse hook\n---\n")
     assert not _has_write_guard("---\nhooks:\n  PreToolUse: []\n---\n")
-    assert not _has_write_guard(
-        "---\nhooks:\n  PreToolUse:\n  - matcher: Bash\n  PostToolUse:\n  - matcher: Write\n---\n"
+    bash_only = (
+        "---\nhooks:\n  PreToolUse:\n  - matcher: Bash\n    hooks:\n"
+        "      - type: command\n        command: x\n---\n"
     )
+    assert not _has_write_guard(bash_only)
+    assert _has_write_guard(bash_only.replace("Bash", '"*"'))
+    assert _has_write_guard("---\nhooks:\n  PreToolUse: [{matcher: Write}]\n---\n")
+
+
+def test_regions_with_crlf_and_in_adr_drift():
+    from opsward.decisions import cited_paths
+    from opsward.util import extract_paths
+
+    text = "a/b.py\r\n<!-- q:map:begin -->\r\nx/y.md\r\n<!-- q:map:end -->\r\nc/d.py"
+    assert "x/y.md" not in extract_paths(text)
+    region = "It was read from `pkg/live.py`.\n<!-- q:map:begin -->\n`gen/x.py`\n<!-- q:map:end -->\n"
+    assert cited_paths(region) == ["pkg/live.py"]
+
+
+def test_a_failed_team_check_keeps_the_stamps(book):
+    path = book / ".claude/agents/editor.md"
+    path.write_text(path.read_text() + "edited by hand\n")
+
+    def checker(root):
+        yield {
+            "level": "warning",
+            "rule": "check-failed",
+            "check": "team",
+            "message": "boom",
+        }
+
+    pub = _component(diagnose(_scan(book, publication_checker=checker)), "Publication")
+    assert pub.score < 100
+    assert any("hand edits" in n for n in pub.notes)
