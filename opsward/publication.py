@@ -28,7 +28,7 @@ from pathlib import Path
 from typing import Optional
 
 from opsward.base import PublicationInfo
-from opsward.util import iter_files, iter_subdirs, read_text_safe
+from opsward.util import iter_files, iter_subdirs, read_json_safe, read_text_safe
 
 MAP_FILE = "map.yaml"
 MAP_BEGIN = "<!-- quiresmith:map:begin -->"
@@ -74,9 +74,12 @@ def stamp_status(text: str) -> Optional[str]:
     return "generated" if digest == match.group(1) else "hand-edited"
 
 
+_AREAS_KEY = re.compile(r"^areas:", re.M)
+
+
 def is_publication(project_root: Path) -> bool:
-    """A ``map.yaml`` plus a team roster or the map markers in ``AGENTS.md``."""
-    if not (project_root / MAP_FILE).is_file():
+    """A ``map.yaml`` with ``areas:``, plus a team roster or the map markers in ``AGENTS.md``."""
+    if not _AREAS_KEY.search(read_text_safe(project_root / MAP_FILE)):
         return False
     if (project_root / TEAM_ROSTER).is_file():
         return True
@@ -105,7 +108,9 @@ def read_publication(
             r for r in dict.fromkeys(areas.values()) if r and not (root / r).is_file()
         ),
         top_level_dirs=tuple(
-            d.name for d in iter_subdirs(root) if not d.name.startswith(".")
+            d.name
+            for d in iter_subdirs(root)
+            if not d.name.startswith(".") and d.name not in _ignored_top_level(root)
         ),
         has_map_markers=MAP_BEGIN in agents_md and MAP_END in agents_md,
         has_team_roster=(root / TEAM_ROSTER).is_file(),
@@ -124,6 +129,26 @@ def read_publication(
 
 # ---------------------------------------------------------------------------
 # Helpers
+
+#: Top-level folders a map need not list, as quiresmith's own default
+#: (``checks.map.ignore_top_level`` in its ``data/checks.yaml``); a project's
+#: ``.quiresmith.yaml`` may replace the list.
+IGNORE_TOP_LEVEL = ("build",)
+PROJECT_CONFIG = ".quiresmith.yaml"
+
+
+def _ignored_top_level(root: Path) -> frozenset:
+    """The project's ``checks.map.ignore_top_level``, else :data:`IGNORE_TOP_LEVEL`."""
+    try:
+        import yaml
+
+        config = yaml.safe_load(read_text_safe(root / PROJECT_CONFIG)) or {}
+        listed = ((config.get("checks") or {}).get("map") or {}).get("ignore_top_level")
+        if isinstance(listed, list):
+            return frozenset(str(x) for x in listed)
+    except Exception:  # noqa: BLE001 - no PyYAML or an unreadable config: the default
+        pass
+    return frozenset(IGNORE_TOP_LEVEL)
 
 
 def _map_areas(text: str) -> dict[str, str]:
@@ -174,46 +199,118 @@ def _stamped_files(root: Path):
 
 
 _SETTINGS_FILES = ("settings.json", "hooks.json", "settings.local.json")
+_WRITE_TOOLS = re.compile(r"\b(Write|Edit|MultiEdit)\b")
+
+
+def _covers_writes(entries: object, *, command_mentions: str = "") -> bool:
+    """A ``PreToolUse`` entry list holds a hook whose matcher covers Write or Edit.
+
+    No matcher (or ``*``) covers every tool. With ``command_mentions``, one of the entry's
+    commands must also name it.
+    """
+    for entry in entries if isinstance(entries, list) else []:
+        if not isinstance(entry, dict):
+            continue
+        matcher = str(entry.get("matcher") or "*")
+        if matcher != "*" and not _WRITE_TOOLS.search(matcher):
+            continue
+        commands = " ".join(
+            str(h.get("command", ""))
+            for h in entry.get("hooks") or []
+            if isinstance(h, dict)
+        )
+        if not command_mentions or command_mentions in commands:
+            return True
+    return False
+
+
+def _front_matter(text: str) -> str:
+    if not text.startswith("---"):
+        return ""
+    end = text.find("\n---", 3)
+    return text[3 : end if end >= 0 else len(text)]
 
 
 def _has_write_guard(agent_text: str) -> bool:
-    """The agent's front matter carries a ``PreToolUse`` hook on ``Write``/``Edit``.
+    r"""The agent's front matter carries a ``PreToolUse`` hook covering ``Write``/``Edit``.
 
-    >>> _has_write_guard("---\\ntools: Write\\nhooks:\\n  PreToolUse:\\n  - matcher: Write|Edit\\n---\\n")
+    >>> _has_write_guard("---\ntools: Write\nhooks:\n  PreToolUse:\n  - matcher: Write|Edit\n    hooks: []\n---\n")
     True
-    >>> _has_write_guard("---\\ntools: Read, Write, Edit\\n---\\nno hook\\n")
+    >>> _has_write_guard("---\ntools: Read, Write, Edit\n---\nno hook\n")
+    False
+    >>> _has_write_guard("---\nhooks:\n  PreToolUse:\n  - matcher: Bash\n  PostToolUse:\n  - matcher: Write\n---\n")
     False
     """
-    if not agent_text.startswith("---"):
-        return False
-    end = agent_text.find("\n---", 3)
-    front = agent_text[: end if end >= 0 else len(agent_text)]
+    front = _front_matter(agent_text)
     if "PreToolUse" not in front:
         return False
-    hooks = front[front.index("PreToolUse") :]
-    matchers = re.findall(r"matcher:\s*(.*)", hooks)
-    return not matchers or any(re.search(r"\b(Write|Edit)\b", m) for m in matchers)
+    try:
+        import yaml
+
+        meta = yaml.safe_load(front) or {}
+        hooks = meta.get("hooks") if isinstance(meta, dict) else None
+        return _covers_writes(
+            (hooks or {}).get("PreToolUse") if isinstance(hooks, dict) else None
+        )
+    except ImportError:
+        pass
+    except Exception:  # noqa: BLE001 - malformed front matter guards nothing
+        return False
+    # Without PyYAML: the matchers of the PreToolUse block only (up to the next key at
+    # its indentation or less).
+    lines = front.splitlines()
+    start = next(i for i, line in enumerate(lines) if "PreToolUse" in line)
+    indent = len(lines[start]) - len(lines[start].lstrip())
+    block = []
+    for line in lines[start + 1 :]:
+        if (
+            line.strip()
+            and len(line) - len(line.lstrip()) <= indent
+            and not line.lstrip().startswith("-")
+        ):
+            break
+        block.append(line)
+    matchers = re.findall(r"matcher:\s*(.*)", "\n".join(block))
+    return not matchers or any(_WRITE_TOOLS.search(m) for m in matchers)
 
 
 def _settings_guard(root: Path) -> bool:
-    """A project hooks file guards the claims: a ``PreToolUse`` hook naming them.
+    """A project hooks file guards the claims: a ``PreToolUse`` hook on Write/Edit whose
+    command names ``claims``.
 
-    The variant ADR 0004 of quiresmith keeps for headless runs, where an agent's own
+    The variant quiresmith's ADR 0004 keeps for headless runs, where an agent's own
     front-matter hooks do not load.
     """
     for name in _SETTINGS_FILES:
-        text = read_text_safe(root / ".claude" / name)
-        if "PreToolUse" in text and "claims" in text:
+        data = read_json_safe(root / ".claude" / name) or {}
+        hooks = data.get("hooks") if isinstance(data, dict) else None
+        if isinstance(hooks, dict) and _covers_writes(
+            hooks.get("PreToolUse"), command_mentions=CLAIMS_DIR
+        ):
             return True
     return False
 
 
 def _quiresmith_checks(root: Path):
-    """quiresmith's ``map --check`` and ``team check`` findings (both read-only)."""
+    """quiresmith's ``map --check`` and ``team check`` findings (both read-only).
+
+    Each check runs on its own: one that fails (a half-built layout) is reported as a
+    ``check-failed`` finding and never hides the other's findings.
+    """
     from quiresmith import repomap, team
 
-    for check in (repomap.check_map, team.check):
-        yield from check(root).get("findings") or []
+    for name, check in (("map --check", repomap.check_map), ("team check", team.check)):
+        try:
+            found = list(check(root).get("findings") or [])
+        except Exception as error:  # noqa: BLE001
+            found = [
+                {
+                    "level": "warning",
+                    "rule": "check-failed",
+                    "message": f"quiresmith {name} failed: {type(error).__name__}: {error}",
+                }
+            ]
+        yield from found
 
 
 def _run_checker(root: Path, checker: object) -> Optional[tuple]:

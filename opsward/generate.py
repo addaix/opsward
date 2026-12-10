@@ -9,7 +9,6 @@ from pathlib import Path
 from string import Template
 
 from opsward.base import GeneratedFile, ProjectType, ScanResult
-from opsward.scan import docs_dir_for
 from opsward.subagents import subagent_files, twin_for_rendered_skill
 from opsward.util import read_text_safe
 
@@ -54,6 +53,8 @@ def generate(
     variables = _build_variables(sr)
     docs_path = _docs_path(sr.project_type)
     if sr.publication is not None:  # into the docs folder the map already lists
+        from opsward.scan import docs_dir_for  # lazy, as in maintain and cli
+
         docs_path = (
             docs_dir_for(sr.project_root, sr.project_type, sr.docs_guide_path)
             .relative_to(sr.project_root)
@@ -64,13 +65,21 @@ def generate(
     existing_agents = {a.name for a in sr.agents}
 
     files: list[GeneratedFile] = []
-    # A publication project (opsward#114): its publication tool owns CLAUDE.md and
-    # AGENTS.md, and the map in AGENTS.md is its docs index and its architecture.
+    # A publication project (opsward#114): its publication tool owns AGENTS.md, and
+    # once AGENTS.md shows the map, the map is the docs index and the architecture and
+    # CLAUDE.md is one line importing it.
     publication = sr.publication is not None
-    skip_docs = _PUBLICATION_OWNED_DOCS if publication else frozenset()
+    mapped = publication and sr.publication.has_map_markers
+    skip_docs = _PUBLICATION_OWNED_DOCS if mapped else frozenset()
 
     # ---- CLAUDE.md ----
-    if sr.claude_md_path is None and not publication:
+    if sr.claude_md_path is None and mapped:
+        files.append(
+            _render(
+                "shared/claude_md_import.md", sr.project_root / "CLAUDE.md", variables
+            )
+        )
+    elif sr.claude_md_path is None and not publication:
         files.append(
             _render(
                 "shared/claude_md.md",

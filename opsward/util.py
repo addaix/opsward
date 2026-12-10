@@ -116,18 +116,35 @@ def checked_lines(content: str, *, marker: str = IGNORE_PATH_MARKER) -> str:
 
 _BACKTICKED = re.compile(r"`[^`\n]*`")
 
+#: A region a tool regenerates between two markers, ``<!-- tool:name:begin -->`` and
+#: ``<!-- tool:name:end -->`` (quiresmith's map tables in AGENTS.md are one). Its paths are
+#: the generator's to keep right, often relative to a table row, so they are not checked.
+_GENERATED_REGION = re.compile(
+    r"<!--\s*([\w.-]+(?::[\w.-]+)+):begin\s*-->.*?<!--\s*\1:end\s*-->", re.DOTALL
+)
+
+
+def without_generated_regions(content: str) -> str:
+    r"""``content`` with every generated region (begin/end marker pair) removed.
+
+    >>> without_generated_regions("a/b.py\n<!-- q:map:begin -->\nx/y.md\n<!-- q:map:end -->\nc/d.py")
+    'a/b.py\n\nc/d.py'
+    """
+    return _GENERATED_REGION.sub("", content)
+
 
 def extract_paths(content: str) -> list[str]:
     """Plausible repo-relative file paths cited in markdown, minus URLs and ignored lines.
 
     The one extractor behind the currency score, the cross-reference check, the stale-path
-    finding and the ADR drift check, so ``opsward: ignore-path`` silences all of them.
+    finding and the ADR drift check, so ``opsward: ignore-path`` silences all of them. Paths
+    inside a generated region (:func:`without_generated_regions`) are not cited by hand.
 
     >>> extract_paths("See `src/a.py`, https://x.io/b.html and ./docs/c.md")
     ['src/a.py', './docs/c.md']
     """
     paths = []
-    for m in _PATH_PATTERN.finditer(checked_lines(content)):
+    for m in _PATH_PATTERN.finditer(checked_lines(without_generated_regions(content))):
         path = (m.group(1) or "") + m.group(2)
         if "://" not in path and not path.startswith("http"):
             paths.append(path)

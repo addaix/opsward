@@ -108,6 +108,19 @@ def test_map_alone_without_team_or_markers_is_not_a_publication(tmp_path):
     assert read_publication(tmp_path, checker=None) is None
 
 
+def test_a_map_yaml_without_areas_is_not_a_publication(tmp_path):
+    _write(tmp_path, "map.yaml", "layers: [roads]\n")  # a geodata repo, say
+    _write(tmp_path, "team/team.yaml", "members: []\n")
+    assert read_publication(tmp_path, checker=None) is None
+
+
+def test_build_is_not_owed_a_map_entry(book):
+    _write(book, "build/book.pdf", "x")
+    assert "build" not in _scan(book).publication.top_level_dirs
+    _write(book, ".quiresmith.yaml", "checks:\n  map:\n    ignore_top_level: []\n")
+    assert "build" in _scan(book).publication.top_level_dirs
+
+
 def test_layout_is_read(book):
     pub = _scan(book).publication
     assert pub.areas == {
@@ -172,6 +185,22 @@ def test_settings_hook_guards_the_verifier(book):
         '[{"type": "command", "command": "python3 claims_guard.py"}]}]}}',
     )
     assert _scan(book).publication.verifier_guarded
+
+
+def test_a_bash_only_settings_hook_is_not_a_guard(book):
+    _write(
+        book,
+        ".claude/agents/verifier.md",
+        _stamped(_VERIFIER_FRONT.split("hooks:")[0] + "---\n", "Verify.\n"),
+    )
+    _write(
+        book,
+        ".claude/settings.json",
+        '{"hooks": {"PreToolUse": [{"matcher": "Bash", "hooks": '
+        '[{"type": "command", "command": "python3 claims_guard.py"}]}]},'
+        ' "permissions": {"allow": ["Edit(claims/**)"]}}',
+    )
+    assert not _scan(book).publication.verifier_guarded
 
 
 def test_checker_findings_are_kept_and_a_failing_checker_is_ignored(book):
@@ -265,6 +294,30 @@ def test_checker_decides_staleness_and_unlisted(book):
     assert any("behind: editor is behind" in n for n in pub.notes)
 
 
+def test_unstamped_files_the_checker_reports_cost_their_share(book):
+    def checker(root):
+        yield {
+            "level": "error",
+            "rule": "hand-edit",
+            "file": ".claude/agents/researcher.md",
+        }
+
+    pub = _component(diagnose(_scan(book, publication_checker=checker)), "Publication")
+    # 3 rendered files intact + 1 hand-written one where a rendered file belongs
+    assert pub.score == 100 - (25 - round(25 * 3 / 4))
+    assert any("researcher.md" in n and "Hand-written" in n for n in pub.notes)
+
+
+def test_paths_in_the_generated_map_region_are_not_checked(book):
+    agents = book / "AGENTS.md"
+    agents.write_text(
+        agents.read_text().replace("| The text. |", "| `rough-edges/chN.jsonl` |")
+    )
+    report = diagnose(_scan(book))
+    xref = _component(report, "Cross-references")
+    assert not any("rough-edges" in n for n in xref.notes)
+
+
 def test_rendered_files_are_named_as_generated(book):
     report = diagnose(_scan(book))
     assert any("rendered" in n for n in _component(report, "Skills").notes)
@@ -275,8 +328,9 @@ def test_rendered_files_are_named_as_generated(book):
 def test_the_map_stands_for_the_docs_index(book):
     docs = _component(diagnose(_scan(book)), "Documentation")
     assert any("stands for docs_guide.md" in n for n in docs.notes)
-    # docs_guide 25 + architecture 10 + the CLAUDE.md→map reference 15
-    assert docs.score >= 50
+    # docs_guide 25 + architecture 10 + the CLAUDE.md→map reference 15 (the book has
+    # no doc files, so no content or freshness points)
+    assert docs.score == 50
 
 
 # ---------------------------------------------------------------- generate side
@@ -284,10 +338,53 @@ def test_the_map_stands_for_the_docs_index(book):
 
 def test_generate_leaves_the_tool_owned_files_alone(book):
     (book / "CLAUDE.md").unlink()
-    targets = {
-        f.target_path.relative_to(book.resolve()).as_posix()
+    files = {
+        f.target_path.relative_to(book.resolve()).as_posix(): f.content
         for f in generate(_scan(book))
     }
-    assert "CLAUDE.md" not in targets
+    targets = set(files)
+    assert files["CLAUDE.md"] == "@AGENTS.md\n"  # the one-line import, nothing else
     assert not any(t.endswith(("docs_guide.md", "architecture.md")) for t in targets)
     assert "docs/known_issues.md" in targets  # into the docs folder the map lists
+
+
+# ---------------------------------------------------------------- with quiresmith
+
+
+def test_a_book_quiresmith_made_scores_full_marks_with_its_own_checks(tmp_path):
+    scaffold = pytest.importorskip("quiresmith.scaffold")
+    root = tmp_path / "qbook"
+    scaffold.init(str(root), title="A Book")
+    report = diagnose(scan(root, claude_config_dir=None, fleet_map=None))
+    pub = _component(report, "Publication")
+    assert report.project_root == root.resolve()
+    assert pub.score == 100, pub.notes
+    assert not any("not verified" in n for n in pub.notes)  # quiresmith's checks ran
+    assert all(
+        status == "generated"
+        for status in scan(
+            root, claude_config_dir=None, fleet_map=None
+        ).publication.generated.values()
+    )
+    assert not any("Broken" in n for n in _component(report, "Cross-references").notes)
+
+
+def test_a_failing_quiresmith_check_keeps_the_others_findings(tmp_path, monkeypatch):
+    pytest.importorskip("quiresmith")
+    from quiresmith import repomap, team
+
+    root = _book(tmp_path / "book")
+    monkeypatch.setattr(
+        repomap,
+        "check_map",
+        lambda r: {"findings": [{"rule": "map-stale", "level": "error"}]},
+    )
+
+    def boom(r):
+        raise RuntimeError("half-built")
+
+    monkeypatch.setattr(team, "check", boom)
+    found = scan(
+        root, claude_config_dir=None, fleet_map=None
+    ).publication.checker_findings
+    assert [f["rule"] for f in found] == ["map-stale", "check-failed"]

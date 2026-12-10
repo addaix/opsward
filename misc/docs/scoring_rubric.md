@@ -122,7 +122,7 @@ Portability (ADR 0012) scores drift between `AGENTS.md` and its renders only: 10
 
 ## Publication Score (0-100, publication projects only)
 
-A publication project is a book or report repository run by agents in the layout quiresmith writes: a `map.yaml` plus a `team/team.yaml` roster or the map markers in `AGENTS.md` (opsward#114; `opsward/publication.py` documents the layout). Only such a project gets this component. When it applies it weighs 10%, and every other weight above is scaled by 0.9, so the weights still sum to 1.0 and no other project's score moves.
+A publication project is a book or report repository run by agents in the layout quiresmith writes: a `map.yaml` plus a `team/team.yaml` roster or the map markers in `AGENTS.md` (opsward#114; `opsward/publication.py` documents the layout). Only such a project gets this component. When it applies it weighs 10%, and every other weight above is scaled by 0.9, so the weights still sum to 1.0 and the weighting of other projects does not change. Two changes made with it reach every project: a "Where things go" heading now counts as an architecture section, and paths inside a generated region (between `<!-- tool:name:begin -->` and `<!-- tool:name:end -->` markers, such as quiresmith's map tables) are no longer checked by Currency, Cross-references or the stale-path finding, since the generator keeps them.
 
 | Check | Points | Criteria |
 |-------|--------|----------|
@@ -133,6 +133,6 @@ A publication project is a book or report repository run by agents in the layout
 | Verifier | 10 | A `.claude/agents/verifier.md` exists |
 | Write guard | 15 | A `PreToolUse` hook on Write/Edit in its front matter, or a project hooks file guarding `claims/` |
 
-When the optional `quiresmith` package is installed, its own read-only checks (`map --check`, `team check`) decide staleness, hand edits and unlisted folders, and its other findings are named in the notes; otherwise the scanned files decide and the notes say the map's currency was not verified. Rendered agents and skills are also named as generated in the Skills and Setup notes, and `opsward generate` leaves the files the tool owns (`CLAUDE.md`, `AGENTS.md`, `docs_guide.md`, `architecture.md`) alone and puts other docs in the folder the map already lists.
+When the optional `quiresmith` package is installed, its own read-only checks (`map --check`, `team check`) decide staleness, hand edits and unlisted folders, and its other findings are named in the notes; otherwise the scanned files decide and the notes say the map's currency was not verified. Rendered agents and skills are also named as generated in the Skills and Setup notes, and `opsward generate` leaves `AGENTS.md` to the tool; once `AGENTS.md` shows the map it skips `docs_guide.md` and `architecture.md`, offers a missing `CLAUDE.md` as the one line `@AGENTS.md`, and puts other docs in the folder the map already lists.
 
 Letter grades: A (90-100), B (80-89), C (70-79), D (60-69), F (<60).

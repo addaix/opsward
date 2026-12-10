@@ -261,7 +261,13 @@ def _dim_architecture(content: str, notes: list[str]) -> int:
     """Architecture Clarity (0-20)."""
     section = _find_section(
         content,
-        ("architecture", "module map", "structure", "project layout", "where things go"),
+        (
+            "architecture",
+            "module map",
+            "structure",
+            "project layout",
+            "where things go",
+        ),
     )
     if not section:
         notes.append(
@@ -1172,26 +1178,39 @@ def _score_publication(
         total += _PUB_MAP_MAX
         if found is None:
             notes.append(
-                "Map region present; currency not verified (install quiresmith for `map --check`)"
+                "Map region present; currency not verified (quiresmith's `map --check` did not run)"
             )
 
-    # 2. Rendered files: generated, not edited by hand.
+    # 2. Rendered files: generated, not edited by hand. The checker's `hand-edit` also
+    # names files with no stamp where a rendered file belongs ("foreign"): they count
+    # against the share as well, and are named apart.
+    reported = {
+        f.get("file", "") for f in found or () if f.get("rule") == "hand-edit"
+    } - {""}
     edited = sorted(
         {p for p, status in pub.generated.items() if status == "hand-edited"}
-        | {f.get("file", "") for f in found or () if f.get("rule") == "hand-edit"}
-        - {""}
+        | (reported & set(pub.generated))
     )
-    if not pub.generated:
+    foreign = sorted(reported - set(pub.generated))
+    expected = len(pub.generated) + len(foreign)
+    if not expected:
         notes.append("No rendered agent or skill files")
         suggestions.append(
             "Render the team's agents and skills: `quiresmith team render`"
         )
     else:
         ok = len(pub.generated) - len(edited)
-        total += round(_PUB_RENDERED_MAX * max(ok, 0) / len(pub.generated))
-        notes.append(f"{len(pub.generated)} rendered file(s), generated not hand-written")
+        total += round(_PUB_RENDERED_MAX * ok / expected)
+        notes.append(
+            f"{len(pub.generated)} rendered file(s), generated not hand-written"
+        )
         if edited:
             notes.append(f"Edited by hand: {', '.join(edited[:5])}")
+        if foreign:
+            notes.append(
+                f"Hand-written where a rendered file belongs: {', '.join(foreign[:5])}"
+            )
+        if edited or foreign:
             suggestions.append(
                 "Move hand edits of rendered files into team/overlays/, then "
                 "`quiresmith team render`"
@@ -1218,8 +1237,12 @@ def _score_publication(
             _PUB_RULES_MAX * (len(named) - len(pub.missing_rules)) / len(named)
         )
         if pub.missing_rules:
-            notes.append(f"Rule files named in map.yaml but missing: {', '.join(pub.missing_rules)}")
-            suggestions.append("Create the rule files map.yaml names, or drop the names")
+            notes.append(
+                f"Rule files named in map.yaml but missing: {', '.join(pub.missing_rules)}"
+            )
+            suggestions.append(
+                "Create the rule files map.yaml names, or drop the names"
+            )
     else:
         total += _PUB_RULES_MAX  # none named, none owed
 
