@@ -442,4 +442,4 @@ def test_a_failed_team_check_keeps_the_stamps(book):
 
     pub = _component(diagnose(_scan(book, publication_checker=checker)), "Publication")
     assert pub.score < 100
-    assert any("hand edits" in n for n in pub.notes)
+    assert any(n.startswith("Edited by hand") for n in pub.notes)
