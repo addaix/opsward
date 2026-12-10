@@ -8,6 +8,7 @@ from opsward.base import (
     GeneratedFile,
     MaintenanceSuggestion,
     ProjectType,
+    PublicationInfo,
     RuleInfo,
     ScanResult,
     SkillInfo,

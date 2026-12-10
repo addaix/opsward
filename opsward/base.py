@@ -58,6 +58,29 @@ class RuleInfo:
 
 
 @dataclass(frozen=True)
+class PublicationInfo:
+    """The layout of a publication project (a book or report repo run by agents).
+
+    Read by :func:`opsward.publication.read_publication`; see that module for the
+    layout. Paths are root-relative POSIX strings.
+    """
+
+    areas: dict = field(default_factory=dict)  # map.yaml area path -> rule file named, or ""
+    missing_rules: tuple = ()  # rule files map.yaml names that do not exist
+    top_level_dirs: tuple = ()  # non-hidden top-level folders
+    has_map_markers: bool = False  # AGENTS.md carries both map markers
+    has_team_roster: bool = False  # team/team.yaml
+    has_team_ledger: bool = False  # team/ledger.jsonl
+    claim_ledgers: tuple = ()  # claims/*.jsonl
+    generated: dict = field(default_factory=dict)  # stamped file -> "generated" | "hand-edited"
+    verifier: str = ""  # the verifier agent's file, "" when there is none
+    verifier_guarded: bool = False  # a PreToolUse write guard covers it
+    # The publication tool's own read-only checks (quiresmith ``map --check`` and
+    # ``team check``), each a dict with level, rule, message; None when not run.
+    checker_findings: Optional[tuple] = None
+
+
+@dataclass(frozen=True)
 class DocSpec:
     """A document found in the docs directory."""
 
@@ -120,6 +143,10 @@ class ScanResult:
     # each a dict with id, provider, pattern, contract_status and tests. Read through
     # the optional ``portulan`` package when it is installed; empty otherwise.
     fleet_relations: list[dict] = field(default_factory=list)
+
+    # A publication project's layout (map.yaml, team/, claims/, rendered agent files);
+    # None for any other project (opsward#114)
+    publication: Optional[PublicationInfo] = None
 
 
 # ---------------------------------------------------------------------------

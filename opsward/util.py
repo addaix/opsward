@@ -116,18 +116,56 @@ def checked_lines(content: str, *, marker: str = IGNORE_PATH_MARKER) -> str:
 
 _BACKTICKED = re.compile(r"`[^`\n]*`")
 
+#: A region a tool regenerates between two marker lines, ``<!-- tool:name:begin -->`` and
+#: ``<!-- tool:name:end -->``, each alone on its line (quiresmith's map tables in AGENTS.md
+#: are one). Its paths are the generator's to keep right, often relative to a table row,
+#: so they are not checked. A marker quoted inside a sentence is not a marker.
+_REGION_MARKER = re.compile(
+    r"[ \t]*<!--\s*([\w.-]+(?::[\w.-]+)+):(begin|end)\s*-->[ \t\r]*"
+)
+
+
+def without_generated_regions(content: str) -> str:
+    r"""``content`` with every generated region (its marker lines included) removed.
+
+    A begin marker with no end marker after it removes nothing. Linear in the lines.
+
+    >>> without_generated_regions("a/b.py\n<!-- q:map:begin -->\nx/y.md\n<!-- q:map:end -->\nc/d.py")
+    'a/b.py\nc/d.py'
+    >>> without_generated_regions("Between `<!-- q:map:begin -->` and the end\nsrc/real.py")
+    'Between `<!-- q:map:begin -->` and the end\nsrc/real.py'
+    >>> without_generated_regions("<!-- q:map:begin -->\nkept/a.py")
+    '<!-- q:map:begin -->\nkept/a.py'
+    """
+    lines = content.split("\n")
+    markers = [(i, _REGION_MARKER.fullmatch(line)) for i, line in enumerate(lines)]
+    markers = [(i, m.group(1), m.group(2)) for i, m in markers if m]
+    if not markers:
+        return content
+    # the last end line of each name, so a begin knows at once whether it closes
+    last_end = {name: i for i, name, kind in markers if kind == "end"}
+    drop: set[int] = set()
+    open_at: dict[str, int] = {}
+    for i, name, kind in markers:
+        if kind == "begin" and name not in open_at and last_end.get(name, -1) > i:
+            open_at[name] = i
+        elif kind == "end" and name in open_at:
+            drop.update(range(open_at.pop(name), i + 1))
+    return "\n".join(line for i, line in enumerate(lines) if i not in drop)
+
 
 def extract_paths(content: str) -> list[str]:
     """Plausible repo-relative file paths cited in markdown, minus URLs and ignored lines.
 
     The one extractor behind the currency score, the cross-reference check, the stale-path
-    finding and the ADR drift check, so ``opsward: ignore-path`` silences all of them.
+    finding and the ADR drift check, so ``opsward: ignore-path`` silences all of them. Paths
+    inside a generated region (:func:`without_generated_regions`) are not cited by hand.
 
     >>> extract_paths("See `src/a.py`, https://x.io/b.html and ./docs/c.md")
     ['src/a.py', './docs/c.md']
     """
     paths = []
-    for m in _PATH_PATTERN.finditer(checked_lines(content)):
+    for m in _PATH_PATTERN.finditer(checked_lines(without_generated_regions(content))):
         path = (m.group(1) or "") + m.group(2)
         if "://" not in path and not path.startswith("http"):
             paths.append(path)
