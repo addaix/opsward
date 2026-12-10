@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed (2026-10-19). Decides [thorwhalen/opsward#14](https://github.com/thorwhalen/opsward/issues/14); the wiring it describes is tracked in [thorwhalen/opsward#44](https://github.com/thorwhalen/opsward/issues/44). Accepting is the operator's act (ADR 0010 §2).
+Proposed (2026-10-19). Decides [thorwhalen/opsward#14](https://github.com/thorwhalen/opsward/issues/14); the wiring it describes was tracked in [thorwhalen/opsward#44](https://github.com/thorwhalen/opsward/issues/44). Accepting is the operator's act (ADR 0010 §2).
 
 ## Context
 
@@ -30,4 +30,4 @@ Rejected: a router subagent as the entry point (no measured gain, a certain extr
 
 - [thorwhalen/opsward#14](https://github.com/thorwhalen/opsward/issues/14) (the need) and `misc/docs/research/discovery_and_dispatch.md` §3 (the deliberation).
 - `misc/docs/research/dispatch_probe.md` (the measurement, with the review's corrections) and `misc/docs/research/skill_tiering_and_reachability.md` §5.2, §7.
-- [thorwhalen/aw#5](https://github.com/thorwhalen/aw/pull/5) (the strategy), [thorwhalen/aw#7](https://github.com/thorwhalen/aw/issues/7), [i2mint/ir#111](https://github.com/i2mint/ir/issues/111), [thorwhalen/opsward#44](https://github.com/thorwhalen/opsward/issues/44) (what remains), and the PR that lands this record, linked from the index.
+- [thorwhalen/aw#5](https://github.com/thorwhalen/aw/pull/5) (the strategy), [thorwhalen/aw#7](https://github.com/thorwhalen/aw/issues/7), [i2mint/ir#111](https://github.com/i2mint/ir/issues/111), [thorwhalen/opsward#44](https://github.com/thorwhalen/opsward/issues/44) (the wiring, delivered by thorwhalen/aw#8), and the PR that lands this record, linked from the index.
