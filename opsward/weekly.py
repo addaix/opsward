@@ -17,7 +17,8 @@ The five numbers, over the last ``days`` (30 by default):
 3. **CLAUDE.md before edit**: of the packages a session edited, the share whose nearest
    ``CLAUDE.md`` the session had loaded first (its cwd is inside the package, or it read the
    file before the first edit).
-4. **Component issues per week**: issues titled ``Component: ...`` the owner filed.
+4. **Component issues per week**: issues titled ``Component: ...`` the owner filed. Beside it,
+   :func:`components_reused`: of those closed as completed, how many a later session used.
 5. **Corrections written back**: ``writeback-seen`` events over the triggers that can be written
    back (``trigger-fix-commit``, and ``trigger-prompt`` unless the hook rated it ``weak``) in the
    fix-at-source hook's event log (:func:`resolvable`).
@@ -178,6 +179,44 @@ def gh_component_issues(
     return sum(
         1 for i in json.loads(done.stdout or "[]") if title in str(i.get("title", ""))
     )
+
+
+_CLOSED_COMPONENTS_QUERY = """
+query($q: String!, $n: Int!) { search(query: $q, type: ISSUE, first: $n) { nodes { ... on Issue {
+  url title closedAt timelineItems(itemTypes: [CLOSED_EVENT], last: 1) { nodes { ... on ClosedEvent {
+    closer { __typename ... on PullRequest { files(first: 100) { nodes { path changeType } } } } } } } } } } }
+"""
+
+
+def gh_closed_components(
+    *, since: str, until: str, title: str = COMPONENT_TITLE, limit: int = 100
+) -> list[dict]:
+    """The ``gh`` user's ``title`` issues closed as completed between ``since`` and ``until`` (dates):
+    ``{url, closed_at, added}``, where ``added`` lists the files the closing pull request added, or is
+    ``None`` when no pull request closed it (a commit, or by hand)."""
+    q = f'"{title}" in:title author:@me is:issue is:closed reason:completed closed:{since}..{until}'
+    done = subprocess.run(
+        ["gh", "api", "graphql", "-f", f"query={_CLOSED_COMPONENTS_QUERY}", "-f", f"q={q}", "-F", f"n={limit}"],
+        capture_output=True, text=True, timeout=120, check=False,
+    )  # fmt: skip
+    if done.returncode:
+        raise RuntimeError(
+            f"gh api graphql failed: {(done.stderr or done.stdout).strip()[-300:]}"
+        )
+    out = []
+    for issue in json.loads(done.stdout or "{}").get("data", {}).get("search", {}).get("nodes") or []:
+        if not issue or title not in str(issue.get("title", title)):
+            continue
+        events = (issue.get("timelineItems") or {}).get("nodes") or [{}]
+        closer = (events[-1] or {}).get("closer") or {}
+        files = (closer.get("files") or {}).get("nodes")
+        added = (
+            [f["path"] for f in files if f.get("changeType") == "ADDED"]
+            if closer.get("__typename") == "PullRequest" and files is not None
+            else None
+        )
+        out.append({"url": issue.get("url"), "closed_at": issue.get("closedAt"), "added": added})
+    return out
 
 
 def read_events(path: str | os.PathLike | None = None) -> list[dict]:
@@ -599,6 +638,123 @@ def component_issues_acted_on(
     return {"filed": filed, "closed": closed, "ratio": _ratio(closed, filed)}
 
 
+_TEST_FILE = re.compile(r"(?:^|/)(?:tests?|__tests__)/|(?:^|/)test_[^/]*$|_test\.py$|\.(?:test|spec)\.[jt]sx?$")
+_RUNNERS = {
+    ".py": r"(?:python[\d.]*|uv\s+run(?:\s+python[\d.]*)?)",
+    ".sh": r"(?:bash|sh|zsh)",
+    ".js": r"(?:node|bun|deno\s+run)",
+    ".mjs": r"(?:node|bun|deno\s+run)",
+    ".ts": r"(?:tsx|bun|deno\s+run|node(?:\s+--experimental-strip-types)?)",
+}
+
+
+def component_handles(added: Iterable[str]) -> dict[str, list]:
+    """How a later session would show it uses a component, from the files its pull request added
+    (tests left out): ``patterns`` to look for in a Bash command (``import``, ``from``, ``-m`` of a
+    new Python module, its CLI verb ``<package> <module>``, a new script run by its interpreter), and
+    ``skills`` (a new ``skills/<name>/SKILL.md``, loaded by the Skill tool).
+
+    >>> h = component_handles(["src/pkg/tool.py", "tests/test_tool.py", "skills/use-tool/SKILL.md"])
+    >>> h["skills"], any(p.search("python -c 'from pkg.tool import f'") for p in h["patterns"])
+    (['use-tool'], True)
+    >>> any(p.search("pkg tool --days 7") for p in h["patterns"])
+    True
+    """
+    patterns, skills = [], []
+    for path in added:
+        p = PurePath(path)
+        if _TEST_FILE.search(path):
+            continue
+        if p.name == "SKILL.md" and len(p.parts) >= 3 and p.parts[-3] == "skills":
+            skills.append(p.parts[-2])
+            continue
+        library = p.suffix != ".py" and {"src", "lib", "packages"} & set(p.parts[:-1])
+        if p.suffix in _RUNNERS and not library:  # a script is run; a JS/TS library module is imported in code
+            patterns.append(re.compile(rf"{_RUNNERS[p.suffix]}\s+(?:\S*/)?{re.escape(path)}(?:\s|$|[;&|)])"))
+        if p.suffix != ".py":
+            continue
+        parts = [x for x in p.with_suffix("").parts if x != "src"]
+        if parts[-1] == "__init__":
+            parts = parts[:-1]
+        if len(parts) < 2 or not all(x.isidentifier() for x in parts):
+            continue  # a script, not a module of a package
+        dotted, parent, name = ".".join(parts), ".".join(parts[:-1]), parts[-1]
+        patterns.append(re.compile(rf"(?:\bimport\s+|\bfrom\s+|-m\s+){re.escape(dotted)}(?![\w.])"))
+        patterns.append(re.compile(rf"\bfrom\s+{re.escape(parent)}\s+import\s+[^;\n]*\b{re.escape(name)}\b"))
+        if len(parts) == 2 and not name.startswith("_"):
+            verb = re.escape(name).replace("_", "[-_]")
+            patterns.append(re.compile(rf"(?:^|[;&|(]\s*|\s)(?:{re.escape(parent)}|python[\d.]*\s+-m\s+{re.escape(parent)})\s+{verb}(?:\s|$)"))
+    return {"patterns": patterns, "skills": sorted(set(skills))}
+
+
+def _started(records: Iterable[Mapping]) -> datetime | None:
+    for r in records:
+        moment = _moment(r.get("timestamp"))
+        if moment is not None:
+            return moment
+    return None
+
+
+def _moment(text) -> datetime | None:
+    try:
+        moment = datetime.fromisoformat(str(text).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)
+
+
+def _uses(handles: Mapping, records: Iterable[Mapping]) -> bool:
+    for _, name, args in tool_uses(records):
+        if name == "Skill" and str(args.get("skill", "")).split(":")[-1] in handles["skills"]:
+            return True
+        if name == "Bash" and any(p.search(str(args.get("command", ""))) for p in handles["patterns"]):
+            return True
+    return False
+
+
+def components_reused(
+    *,
+    days: float,
+    now: datetime,
+    sessions: Iterable[Session],
+    closed: Callable[..., list[dict]] = gh_closed_components,
+) -> dict:
+    """Beside number 4: of the ``Component:`` issues closed as completed in the window and at least
+    :data:`RECURRENCE_AFTER_DAYS` old, how many a session that started after the close then used:
+    it imported or ran what the closing pull request added, or loaded the skill it added
+    (:func:`component_handles`, read from Bash commands and Skill calls only).
+
+    Some cannot be told: closed by a commit or by hand, or with nothing a command would name (a
+    JavaScript or TypeScript library module under ``src/``, ``lib/`` or ``packages/``, or a change to
+    existing files only). They are counted apart, never as unused.
+    Imports written into another package's files are not seen: file text is not read.
+    """
+    since = (now - timedelta(days=days)).date().isoformat()
+    until = (now - timedelta(days=RECURRENCE_AFTER_DAYS)).date().isoformat()
+    sessions = [(sid, records, _started(records)) for sid, records in sessions]
+    components, cannot_tell = [], 0
+    for c in closed(since=since, until=until):
+        handles = component_handles(c.get("added") or [])
+        closed_at = _moment(c.get("closed_at"))
+        if not (handles["patterns"] or handles["skills"]) or closed_at is None:
+            cannot_tell += 1
+            continue
+        users = sum(
+            1 for _, records, started in sessions
+            if started is not None and started > closed_at and _uses(handles, records)
+        )  # fmt: skip
+        components.append({"url": c.get("url"), "sessions": users})
+    reused = sum(1 for c in components if c["sessions"])
+    return {
+        "closed_completed": len(components) + cannot_tell,
+        "traceable": len(components),
+        "reused": reused,
+        "cannot_tell": cannot_tell,
+        "ratio": _ratio(reused, len(components)),
+        "components": components,
+    }
+
+
 # --- the look -----------------------------------------------------------------------------------
 
 
@@ -756,6 +912,7 @@ def weekly(
     sessions: Iterable[Session] | None = None,
     skills_dirs: Iterable[str | os.PathLike] | None = None,
     search: Callable[..., int] = gh_component_issues,
+    closed_components: Callable[..., list[dict]] | None = None,
     events: Iterable[Mapping] | None = None,
     history: str | os.PathLike | None = None,
     save: bool = True,
@@ -768,6 +925,10 @@ def weekly(
 
     ``homes`` reads several Claude homes at once (transcripts and skills of each; a session
     found in two is read once); ``home`` is the single-home form and ``homes`` wins.
+
+    ``closed_components`` is the source of :func:`components_reused`. Left out, it is
+    :func:`gh_closed_components` when ``search`` is the ``gh`` one too, and nothing otherwise: a caller
+    that replaced the GitHub source is never sent to ``gh`` behind its back.
     """
     now = now or datetime.now(timezone.utc)
     claude_homes = [Path(h).expanduser() for h in (homes or [home or DFLT_CLAUDE_HOME])]
@@ -814,6 +975,17 @@ def weekly(
         }
     except (RuntimeError, OSError, subprocess.SubprocessError, ValueError) as e:
         result["component_issues_acted_on"] = {"error": str(e)[:300]}
+    if closed_components is None and search is gh_component_issues:
+        closed_components = gh_closed_components
+    if closed_components is None:
+        result["components_reused"] = {"error": "no source of closed components (the GitHub search was replaced)"}
+    else:
+        try:
+            result["components_reused"] = components_reused(
+                days=days, now=now, sessions=sessions, closed=closed_components
+            )
+        except (RuntimeError, OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError) as e:
+            result["components_reused"] = {"error": str(e)[:300]}
     folder = Path(
         history or os.environ.get(HISTORY_ENVVAR) or DFLT_HISTORY
     ).expanduser()
@@ -886,6 +1058,17 @@ def render(result: Mapping) -> str:
         lines += [
             "",
             f"Component issues: not counted ({result['component_issues']['error']}).",
+        ]
+    reuse = result.get("components_reused") or {}
+    if "error" in reuse:
+        lines += ["", f"Components reused: not counted ({reuse['error']})."]
+    elif reuse:
+        lines += [
+            "",
+            f"Components reused: of {reuse['closed_completed']} component issues closed as completed (a week old or more), "
+            f"{reuse['reused']} of the {reuse['traceable']} that can be traced were used by a later session "
+            f"(an import or run in its commands, or a skill loaded); {reuse['cannot_tell']} cannot be told "
+            "(closed by a commit, or nothing a command would name). Imports written into other packages' files are not read.",
         ]
     c = result["corrections"]
     notes = [
