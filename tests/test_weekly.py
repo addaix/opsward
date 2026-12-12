@@ -348,7 +348,7 @@ def test_the_handles_of_a_component():
     h = w.component_handles(["crowsnest/pace.py", "scripts/run.sh", "tools/x.mjs", "pkg/_private.py",
                              "agent_trash/put.py", "newpkg/__init__.py", "packages/foo/foo/bar.py", "solo.py",
                              ".claude/hooks/hook.py", "app/util.ts"])  # fmt: skip
-    hit = lambda cmd: w._used_after(h, [_timed("2026-12-01T00:00:00Z", "Bash", command=cmd)], NOW - timedelta(days=30))  # noqa: E731
+    hit = lambda cmd: w._used_after(h, w._calls([_timed("2026-12-01T00:00:00Z", "Bash", command=cmd)]), NOW - timedelta(days=30))  # noqa: E731
     for cmd in ("crowsnest pace --week", "python -m crowsnest pace", "cd /w; crowsnest pace", "uv run crowsnest pace",
                 "bash scripts/run.sh", "./scripts/run.sh", "cd scripts && bash run.sh", "node /abs/tools/x.mjs --x",
                 "import pkg._private", "agent-trash put x", "python -c 'import newpkg'", "python -m newpkg",
@@ -361,7 +361,7 @@ def test_the_handles_of_a_component():
                 "python -c 'from crowsnest import x as pace'", "python .claude/hooks/hook.py", "tsx app/util.ts"):
         assert not hit(cmd), cmd
     assert w.component_handles(["tests/test_x.py", "src/__tests__/a.test.ts", "README.md"]) == {
-        "commands": [], "imports": [], "skills": []}
+        "commands": [], "imports": [], "skills": [], "words": []}
 
 
 def test_the_look_counts_reuse_only_from_a_source_it_was_given(tmp_path, monkeypatch):
@@ -443,7 +443,7 @@ def test_gh_closed_components_raises_when_nothing_came_back(monkeypatch):
 def test_written_text_is_not_a_use_but_code_given_to_python_is():
     h = w.component_handles(["src/pkg/tool.py", "scripts/run.sh"])
     hit = lambda cmd, cwd="/w/pkg": w._used_after(  # noqa: E731
-        h, [{**_timed("2026-12-01T00:00:00Z", "Bash", command=cmd), "cwd": cwd}], NOW - timedelta(days=30))
+        h, w._calls([{**_timed("2026-12-01T00:00:00Z", "Bash", command=cmd), "cwd": cwd}]), NOW - timedelta(days=30))
     for cmd in ('rg -n "import x|from pkg import tool" .', 'echo "done; python -m pkg.tool next"',
                 "git commit -m \"$(cat <<'EOF'\nUse python -m pkg.tool now.\nEOF\n)\"",
                 "gh pr create --body \"$(cat <<'EOF'\n- bash scripts/run.sh\nEOF\n)\"",
@@ -463,7 +463,7 @@ def test_a_module_under_a_tools_or_bin_package_is_a_module_and_a_skill_under_cla
         h = w.component_handles([path])
         assert not h["commands"] and h["imports"], path
     assert w.component_handles([".claude/skills/foo/SKILL.md"])["skills"] == ["foo"]
-    assert w.component_handles([".claude/hooks/x.py"]) == {"commands": [], "imports": [], "skills": []}
+    assert w.component_handles([".claude/hooks/x.py"]) == {"commands": [], "imports": [], "skills": [], "words": []}
 
 
 def test_a_mixed_component_unseen_cannot_be_told_and_the_building_session_is_not_a_reuse():
@@ -481,3 +481,29 @@ def test_a_mixed_component_unseen_cannot_be_told_and_the_building_session_is_not
     out = w.components_reused(days=30, now=NOW, sessions=[("builder", builder), ("later", later)],
                               closed=lambda **kw: closed)
     assert out["reused"] == 1  # a later session in the same repository is a reuse
+
+
+def test_a_script_counts_only_from_its_own_repository_and_the_builder_is_who_wrote_it():
+    closed = [{"url": "https://github.com/o/pkg/issues/1", "closed_at": "2026-11-05T12:00:00Z",
+               "added": ["scripts/release.sh", "skills/ship/SKILL.md"]}]
+
+    def session(cwd, command, ts="2026-11-09T10:00:00Z"):
+        return [{**_timed(ts, "Bash", command=command), "cwd": cwd}]
+
+    def reused(*sessions):
+        out = w.components_reused(days=30, now=NOW, sessions=list(enumerate(sessions)), closed=lambda **kw: closed)
+        return out["reused"]
+
+    assert reused(session("/w/other", "bash scripts/release.sh")) == 0  # another repository's script of that name
+    assert reused(session("/w/other/scripts", "./release.sh")) == 0
+    assert reused(session("/w/pkg", "bash scripts/release.sh")) == 1
+    assert reused(session("/w", "bash pkg/scripts/release.sh")) == 1  # named through the repository
+    builder = [{**_timed("2026-11-05T10:00:00Z", "Write", file_path="/root/worktrees/o/pkg-feat/scripts/release.sh"),
+                "cwd": "/root/worktrees/o/pkg-feat"},
+               *session("/root/worktrees/o/pkg-feat", "bash scripts/release.sh", ts="2026-11-05T13:00:00Z")]
+    assert reused(builder) == 0  # its own run after the merge, from a worktree: not a reuse
+    lookout = [{**_timed("2026-11-01T10:00:00Z", "Bash", command="ls"), "cwd": "/root/py/proj"},
+               {**_timed("2026-11-09T10:00:00Z", "Skill", skill="ship"), "cwd": "/root/py/proj"}]
+    assert reused(lookout) == 1  # a long-lived session that wrote nothing of it
+    assert reused([{**_timed("2026-11-09T10:00:00Z", "Skill", skill="otherplugin:ship"), "cwd": "/w"}]) == 0
+    assert reused([{**_timed("2026-11-09T10:00:00Z", "Skill", skill="pkg:ship"), "cwd": "/w"}]) == 1
