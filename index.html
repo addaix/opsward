@@ -255,7 +255,7 @@ skill templates, and agents — only what’s missing, never overwrites existing
 </section>
 <section id="weekly-look">
 <h3>Weekly look<a class="headerlink" href="#weekly-look" title="Link to this heading">#</a></h3>
-<p>Where <code class="docutils literal notranslate"><span class="pre">diagnose</span></code> scores a package’s static setup, <code class="docutils literal notranslate"><span class="pre">opsward</span> <span class="pre">weekly</span></code> reads how agents actually behaved, from this machine’s Claude Code transcripts, and prints five numbers over the last 30 days with last run’s values beside them: new source files written after a fleet search, skills never invoked, package CLAUDE.md loaded before edit, <code class="docutils literal notranslate"><span class="pre">Component:</span></code> issues filed per week (through <code class="docutils literal notranslate"><span class="pre">gh</span></code>), and corrections written back (the fix-at-source hook’s event log). It ends with one proposed target condition, the number that got worse the most. Report-only: you pick the change.</p>
+<p>Where <code class="docutils literal notranslate"><span class="pre">diagnose</span></code> scores a package’s static setup, <code class="docutils literal notranslate"><span class="pre">opsward</span> <span class="pre">weekly</span></code> reads how agents actually behaved, from this machine’s Claude Code transcripts, and prints five numbers over the last 30 days with last run’s values beside them: new source files written after a fleet search, skills never invoked, package CLAUDE.md loaded before edit, <code class="docutils literal notranslate"><span class="pre">Component:</span></code> issues filed per week (through <code class="docutils literal notranslate"><span class="pre">gh</span></code>; beside it, of those closed as completed, how many a later session imported, ran or loaded as a skill, and how many cannot be told), and corrections written back (the fix-at-source hook’s event log). It ends with one proposed target condition, the number that got worse the most. Report-only: you pick the change.</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">opsward<span class="w"> </span>weekly<span class="w">                  </span><span class="c1"># a markdown page; records this run under ~/.local/share/opsward/weekly</span>
 </span><span data-line="2">opsward<span class="w"> </span>weekly<span class="w"> </span>--days<span class="w"> </span><span class="m">7</span><span class="w"> </span>--format<span class="w"> </span>json<span class="w"> </span>--no-save
 </span></pre></div>
@@ -556,7 +556,7 @@ known_issues.md, and content quality.</p>
 </section>
 </section>
 
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-12 12:13 UTC from <a href="https://github.com/addaix/opsward/commit/4ff1db304e3a26dea201774aee39f1564c857a21">4ff1db3</a> (main) · opsward 0.0.64 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-12 14:17 UTC from <a href="https://github.com/addaix/opsward/commit/7c1c6ee8ba9a5813c57b01ee89f10f89538673e5">7c1c6ee</a> (main) · opsward 0.0.65 · <a href="about-this-build.html">about this build</a></p>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
     <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
@@ -591,7 +591,7 @@ known_issues.md, and content quality.</p>
     </div>
   </div>
 </footer>
-      <script src="_static/documentation_options.js?v=b153cf10"></script>
+      <script src="_static/documentation_options.js?v=152b4b09"></script>
       <script src="_static/doctools.js?v=fd6eb6e6"></script>
       <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="_static/clipboard.min.js?v=a7894cd8"></script>

@@ -15,6 +15,7 @@ opsward.weekly
       Session
       CENSUS_THRESHOLD
       RECURRENCE_AFTER_DAYS
+      Call
    
    .. rubric:: Functions
 
@@ -23,10 +24,13 @@ opsward.weekly
       astern_counts
       claude_md_before_edit
       comparable
+      component_handles
       component_issues
       component_issues_acted_on
+      components_reused
       corrections
       corrections_recurred
+      gh_closed_components
       gh_component_issues
       guard_values
       installed_skills
@@ -46,6 +50,7 @@ opsward.weekly
    .. autosummary::
    
       Guard
+      Listed
       Number
       SkillCounts
    

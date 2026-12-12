@@ -1,32 +1,32 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-12T12:13:54Z",
+  "built_at": "2026-12-12T14:17:37Z",
   "package": {
     "name": "opsward",
-    "version": "0.0.64",
+    "version": "0.0.65",
     "display_name": "opsward",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "4ff1db304e3a26dea201774aee39f1564c857a21",
-    "short_commit": "4ff1db3",
+    "commit": "7c1c6ee8ba9a5813c57b01ee89f10f89538673e5",
+    "short_commit": "7c1c6ee",
     "branch": "main",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/addaix/opsward",
-    "commit_url": "https://github.com/addaix/opsward/commit/4ff1db304e3a26dea201774aee39f1564c857a21",
+    "commit_url": "https://github.com/addaix/opsward/commit/7c1c6ee8ba9a5813c57b01ee89f10f89538673e5",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "addaix/opsward",
-    "sha": "4ff1db304e3a26dea201774aee39f1564c857a21",
+    "sha": "7c1c6ee8ba9a5813c57b01ee89f10f89538673e5",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "48972746923",
-    "run_url": "https://github.com/addaix/opsward/actions/runs/48972746923",
+    "run_id": "48984385154",
+    "run_url": "https://github.com/addaix/opsward/actions/runs/48984385154",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -56,15 +56,15 @@
   },
   "site": {
     "modules_documented": 28,
-    "objects_documented": 268
+    "objects_documented": 273
   },
   "pypi": {
     "checked": true,
-    "latest": "0.0.64",
+    "latest": "0.0.65",
     "relation": "same",
     "error": null
   },
-  "reproduce": "git clone https://github.com/addaix/opsward && cd opsward\ngit checkout 4ff1db304e3a26dea201774aee39f1564c857a21\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/addaix/opsward && cd opsward\ngit checkout 7c1c6ee8ba9a5813c57b01ee89f10f89538673e5\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
     "aligned": true,
