@@ -657,38 +657,43 @@ _TEST_FILE = re.compile(r"(?:^|/)(?:tests?|__tests__)/|(?:^|/)test_[^/]*$|_test\
 _SCRIPT_DIRS = frozenset({"scripts", "bin", "tools"})
 _INTERPRETERS = {
     ".py": r"(?:python[\d.]*|uv\s+run(?:\s+python[\d.]*)?)",
-    ".sh": r"(?:bash|sh|zsh)",
+    ".sh": r"(?:bash|sh|zsh|source|\.)",
     ".js": r"(?:node|bun)",
     ".mjs": r"(?:node|bun)",
     ".ts": r"(?:tsx|bun|node(?:\s+--experimental-strip-types)?)",
 }
-#: A command segment that only reads, searches or quotes (a grep for importers, a commit message) is no use.
+#: A command segment that only reads, searches, prints or records text is no use.
 _NOT_A_USE = re.compile(
-    r"^\s*(?:rg|grep|egrep|ag|ack|git|gh|echo|printf|cat|less|head|tail|sed|awk|find|fd|ls|wc|diff|vim?|nano)\b"
+    r"^\s*\(?\s*(?:rg|grep|egrep|ag|ack|git|gh|echo|printf|cat|less|head|tail|sed|awk|ls|wc|diff|vim?|nano)(?=\s|$)"
 )
 _SEGMENT = re.compile(r"\n|;|&&|\|\||\|")
-_LAUNCH = r"(?:(?:\w+=\S*\s+)*(?:uv\s+run\s+|uvx\s+)?)"  # env assignments, uv run, uvx
+_PREFIXES = r"(?:\w+=\S*\s+|timeout\s+\S+\s+|sudo\s+|nohup\s+|time\s+|exec\s+|xargs(?:\s+-\S+)*\s+)*"
+_LAUNCH = rf"(?:\(\s*)?{_PREFIXES}(?:uv\s+run\s+|uvx\s+)?"
+_HEREDOC = re.compile(r"<<-?\s*(['\"]?)(\w+)\1[^\n]*\n(.*?)\n\s*\2\s*(?:\n|$)", re.S)
+_PYTHON_C = re.compile(r"\bpython[\d.]*(?:\s+-\S+)*\s+-c\s+(?:'([^']*)'|\"((?:\\.|[^\"\\])*)\")", re.S)
+_QUOTED = re.compile(r"'[^']*'|\"(?:\\.|[^\"\\])*\"", re.S)
+_PYTHON_LINE = re.compile(r"(?:^|[;&|(]\s*)\S*python[\d.]*(?:\s+-\S+)*\s+-\s*<<|\bpython[\d.]*\s*<<")
 
 
 def _package_parts(path: PurePath) -> list[str]:
-    """The dotted parts of a Python file's module, without ``src``, a ``python/`` folder or a
-    monorepo's ``packages/<name>/``; ``__init__`` and ``__main__`` name their package."""
-    parts = list(path.with_suffix("").parts)
+    """The parts of a file's path below a monorepo's ``packages/<name>/``, without ``src`` or ``python``."""
+    parts = list(path.parts)
     if len(parts) > 2 and parts[0] == "packages":
         parts = parts[2:]
     return [x for x in parts if x not in ("src", "python")]
 
 
 def component_handles(added: Iterable[str]) -> dict[str, list]:
-    """How a later session would show it uses a component, from the files its pull request added
-    (tests left out), in two kinds.
+    """How a later call would show it uses a component, from the files its pull request added
+    (tests and hidden folders left out, but for ``.claude/skills``), in two kinds.
 
-    ``commands``: what can only be used by a command or a skill load, so not seeing it means it was
-    not used: a script under ``scripts/``, ``bin/`` or ``tools/`` (or any ``.sh``), run by its
-    interpreter or directly; ``skills``: a new ``skills/<name>/SKILL.md``.
-    ``imports``: what is mostly used from code, so seeing it means it was used and not seeing it says
-    nothing: a new Python module or package imported or run with ``-m`` in a command (``python -c``,
-    a heredoc), or its package's CLI verb ``<package> <module>``.
+    ``commands`` and ``skills``: what is only used by a command or a skill load, so a miss means unused:
+    a script in a top-level ``scripts/``, ``bin/`` or ``tools/`` folder, or any ``.sh`` in a folder, run
+    by its interpreter or directly, always named with its folder (``scripts/run.sh``; a bare ``run.sh``
+    only after ``cd`` into that folder, or from a call made in it); a new ``skills/<name>/SKILL.md``.
+    ``imports``: what is mostly used from code, so a match means used and a miss says nothing: a new
+    Python module or package imported or run with ``-m`` in a command's code (``python -c``, a Python
+    heredoc), or its package's CLI verb ``<package> <module>``.
 
     >>> h = component_handles(["src/pkg/tool.py", "tests/test_tool.py", "skills/use-it/SKILL.md", "scripts/go.sh"])
     >>> h["skills"], len(h["commands"]), len(h["imports"]) > 0
@@ -697,41 +702,66 @@ def component_handles(added: Iterable[str]) -> dict[str, list]:
     commands, imports, skills = [], [], []
     for path in added:
         p = PurePath(path)
-        if _TEST_FILE.search(path) or any(x.startswith(".") for x in p.parts):
+        hidden = any(x.startswith(".") for x in p.parts)
+        if _TEST_FILE.search(path) or (hidden and ".claude/skills/" not in path):
             continue  # tests, and hidden folders (hooks a harness runs, not a command)
         if p.name == "SKILL.md" and len(p.parts) >= 3 and p.parts[-3] == "skills":
             skills.append(p.parts[-2])
             continue
-        if p.suffix in _INTERPRETERS and (p.suffix == ".sh" or _SCRIPT_DIRS & set(p.parts[:-1])):
-            run = rf"(?:{_INTERPRETERS[p.suffix]}(?:\s+-\S+)*\s+(?:\S*/)?|\./(?:\S*/)?|/\S*/){re.escape(p.name)}"
-            commands.append(re.compile(rf"^{_LAUNCH}{run}(?:\s|$)"))
+        parts = _package_parts(p)
+        if p.suffix in _INTERPRETERS and len(parts) >= 2 and (p.suffix == ".sh" or parts[0] in _SCRIPT_DIRS):
+            folder, name = re.escape(p.parent.name), re.escape(p.name)
+            named = rf"(?:{_INTERPRETERS[p.suffix]}(?:\s+-\S+)*\s+)?(?:\.?\.?/|~/)?(?:\S*/)?{folder}/{name}"
+            bare = rf"(?:{_INTERPRETERS[p.suffix]}(?:\s+-\S+)*\s+(?:\./)?|\./){name}"
+            commands.append({"named": re.compile(rf"^{_LAUNCH}{named}(?:\s|$|\))"),
+                             "bare": re.compile(rf"^{_LAUNCH}{bare}(?:\s|$|\))"), "folder": p.parent.name})
             continue
         if p.suffix != ".py":
             continue
-        parts = _package_parts(p)
-        if parts and parts[-1] in ("__init__", "__main__"):
-            parts = parts[:-1]
-        if not parts or not all(x.isidentifier() for x in parts):
+        module = [x for x in PurePath(*parts).with_suffix("").parts] if parts else []
+        if module and module[-1] in ("__init__", "__main__"):
+            module = module[:-1]
+        if not module or not all(x.isidentifier() for x in module):
             continue
-        dotted = re.escape(".".join(parts))
+        dotted = re.escape(".".join(module))
         imports.append(re.compile(rf"(?:\bimport\s+|\bfrom\s+|-m\s+){dotted}(?![\w.])"))
-        if len(parts) >= 2:
-            parent, name = re.escape(".".join(parts[:-1])), re.escape(parts[-1])
+        if len(module) >= 2:
+            parent, name = re.escape(".".join(module[:-1])), re.escape(module[-1])
             imports.append(re.compile(
                 rf"\bfrom\s+{parent}\s+import\s+\(?\s*(?:\w+(?:\s+as\s+\w+)?\s*,\s*)*{name}\b(?!\s*\.)"))
-        if len(parts) == 2 and not parts[-1].startswith("_"):
-            program, verb = (re.escape(x).replace("_", "[-_]") for x in parts)
-            imports.append(re.compile(rf"^{_LAUNCH}(?:{program}|python[\d.]*\s+-m\s+{re.escape(parts[0])})\s+{verb}(?:\s|$)"))
+        if len(module) == 2 and not module[-1].startswith("_"):
+            program, verb = (re.escape(x).replace("_", "[-_]") for x in module)
+            imports.append(re.compile(
+                rf"^{_LAUNCH}(?:{program}|python[\d.]*\s+-m\s+{re.escape(module[0])})\s+{verb}(?:\s|$|\))"))
     return {"commands": commands, "imports": imports, "skills": sorted(set(skills))}
 
 
-def _segments(command: str) -> list[str]:
-    """A Bash command's segments that could use something: not a search, a read or a quote.
+def _command_parts(command: str) -> tuple[list[str], list[str]]:
+    """A Bash command as what it runs and what it says: ``(segments, code)``.
 
-    >>> _segments('rg "from pkg import x" . && python -m pkg.tool; git commit -m "pkg tool"')
-    ['python -m pkg.tool']
+    Heredoc bodies and quoted text are not run (a commit message, a PR body, a file written with
+    ``cat > f <<EOF``, a grep pattern), so they are taken out before the command is split; only the code
+    given to Python (``python -c '...'``, ``python - <<EOF``) is kept, as ``code``. Segments that only
+    read, search, print or record text are dropped.
+
+    >>> _command_parts('rg "from pkg import x|y" . && python -m pkg.tool; git commit -m "pkg tool"')
+    (['python -m pkg.tool'], [])
+    >>> _command_parts("python -c 'import pkg.tool'")[1]
+    ['import pkg.tool']
     """
-    return [s.strip() for s in _SEGMENT.split(command) if s.strip() and not _NOT_A_USE.match(s)]
+    code = []
+
+    def heredoc(m: re.Match) -> str:
+        opening = command[: m.start()].rsplit("\n", 1)[-1]
+        if _PYTHON_LINE.search(opening + "<<"):
+            code.append(m.group(3))
+        return "\n"
+
+    text = _HEREDOC.sub(heredoc, command)
+    code += [a or b for a, b in _PYTHON_C.findall(text)]
+    text = _QUOTED.sub("''", text)
+    segments = [s.strip() for s in _SEGMENT.split(text) if s.strip() and not _NOT_A_USE.match(s)]
+    return segments, code
 
 
 def _moment(text) -> datetime | None:
@@ -742,25 +772,52 @@ def _moment(text) -> datetime | None:
     return moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)
 
 
+def _runs(handle: Mapping, segments: list[str], cwd: str) -> bool:
+    if any(handle["named"].search(s) for s in segments):
+        return True
+    in_folder = PurePath(cwd).name == handle["folder"]
+    for s in segments:
+        if re.match(rf"^\(?\s*cd\s+(?:\S*/)?{re.escape(handle['folder'])}/?$", s):
+            in_folder = True
+        elif in_folder and handle["bare"].search(s):
+            return True
+    return False
+
+
 def _used_after(handles: Mapping, records: Iterable[Mapping], closed_at: datetime) -> bool:
     """Whether a tool call made after ``closed_at`` (its own record's time) uses one of ``handles``."""
     for r in records:
         moment = _moment(r.get("timestamp"))
         if moment is None or moment <= closed_at:
             continue
-        for _, name, args in tool_uses([r]):
+        for cwd, name, args in tool_uses([r]):
             if name == "Skill" and str(args.get("skill", "")).split(":")[-1] in handles["skills"]:
                 return True
             if _skills_read(name, args) & set(handles["skills"]):
                 return True
             if name != "Bash":
                 continue
-            segments = _segments(str(args.get("command", "")))
-            kept = "\n".join(segments)  # an import may span lines (a heredoc, a parenthesised name list)
-            if any(p.search(s) for s in segments for p in handles["commands"]) or any(
-                p.search(s) for s in [*segments, kept] for p in handles["imports"]
-            ):
+            segments, code = _command_parts(str(args.get("command", "")))
+            if any(_runs(h, segments, cwd) for h in handles["commands"]):
                 return True
+            if any(p.search(s) for s in [*segments, *code] for p in handles["imports"]):
+                return True
+    return False
+
+
+def _repo_name(url: str | None) -> str | None:
+    found = re.search(r"github\.com/[^/]+/([^/]+)/issues/", str(url or ""))
+    return found.group(1) if found else None
+
+
+def _built_it(records: Iterable[Mapping], repo: str | None, closed_at: datetime) -> bool:
+    """Whether a session worked in the component's repository before it closed: the session that built it."""
+    if not repo:
+        return False
+    for r in records:
+        moment = _moment(r.get("timestamp"))
+        if moment is not None and moment <= closed_at and repo in PurePath(str(r.get("cwd") or "")).parts:
+            return True
     return False
 
 
@@ -772,15 +829,15 @@ def components_reused(
     closed: Callable[..., list[dict]] = gh_closed_components,
 ) -> dict:
     """Beside number 4: of the ``Component:`` issues closed as completed between ``days`` and
-    :data:`RECURRENCE_AFTER_DAYS` ago, how many a tool call made after the close then used: it ran or
-    imported what the closing pull request added, or loaded the skill it added (:func:`component_handles`,
-    read from Bash commands, Skill calls and SKILL.md reads only). A later call may come from any session,
-    the component's own repository included.
+    :data:`RECURRENCE_AFTER_DAYS` ago, how many a later session used: a tool call made after the close, in
+    a session that did not work in the component's repository before it (the one that built it), ran or
+    imported what the closing pull request added, or loaded the skill it added (:func:`component_handles`;
+    read from Bash commands, Skill calls and SKILL.md reads only, not from subagents' transcripts).
 
-    A component counts as unused only when everything it added is used by a command (a script, a skill)
-    and no call used it. The rest cannot be told: closed by a commit or by hand, adding nothing a command
-    names, or a module seen in no command (its imports are written in files, which are not read). Each
-    traceable component carries ``days_since_close``: one closed a week ago had a week to be used.
+    A component counts as unused only when all it added is used by commands or skill loads (scripts,
+    skills, no module) and no call used it. The rest cannot be told: closed by a commit or by hand, adding
+    nothing a command names, or adding a module no command showed in use (its imports are written in
+    files, which are not read). Each traceable component carries ``days_since_close``.
     """
     since = (now - timedelta(days=days)).date().isoformat()
     until = (now - timedelta(days=RECURRENCE_AFTER_DAYS)).date().isoformat()
@@ -791,12 +848,17 @@ def components_reused(
     for c in listed:
         handles = component_handles(c.get("added") or [])
         closed_at = _moment(c.get("closed_at"))
-        used = closed_at is not None and any(_used_after(handles, records, closed_at) for records in sessions)
-        if not used and not (handles["commands"] or handles["skills"]):
+        repo = _repo_name(c.get("url"))
+        used = closed_at is not None and any(
+            _used_after(handles, records, closed_at)
+            for records in sessions
+            if not _built_it(records, repo, closed_at)
+        )
+        only_commands = bool(handles["commands"] or handles["skills"]) and not handles["imports"]
+        if closed_at is None or not (used or only_commands):
             cannot_tell += 1
             continue
-        age = (now - closed_at).days if closed_at else None
-        components.append({"url": c.get("url"), "reused": used, "days_since_close": age})
+        components.append({"url": c.get("url"), "reused": used, "days_since_close": (now - closed_at).days})
     reused = sum(1 for c in components if c["reused"])
     out = {
         "closed_completed": len(components) + cannot_tell,
@@ -1124,9 +1186,9 @@ def render(result: Mapping) -> str:
             "",
             f"Components reused: of {reuse['closed_completed']} component issues closed as completed between "
             f"{reuse['window'][0]} and {reuse['window'][1]}, {reuse['reused']} of the {reuse['traceable']} that can be "
-            "traced were used afterwards, by any session, its own repository's included (run or imported in a command, "
-            f"or a skill loaded); {reuse['cannot_tell']} cannot be told (closed by a commit, or a module no command "
-            "showed in use: imports written into files are not read)."
+            "traced were used afterwards by a session that did not build them (run or imported in a command, or a skill "
+            f"loaded); {reuse['cannot_tell']} cannot be told (closed by a commit, nothing a command names, or a module "
+            "no command showed in use: imports written into files, and subagents' calls, are not read)."
             + (" The list was cut short: more issues or files than one page." if reuse.get("truncated") else ""),
         ]
     c = result["corrections"]

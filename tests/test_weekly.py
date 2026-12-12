@@ -438,3 +438,46 @@ def test_gh_closed_components_raises_when_nothing_came_back(monkeypatch):
     monkeypatch.setattr(w.subprocess, "run", lambda argv, **kw: Done())
     with pytest.raises(RuntimeError, match="502"):
         w.gh_closed_components(since="a", until="b")
+
+
+def test_written_text_is_not_a_use_but_code_given_to_python_is():
+    h = w.component_handles(["src/pkg/tool.py", "scripts/run.sh"])
+    hit = lambda cmd, cwd="/w/pkg": w._used_after(  # noqa: E731
+        h, [{**_timed("2026-12-01T00:00:00Z", "Bash", command=cmd), "cwd": cwd}], NOW - timedelta(days=30))
+    for cmd in ('rg -n "import x|from pkg import tool" .', 'echo "done; python -m pkg.tool next"',
+                "git commit -m \"$(cat <<'EOF'\nUse python -m pkg.tool now.\nEOF\n)\"",
+                "gh pr create --body \"$(cat <<'EOF'\n- bash scripts/run.sh\nEOF\n)\"",
+                "cat > README.md <<'EOF'\nfrom pkg import tool\nEOF",
+                "cd /root/other && bash run.sh", "/opt/elsewhere/run.sh", "gh-tools pr"):
+        assert not hit(cmd), cmd
+    for cmd in ("python - <<'EOF'\nfrom pkg import tool\nEOF", "python -c \"from pkg.tool import f\"",
+                "scripts/run.sh --go", "timeout 60 bash scripts/run.sh", "sudo bash scripts/run.sh",
+                "(cd scripts; ./run.sh)", "source scripts/run.sh", "~/proj/scripts/run.sh",
+                "nohup python -m pkg.tool &"):
+        assert hit(cmd), cmd
+    assert hit("bash run.sh", cwd="/w/pkg/scripts")  # a bare name, from a call made in its folder
+
+
+def test_a_module_under_a_tools_or_bin_package_is_a_module_and_a_skill_under_claude_counts():
+    for path in ("src/pkg/tools/fetch.py", "pkg/scripts/__init__.py", "pkg/bin/cli.py"):
+        h = w.component_handles([path])
+        assert not h["commands"] and h["imports"], path
+    assert w.component_handles([".claude/skills/foo/SKILL.md"])["skills"] == ["foo"]
+    assert w.component_handles([".claude/hooks/x.py"]) == {"commands": [], "imports": [], "skills": []}
+
+
+def test_a_mixed_component_unseen_cannot_be_told_and_the_building_session_is_not_a_reuse():
+    closed = [
+        {"url": "https://github.com/o/pkg/issues/1", "closed_at": "2026-11-05T12:00:00Z",
+         "added": ["src/pkg/core.py", "docker/entrypoint.sh"]},  # a module and a script, neither seen
+        {"url": "https://github.com/o/pkg/issues/2", "closed_at": "2026-11-05T12:00:00Z",
+         "added": ["scripts/release.sh"]},  # used only by the session that built it
+    ]  # fmt: skip
+    builder = [{**_timed("2026-11-05T10:00:00Z", "Edit", file_path="/w/pkg/scripts/release.sh"), "cwd": "/w/pkg"},
+               {**_timed("2026-11-05T13:00:00Z", "Bash", command="bash scripts/release.sh"), "cwd": "/w/pkg"}]
+    out = w.components_reused(days=30, now=NOW, sessions=[("builder", builder)], closed=lambda **kw: closed)
+    assert (out["cannot_tell"], out["traceable"], out["reused"]) == (1, 1, 0)
+    later = [{**_timed("2026-11-09T10:00:00Z", "Bash", command="bash scripts/release.sh"), "cwd": "/w/pkg"}]
+    out = w.components_reused(days=30, now=NOW, sessions=[("builder", builder), ("later", later)],
+                              closed=lambda **kw: closed)
+    assert out["reused"] == 1  # a later session in the same repository is a reuse
