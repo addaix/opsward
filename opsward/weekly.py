@@ -79,6 +79,9 @@ TRIGGERS = ("trigger-prompt", "trigger-fix-commit")
 #: The ``strength`` the fix-at-source hook gives a ``trigger-prompt`` that never arms its Stop
 #: check (a standing-instruction phrasing): no ``writeback-seen`` can follow it.
 WEAK = "weak"
+#: How :func:`corrections` counts its triggers. A past result without it counted every prompt,
+#: so its value is not compared with this one (:func:`weekly` leaves it out of ``previous``).
+CORRECTIONS_BASIS = "resolvable"
 COMPONENT_TITLE = "Component:"
 
 #: One transcript: ``(session_id, records)``.
@@ -481,8 +484,9 @@ def resolvable(event: Mapping) -> bool:
 
 def corrections(events: Iterable[Mapping], *, days: float, now: datetime) -> dict:
     """Number 5: corrections written back (``writeback-seen``) over the triggers a write-back
-    can resolve (:func:`resolvable`), in the window; ``weak`` counts the prompts left out and
-    ``unrated`` the prompts logged before the hook rated strength (counted)."""
+    can resolve (:func:`resolvable`), in the window. ``weak`` counts the prompts left out,
+    ``unrated`` the prompts with no strength the hook writes (logged before it rated strength:
+    counted), and ``surplus`` the write-backs beyond the triggers, which the ratio leaves out."""
     since = (
         (now - timedelta(days=days)).replace(tzinfo=None).isoformat(timespec="seconds")
     )
@@ -493,7 +497,8 @@ def corrections(events: Iterable[Mapping], *, days: float, now: datetime) -> dic
     return {
         "triggers": triggers, "writebacks": kinds["writeback-seen"], "stop_blocks": kinds["stop-block"],
         "weak": sum(e.get("strength") == WEAK for e in prompts),
-        "unrated": sum("strength" not in e for e in prompts),
+        "unrated": sum(e.get("strength") not in ("strong", WEAK) for e in prompts),
+        "surplus": max(0, kinds["writeback-seen"] - triggers), "basis": CORRECTIONS_BASIS,
         "ratio": _ratio(min(kinds["writeback-seen"], triggers), triggers),
     }  # fmt: skip
 
@@ -787,6 +792,10 @@ def weekly(
     ).expanduser()
     today = now.date().isoformat()
     previous = _previous(folder, today)
+    if previous and (previous.get("corrections") or {}).get("basis") != CORRECTIONS_BASIS:
+        numbers = dict(previous.get("numbers") or {})
+        numbers.pop("corrections", None)  # counted on another basis: not comparable
+        previous = {**previous, "numbers": numbers}
     result["previous"] = (
         {
             "at": previous.get("at"),
@@ -856,10 +865,19 @@ def render(result: Mapping) -> str:
             f"Component issues: not counted ({result['component_issues']['error']}).",
         ]
     c = result["corrections"]
+    notes = [
+        text
+        for n, text in (
+            (c.get("weak", 0), f"{c.get('weak', 0)} weak prompts not counted"),
+            (c.get("unrated", 0), f"{c.get('unrated', 0)} prompts logged before strength was recorded, counted"),
+            (c.get("surplus", 0), f"{c.get('surplus', 0)} write-backs beyond the triggers"),
+        )
+        if n
+    ]
     lines += [
         "",
         f"Corrections: {c['triggers']} triggers, {c['writebacks']} written back, {c['stop_blocks']} stop blocks"
-        f" ({c.get('weak', 0)} weak prompts not counted).",
+        + (f" ({'; '.join(notes)})." if notes else "."),
     ]
     lines += ["", "## One proposed target condition", "", result["proposal"]["text"], "",
               "The change is yours to pick: make one, at the highest rung of the mechanism ladder that fits, and measure it next week."]  # fmt: skip
