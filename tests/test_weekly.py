@@ -549,3 +549,24 @@ def test_a_sibling_repository_is_not_a_worktree_and_cd_is_followed_faithfully():
     assert reused("/w/pkg", "bash /w/other/scripts/release.sh") == 0  # an absolute path elsewhere wins
     assert reused("/w/other", "bash /w/pkg/scripts/release.sh") == 1
     assert w._in_repo("/w/pkg-other/x", "pkg") is False and w._in_repo("/root/worktrees/a/pkg-x/y", "pkg") is True
+
+
+def test_command_substitution_home_and_one_segment_subshells():
+    closed = [{"url": "https://github.com/o/pkg/issues/1", "closed_at": "2026-11-05T12:00:00Z",
+               "added": ["scripts/release.sh"]}]
+
+    def reused(cwd, command):
+        rec = {**_timed("2026-11-09T10:00:00Z", "Bash", command=command), "cwd": cwd}
+        return w.components_reused(days=30, now=NOW, sessions=[(0, [rec])], closed=lambda **kw: closed)["reused"]
+
+    assert reused("/w/other", "cd /w/pkg && export V=$(cat VERSION) && bash scripts/release.sh") == 1
+    assert reused("/w/other", "cd ~/proj/pkg && bash scripts/release.sh") == 1
+    assert reused("/w/pkg", "cd ~/proj/other && bash scripts/release.sh") == 0
+    assert reused("/w/pkg", "cd - && bash scripts/release.sh") == 0
+    assert reused("/w/other", "(cd /w/pkg/sub) ; bash scripts/release.sh") == 0
+    assert reused("/w/other", "ROOT=/w/pkg/scripts/x bash scripts/release.sh") == 0
+    assert reused("/w/pkg", "bash ~/proj/other/scripts/release.sh") == 0
+    assert reused("/w/other", "bash ~/proj/pkg/scripts/release.sh") == 1
+    assert reused("/w/other", "(cd /w/pkg && bash scripts/release.sh)") == 1
+    assert reused("/w/other", "(cd /w/pkg && export V=$(cat VERSION) && bash scripts/release.sh)") == 1
+    assert reused("/w/other", "X=/w/pkg/scripts/release.sh bash scripts/release.sh") == 0

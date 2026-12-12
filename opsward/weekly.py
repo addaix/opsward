@@ -717,7 +717,8 @@ def component_handles(added: Iterable[str]) -> dict[str, list]:
             bare = rf"(?:{_INTERPRETERS[p.suffix]}(?:\s+-\S+)*\s+(?:\./)?|\./){name}"
             words.add(p.name)
             commands.append({"named": re.compile(rf"^{_LAUNCH}{named}(?:\s|$|\))"),
-                             "bare": re.compile(rf"^{_LAUNCH}{bare}(?:\s|$|\))"), "folder": p.parent.name})
+                             "bare": re.compile(rf"^{_LAUNCH}{bare}(?:\s|$|\))"), "folder": p.parent.name,
+                             "name": p.name})
             continue
         if p.suffix != ".py":
             continue
@@ -790,30 +791,45 @@ def _in_repo(path: str, repo: str | None) -> bool:
 _CD = re.compile(r"^\(?\s*cd\s+(\S+?)/?$")
 
 
+_HOME = PurePath("/~")  # where ~ points: a folder of no repository, below which ~/x keeps its names
+_UNKNOWN = PurePath("/?")  # after cd -, or to a quoted target: no repository
+
+
+def _go(here: PurePath, target: str) -> PurePath:
+    """The folder ``cd target`` leads to from ``here``."""
+    if target in ("-", "''") or "''" in target:
+        return _UNKNOWN
+    if target == "~" or target.startswith("~/"):
+        return PurePath(posixpath.normpath(str(_HOME / target[2:]))) if target != "~" else _HOME
+    return PurePath(posixpath.normpath(str(here / target)))
+
+
 def _runs(handle: Mapping, segments: list[str], cwd: str, repo: str | None) -> bool:
-    """Whether a script handle is run in ``segments`` from the component's own repository: the call's
-    folder (its cwd, followed through ``cd``; a ``cd`` inside ``( … )`` ends with it) is in a checkout of
-    it, or the script's path goes through one; another repository's ``scripts/run.sh`` is not this one.
+    """Whether a script handle is run in ``segments`` from the component's own repository: the script's
+    path, joined to the call's folder (its cwd, followed through ``cd``; a ``cd`` inside ``( … )`` ends
+    with it), goes through a checkout of it; another repository's ``scripts/run.sh`` is not this one.
     With no ``repo`` known, any run counts."""
-    here = outside = PurePath(cwd or "/")
+    here = PurePath(cwd or "/")
+    saved: list[PurePath] = []
     for s in segments:
-        moved = _CD.match(s)
+        opens = s.lstrip().startswith("(")
+        if opens:
+            saved.append(here)
+        moved = _CD.match(s.rstrip(")").rstrip())
         if moved:
-            if s.lstrip().startswith("("):
-                outside = here
-            target = moved.group(1)
-            if target not in ("''", "-", "~") and not target.startswith("~/"):  # quoted, back, home: not followed
-                here = PurePath(posixpath.normpath(str(here / target)))
-            continue
-        named = handle["named"].search(s)
-        bare = here.name == handle["folder"] and handle["bare"].search(s)
-        if named or bare:
-            path = re.search(r"\S*" + re.escape(handle["folder"]) + r"/\S+", s) if named else None
-            ran_from = here / path.group(0) if path else here  # an absolute script path replaces the folder
-            if _in_repo(posixpath.normpath(str(ran_from)), repo):
-                return True
-        if s.rstrip().endswith(")"):
-            here = outside
+            here = _go(here, moved.group(1))
+        else:
+            named = handle["named"].search(s)
+            bare = here.name == handle["folder"] and handle["bare"].search(s)
+            tokens = re.findall(rf"\S*{re.escape(handle['folder'])}/{re.escape(handle['name'])}", named.group(0)) if named else []
+            if named or bare:
+                path = tokens[-1] if tokens else ""  # the script comes last in the match, after any VAR=value
+                ran_from = _go(here, path.lstrip("(")) if path else here
+                if _in_repo(str(ran_from), repo):
+                    return True
+        closes = s.count(")") - s.count("(") + (1 if opens else 0)  # a subshell's own ")" (not a $( … ))
+        while closes > 0 and saved:
+            here, closes = saved.pop(), closes - 1
     return False
 
 
