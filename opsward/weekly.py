@@ -678,16 +678,19 @@ _NOT_A_USE = re.compile(
     r"^\s*\(?\s*(?:rg|grep|egrep|ag|ack|git|gh|echo|printf|cat|less|head|tail|sed|awk|ls|wc|diff|vim?|nano)(?=\s|$)"
 )
 _SEGMENT = re.compile(r"\n|;|&&|\|\||\|")
-_PREFIXES = r"(?:\w+=\S*\s+|timeout\s+\S+\s+|sudo\s+|nohup\s+|time\s+|exec\s+|xargs(?:\s+-\S+)*\s+)*"
+#: What may come before the program a segment runs: assignments, wrappers, and the shell words that start a
+#: command inside a loop or a condition (``for …; do bash x.sh``, ``if …; then``, ``! cmd``).
+_PREFIXES = (
+    r"(?:\w+=\S*\s+|timeout\s+\S+\s+|sudo\s+|nohup\s+|time\s+|exec\s+|xargs(?:\s+-\S+)*\s+"
+    r"|env(?:\s+-\S+)*\s+|watch(?:\s+-n\s*\S+|\s+-\S+)*\s+|(?:do|then|else|elif|if|while|until)\s+|!\s+)*"
+)
 _LAUNCH = rf"(?:\(\s*)?{_PREFIXES}(?:uv\s+run\s+|uvx\s+)?"
-_HEREDOC = re.compile(r"<<-?\s*(['\"]?)(\w+)\1[^\n]*\n(.*?)\n\s*\2\s*(?:\n|$)", re.S)
-_PYTHON_C = re.compile(
-    r"\bpython[\d.]*(?:\s+-\S+)*\s+-c\s+(?:'([^']*)'|\"((?:\\.|[^\"\\])*)\")", re.S
-)
-_QUOTED = re.compile(r"'[^']*'|\"(?:\\.|[^\"\\])*\"", re.S)
-_PYTHON_LINE = re.compile(
-    r"(?:^|[;&|(]\s*)\S*python[\d.]*(?:\s+-\S+)*\s+-\s*<<|\bpython[\d.]*\s*<<"
-)
+#: A heredoc's opening (``<<EOF``, ``<<-'EOF'``, ``<< "EOF"``), matched where a ``<<`` stands outside quotes.
+_HEREDOC_OPEN = re.compile(r"<<(-?)\s*(?:'([^'\n]+)'|\"([^\"\n]+)\"|([\w.-]+))")
+_PYTHON_C = re.compile(r"\bpython[\d.]*(?:\s+-\S+)*\s+-c\s+(?:'([^']*)'|\"((?:\\.|[^\"\\])*)\")")
+#: A line that gives Python its code on standard input: ``python - <<EOF``, ``cat <<EOF | python -``,
+#: ``uv run python - <<EOF``, ``python <<EOF``.
+_PYTHON_READER = re.compile(r"\bpython[\d.]*(?:\s+-\S+)*\s+-(?=\s|$|<)|\bpython[\d.]*\s*<<")
 
 
 def _package_parts(path: PurePath) -> list[str]:
@@ -775,33 +778,102 @@ def component_handles(added: Iterable[str]) -> dict[str, list]:
     }
 
 
+#: What :func:`_mask` hides: a quoted string (to its end when never closed), or a ``#`` comment, which starts
+#: a word.
+_FILL = {'"': "\0", "'": "\1"}
+_HIDDEN = re.compile(r"'[^']*(')?|\"(?:\\.|[^\"\\])*(\")?|(?<![^\s;&|(])#[^\n]*")
+
+
+def _mask(text: str, *, inside: str = "") -> tuple[str, str]:
+    """``text`` with the inside of each quoted string hidden (``\\0`` in double quotes, ``\\1`` in single
+    quotes; the quotes kept, so positions hold) and each ``#`` comment turned to spaces: what is left is what
+    the shell reads as words. ``inside`` is the quote ``text`` starts in (a string opened on an earlier line);
+    the quote it ends in is returned with it.
+
+    >>> _mask("a 'b c' d # e")
+    ("a '\\x01\\x01\\x01' d    ", '')
+    >>> _mask('x" y "z', inside='"')
+    ('\\x00" y "\\x00', '"')
+    """
+    head = ""
+    if inside:
+        closing = re.compile(r"[^']*'" if inside == "'" else r"(?:\\.|[^\"\\])*\"").match(text)
+        if not closing:
+            return _FILL[inside] * len(text), inside
+        head, text = _FILL[inside] * (closing.end() - 1) + inside, text[closing.end():]
+    state = [""]
+
+    def hide(m: re.Match) -> str:
+        found = m.group(0)
+        if found[0] == "#":
+            return " " * len(found)
+        closed = bool(m.group(1) or m.group(2))
+        state[0] = "" if closed else found[0]
+        return found[0] + _FILL[found[0]] * (len(found) - 1 - closed) + (found[0] if closed else "")
+
+    return head + _HIDDEN.sub(hide, text), state[0]
+
+
+def _heredocs(command: str) -> tuple[str, list[str]]:
+    """``command`` with each heredoc body taken out (its lines left empty), and the bodies a Python reader on
+    the opening line takes as code (:data:`_PYTHON_READER`). The body ends at a line holding only its word
+    (after tabs, for ``<<-``), or the word and a ``)`` closing a ``$( … )``; a body never closed runs to the
+    end, as the shell reads it. Each line is looked at once."""
+    lines, code, out, i, inside = command.split("\n"), [], [], 0, ""
+    while i < len(lines):
+        line = lines[i]
+        out.append(line)
+        i += 1
+        masked, inside = _mask(line, inside=inside)
+        for at in (m.start() for m in re.finditer("<<", line)):
+            quoted = masked[at] != "<"
+            if quoted and not (masked[at] == "\0" and "$(" in line[:at]):
+                continue  # in quotes, but for a "$( … )": a command substitution reads its heredocs
+            opening = _HEREDOC_OPEN.match(line, at)
+            if not opening:
+                continue
+            word, body = opening.group(2) or opening.group(3) or opening.group(4), []
+            while i < len(lines):
+                end = lines[i].lstrip("\t") if opening.group(1) else lines[i]
+                if end.strip() == word or re.fullmatch(rf"\s*{re.escape(word)}\s*\).*", end):
+                    break
+                body.append(lines[i])
+                out.append("")
+                i += 1
+            reader = line[line.rfind("$(", 0, at):] if quoted else masked
+            if _PYTHON_READER.search(reader):
+                code.append("\n".join(body))
+            if i < len(lines):  # the terminator: keep what follows the word (a closing ")")
+                rest = lines[i].split(word, 1)[1] if word in lines[i] else ""
+                out.append(rest)
+                inside = _mask(rest, inside=inside)[1]
+                i += 1
+    return "\n".join(out), code
+
+
 def _command_parts(command: str) -> tuple[list[str], list[str]]:
     """A Bash command as what it runs and what it says: ``(segments, code)``.
 
-    Heredoc bodies and quoted text are not run (a commit message, a PR body, a file written with
-    ``cat > f <<EOF``, a grep pattern), so they are taken out before the command is split; only the code
-    given to Python (``python -c '...'``, ``python - <<EOF``) is kept, as ``code``. Segments that only
-    read, search, print or record text are dropped.
+    Heredoc bodies, quoted text and ``#`` comments are not run (a commit message, a PR body, a file written
+    with ``cat > f <<EOF``, a grep pattern), so they are taken out before the command is split; only the code
+    given to Python (``python -c '...'`` outside quotes, ``python - <<EOF``) is kept, as ``code``. Segments
+    that only read, search, print or record text are dropped. Not read: what ``find -exec`` or ``ssh host
+    '…'`` runs.
 
     >>> _command_parts('rg "from pkg import x|y" . && python -m pkg.tool; git commit -m "pkg tool"')
     (['python -m pkg.tool'], [])
     >>> _command_parts("python -c 'import pkg.tool'")[1]
     ['import pkg.tool']
+    >>> _command_parts("git commit -m \\"run python -c 'import pkg.tool'\\"")
+    ([], [])
     """
-    code = []
-
-    def heredoc(m: re.Match) -> str:
-        opening = command[: m.start()].rsplit("\n", 1)[-1]
-        if _PYTHON_LINE.search(opening + "<<"):
-            code.append(m.group(3))
-        return "\n"
-
-    text = _HEREDOC.sub(heredoc, command)
-    code += [a or b for a, b in _PYTHON_C.findall(text)]
-    text = _QUOTED.sub("''", text)
-    segments = [
-        s.strip() for s in _SEGMENT.split(text) if s.strip() and not _NOT_A_USE.match(s)
-    ]
+    text, code = _heredocs(command)
+    masked = _mask(text)[0]
+    for m in _PYTHON_C.finditer(masked):  # found where the shell reads words; its argument read from the text
+        start, end = m.span(1) if m.group(1) is not None else m.span(2)
+        code.append(text[start:end])
+    words = re.sub("[\0\1]+", "", masked)  # each quoted string is now '' or ""
+    segments = [s.strip() for s in _SEGMENT.split(words) if s.strip() and not _NOT_A_USE.match(s)]
     return segments, code
 
 
@@ -830,7 +902,7 @@ def _in_repo(path: str, repo: str | None) -> bool:
     )
 
 
-_CD = re.compile(r"^\(?\s*cd\s+(\S+?)/?$")
+_CD = re.compile(r"^\(?\s*(?:cd|pushd)\s+(\S+?)/?$")
 
 
 _HOME = PurePosixPath(

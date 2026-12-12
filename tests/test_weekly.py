@@ -570,3 +570,69 @@ def test_command_substitution_home_and_one_segment_subshells():
     assert reused("/w/other", "(cd /w/pkg && bash scripts/release.sh)") == 1
     assert reused("/w/other", "(cd /w/pkg && export V=$(cat VERSION) && bash scripts/release.sh)") == 1
     assert reused("/w/other", "X=/w/pkg/scripts/release.sh bash scripts/release.sh") == 0
+
+
+# --- remaining misses and over-counts (#123) --------------------------------------------------------------------
+
+
+def _hit(handles, cmd, cwd="/w/pkg"):
+    rec = {**_timed("2026-12-01T00:00:00Z", "Bash", command=cmd), "cwd": cwd}
+    return w._used_after(handles, w._calls([rec]), NOW - timedelta(days=30))
+
+
+def test_python_c_inside_quoted_text_is_not_code():
+    h = w.component_handles(["src/pkg/tool.py"])
+    assert not _hit(h, "git commit -m \"docs: run python -c 'import pkg.tool'\"")
+    assert not _hit(h, "echo 'python -c \"import pkg.tool\"'")
+    assert _hit(h, "python -c 'import pkg.tool' && git commit -m \"python -c 'x'\"")
+    assert w._command_parts("python3 -c \"from pkg.tool import f; print('a;b')\"")[1] == [
+        "from pkg.tool import f; print('a;b')"]
+
+
+def test_loops_conditions_env_watch_and_pushd_launch_a_script():
+    h = w.component_handles(["scripts/run.sh"])
+    for cmd in ("for f in a b; do bash scripts/run.sh $f; done", "if true; then bash scripts/run.sh; fi",
+                "if false; then :; else bash scripts/run.sh; fi", "if false; then :; elif bash scripts/run.sh; then :; fi",
+                "if bash scripts/run.sh; then :; fi", "while bash scripts/run.sh; do :; done", "! bash scripts/run.sh",
+                "env X=1 bash scripts/run.sh", "env -i PATH=/bin bash scripts/run.sh", "watch -n 5 bash scripts/run.sh",
+                "pushd scripts && ./run.sh"):
+        assert _hit(h, cmd), cmd
+
+
+def test_a_comment_with_an_apostrophe_does_not_hide_the_run():
+    h = w.component_handles(["scripts/run.sh"])
+    assert _hit(h, "# don't forget the flag\nbash scripts/run.sh --go")
+    assert _hit(h, "ls  # it's here\nbash scripts/run.sh")
+    assert not _hit(h, "# bash scripts/run.sh")
+    assert _hit(h, "echo a#b; bash scripts/run.sh")  # a # inside a word is no comment
+
+
+def test_heredocs_to_python_on_a_pipeline_and_odd_terminators():
+    h = w.component_handles(["src/pkg/tool.py", "scripts/run.sh"])
+    for cmd in ("cat <<EOF | python -\nfrom pkg import tool\nEOF", "uv run python - <<'EOF'\nimport pkg.tool\nEOF",
+                "VAR=x python - <<EOF\nfrom pkg.tool import f\nEOF", "python3 <<EOF\nimport pkg.tool\nEOF",
+                "python - <<-EOF\n\timport pkg.tool\n\tEOF"):
+        assert _hit(h, cmd), cmd
+    assert w._command_parts("x=$(python - <<'EOF'\nimport pkg.tool\nEOF)\nls")[1] == ["import pkg.tool"]
+    for cmd in ("cat > notes.md <<'EOF'\nbash scripts/run.sh\n", "cat > f <<EOF\nbash scripts/run.sh\nEOF)",
+                "cat > f <<'E O'\nbash scripts/run.sh"):  # unclosed, or closed with a ")": the body is never run
+        assert not _hit(h, cmd), cmd
+    assert _hit(h, "cat > f <<EOF\ntext\nEOF\nbash scripts/run.sh")  # what follows the terminator is run
+
+
+def test_an_unmatched_heredoc_marker_is_read_in_linear_time():
+    import time
+
+    command = "\n".join(f"echo a << b{i}" for i in range(2000))
+    start = time.perf_counter()
+    w._command_parts(command)
+    w._command_parts("x << " * 4000)
+    assert time.perf_counter() - start < 1.0
+
+
+def test_quotes_across_lines_and_heredocs_in_a_command_substitution():
+    h = w.component_handles(["src/pkg/tool.py", "scripts/run.sh"])
+    assert _hit(h, 'git commit -m "title\n\nbody" && python3 - <<\'EOF\'\nimport pkg.tool\nEOF')
+    assert _hit(h, "gh pr create --body \"$(cat <<'EOF'\nIt's \"odd\nEOF\n)\" && bash scripts/run.sh")
+    assert w._command_parts("x=\"$(python - <<'EOF'\nimport pkg.tool\nEOF\n)\"")[1] == ["import pkg.tool"]
+    assert not _hit(h, "echo 'a <<EOF\nbash scripts/run.sh\nEOF'")  # a << in single quotes opens nothing
