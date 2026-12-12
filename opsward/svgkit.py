@@ -8,39 +8,74 @@ wrap. Primitive cards (:mod:`opsward.svgcard`) are drawn with it, and so can any
 that should look like the same family (a map of the agents that links to their cards).
 
 - **Colour:** :data:`KIND_COLOURS` (a skill, an agent, a hook, a group always look the
-  same) and the neutral :data:`TOKENS`; :func:`style_block` emits them as classes, scoped
-  under one root class so two drawings inlined in one page cannot restyle each other.
-- **Text:** :func:`text_width` from a measured per-character table
-  (``data/char_widths.json``: the widest of the common system faces, measured in a
-  browser), :func:`wrap` (no one-word last line, over-long words broken),
-  :func:`wrap_path`, :func:`wrap_name`, :func:`fit_size`, and :func:`esc`, which also
-  drops the characters XML 1.0 forbids.
+  same), :data:`ALERT`, and svgtype's neutral :data:`TOKENS`; :func:`style_block` emits
+  them as classes through :func:`svgtype.style_block`: scoped under one root class so two
+  drawings inlined in one page cannot restyle each other, each colour
+  ``var(--opsward-<token>, #hex)``, dark by ``prefers-color-scheme`` or ``data-theme``.
+- **Text:** measuring and wrapping come from svgtype (:func:`text_width`, :func:`wrap`,
+  :func:`wrap_path`, :func:`wrap_name`, :func:`fit_size`, :func:`esc`), re-exported here.
 - **Marks:** :func:`text`, :func:`caps`, :func:`icon` (Lucide; ``icons=`` adds or overrides
   some), :func:`chips`.
 - **Thumbnail:** :func:`thumb`, a square tile (kind icon, kind word, name) in the same
   classes, for lists and link previews where a whole card is too tall.
 
-Nothing here knows about cards. Standard library only.
+Nothing here knows about cards. Standard library and svgtype only (addaix/opsward#113).
 """
 
 from __future__ import annotations
 
-import html
-import json
 import re
-from functools import lru_cache
-from pathlib import Path
 from typing import Iterable, Mapping
 
-# ------------------------------------------------------------------------- type
-SANS = (
-    "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif"
+from svgtype import (
+    CAPS_TRACK,
+    CODE_EM,
+    FONTS,
+    MONO,
+    MONO_ADVANCE,
+    RULES,
+    SANS,
+    TOKENS,
+    caps_width,
+    esc,
+    fit_size,
+    merge_themes,
+    text_width,
+    wrap,
+    wrap_name,
+    wrap_path,
 )
-MONO = "ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace"
-FONTS = {"sans": SANS, "mono": MONO}
-CAPS_TRACK = 0.08  # em of letter-spacing on capitals labels
-CODE_EM = 0.92  # `code` spans inside prose are set at this fraction of the prose size
-MONO_ADVANCE = 0.602
+from svgtype import style_block as _style_block
+
+__all__ = [  # what lives here, plus what svgcard and other drawings take from svgtype
+    "ALERT",
+    "CAPS_TRACK",
+    "CODE_EM",
+    "FONTS",
+    "ICONS",
+    "KIND_COLOURS",
+    "KIND_ICON",
+    "MONO",
+    "MONO_ADVANCE",
+    "ON_KIND",
+    "SANS",
+    "TOKENS",
+    "VAR_PREFIX",
+    "caps",
+    "caps_width",
+    "chips",
+    "esc",
+    "fit_size",
+    "icon",
+    "rich",
+    "style_block",
+    "text",
+    "text_width",
+    "thumb",
+    "wrap",
+    "wrap_name",
+    "wrap_path",
+]
 
 # ------------------------------------------------------------------------- colour
 #: Per kind: (light text/stroke, dark text/stroke, light tint, dark tint). Colour always
@@ -57,225 +92,58 @@ ALERT = ("#b42318", "#ff8a80", "#fdeceb", "#3a1614")
 ON_KIND = ("#ffffff", "#111214")  # text on a solid kind fill, light / dark
 KIND_ICON = {"skill": "book-open", "agent": "bot", "hook": "zap", "group": "boxes"}
 
-#: Neutral tokens per theme: ground, text, muted text, hairline, strong line, chip fill,
-#: soft fill. Muted text passes 5.4:1 on every fill; ``strong`` is for graphic lines (3:1).
-TOKENS = {
-    "light": dict(
-        bg="#fcfcfb",
-        fg="#17181b",
-        mut="#5c5d66",
-        border="#e3e3e7",
-        strong="#8b8c96",
-        chip="#ffffff",
-        soft="#f1f1f3",
-    ),
-    "dark": dict(
-        bg="#121315",
-        fg="#ececef",
-        mut="#a3a4ae",
-        border="#2b2c31",
-        strong="#6e6f7a",
-        chip="#191a1d",
-        soft="#1c1d21",
-    ),
-}
+#: Custom properties are named ``--opsward-<token>``, so a page that inlines a card can
+#: theme it on purpose without its own ``--bg`` restyling the card by accident.
+VAR_PREFIX = "opsward-"
 
 
-def _theme_rules(s: str, t: Mapping, mode: int) -> str:
-    rules = [
-        f"{s}.card{{fill:{t['bg']};stroke:{t['border']}}}",
-        f"{s}.fg{{fill:{t['fg']}}}{s}.mut{{fill:{t['mut']}}}",
-        f"{s}.rule{{stroke:{t['border']}}}{s}.rule2{{stroke:{t['strong']}}}",
-        f"{s}.chip{{fill:{t['chip']};stroke:{t['border']}}}{s}.soft{{fill:{t['soft']}}}",
-        f"{s}.ink{{fill:{t['fg']}}}{s}.onink{{fill:{t['bg']}}}{s}.arrow{{fill:{t['strong']}}}",
-        f"{s}.ico.fgs{{stroke:{t['fg']}}}{s}.ico.muts{{stroke:{t['mut']}}}{s}.ico.oninks{{stroke:{t['bg']}}}",
-        f"{s}.dashb{{fill:none;stroke:{t['strong']}}}",
-        f"{s}.inks{{stroke:{t['fg']}}}{s}.muts{{stroke:{t['mut']}}}{s}.cardf{{fill:{t['bg']}}}",
-        f"{s}.alert{{fill:{ALERT[mode]}}}{s}.alerts{{stroke:{ALERT[mode]}}}{s}.alertt{{fill:{ALERT[2 + mode]}}}",
-    ]
-    for k, v in KIND_COLOURS.items():
-        rules.append(
-            f"{s}.k-{k}{{fill:{v[mode]}}}{s}.ks-{k}{{stroke:{v[mode]}}}"
-            f"{s}.kt-{k}{{fill:{v[2 + mode]}}}{s}.kf-{k}{{fill:{v[mode]}}}"
-        )
-    rules.append(f"{s}.onk{{fill:{ON_KIND[mode]}}}")
-    return "".join(rules)
+def _accent_tokens() -> dict:
+    """The kind, alert and on-kind colours as theme tokens (``k-skill``, ``k-skill-tint``...)."""
+    accents = {**{f"k-{k}": v for k, v in KIND_COLOURS.items()}, "alert": ALERT}
+    return {
+        mode: {
+            **{name: v[i] for name, v in accents.items()},
+            **{f"{name}-tint": v[2 + i] for name, v in accents.items()},
+            "on-kind": ON_KIND[i],
+        }
+        for i, mode in enumerate(("light", "dark"))
+    }
+
+
+def _accent_rules() -> dict:
+    rules = {
+        ".alert": {"fill": "alert"},
+        ".alerts": {"stroke": "alert"},
+        ".alertt": {"fill": "alert-tint"},
+    }
+    for k in KIND_COLOURS:
+        rules[f".k-{k}"] = {"fill": f"k-{k}"}
+        rules[f".ks-{k}"] = {"stroke": f"k-{k}"}
+        rules[f".kt-{k}"] = {"fill": f"k-{k}-tint"}
+        rules[f".kf-{k}"] = {"fill": f"k-{k}"}
+    rules[".onk"] = {"fill": "on-kind"}
+    return rules
 
 
 def style_block(scope: str, *, tokens: Mapping = TOKENS) -> str:
     """The ``<style>`` element: every rule under ``.{scope}``, the root's class.
 
+    svgtype's neutral classes (``tokens``, its :data:`~svgtype.TOKENS` by default) plus
+    the kind and alert classes; colours as ``var(--opsward-<token>, #hex)``, dark by
+    ``prefers-color-scheme`` or ``data-theme`` on the root.
+
     >>> '.pc .fg{' in style_block('pc')
     True
     """
-    s = f".{scope} "
-    return (
-        "<style>"
-        f"{s}text{{font-family:{SANS}}}{s}.sans{{font-family:{SANS}}}{s}.mono{{font-family:{MONO}}}"
-        f"{s}.ico{{fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}}"
-        f"{s}.tnum{{font-variant-numeric:tabular-nums}}"
-        + _theme_rules(s, tokens["light"], 0)
-        + "@media (prefers-color-scheme:dark){"
-        + _theme_rules(s, tokens["dark"], 1)
-        + "}</style>"
+    return _style_block(
+        scope,
+        tokens=merge_themes(tokens, _accent_tokens()),
+        rules={**RULES, **_accent_rules()},
+        var_prefix=VAR_PREFIX,
     )
-
-
-# ------------------------------------------------------------------ measuring text
-@lru_cache(maxsize=1)
-def _widths() -> dict:
-    path = Path(__file__).parent / "data" / "char_widths.json"
-    return json.loads(path.read_text(encoding="utf-8"))
-
-
-def _table(face: str, weight: int) -> dict:
-    if face.endswith("-i"):
-        return _widths()[face[:-2] + "-italic"]
-    return _widths()[
-        face + ("" if weight < 600 else "-semibold" if weight < 700 else "-bold")
-    ]
-
-
-def _advance(s: str, size: float, face: str, weight: int) -> float:
-    if face == "mono":
-        return len(s) * MONO_ADVANCE * size
-    t = _table(face, weight)
-    return sum(t.get(ch, t["M"] * 0.8) for ch in s) * size
-
-
-def text_width(text: str, size: float, face: str = "sans", weight: int = 400) -> float:
-    """Estimated rendered width; backticked spans count as mono at :data:`CODE_EM`.
-
-    >>> text_width("abc", 10, "mono") == 3 * MONO_ADVANCE * 10
-    True
-    """
-    return sum(
-        _advance(seg, size * CODE_EM, "mono", 400)
-        if i % 2
-        else _advance(seg, size, face, weight)
-        for i, seg in enumerate(text.split("`"))
-    )
-
-
-def caps_width(text: str, size: float) -> float:
-    return _advance(text.upper(), size, "sans", 700) + len(text) * CAPS_TRACK * size
-
-
-def _break_word(
-    word: str, width: float, size: float, face: str, weight: int
-) -> list[str]:
-    """Cut a word wider than the column into pieces that fit."""
-    pieces, cur = [], ""
-    for ch in word:
-        if cur and text_width(cur + ch, size, face, weight) > width:
-            pieces.append(cur)
-            cur = ch
-        else:
-            cur += ch
-    return pieces + [cur]
-
-
-def _greedy(text: str, width: float, size: float, face: str, weight: int) -> list[str]:
-    lines, cur = [], ""
-    for word in text.split():
-        for piece in (
-            _break_word(word, width, size, face, weight)
-            if text_width(word, size, face, weight) > width
-            else [word]
-        ):
-            cand = f"{cur} {piece}" if cur else piece
-            if cur and text_width(cand, size, face, weight) > width:
-                lines.append(cur)
-                cur = piece
-            else:
-                cur = cand
-    if cur:
-        lines.append(cur)
-    out, open_tick = [], False  # keep `code` spans balanced on each line
-    for line in lines:
-        s = ("`" if open_tick else "") + line
-        open_tick = s.count("`") % 2 == 1
-        out.append(s + ("`" if open_tick else ""))
-    return out
-
-
-def wrap(
-    text: str, width: float, size: float, face: str = "sans", weight: int = 400
-) -> list[str]:
-    """Greedy word wrap that avoids a one-word last line when a narrower measure can.
-
-    >>> wrap("one two three", 1000, 10)
-    ['one two three']
-    >>> all(text_width(x, 15) <= 100 for x in wrap("w" * 60, 100, 15))
-    True
-    """
-    lines = _greedy(text, width, size, face, weight)
-    if len(lines) > 1 and " " not in lines[-1].strip():
-        for k in (0.95, 0.9, 0.85, 0.8, 0.75):
-            alt = _greedy(text, width * k, size, face, weight)
-            if len(alt) == len(lines) and " " in alt[-1].strip():
-                return alt
-    return lines
-
-
-def _wrap_tokens(tokens: Iterable[str], width: float, size: float) -> list[str]:
-    lines, cur = [], ""
-    for tok in tokens:
-        if cur and _advance((cur + tok).rstrip(), size, "mono", 400) > width:
-            lines.append(cur.rstrip())
-            cur = tok
-        else:
-            cur += tok
-    return lines + ([cur.rstrip()] if cur.strip() else [])
-
-
-def wrap_path(path: str, width: float, size: float) -> list[str]:
-    """Wrap a monospace path list, breaking only after ``/`` or a space."""
-    return _wrap_tokens(re.findall(r"[^/ ]*[/ ]?", path), width, size)
-
-
-def wrap_name(name: str, width: float, size: float) -> list[str]:
-    """Wrap a monospace identifier, breaking only after ``_``, ``-``, ``.`` or ``/``.
-
-    >>> wrap_name("prior_art_nudge.py", 103, 13.5)
-    ['prior_art_', 'nudge.py']
-    """
-    return _wrap_tokens(re.findall(r"[^_./-]*[_./-]?", name), width, size)
-
-
-def fit_size(
-    text: str,
-    width: float,
-    size: float,
-    *,
-    face: str = "mono",
-    weight: int = 700,
-    floor: float = 0.6,
-    caps: bool = False,
-) -> float:
-    """The largest size up to ``size`` (down to ``floor`` of it) at which ``text`` fits.
-
-    ``caps=True`` measures it as a :func:`caps` label (bold capitals plus tracking), whose
-    width is not ``text_width``'s.
-
-    >>> fit_size("abcdef", 200, 10, caps=True)
-    10
-    >>> fit_size("abcdef", 20, 10, caps=True) < 10
-    True
-    """
-    w = caps_width(text, size) if caps else text_width(text, size, face, weight)
-    return round(size if w <= width else max(size * floor, size * width / w), 1)
 
 
 # ------------------------------------------------------------------ marks
-_NOT_XML = re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f\ud800-\udfff￾￿]")
-
-
-def esc(s: str) -> str:
-    """Escape for XML text or attributes, dropping characters XML 1.0 forbids."""
-    return html.escape(_NOT_XML.sub("", s), quote=True)
-
-
 def rich(s: str) -> str:
     """Text content with `backticked` spans set in mono."""
     return "".join(

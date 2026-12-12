@@ -19,6 +19,7 @@ from opsward.cards import (
     svg_path,
     validate_card,
 )
+from opsward.svgcard import RENDER_VERSION
 
 SKILL_MD = """---
 name: demo
@@ -128,7 +129,11 @@ def test_unrendered_rerender_and_missing_source(skill_dir):
     svg.write_text("<svg/>")
     assert card_status(card).state == "unrendered"
     ack_card(card)
-    svg.write_text(svg.read_text().replace(" render 1 -->", " render 0 -->"))
+    old = svg.read_text().replace(
+        f" render {RENDER_VERSION} -->", f" render {RENDER_VERSION - 1} -->"
+    )
+    assert old != svg.read_text()
+    svg.write_text(old)
     st = card_status(card)
     assert st.state == "re-render" and not st.failing
     (skill_dir / "SKILL.md").unlink()
