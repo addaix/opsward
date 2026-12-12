@@ -42,7 +42,7 @@ from opsward.svgkit import (
 )
 
 #: Bump when the drawing changes, so committed cards read as "re-render" (not failing).
-RENDER_VERSION = 1
+RENDER_VERSION = 2  # 2: colours as var(--opsward-*), data-theme (opsward#113)
 SCOPE = "pc"
 W, PAD = 420, 20
 CW = W - 2 * PAD
