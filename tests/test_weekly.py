@@ -169,6 +169,31 @@ def test_corrections_recurred_counts_folders_where_a_correction_was_prompted_aga
     assert w.corrections_recurred([], days=30, now=NOW)["ratio"] is None
 
 
+def test_corrections_count_only_triggers_a_write_back_can_resolve():
+    ev = [
+        {"ts": "2026-11-20T10:00:00", "event": "trigger-prompt", "strength": "strong"},
+        {"ts": "2026-11-20T10:01:00", "event": "trigger-prompt", "strength": "weak"},  # never arms the stop
+        {"ts": "2026-11-20T10:02:00", "event": "trigger-prompt", "strength": "weak"},
+        {"ts": "2026-11-20T10:03:00", "event": "trigger-prompt"},  # logged before the hook rated strength: counted
+        {"ts": "2026-11-20T10:04:00", "event": "trigger-fix-commit"},
+        {"ts": "2026-11-20T10:05:00", "event": "writeback-seen"},
+        {"ts": "2026-11-20T10:06:00", "event": "writeback-seen"},
+        {"ts": "2026-09-01T10:00:00", "event": "trigger-prompt", "strength": "weak"},  # outside the window
+    ]
+    out = w.corrections(ev, days=7, now=NOW)
+    assert out == {"triggers": 3, "writebacks": 2, "stop_blocks": 0, "weak": 2, "unrated": 1, "ratio": 0.667}
+
+
+def test_a_weak_prompt_after_a_write_back_is_not_a_recurrence():
+    ev = [
+        {"ts": "2026-11-05T10:00:00", "event": "writeback-seen", "cwd": "/a"},
+        {"ts": "2026-11-10T10:00:00", "event": "trigger-prompt", "strength": "weak", "cwd": "/a"},
+        {"ts": "2026-11-05T10:00:00", "event": "writeback-seen", "cwd": "/b"},
+        {"ts": "2026-11-10T10:00:00", "event": "trigger-prompt", "strength": "strong", "cwd": "/b"},
+    ]
+    assert w.corrections_recurred(ev, days=30, now=NOW.replace(tzinfo=None))["recurred"] == 1
+
+
 def test_component_issues_acted_on_looks_at_issues_a_week_old_and_asks_for_closed_ones():
     asked = []
 
