@@ -494,10 +494,16 @@ def comparable(previous: Mapping | None) -> Mapping | None:
     {'corrections': 0.2}
     """
     stored = (previous or {}).get("corrections")
-    if not previous or (isinstance(stored, Mapping) and stored.get("basis") == CORRECTIONS_BASIS):
+    if not previous or (
+        isinstance(stored, Mapping) and stored.get("basis") == CORRECTIONS_BASIS
+    ):
         return previous
     out = dict(previous)
-    for part, key in (("numbers", "corrections"), ("guards", "corrections_recurred"), ("reported", "corrections")):
+    for part, key in (
+        ("numbers", "corrections"),
+        ("guards", "corrections_recurred"),
+        ("reported", "corrections"),
+    ):
         if isinstance(out.get(part), Mapping):
             out[part] = {k: v for k, v in out[part].items() if k != key}
     return out

@@ -372,7 +372,9 @@ def run(
             **{k: reported.get(k, v) for k, v in still.items()},
             **{t.key: t.value for t in found},
         }
-    elif (reported or stored.get("reported")) and not still:  # a report on another basis still stands
+    elif (
+        reported or stored.get("reported")
+    ) and not still:  # a report on another basis still stands
         out["spoke"], out["cleared"] = True, True
         body = f"{MARKER}\n\nAll clear: no number is past a threshold now.\n"
         if repo:
