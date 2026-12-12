@@ -570,3 +570,156 @@ def test_command_substitution_home_and_one_segment_subshells():
     assert reused("/w/other", "(cd /w/pkg && bash scripts/release.sh)") == 1
     assert reused("/w/other", "(cd /w/pkg && export V=$(cat VERSION) && bash scripts/release.sh)") == 1
     assert reused("/w/other", "X=/w/pkg/scripts/release.sh bash scripts/release.sh") == 0
+
+
+# --- remaining misses and over-counts (#123) --------------------------------------------------------------------
+
+
+def _hit(handles, cmd, cwd="/w/pkg"):
+    rec = {**_timed("2026-12-01T00:00:00Z", "Bash", command=cmd), "cwd": cwd}
+    return w._used_after(handles, w._calls([rec]), NOW - timedelta(days=30))
+
+
+def test_python_c_inside_quoted_text_is_not_code():
+    h = w.component_handles(["src/pkg/tool.py"])
+    assert not _hit(h, "git commit -m \"docs: run python -c 'import pkg.tool'\"")
+    assert not _hit(h, "echo 'python -c \"import pkg.tool\"'")
+    assert _hit(h, "python -c 'import pkg.tool' && git commit -m \"python -c 'x'\"")
+    assert w._command_parts("python3 -c \"from pkg.tool import f; print('a;b')\"")[1] == [
+        "from pkg.tool import f; print('a;b')"]
+
+
+def test_loops_conditions_env_watch_and_pushd_launch_a_script():
+    h = w.component_handles(["scripts/run.sh"])
+    for cmd in ("for f in a b; do bash scripts/run.sh $f; done", "if true; then bash scripts/run.sh; fi",
+                "if false; then :; else bash scripts/run.sh; fi", "if false; then :; elif bash scripts/run.sh; then :; fi",
+                "if bash scripts/run.sh; then :; fi", "while bash scripts/run.sh; do :; done", "! bash scripts/run.sh",
+                "env X=1 bash scripts/run.sh", "env -i PATH=/bin bash scripts/run.sh", "watch -n 5 bash scripts/run.sh",
+                "pushd scripts && ./run.sh"):
+        assert _hit(h, cmd), cmd
+
+
+def test_a_comment_with_an_apostrophe_does_not_hide_the_run():
+    h = w.component_handles(["scripts/run.sh"])
+    assert _hit(h, "# don't forget the flag\nbash scripts/run.sh --go")
+    assert _hit(h, "ls  # it's here\nbash scripts/run.sh")
+    assert not _hit(h, "# bash scripts/run.sh")
+    assert _hit(h, "echo a#b; bash scripts/run.sh")  # a # inside a word is no comment
+
+
+def test_heredocs_to_python_on_a_pipeline_and_odd_terminators():
+    h = w.component_handles(["src/pkg/tool.py", "scripts/run.sh"])
+    for cmd in ("cat <<EOF | python -\nfrom pkg import tool\nEOF", "uv run python - <<'EOF'\nimport pkg.tool\nEOF",
+                "VAR=x python - <<EOF\nfrom pkg.tool import f\nEOF", "python3 <<EOF\nimport pkg.tool\nEOF",
+                "python - <<-EOF\n\timport pkg.tool\n\tEOF"):
+        assert _hit(h, cmd), cmd
+    assert w._command_parts("x=$(python - <<'EOF'\nimport pkg.tool\nEOF)\nls")[1] == ["import pkg.tool"]
+    for cmd in ("cat > notes.md <<'EOF'\nbash scripts/run.sh\n", "cat > f <<EOF\nbash scripts/run.sh\nEOF)",
+                "cat > f <<'E O'\nbash scripts/run.sh"):  # unclosed, or closed with a ")": the body is never run
+        assert not _hit(h, cmd), cmd
+    assert _hit(h, "cat > f <<EOF\ntext\nEOF\nbash scripts/run.sh")  # what follows the terminator is run
+
+
+def _seconds(command):
+    import time
+
+    start = time.perf_counter()
+    w._command_parts(command)
+    return time.perf_counter() - start
+
+
+def _best(fn, text, runs=3):
+    import time
+
+    best = float("inf")
+    for _ in range(runs):
+        start = time.perf_counter()
+        fn(text)
+        best = min(best, time.perf_counter() - start)
+    return best
+
+
+def test_odd_input_is_read_in_linear_time():
+    units = ("echo a << b{}\n", "x <<a ", "x << ", "\"$(x <<a \" ", "| a=b ", "(", "$(echo $(", "x=$(( (1) << 2 )) ",
+             "'$(' <<a ", "case a in a) x <<a ")
+    for unit in units:
+        small, large = (_best(w._command_parts, "".join(unit.format(i) for i in range(n)) + " <<a\nzz scripts/run.sh")
+                        for n in (500, 4000))
+        assert large < max(0.05, 20 * small), (unit, small, large)  # 8 times the input: linear is ~8x, not 64x
+    named = w.component_handles(["src/pkg/tool.py", "scripts/run.sh"])["commands"][0]["named"]
+    for unit in ("watch -n1 ", "sudo -u x ", "uv run --with a "):
+        small, large = (_best(named.search, unit * n + "!") for n in (500, 4000))
+        assert large < max(0.05, 20 * small), (unit, small, large)
+
+
+def test_quotes_across_lines_and_heredocs_in_a_command_substitution():
+    h = w.component_handles(["src/pkg/tool.py", "scripts/run.sh"])
+    assert _hit(h, 'git commit -m "title\n\nbody" && python3 - <<\'EOF\'\nimport pkg.tool\nEOF')
+    assert _hit(h, "gh pr create --body \"$(cat <<'EOF'\nIt's \"odd\nEOF\n)\" && bash scripts/run.sh")
+    assert w._command_parts("x=\"$(python - <<'EOF'\nimport pkg.tool\nEOF\n)\"")[1] == ["import pkg.tool"]
+    assert not _hit(h, "echo 'a <<EOF\nbash scripts/run.sh\nEOF'")  # a << in single quotes opens nothing
+
+
+def test_what_the_shell_reads_as_code_and_as_commands():
+    parts = w._command_parts
+    assert parts("x=$(( y << 2 ))\nbash scripts/run.sh")[0][-1] == "bash scripts/run.sh"  # a shift, no heredoc
+    assert parts('echo "$(( 1 << 4 ))"\nbash scripts/run.sh')[0][-1] == "bash scripts/run.sh"
+    assert parts('gh pr create --body "$(date) see <<EOF for details"\nbash scripts/run.sh')[0][-1] == "bash scripts/run.sh"
+    assert parts('echo \\"x\\" && bash scripts/run.sh')[0][-1] == "bash scripts/run.sh"  # escaped quotes
+    assert parts("echo don\\'t\nbash scripts/run.sh")[0][-1] == "bash scripts/run.sh"
+    assert parts("printf $'a\\'b'\nbash scripts/run.sh")[0][-1] == "bash scripts/run.sh"
+    assert parts("cat <<< 'x'\nbash scripts/run.sh")[0][-1] == "bash scripts/run.sh"  # a here-string
+    for body_end in ("\tEOF", "  EOF", "EOF )"):  # not its terminator under a plain <<, outside $( )
+        assert parts(f"tee f <<EOF\n{body_end}\nbash scripts/run.sh\nEOF")[0] == ["tee f <<EOF"], body_end
+    assert parts("cat > f <<-EOF\n\tbody\n\tEOF\nbash scripts/run.sh")[0][-1] == "bash scripts/run.sh"
+    assert parts("tee f <<a-b.c\nbody\na-b.c\nmake x")[0] == ["tee f <<a-b.c", "make x"]
+    assert parts("cat > notes.md <<A; python - <<B\nimport pkg.tool\nA\nprint(1)\nB")[1] == ["print(1)"]
+    assert parts("echo python - <<EOF\nimport pkg.tool\nEOF")[1] == []
+    assert parts("ssh h python - <<EOF\nimport pkg.tool\nEOF")[1] == []
+    assert parts("cat <<EOF | python3 -\nimport pkg.tool\nEOF")[1] == ["import pkg.tool"]
+    assert parts("cat <<EOF | python3 -<x\nimport pkg.tool\nEOF")[1] == ["import pkg.tool"]
+    assert parts("python -c 'import pkg.tool' --x")[1] == ["import pkg.tool"]
+    assert parts('git commit -m "a\nb" && python3 - <<EOF\nimport pkg.tool\nEOF')[1] == ["import pkg.tool"]
+    assert parts("echo 'a\nb'; bash scripts/run.sh")[0] == ["bash scripts/run.sh"]  # the quote is carried
+    assert parts("echo 'a <<EOF\nbash scripts/run.sh\nEOF'")[0] == []  # in single quotes, even after $(
+    assert parts("echo '$(x <<EOF'\nbash scripts/run.sh")[0] == ["bash scripts/run.sh"]
+
+
+def test_the_contexts_a_heredoc_opens_in():
+    parts = w._command_parts
+    run = "bash scripts/run.sh"
+    # a "$(" in single quotes opens nothing, so "EOF)" does not end the body
+    assert parts(f"echo '$(' && tee f <<EOF\nEOF)\n{run}\nEOF")[0] == ["tee f <<EOF"]
+    # nested substitutions: the reader is in the inner one's pipeline, and the body ends at "EOF)"
+    nested = parts(f"x=$(echo $(date) && python - <<'EOF'\nimport pkg.tool\nEOF\n)\n{run}")
+    assert (nested[0][-1], nested[1]) == (run, ["import pkg.tool"])
+    # a ")" in quotes, and a case pattern's ")", do not close the substitution
+    assert parts(f'x="$(printf \')\'; cat <<\'EOF\'\nsay "hi\nEOF\n)"\n{run}')[0][-1] == run
+    assert parts(f'x="$(case a in a) cat <<\'EOF\'\nsay "hi\nEOF\nesac)"\n{run}')[0][-1] == run
+    # a quoted heredoc in a substitution whose pipeline reads it
+    assert parts("x=\"$(cd /w; python3 - <<'EOF'\nimport pkg.tool\nEOF\n)\"")[1] == ["import pkg.tool"]
+    # arithmetic: nested parentheses, and over two lines
+    assert parts(f"x=$(( ((a)) << 2 ))\n{run}")[0][-1] == run
+    assert parts(f"x=$(( a <<\n 2 ))\n{run}")[0][-1] == run
+    # an escaped newline in a quoted string
+    assert parts(f'git commit -m "one \\\ntwo" && {run}')[0][-1] == run
+    # redirections are not pipeline ends; |& is a pipe
+    assert parts("python3 - 2>&1 <<'EOF'\nimport pkg.tool\nEOF")[1] == ["import pkg.tool"]
+    assert parts("cat <<EOF |& python3 -\nimport pkg.tool\nEOF")[1] == ["import pkg.tool"]
+    assert parts("cat <<EOF & python3 -\nimport pkg.tool\nEOF")[1] == []
+    # wrappers
+    for launch in ("uv run --with pandas python -", "sudo -u x python3 -", "{ python3 -"):
+        assert parts(f"{launch} <<'EOF'\nimport pkg.tool\nEOF")[1] == ["import pkg.tool"], launch
+    # an escaped delimiter is a quoted one
+    assert parts(f"tee f <<\\EOF\n{run}\nEOF")[0] == ["tee f <<\\EOF"]
+    # the terminator's closing ")" closes the substitution
+    assert parts(f"x=$(cat <<EOF\nbody\nEOF)\n{run}")[0][-1] == run
+    # what the scan hides and skips: single quotes and comments are not searched for a reader
+    assert parts("echo '| python -' <<EOF\nimport pkg.tool\nEOF")[1] == []
+    assert parts("tee f <<EOF # | python -\nimport pkg.tool\nEOF")[1] == []
+    assert parts("python3 - <<<x <<'EOF'\nimport pkg.tool\nEOF")[1] == ["import pkg.tool"]  # a here-string ends nothing
+    # "$(( ))" inside "$( )" closes only itself; "(( ))" is arithmetic too
+    assert parts(f"x=$(echo $((1)) && tee f <<EOF\nbody\nEOF)\n{run}")[0][-1] == run
+    assert parts(f"(( x << 2 ))\n{run}")[0][-1] == run
+    # the ")" after a terminator closes the substitution, so the next heredoc is outside it
+    assert parts(f"x=$(cat <<EOF\nbody\nEOF)\ntee g <<EOF\nEOF)\n{run}\nEOF")[0][-1] == "tee g <<EOF"

@@ -37,6 +37,7 @@ matched and never stored. Never prompt or file text. Every source is a keyword a
 
 from __future__ import annotations
 
+import bisect
 import json
 import os
 import posixpath
@@ -678,15 +679,37 @@ _NOT_A_USE = re.compile(
     r"^\s*\(?\s*(?:rg|grep|egrep|ag|ack|git|gh|echo|printf|cat|less|head|tail|sed|awk|ls|wc|diff|vim?|nano)(?=\s|$)"
 )
 _SEGMENT = re.compile(r"\n|;|&&|\|\||\|")
-_PREFIXES = r"(?:\w+=\S*\s+|timeout\s+\S+\s+|sudo\s+|nohup\s+|time\s+|exec\s+|xargs(?:\s+-\S+)*\s+)*"
-_LAUNCH = rf"(?:\(\s*)?{_PREFIXES}(?:uv\s+run\s+|uvx\s+)?"
-_HEREDOC = re.compile(r"<<-?\s*(['\"]?)(\w+)\1[^\n]*\n(.*?)\n\s*\2\s*(?:\n|$)", re.S)
-_PYTHON_C = re.compile(
-    r"\bpython[\d.]*(?:\s+-\S+)*\s+-c\s+(?:'([^']*)'|\"((?:\\.|[^\"\\])*)\")", re.S
+#: What may come before the program a segment runs: assignments, wrappers, and the shell words that start a
+#: command inside a loop or a condition (``for …; do bash x.sh``, ``if …; then``, ``! cmd``).
+_PREFIXES = (
+    r"(?:\w+=[^\s|;&()]*\s+|timeout\s+\S+\s+|sudo(?:\s+-[A-Za-z]+(?:\s+(?!-)[^\s|;&()]+)?){0,4}\s+|nohup\s+"
+    r"|time\s+|exec\s+|xargs(?:\s+-\S+)*\s+|env(?:\s+-\S+)*\s+|watch(?:\s+-n\s+\S+|\s+-\S+)*\s+"
+    r"|(?:do|then|else|elif|if|while|until)\s+|!\s+|\{\s+)*"
 )
-_QUOTED = re.compile(r"'[^']*'|\"(?:\\.|[^\"\\])*\"", re.S)
-_PYTHON_LINE = re.compile(
-    r"(?:^|[;&|(]\s*)\S*python[\d.]*(?:\s+-\S+)*\s+-\s*<<|\bpython[\d.]*\s*<<"
+#: ``uv run`` with up to six options (``--with pandas``, ``--no-project``), or ``uvx``.
+_UV_RUN = r"(?:uv\s+run(?:\s+--?[\w-]+(?:=[^\s|;&()]+|\s+(?!-)[^\s|;&()]+)?){0,6}\s+|uvx\s+)"
+_LAUNCH = rf"(?:\(\s*)?{_PREFIXES}{_UV_RUN}?"
+#: A heredoc's opening (``<<EOF``, ``<<-'EOF'``, ``<< "EOF"``), matched where a ``<<`` stands outside quotes.
+_HEREDOC_OPEN = re.compile(r"<<(-?)\s*(?:'([^'\n]+)'|\"([^\"\n]+)\"|\\?([\w.-]+))")
+_PYTHON_C = re.compile(r"\bpython[\d.]*(?:\s+-\S+)*\s+-c\s+(?:'([^']*)'|\"((?:\\.|[^\"\\])*)\")")
+#: A command of a pipeline that gives Python its code on standard input: ``python - <<EOF``,
+#: ``cat <<EOF | python -``, ``uv run python - <<EOF``, ``python <<EOF`` (not ``echo python -``).
+_PYTHON_READER = re.compile(
+    rf"(?:^|\|&?|\()\s*{_LAUNCH}(?:[^\s|;&()]*/)?python[\d.]*(?:\s+-\S+)*(?:\s+-(?=\s|$|<)|\s*<<)"
+)
+#: What :func:`_scan` stops at in code: an escape, the openings and closings of quotes, substitutions,
+#: arithmetic and subshells, a comment, a heredoc or here-string, the ends of a pipeline, ``case``/``esac``.
+_TOKEN = re.compile(
+    r"\\[\s\S]|\$\(\(|\$\(|\$'|\(\(|\)\)|<<<|<<|&&|\|\||\|&|[|&;'\"()#]|(?<![\w-])(?:case|esac)(?![\w-])"
+)
+_IN_DOUBLE = re.compile(r'\\[\s\S]|"|\$\(\(|\$\(')
+_IN_ANSI = re.compile(r"(?:\\[\s\S]|[^'\\])*")
+#: What :func:`_mask` hides: an escaped character (kept), a quoted string (to its end when never closed;
+#: ``$'…'`` with its escapes), or a ``#`` comment, which starts a word.
+_FILL = {'"': "\0", "'": "\1"}
+_HIDDEN = re.compile(
+    r"\\[\s\S]|\$'(?:\\[\s\S]|[^'\\])*(?P<c>')?|'[^']*(?P<s>')?|\"(?:\\[\s\S]|[^\"\\])*(?P<d>\")?"
+    r"|(?<![^\s;&|(])#[^\n]*"
 )
 
 
@@ -775,33 +798,234 @@ def component_handles(added: Iterable[str]) -> dict[str, list]:
     }
 
 
+def _mask(text: str, *, inside: str = "") -> tuple[str, str]:
+    """``text`` with the inside of each quoted string hidden (``\\0`` in double quotes, ``\\1`` in single
+    quotes; the quotes kept, so positions hold) and each ``#`` comment turned to spaces: what is left is what
+    the shell reads as words. An escaped character (``\\'``) opens no quote. ``inside`` is the quote ``text``
+    starts in (a string opened on an earlier line); the quote it ends in is returned with it.
+
+    >>> _mask("a 'b c' d # e")
+    ("a '\\x01\\x01\\x01' d    ", '')
+    >>> _mask('x" y "z', inside='"')
+    ('\\x00" y "\\x00', '"')
+    >>> _mask("don\\\\'t 'x")
+    ("don\\\\'t '\\x01", "'")
+    """
+    head = ""
+    if inside:
+        closing = re.compile(r"[^']*'" if inside == "'" else r"(?:\\[\s\S]|[^\"\\])*\"").match(text)
+        if not closing:
+            return _FILL[inside] * len(text), inside
+        head, text = _FILL[inside] * (closing.end() - 1) + inside, text[closing.end():]
+    state = [""]
+
+    def hide(m: re.Match) -> str:
+        found = m.group(0)
+        if found[0] == "\\":
+            return found
+        if found[0] == "#":
+            return " " * len(found)
+        opening = "$'" if found[0] == "$" else found[0]
+        quote = opening[-1]
+        closed = bool(m.group("c") or m.group("s") or m.group("d"))
+        state[0] = "" if closed else quote
+        return opening + _FILL[quote] * (len(found) - len(opening) - closed) + (quote if closed else "")
+
+    return head + _HIDDEN.sub(hide, text), state[0]
+
+
+class _Frame:
+    """A context the shell reads a line in: ``code`` (the top), ``subst`` (``$( … )``), ``paren`` (a subshell),
+    ``arith`` and ``aparen`` (``$(( … ))``), or a quote (``'``, ``$'``, ``"``). ``substs`` counts the ``$( … )``
+    around it, itself included; ``opened`` is where its text starts on the current line (0 when it was opened
+    on an earlier one); ``cases`` counts the ``case`` it is inside, whose patterns end with a ``)``."""
+
+    __slots__ = ("kind", "substs", "opened", "cases")
+
+    def __init__(self, kind: str, *, parent: "_Frame | None" = None, opened: int = 0):
+        self.kind, self.opened, self.cases = kind, opened, 0
+        self.substs = (parent.substs if parent else 0) + (kind == "subst")
+
+
+def _scan(line: str, stack: list) -> tuple[str, list, dict, dict, list]:
+    """Read one line of shell from the contexts ``stack`` (carried from the line before, changed in place).
+
+    Returns ``(masked, heredocs, ends, closes, opens)``: the line with quoted text hidden (``\\0`` in double,
+    ``\\1`` in single quotes) and comments blanked; each ``<<`` the shell reads as a heredoc's opening, as
+    ``(position, frame)``; per frame, where its pipelines end (``(start, end)`` spans) and where it closes; and
+    where each ``$(`` or subshell opens. Linear in the line: it jumps from token to token."""
+    out, n, i = list(line), len(line), 0
+    heredocs: list = []
+    ends: dict = {}
+    closes: dict = {}
+    opens: list = []
+    for frame in stack:
+        frame.opened = 0
+
+    def fill(a: int, b: int, ch: str) -> None:
+        out[a:b] = ch * (b - a)
+
+    def push(kind: str, opened: int, token: int) -> None:
+        stack.append(_Frame(kind, parent=stack[-1], opened=opened))
+        if kind in ("subst", "paren"):
+            opens.append(token)
+
+    while i < n:
+        frame = stack[-1]
+        kind = frame.kind
+        if kind == "'":
+            j = line.find("'", i)
+            fill(i, n if j < 0 else j, "\1")
+            if j < 0:
+                break
+            stack.pop()
+            i = j + 1
+            continue
+        if kind == "$'":
+            j = _IN_ANSI.match(line, i).end()
+            fill(i, j, "\1")
+            if j >= n:
+                break
+            stack.pop()
+            i = j + 1
+            continue
+        if kind == '"':
+            m = _IN_DOUBLE.search(line, i)
+            fill(i, n if m is None else m.start(), "\0")
+            if m is None:
+                break
+            tok, i = m.group(), m.end()
+            if tok[0] == "\\":
+                fill(m.start(), i, "\0")
+            elif tok == '"':
+                stack.pop()
+            else:
+                push("arith" if tok == "$((" else "subst", i, m.start())
+            continue
+        m = _TOKEN.search(line, i)
+        if m is None:
+            break
+        tok, at, i = m.group(), m.start(), m.end()
+        if kind in ("arith", "aparen"):
+            if tok == "))" and kind == "arith":
+                stack.pop()
+            elif tok[0] == ")":
+                stack.pop()
+                i = at + 1  # one ")" at a time
+            elif tok in ("(", "(("):
+                push("aparen", at + 1, at)
+                i = at + 1
+            elif tok in ("$(", "$(("):
+                push("subst" if tok == "$(" else "arith", i, at)
+            continue
+        if tok[0] == "\\" or tok in ("|", "|&", "<<<"):
+            continue
+        if tok in ("'", "$'", '"'):
+            push(tok, i, at)
+        elif tok in ("$((", "(("):
+            push("arith", i, at)
+        elif tok in ("$(", "("):
+            push("subst" if tok == "$(" else "paren", at if tok == "(" else i, at)
+        elif tok[0] == ")":
+            i = at + 1  # one ")" at a time
+            if kind == "paren" or (kind == "subst" and not frame.cases):
+                closes[id(frame)] = at
+                stack.pop()
+            elif frame.cases:  # a case pattern ends: a command starts after it
+                ends.setdefault(id(frame), []).append((at, at + 1))
+        elif tok == "#":
+            if at == 0 or line[at - 1] in " \t;&|(":
+                fill(at, n, " ")
+                break
+        elif tok == "<<":
+            heredocs.append((at, frame))
+        elif tok == "case":
+            frame.cases += 1
+        elif tok == "esac":
+            frame.cases = max(0, frame.cases - 1)
+        elif tok == "&" and (line[at - 1:at] in ("<", ">") or line[at + 1:at + 2] == ">"):
+            continue  # a redirection: 2>&1, &>f, <&3
+        else:  # ;  &&  ||  &
+            ends.setdefault(id(frame), []).append((at, i))
+    return "".join(out), heredocs, ends, closes, opens
+
+
+def _heredocs(command: str) -> tuple[str, list[str]]:
+    """``command`` with each heredoc body taken out (its lines left empty), and the bodies a Python reader in
+    the opening's pipeline takes as code (:data:`_PYTHON_READER`). A ``<<`` opens a heredoc where the shell
+    reads code (:func:`_scan`): outside quotes and comments, or inside a ``$( … )``, even one in double
+    quotes; never in ``$(( … ))``. The body ends at a line that is its word (after leading tabs, for
+    ``<<-``), or, in a ``$( … )``, the word and a ``)``; a body never closed runs to the end, as the shell
+    reads it. The pipeline searched for a reader runs from the last pipeline end before the ``<<`` in its own
+    context to the next one, the context's end, or the next ``$(`` or subshell opened after it. Each line
+    is read once, each pipeline searched once."""
+    if "<<" not in command:
+        return command, []
+    lines, code, out, i, stack = command.split("\n"), [], [], 0, [_Frame("code")]
+    while i < len(lines):
+        line = lines[i]
+        out.append(line)
+        i += 1
+        masked, heredocs, ends, closes, opens = _scan(line, stack)
+        readers: dict = {}
+        for at, frame in heredocs:
+            opening = _HEREDOC_OPEN.match(line, at)
+            if not opening:
+                continue
+            word, body = opening.group(2) or opening.group(3) or opening.group(4), []
+            while i < len(lines):
+                candidate = (lines[i].lstrip("\t") if opening.group(1) else lines[i]).rstrip("\r")
+                if candidate == word or (frame.substs and re.match(rf"{re.escape(word)}\s*\)", candidate)):
+                    break
+                body.append(lines[i])
+                out.append("")
+                i += 1
+            spans = ends.get(id(frame), [])
+            k = bisect.bisect_left(spans, (at, at))
+            start = spans[k - 1][1] if k else frame.opened
+            stops = [spans[k][0]] if k < len(spans) else []
+            stops.append(closes.get(id(frame), len(line)))
+            later = bisect.bisect_right(opens, at)
+            if later < len(opens):
+                stops.append(opens[later])  # a "$(" or subshell opened after it
+            stop = min(stops)
+            if (id(frame), start) not in readers:
+                readers[(id(frame), start)] = bool(_PYTHON_READER.search(masked[start:stop]))
+            if readers[(id(frame), start)]:
+                code.append("\n".join(body))
+            if i < len(lines):  # the terminator: what follows its word (a closing ")") is read as a line
+                rest = candidate[len(word):]
+                if rest.strip():
+                    lines[i] = rest
+                else:
+                    out.append("")
+                    i += 1
+    return "\n".join(out), code
+
+
 def _command_parts(command: str) -> tuple[list[str], list[str]]:
     """A Bash command as what it runs and what it says: ``(segments, code)``.
 
-    Heredoc bodies and quoted text are not run (a commit message, a PR body, a file written with
-    ``cat > f <<EOF``, a grep pattern), so they are taken out before the command is split; only the code
-    given to Python (``python -c '...'``, ``python - <<EOF``) is kept, as ``code``. Segments that only
-    read, search, print or record text are dropped.
+    Heredoc bodies, quoted text and ``#`` comments are not run (a commit message, a PR body, a file written
+    with ``cat > f <<EOF``, a grep pattern), so they are taken out before the command is split; only the code
+    given to Python (``python -c '...'`` outside quotes, ``python - <<EOF``) is kept, as ``code``. Segments
+    that only read, search, print or record text are dropped. Not read: what ``find -exec`` or ``ssh host
+    '…'`` runs.
 
     >>> _command_parts('rg "from pkg import x|y" . && python -m pkg.tool; git commit -m "pkg tool"')
     (['python -m pkg.tool'], [])
     >>> _command_parts("python -c 'import pkg.tool'")[1]
     ['import pkg.tool']
+    >>> _command_parts("git commit -m \\"run python -c 'import pkg.tool'\\"")
+    ([], [])
     """
-    code = []
-
-    def heredoc(m: re.Match) -> str:
-        opening = command[: m.start()].rsplit("\n", 1)[-1]
-        if _PYTHON_LINE.search(opening + "<<"):
-            code.append(m.group(3))
-        return "\n"
-
-    text = _HEREDOC.sub(heredoc, command)
-    code += [a or b for a, b in _PYTHON_C.findall(text)]
-    text = _QUOTED.sub("''", text)
-    segments = [
-        s.strip() for s in _SEGMENT.split(text) if s.strip() and not _NOT_A_USE.match(s)
-    ]
+    text, code = _heredocs(command)
+    masked = _mask(text)[0]
+    for m in _PYTHON_C.finditer(masked):  # found where the shell reads words; its argument read from the text
+        start, end = m.span(1) if m.group(1) is not None else m.span(2)
+        code.append(text[start:end])
+    words = re.sub("[\0\1]+", "", masked)  # each quoted string is now '' or ""
+    segments = [s.strip() for s in _SEGMENT.split(words) if s.strip() and not _NOT_A_USE.match(s)]
     return segments, code
 
 
@@ -830,7 +1054,7 @@ def _in_repo(path: str, repo: str | None) -> bool:
     )
 
 
-_CD = re.compile(r"^\(?\s*cd\s+(\S+?)/?$")
+_CD = re.compile(r"^\(?\s*(?:cd|pushd)\s+(\S+?)/?$")
 
 
 _HOME = PurePosixPath(
