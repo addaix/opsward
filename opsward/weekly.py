@@ -137,7 +137,9 @@ def subagent_transcripts(
             if path.stat().st_mtime < cutoff:
                 continue
             with path.open(encoding="utf-8", errors="replace") as fh:
-                records = [obj for obj in map(_json_or_none, fh) if isinstance(obj, dict)]
+                records = [
+                    obj for obj in map(_json_or_none, fh) if isinstance(obj, dict)
+                ]
         except OSError:
             continue
         yield path.parent.parent.name, records
@@ -150,7 +152,9 @@ def _json_or_none(line: str):
         return None
 
 
-def _with_subagents(sessions: list[Session], subagents: Iterable[Session]) -> list[Session]:
+def _with_subagents(
+    sessions: list[Session], subagents: Iterable[Session]
+) -> list[Session]:
     """``sessions`` with each subagent's records added to its parent session's (a subagent whose parent is
     not among them is a session of its own), so the session that built a component is one session with its
     subagents. A subagent whose parent's transcript is outside the window is its own session, so its use of
@@ -171,8 +175,12 @@ def all_homes() -> list[Path]:
         raise RuntimeError("homes='all' needs astern (pip install astern)") from e
     try:
         return [Path(getattr(h, "path", h)) for h in homes("all")]
-    except Exception as e:  # astern is another package: any failure of it is a reading error here
-        raise RuntimeError(f"astern could not list the homes: {type(e).__name__}: {e}") from e
+    except (
+        Exception
+    ) as e:  # astern is another package: any failure of it is a reading error here
+        raise RuntimeError(
+            f"astern could not list the homes: {type(e).__name__}: {e}"
+        ) from e
 
 
 def tool_uses(records: Iterable[Mapping]) -> Iterator[tuple[str, str, Mapping]]:
@@ -257,23 +265,33 @@ class Listed(list):
     truncated = False
 
 
-def _graphql(query: str, *, run: Callable | None = None, **variables) -> tuple[dict, str]:
+def _graphql(
+    query: str, *, run: Callable | None = None, **variables
+) -> tuple[dict, str]:
     """One ``gh api graphql`` call: its ``data`` (``{}`` when none came back) and, when ``gh`` failed, why."""
     argv = ["gh", "api", "graphql", "-f", f"query={query}"]
     for name, value in variables.items():
         if value is not None:
             argv += ["-F" if isinstance(value, int) else "-f", f"{name}={value}"]
-    done = (run or subprocess.run)(argv, capture_output=True, text=True, timeout=120, check=False)
+    done = (run or subprocess.run)(
+        argv, capture_output=True, text=True, timeout=120, check=False
+    )
     try:
         answer = json.loads(done.stdout or "{}")
     except ValueError:
         answer = {}
     data = (answer.get("data") if isinstance(answer, dict) else None) or {}
-    return data, ((done.stderr or done.stdout or "").strip()[-300:] if done.returncode else "")
+    return data, (
+        (done.stderr or done.stdout or "").strip()[-300:] if done.returncode else ""
+    )
 
 
-def _walk(fetch: Callable[[str | None], tuple[dict, str]], *, cursor: str | None = None,
-          max_pages: int = MAX_PAGES) -> tuple[list, bool]:
+def _walk(
+    fetch: Callable[[str | None], tuple[dict, str]],
+    *,
+    cursor: str | None = None,
+    max_pages: int = MAX_PAGES,
+) -> tuple[list, bool]:
     """The nodes of a GraphQL connection, page after page from ``cursor`` (``fetch(cursor)`` gives one page and
     why ``gh`` failed, if it did), and whether pages were left unread: past ``max_pages``, or after a failed
     page. A first page that failed with nothing in it raises ``RuntimeError``."""
@@ -288,7 +306,9 @@ def _walk(fetch: Callable[[str | None], tuple[dict, str]], *, cursor: str | None
         nodes += [x for x in page.get("nodes") or [] if x]
         info = page.get("pageInfo") or {}
         more = bool(info.get("hasNextPage") and info.get("endCursor"))
-        if failed and (more or not page.get("nodes")):  # a partial answer, or nothing: pages left unread
+        if failed and (
+            more or not page.get("nodes")
+        ):  # a partial answer, or nothing: pages left unread
             return nodes, True
         if not more:
             return nodes, False
@@ -297,7 +317,12 @@ def _walk(fetch: Callable[[str | None], tuple[dict, str]], *, cursor: str | None
 
 
 def gh_closed_components(
-    *, since: str, until: str, title: str = COMPONENT_TITLE, limit: int = 100, run: Callable | None = None
+    *,
+    since: str,
+    until: str,
+    title: str = COMPONENT_TITLE,
+    limit: int = 100,
+    run: Callable | None = None,
 ) -> Listed:
     """The ``gh`` user's ``title`` issues closed as completed between ``since`` and ``until`` (dates):
     ``{url, closed_at, added}``, where ``added`` lists the files the closing pull request added, or is
@@ -309,7 +334,9 @@ def gh_closed_components(
     counted = []
 
     def search_page(after):
-        data, failed = _graphql(_CLOSED_COMPONENTS_QUERY, run=run, q=q, n=limit, after=after)
+        data, failed = _graphql(
+            _CLOSED_COMPONENTS_QUERY, run=run, q=q, n=limit, after=after
+        )
         page = data.get("search") or {}
         counted.append(page.get("issueCount") or 0)
         return page, failed
@@ -318,6 +345,7 @@ def gh_closed_components(
         def fetch(after):
             data, failed = _graphql(_MORE_FILES_QUERY, run=run, id=pr, after=after)
             return (data.get("node") or {}).get("files") or {}, failed
+
         return fetch
 
     out = Listed()
@@ -335,14 +363,22 @@ def gh_closed_components(
             info = connection.get("pageInfo") or {}
             if info.get("hasNextPage") and info.get("endCursor") and closer.get("id"):
                 try:
-                    more, left = _walk(files_page(closer["id"]), cursor=info["endCursor"])
+                    more, left = _walk(
+                        files_page(closer["id"]), cursor=info["endCursor"]
+                    )
                 except RuntimeError:
                     more, left = [], True
                 files += more
                 out.truncated |= left
             out.truncated |= (closer.get("changedFiles") or 0) > len(files)
             added = [f["path"] for f in files if f.get("changeType") == "ADDED"]
-        out.append({"url": issue.get("url"), "closed_at": issue.get("closedAt"), "added": added})
+        out.append(
+            {
+                "url": issue.get("url"),
+                "closed_at": issue.get("closedAt"),
+                "added": added,
+            }
+        )
     return out
 
 
@@ -455,7 +491,8 @@ def _bash_skill_reads(command: str) -> list[tuple[str, str]]:
     [('~/.claude/skills/a/SKILL.md', 'a')]
     """
     return [
-        m.groups() for m in _SKILL_MD_IN_COMMAND.finditer(command)
+        m.groups()
+        for m in _SKILL_MD_IN_COMMAND.finditer(command)
         if not command[: m.start(1)].rstrip(" \t'\"").endswith(">")
     ]
 
@@ -494,9 +531,12 @@ def _installed_skill_path(path: PurePosixPath) -> bool:
     project's, ``.claude-<account>`` for another account's home), or a plugin's under ``plugins``. Any folder
     named ``.claude-<something>`` counts, a backup of a home too."""
     parts = path.parts
-    return any((x == ".claude" or x.startswith(".claude-")) and i + 1 < len(parts)
-               and parts[i + 1] in ("skills", "plugins")
-               for i, x in enumerate(parts))
+    return any(
+        (x == ".claude" or x.startswith(".claude-"))
+        and i + 1 < len(parts)
+        and parts[i + 1] in ("skills", "plugins")
+        for i, x in enumerate(parts)
+    )
 
 
 @dataclass(frozen=True)
@@ -1377,7 +1417,10 @@ def _used_after(
             continue
         if any(
             skill in handles["skills"]
-            and (_installed_skill_path(_go(_posix(cwd or "/"), path)) or _in_repo(str(_go(_posix(cwd or "/"), path)), repo))
+            and (
+                _installed_skill_path(_go(_posix(cwd or "/"), path))
+                or _in_repo(str(_go(_posix(cwd or "/"), path)), repo)
+            )
             for path, skill in _skill_paths_read(name, args)
         ):
             return True  # its SKILL.md opened, through its repository or an installed skills folder
@@ -1451,7 +1494,9 @@ def components_reused(
     since = (now - timedelta(days=days)).date().isoformat()
     until = (now - timedelta(days=RECURRENCE_AFTER_DAYS)).date().isoformat()
     listed = closed(since=since, until=until)
-    if callable(sessions):  # read only when something closed (a home's subagents are many)
+    if callable(
+        sessions
+    ):  # read only when something closed (a home's subagents are many)
         sessions = sessions() if listed else []
     parsed = [
         _calls(records) for _, records in sessions
@@ -1470,7 +1515,12 @@ def components_reused(
             traceable
             and closed_at is not None
             and any(
-                _used_after(handles, calls, closed_at + builder_span if built else closed_at, repo=repo)
+                _used_after(
+                    handles,
+                    calls,
+                    closed_at + builder_span if built else closed_at,
+                    repo=repo,
+                )
                 for calls, edits in zip(parsed, editors)
                 for built in [edits and _built_it(calls, traced_files, closed_at, repo)]
             )
@@ -1748,9 +1798,18 @@ def weekly(
     else:
         try:
             with_subagents = (
-                (lambda: _with_subagents(
-                    sessions, (s for h in claude_homes for s in subagent_transcripts(h, days=days))))
-                if read_subagents else sessions
+                (
+                    lambda: _with_subagents(
+                        sessions,
+                        (
+                            s
+                            for h in claude_homes
+                            for s in subagent_transcripts(h, days=days)
+                        ),
+                    )
+                )
+                if read_subagents
+                else sessions
             )
             result["components_reused"] = components_reused(
                 days=days, now=now, sessions=with_subagents, closed=closed_components
