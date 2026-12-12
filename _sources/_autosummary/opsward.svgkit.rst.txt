@@ -10,7 +10,7 @@ opsward.svgkit
    
       KIND_COLOURS
       ALERT
-      TOKENS
+      VAR_PREFIX
       ICONS
    
    .. rubric:: Functions

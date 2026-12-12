@@ -1,4 +1,4 @@
-> built 2026-12-10 01:53 UTC from 91a38c4 (main) · opsward 0.0.62. Details: build_info.json
+> built 2026-12-12 10:09 UTC from 9c0fdc5 (main) · opsward 0.0.63. Details: build_info.json
 
 # index.html.md
 
@@ -3330,7 +3330,7 @@ bytes, so a newer renderer reads as “re-render” (advice), not as a broken ca
 | [`render_card`](_autosummary/opsward.svgcard.html.md#opsward.svgcard.render_card)(card)              | The SVG of one valid card (its JSON as a mapping).                                |
 | [`render_thumb`](_autosummary/opsward.svgcard.html.md#opsward.svgcard.render_thumb)(card, \*[, size]) | The square thumbnail of one valid card: its kind, name and (for a group) members. |
 
-### opsward.svgcard.RENDER_VERSION *= 1*
+### opsward.svgcard.RENDER_VERSION *= 2*
 
 Bump when the drawing changes, so committed cards read as “re-render” (not failing).
 
@@ -3377,33 +3377,32 @@ wrap. Primitive cards ([`opsward.svgcard`](_autosummary/opsward.svgcard.html.md#
 that should look like the same family (a map of the agents that links to their cards).
 
 - **Colour:** [`KIND_COLOURS`](_autosummary/opsward.svgkit.html.md#opsward.svgkit.KIND_COLOURS) (a skill, an agent, a hook, a group always look the
-  same) and the neutral [`TOKENS`](_autosummary/opsward.svgkit.html.md#opsward.svgkit.TOKENS); [`style_block()`](_autosummary/opsward.svgkit.html.md#opsward.svgkit.style_block) emits them as classes, scoped
-  under one root class so two drawings inlined in one page cannot restyle each other.
-- **Text:** [`text_width()`](_autosummary/opsward.svgkit.html.md#opsward.svgkit.text_width) from a measured per-character table
-  (`data/char_widths.json`: the widest of the common system faces, measured in a
-  browser), [`wrap()`](_autosummary/opsward.svgkit.html.md#opsward.svgkit.wrap) (no one-word last line, over-long words broken),
-  [`wrap_path()`](_autosummary/opsward.svgkit.html.md#opsward.svgkit.wrap_path), [`wrap_name()`](_autosummary/opsward.svgkit.html.md#opsward.svgkit.wrap_name), [`fit_size()`](_autosummary/opsward.svgkit.html.md#opsward.svgkit.fit_size), and [`esc()`](_autosummary/opsward.svgkit.html.md#opsward.svgkit.esc), which also
-  > drops the characters XML 1.0 forbids.
+  same), [`ALERT`](_autosummary/opsward.svgkit.html.md#opsward.svgkit.ALERT), and svgtype’s neutral `TOKENS`; [`style_block()`](_autosummary/opsward.svgkit.html.md#opsward.svgkit.style_block) emits
+  them as classes through `svgtype.style_block()`: scoped under one root class so two
+  drawings inlined in one page cannot restyle each other, each colour
+  `var(--opsward-<token>, #hex)`, dark by `prefers-color-scheme` or `data-theme`.
+- **Text:** measuring and wrapping come from svgtype ([`text_width()`](_autosummary/opsward.svgkit.html.md#opsward.svgkit.text_width), [`wrap()`](_autosummary/opsward.svgkit.html.md#opsward.svgkit.wrap),
+  [`wrap_path()`](_autosummary/opsward.svgkit.html.md#opsward.svgkit.wrap_path), [`wrap_name()`](_autosummary/opsward.svgkit.html.md#opsward.svgkit.wrap_name), [`fit_size()`](_autosummary/opsward.svgkit.html.md#opsward.svgkit.fit_size), [`esc()`](_autosummary/opsward.svgkit.html.md#opsward.svgkit.esc)), re-exported here.
 - **Marks:** `text()`, [`caps()`](_autosummary/opsward.svgkit.html.md#opsward.svgkit.caps), [`icon()`](_autosummary/opsward.svgkit.html.md#opsward.svgkit.icon) (Lucide; `icons=` adds or overrides
   some), [`chips()`](_autosummary/opsward.svgkit.html.md#opsward.svgkit.chips).
 - **Thumbnail:** [`thumb()`](_autosummary/opsward.svgkit.html.md#opsward.svgkit.thumb), a square tile (kind icon, kind word, name) in the same
   classes, for lists and link previews where a whole card is too tall.
 
-Nothing here knows about cards. Standard library only.
+Nothing here knows about cards. Standard library and svgtype only (addaix/opsward#113).
 
 ### Module Attributes
 
 | [`KIND_COLOURS`](_autosummary/opsward.svgkit.html.md#opsward.svgkit.KIND_COLOURS)   | (light text/stroke, dark text/stroke, light tint, dark tint).                                                                                                              |
 |-----------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | [`ALERT`](_autosummary/opsward.svgkit.html.md#opsward.svgkit.ALERT)          | The alert colour, (light text/stroke, dark text/stroke, light tint, dark tint), for the one thing in a drawing that needs attention; with an icon and a word, like a kind. |
-| [`TOKENS`](_autosummary/opsward.svgkit.html.md#opsward.svgkit.TOKENS)         | ground, text, muted text, hairline, strong line, chip fill, soft fill.                                                                                                     |
+| [`VAR_PREFIX`](_autosummary/opsward.svgkit.html.md#opsward.svgkit.VAR_PREFIX)     | Custom properties are named `--opsward-<token>`, so a page that inlines a card can theme it on purpose without its own `--bg` restyling the card by accident.              |
 | [`ICONS`](_autosummary/opsward.svgkit.html.md#opsward.svgkit.ICONS)          | Copyright (c) for portions of Lucide are held by Cole Bemis 2013-2022 as part of Feather (MIT); all other copyright (c) for Lucide are held by Lucide Contributors 2022.   |
 
 ### Functions
 
 | [`caps`](_autosummary/opsward.svgkit.html.md#opsward.svgkit.caps)(x, y, s, \*, size, cls[, anchor])       | A capitals label (700, tracked); `anchor` is `start`, `middle` or `end`.                                                                |
 |-----------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------|
-| `caps_width`(text, size)                                                                      |                                                                                                                                         |
+| [`caps_width`](_autosummary/opsward.svgkit.html.md#opsward.svgkit.caps_width)(text, size)                       | Width of `text` set as a capitals label: bold capitals tracked by `CAPS_TRACK`.                                                         |
 | [`chips`](_autosummary/opsward.svgkit.html.md#opsward.svgkit.chips)(items, x0, y0, width, \*[, size, ...]) | Chips laid left to right, wrapping; an item is a name or `{name, note}`.                                                                |
 | [`esc`](_autosummary/opsward.svgkit.html.md#opsward.svgkit.esc)(s)                                       | Escape for XML text or attributes, dropping characters XML 1.0 forbids.                                                                 |
 | [`fit_size`](_autosummary/opsward.svgkit.html.md#opsward.svgkit.fit_size)(text, width, size, \*[, face, ...]) | The largest size up to `size` (down to `floor` of it) at which `text` fits.                                                             |
@@ -3441,13 +3440,10 @@ comes with an icon and a word, never alone.
 * **Type:**
   Per kind
 
-### opsward.svgkit.TOKENS *= {'dark': {'bg': '#121315', 'border': '#2b2c31', 'chip': '#191a1d', 'fg': '#ececef', 'mut': '#a3a4ae', 'soft': '#1c1d21', 'strong': '#6e6f7a'}, 'light': {'bg': '#fcfcfb', 'border': '#e3e3e7', 'chip': '#ffffff', 'fg': '#17181b', 'mut': '#5c5d66', 'soft': '#f1f1f3', 'strong': '#8b8c96'}}*
+### opsward.svgkit.VAR_PREFIX *= 'opsward-'*
 
-ground, text, muted text, hairline, strong line, chip fill,
-soft fill. Muted text passes 5.4:1 on every fill; `strong` is for graphic lines (3:1).
-
-* **Type:**
-  Neutral tokens per theme
+Custom properties are named `--opsward-<token>`, so a page that inlines a card can
+theme it on purpose without its own `--bg` restyling the card by accident.
 
 ### opsward.svgkit.caps(x, y, s, , size, cls, anchor=None)
 
@@ -3463,6 +3459,15 @@ True
 True
 ```
 
+### opsward.svgkit.caps_width(text, size)
+
+Width of `text` set as a capitals label: bold capitals tracked by `CAPS_TRACK`.
+
+The tracking follows every letter, the last one too (as SVG’s `letter-spacing` does).
+
+* **Return type:**
+  [`float`](https://docs.python.org/3/builtins/functions.html#float)
+
 ### opsward.svgkit.chips(items, x0, y0, width, , size=15, note_size=13, h=28, gap=6, pad=10, face='mono', center=False)
 
 Chips laid left to right, wrapping; an item is a name or `{name, note}`.
@@ -3474,6 +3479,11 @@ sans; a note follows it in muted sans.
 
 Escape for XML text or attributes, dropping characters XML 1.0 forbids.
 
+```pycon
+>>> esc('<a href="x">&\x07</a>')
+'&lt;a href=&quot;x&quot;&gt;&amp;&lt;/a&gt;'
+```
+
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
@@ -3481,8 +3491,8 @@ Escape for XML text or attributes, dropping characters XML 1.0 forbids.
 
 The largest size up to `size` (down to `floor` of it) at which `text` fits.
 
-`caps=True` measures it as a [`caps()`](_autosummary/opsward.svgkit.html.md#opsward.svgkit.caps) label (bold capitals plus tracking), whose
-width is not `text_width`’s.
+`caps=True` measures it as a capitals label ([`caps_width()`](_autosummary/opsward.svgkit.html.md#opsward.svgkit.caps_width)), whose width is
+not `text_width`’s.
 
 ```pycon
 >>> fit_size("abcdef", 200, 10, caps=True)
@@ -3523,6 +3533,10 @@ Text content with `backticked` spans set in mono.
 
 The `<style>` element: every rule under `.{scope}`, the root’s class.
 
+svgtype’s neutral classes (`tokens`, its `TOKENS` by default) plus
+the kind and alert classes; colours as `var(--opsward-<token>, #hex)`, dark by
+`prefers-color-scheme` or `data-theme` on the root.
+
 ```pycon
 >>> '.pc .fg{' in style_block('pc')
 True
@@ -3537,6 +3551,8 @@ Estimated rendered width; backticked spans count as mono at `CODE_EM`.
 
 ```pycon
 >>> text_width("abc", 10, "mono") == 3 * MONO_ADVANCE * 10
+True
+>>> text_width("WWW", 10) > text_width("iii", 10)
 True
 ```
 
@@ -3591,6 +3607,11 @@ Wrap a monospace identifier, breaking only after `_`, `-`, `.` or `/`.
 ### opsward.svgkit.wrap_path(path, width, size)
 
 Wrap a monospace path list, breaking only after `/` or a space.
+
+```pycon
+>>> wrap_path("a/b/c d/e", 1000, 10)
+['a/b/c d/e']
+```
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
@@ -4090,18 +4111,16 @@ found in two is read once); `home` is the single-home form and `homes` wins.
 
 # About this build
 
-This documentation was built on **2026-12-10 01:53 UTC** from commit <a href="https://github.com/addaix/opsward/commit/91a38c4f0f1afd4ce2aabad06d762287593966cc"><code>91a38c4</code></a> on branch <code>main</code>, for **opsward 0.0.62** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-12 10:09 UTC** from commit <a href="https://github.com/addaix/opsward/commit/9c0fdc5bdfc13b4db85751d07a22b33e3b0e5ede"><code>9c0fdc5</code></a> on branch <code>main</code>, for **opsward 0.0.63** (from <code>pyproject.toml</code>).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.0.62) is behind the latest release on PyPI (0.0.63): `pip install opsward` gives newer code than these docs describe.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                                                                                                                                       |
 |---------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/addaix/opsward/commit/91a38c4f0f1afd4ce2aabad06d762287593966cc"><code>91a38c4f0f1afd4ce2aabad06d762287593966cc</code></a> |
+| Commit              | <a href="https://github.com/addaix/opsward/commit/9c0fdc5bdfc13b4db85751d07a22b33e3b0e5ede"><code>9c0fdc5bdfc13b4db85751d07a22b33e3b0e5ede</code></a> |
 | Branch              | <code>main</code>                                                                                                                                     |
 | Tags at this commit | none                                                                                                                                                  |
 | Working tree        | clean                                                                                                                                                 |
@@ -4112,9 +4131,9 @@ The documentation and the package may be misaligned:
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>addaix/opsward</code>                                                                |
-| Run          | <a href="https://github.com/addaix/opsward/actions/runs/48451861606">48451861606</a>       |
+| Run          | <a href="https://github.com/addaix/opsward/actions/runs/48961473602">48961473602</a>       |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>91a38c4f0f1afd4ce2aabad06d762287593966cc</code> (in the history of the built commit) |
+| Event commit | <code>9c0fdc5bdfc13b4db85751d07a22b33e3b0e5ede</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -4139,13 +4158,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/opsward/0.0.63/">0.0.63</a>, newer than the documented version (0.0.62).
+Latest release: <a href="https://pypi.org/project/opsward/0.0.63/">0.0.63</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/opsward && cd opsward
-git checkout 91a38c4f0f1afd4ce2aabad06d762287593966cc
+git checkout 9c0fdc5bdfc13b4db85751d07a22b33e3b0e5ede
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

@@ -31,7 +31,7 @@ bytes, so a newer renderer reads as “re-render” (advice), not as a broken ca
 | [`render_card`](#opsward.svgcard.render_card)(card)              | The SVG of one valid card (its JSON as a mapping).                                |
 | [`render_thumb`](#opsward.svgcard.render_thumb)(card, \*[, size]) | The square thumbnail of one valid card: its kind, name and (for a group) members. |
 
-### opsward.svgcard.RENDER_VERSION *= 1*
+### opsward.svgcard.RENDER_VERSION *= 2*
 
 Bump when the drawing changes, so committed cards read as “re-render” (not failing).
 

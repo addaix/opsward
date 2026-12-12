@@ -10,33 +10,32 @@ wrap. Primitive cards ([`opsward.svgcard`](opsward.svgcard.html.md#module-opswar
 that should look like the same family (a map of the agents that links to their cards).
 
 - **Colour:** [`KIND_COLOURS`](#opsward.svgkit.KIND_COLOURS) (a skill, an agent, a hook, a group always look the
-  same) and the neutral [`TOKENS`](#opsward.svgkit.TOKENS); [`style_block()`](#opsward.svgkit.style_block) emits them as classes, scoped
-  under one root class so two drawings inlined in one page cannot restyle each other.
-- **Text:** [`text_width()`](#opsward.svgkit.text_width) from a measured per-character table
-  (`data/char_widths.json`: the widest of the common system faces, measured in a
-  browser), [`wrap()`](#opsward.svgkit.wrap) (no one-word last line, over-long words broken),
-  [`wrap_path()`](#opsward.svgkit.wrap_path), [`wrap_name()`](#opsward.svgkit.wrap_name), [`fit_size()`](#opsward.svgkit.fit_size), and [`esc()`](#opsward.svgkit.esc), which also
-  > drops the characters XML 1.0 forbids.
+  same), [`ALERT`](#opsward.svgkit.ALERT), and svgtype’s neutral `TOKENS`; [`style_block()`](#opsward.svgkit.style_block) emits
+  them as classes through `svgtype.style_block()`: scoped under one root class so two
+  drawings inlined in one page cannot restyle each other, each colour
+  `var(--opsward-<token>, #hex)`, dark by `prefers-color-scheme` or `data-theme`.
+- **Text:** measuring and wrapping come from svgtype ([`text_width()`](#opsward.svgkit.text_width), [`wrap()`](#opsward.svgkit.wrap),
+  [`wrap_path()`](#opsward.svgkit.wrap_path), [`wrap_name()`](#opsward.svgkit.wrap_name), [`fit_size()`](#opsward.svgkit.fit_size), [`esc()`](#opsward.svgkit.esc)), re-exported here.
 - **Marks:** `text()`, [`caps()`](#opsward.svgkit.caps), [`icon()`](#opsward.svgkit.icon) (Lucide; `icons=` adds or overrides
   some), [`chips()`](#opsward.svgkit.chips).
 - **Thumbnail:** [`thumb()`](#opsward.svgkit.thumb), a square tile (kind icon, kind word, name) in the same
   classes, for lists and link previews where a whole card is too tall.
 
-Nothing here knows about cards. Standard library only.
+Nothing here knows about cards. Standard library and svgtype only (addaix/opsward#113).
 
 ### Module Attributes
 
 | [`KIND_COLOURS`](#opsward.svgkit.KIND_COLOURS)   | (light text/stroke, dark text/stroke, light tint, dark tint).                                                                                                              |
 |-----------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | [`ALERT`](#opsward.svgkit.ALERT)          | The alert colour, (light text/stroke, dark text/stroke, light tint, dark tint), for the one thing in a drawing that needs attention; with an icon and a word, like a kind. |
-| [`TOKENS`](#opsward.svgkit.TOKENS)         | ground, text, muted text, hairline, strong line, chip fill, soft fill.                                                                                                     |
+| [`VAR_PREFIX`](#opsward.svgkit.VAR_PREFIX)     | Custom properties are named `--opsward-<token>`, so a page that inlines a card can theme it on purpose without its own `--bg` restyling the card by accident.              |
 | [`ICONS`](#opsward.svgkit.ICONS)          | Copyright (c) for portions of Lucide are held by Cole Bemis 2013-2022 as part of Feather (MIT); all other copyright (c) for Lucide are held by Lucide Contributors 2022.   |
 
 ### Functions
 
 | [`caps`](#opsward.svgkit.caps)(x, y, s, \*, size, cls[, anchor])       | A capitals label (700, tracked); `anchor` is `start`, `middle` or `end`.                                                                |
 |-----------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------|
-| `caps_width`(text, size)                                                                      |                                                                                                                                         |
+| [`caps_width`](#opsward.svgkit.caps_width)(text, size)                       | Width of `text` set as a capitals label: bold capitals tracked by `CAPS_TRACK`.                                                         |
 | [`chips`](#opsward.svgkit.chips)(items, x0, y0, width, \*[, size, ...]) | Chips laid left to right, wrapping; an item is a name or `{name, note}`.                                                                |
 | [`esc`](#opsward.svgkit.esc)(s)                                       | Escape for XML text or attributes, dropping characters XML 1.0 forbids.                                                                 |
 | [`fit_size`](#opsward.svgkit.fit_size)(text, width, size, \*[, face, ...]) | The largest size up to `size` (down to `floor` of it) at which `text` fits.                                                             |
@@ -74,13 +73,10 @@ comes with an icon and a word, never alone.
 * **Type:**
   Per kind
 
-### opsward.svgkit.TOKENS *= {'dark': {'bg': '#121315', 'border': '#2b2c31', 'chip': '#191a1d', 'fg': '#ececef', 'mut': '#a3a4ae', 'soft': '#1c1d21', 'strong': '#6e6f7a'}, 'light': {'bg': '#fcfcfb', 'border': '#e3e3e7', 'chip': '#ffffff', 'fg': '#17181b', 'mut': '#5c5d66', 'soft': '#f1f1f3', 'strong': '#8b8c96'}}*
+### opsward.svgkit.VAR_PREFIX *= 'opsward-'*
 
-ground, text, muted text, hairline, strong line, chip fill,
-soft fill. Muted text passes 5.4:1 on every fill; `strong` is for graphic lines (3:1).
-
-* **Type:**
-  Neutral tokens per theme
+Custom properties are named `--opsward-<token>`, so a page that inlines a card can
+theme it on purpose without its own `--bg` restyling the card by accident.
 
 ### opsward.svgkit.caps(x, y, s, , size, cls, anchor=None)
 
@@ -96,6 +92,15 @@ True
 True
 ```
 
+### opsward.svgkit.caps_width(text, size)
+
+Width of `text` set as a capitals label: bold capitals tracked by `CAPS_TRACK`.
+
+The tracking follows every letter, the last one too (as SVG’s `letter-spacing` does).
+
+* **Return type:**
+  [`float`](https://docs.python.org/3/builtins/functions.html#float)
+
 ### opsward.svgkit.chips(items, x0, y0, width, , size=15, note_size=13, h=28, gap=6, pad=10, face='mono', center=False)
 
 Chips laid left to right, wrapping; an item is a name or `{name, note}`.
@@ -107,6 +112,11 @@ sans; a note follows it in muted sans.
 
 Escape for XML text or attributes, dropping characters XML 1.0 forbids.
 
+```pycon
+>>> esc('<a href="x">&\x07</a>')
+'&lt;a href=&quot;x&quot;&gt;&amp;&lt;/a&gt;'
+```
+
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
@@ -114,8 +124,8 @@ Escape for XML text or attributes, dropping characters XML 1.0 forbids.
 
 The largest size up to `size` (down to `floor` of it) at which `text` fits.
 
-`caps=True` measures it as a [`caps()`](#opsward.svgkit.caps) label (bold capitals plus tracking), whose
-width is not `text_width`’s.
+`caps=True` measures it as a capitals label ([`caps_width()`](#opsward.svgkit.caps_width)), whose width is
+not `text_width`’s.
 
 ```pycon
 >>> fit_size("abcdef", 200, 10, caps=True)
@@ -156,6 +166,10 @@ Text content with `backticked` spans set in mono.
 
 The `<style>` element: every rule under `.{scope}`, the root’s class.
 
+svgtype’s neutral classes (`tokens`, its `TOKENS` by default) plus
+the kind and alert classes; colours as `var(--opsward-<token>, #hex)`, dark by
+`prefers-color-scheme` or `data-theme` on the root.
+
 ```pycon
 >>> '.pc .fg{' in style_block('pc')
 True
@@ -170,6 +184,8 @@ Estimated rendered width; backticked spans count as mono at `CODE_EM`.
 
 ```pycon
 >>> text_width("abc", 10, "mono") == 3 * MONO_ADVANCE * 10
+True
+>>> text_width("WWW", 10) > text_width("iii", 10)
 True
 ```
 
@@ -224,6 +240,11 @@ Wrap a monospace identifier, breaking only after `_`, `-`, `.` or `/`.
 ### opsward.svgkit.wrap_path(path, width, size)
 
 Wrap a monospace path list, breaking only after `/` or a space.
+
+```pycon
+>>> wrap_path("a/b/c d/e", 1000, 10)
+['a/b/c d/e']
+```
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
