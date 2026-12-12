@@ -507,3 +507,26 @@ def test_a_script_counts_only_from_its_own_repository_and_the_builder_is_who_wro
     assert reused(lookout) == 1  # a long-lived session that wrote nothing of it
     assert reused([{**_timed("2026-11-09T10:00:00Z", "Skill", skill="otherplugin:ship"), "cwd": "/w"}]) == 0
     assert reused([{**_timed("2026-11-09T10:00:00Z", "Skill", skill="pkg:ship"), "cwd": "/w"}]) == 1
+
+
+def test_a_run_from_a_worktree_or_after_cd_counts_and_a_readme_does_not_make_a_builder():
+    closed = [{"url": "https://github.com/o/pkg/issues/1", "closed_at": "2026-11-05T12:00:00Z",
+               "added": ["scripts/release.sh", "README.md"]}]
+
+    def reused(*sessions):
+        out = w.components_reused(days=30, now=NOW, sessions=list(enumerate(sessions)), closed=lambda **kw: closed)
+        return out["reused"]
+
+    def call(cwd, command, ts="2026-11-09T10:00:00Z"):
+        return {**_timed(ts, "Bash", command=command), "cwd": cwd}
+
+    assert reused([call("/root/worktrees/o/pkg-wt", "bash scripts/release.sh")]) == 1
+    assert reused([call("/w/other", "cd /w/pkg && bash scripts/release.sh")]) == 1
+    assert reused([call("/w/other", "bash /w/other-pkg/scripts/release.sh")]) == 0
+    assert reused([call("/w/other", "cp x /tmp/pkg/ ; bash scripts/release.sh")]) == 0
+    wrote_a_readme = {**_timed("2026-11-01T10:00:00Z", "Write", file_path="/w/zzz/README.md"), "cwd": "/w/zzz"}
+    wrote_elsewhere = {**_timed("2026-11-01T10:00:00Z", "Write", file_path="/w/zzz/scripts/release.sh"), "cwd": "/w"}
+    assert reused([wrote_a_readme, call("/w/pkg", "bash scripts/release.sh")]) == 1
+    assert reused([wrote_elsewhere, call("/w/pkg", "bash scripts/release.sh")]) == 1
+    h = w.component_handles(["pkg/a_b_c.py"])
+    assert w._used_after(h, w._calls([_timed("2026-12-01T00:00:00Z", "Bash", command="pkg a-b_c")]), NOW)

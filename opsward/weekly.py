@@ -775,20 +775,30 @@ def _moment(text) -> datetime | None:
     return moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)
 
 
+def _in_repo(path: str, repo: str | None) -> bool:
+    """Whether ``path`` goes through a checkout of ``repo``: a folder named ``repo``, or ``repo-<x>`` (a worktree)."""
+    return repo is None or any(x == repo or x.startswith(f"{repo}-") for x in PurePath(path).parts)
+
+
+_CD = re.compile(r"^\(?\s*cd\s+(\S+?)/?$")
+
+
 def _runs(handle: Mapping, segments: list[str], cwd: str, repo: str | None) -> bool:
-    """Whether a script handle is run in ``segments``, from the component's own repository: ``cwd`` is in a
-    folder named after it, or the command names a path through it (another repository's ``scripts/run.sh``
-    is not this one)."""
-    here = repo is None or repo in PurePath(cwd).parts or any(f"{repo}/" in s for s in segments)
-    if not here:
-        return False
-    if any(handle["named"].search(s) for s in segments):
-        return True
-    in_folder = PurePath(cwd).name == handle["folder"]
+    """Whether a script handle is run in ``segments`` from the component's own repository: the call's
+    folder (its cwd, followed through ``cd``) is in a checkout of it, or the run names a path through one;
+    another repository's ``scripts/run.sh`` is not this one. With no ``repo`` known, any run counts."""
+    here = PurePath(cwd or "/")
     for s in segments:
-        if re.match(rf"^\(?\s*cd\s+(?:\S*/)?{re.escape(handle['folder'])}/?$", s):
-            in_folder = True
-        elif in_folder and handle["bare"].search(s):
+        moved = _CD.match(s)
+        if moved:
+            here = here / moved.group(1)  # an absolute target replaces it
+            continue
+        named = handle["named"].search(s)
+        bare = here.name == handle["folder"] and handle["bare"].search(s)
+        if not (named or bare):
+            continue
+        through = re.search(rf"(?:^|[\s/~]){re.escape(repo)}(?:-[^/\s]+)?/", s) if repo else None
+        if _in_repo(str(here), repo) or through:
             return True
     return False
 
@@ -824,7 +834,8 @@ def _used_after(handles: Mapping, calls: Iterable[Call], closed_at: datetime, *,
             continue
         if _skills_read(name, args) & set(handles["skills"]):
             return True
-        if name != "Bash" or (words and not any(w in str(args.get("command", "")) for w in words)):
+        command = str(args.get("command", "")).replace("-", "_")
+        if name != "Bash" or (words and not any(w.replace("-", "_") in command for w in words)):
             continue  # a cheap look first: none of the handles' names is in the command
         if any(_runs(h, segments, cwd, repo) for h in handles["commands"]):
             return True
@@ -838,14 +849,16 @@ def _repo_name(url: str | None) -> str | None:
     return found.group(1) if found else None
 
 
-def _built_it(calls: Iterable[Call], added: Iterable[str], closed_at: datetime) -> bool:
-    """Whether a session wrote one of the component's added files before it closed: the session that built it."""
-    added = [a for a in added if a]
+def _built_it(calls: Iterable[Call], added: Iterable[str], closed_at: datetime, repo: str | None) -> bool:
+    """Whether a session wrote, before the close, one of the files the component is traced by (a script, a
+    skill, a module; not a README) in a checkout of its repository: the session that built it. Files written
+    through Bash or by a subagent are not seen."""
+    traced = [a for a in added if a and any(component_handles([a])[k] for k in ("commands", "imports", "skills"))]
     for moment, _, name, args, _, _ in calls:
         if moment > closed_at or name not in EDIT_TOOLS:
             continue
         path = str(args.get("file_path") or args.get("notebook_path") or "")
-        if any(path == a or path.endswith("/" + a) for a in added):
+        if _in_repo(path, repo) and any(path == a or path.endswith("/" + a) for a in traced):
             return True
     return False
 
@@ -885,7 +898,7 @@ def components_reused(
         used = traceable and closed_at is not None and any(
             _used_after(handles, calls, closed_at, repo=repo)
             for calls in parsed
-            if not _built_it(calls, added, closed_at)
+            if not _built_it(calls, added, closed_at, repo)
         )
         only_commands = bool(handles["commands"] or handles["skills"]) and not handles["imports"]
         if closed_at is None or not (used or only_commands):
