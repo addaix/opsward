@@ -620,14 +620,18 @@ def test_heredocs_to_python_on_a_pipeline_and_odd_terminators():
     assert _hit(h, "cat > f <<EOF\ntext\nEOF\nbash scripts/run.sh")  # what follows the terminator is run
 
 
-def test_an_unmatched_heredoc_marker_is_read_in_linear_time():
+def _seconds(command):
     import time
 
-    command = "\n".join(f"echo a << b{i}" for i in range(2000))
     start = time.perf_counter()
     w._command_parts(command)
-    w._command_parts("x << " * 4000)
-    assert time.perf_counter() - start < 1.0
+    return time.perf_counter() - start
+
+
+def test_odd_input_is_read_in_linear_time():
+    for unit in ("echo a << b{}\n", "x <<a ", "x << ", "\"$(x <<a \" ", "watch -n1 "):
+        small, large = (_seconds("".join(unit.format(i) for i in range(n)) + "zz scripts/run.sh") for n in (500, 4000))
+        assert large < max(0.05, 8 * 10 * small), (unit, small, large)  # 8 times the input: linear is ~8x, not 64x
 
 
 def test_quotes_across_lines_and_heredocs_in_a_command_substitution():
@@ -636,3 +640,28 @@ def test_quotes_across_lines_and_heredocs_in_a_command_substitution():
     assert _hit(h, "gh pr create --body \"$(cat <<'EOF'\nIt's \"odd\nEOF\n)\" && bash scripts/run.sh")
     assert w._command_parts("x=\"$(python - <<'EOF'\nimport pkg.tool\nEOF\n)\"")[1] == ["import pkg.tool"]
     assert not _hit(h, "echo 'a <<EOF\nbash scripts/run.sh\nEOF'")  # a << in single quotes opens nothing
+
+
+def test_what_the_shell_reads_as_code_and_as_commands():
+    parts = w._command_parts
+    assert parts("x=$(( y << 2 ))\nbash scripts/run.sh")[0][-1] == "bash scripts/run.sh"  # a shift, no heredoc
+    assert parts('echo "$(( 1 << 4 ))"\nbash scripts/run.sh')[0][-1] == "bash scripts/run.sh"
+    assert parts('gh pr create --body "$(date) see <<EOF for details"\nbash scripts/run.sh')[0][-1] == "bash scripts/run.sh"
+    assert parts('echo \\"x\\" && bash scripts/run.sh')[0][-1] == "bash scripts/run.sh"  # escaped quotes
+    assert parts("echo don\\'t\nbash scripts/run.sh")[0][-1] == "bash scripts/run.sh"
+    assert parts("printf $'a\\'b'\nbash scripts/run.sh")[0][-1] == "bash scripts/run.sh"
+    assert parts("cat <<< 'x'\nbash scripts/run.sh")[0][-1] == "bash scripts/run.sh"  # a here-string
+    for body_end in ("\tEOF", "  EOF", "EOF )"):  # not its terminator under a plain <<, outside $( )
+        assert parts(f"tee f <<EOF\n{body_end}\nbash scripts/run.sh\nEOF")[0] == ["tee f <<EOF"], body_end
+    assert parts("cat > f <<-EOF\n\tbody\n\tEOF\nbash scripts/run.sh")[0][-1] == "bash scripts/run.sh"
+    assert parts("tee f <<a-b.c\nbody\na-b.c\nmake x")[0] == ["tee f <<a-b.c", "make x"]
+    assert parts("cat > notes.md <<A; python - <<B\nimport pkg.tool\nA\nprint(1)\nB")[1] == ["print(1)"]
+    assert parts("echo python - <<EOF\nimport pkg.tool\nEOF")[1] == []
+    assert parts("ssh h python - <<EOF\nimport pkg.tool\nEOF")[1] == []
+    assert parts("cat <<EOF | python3 -\nimport pkg.tool\nEOF")[1] == ["import pkg.tool"]
+    assert parts("cat <<EOF | python3 -<x\nimport pkg.tool\nEOF")[1] == ["import pkg.tool"]
+    assert parts("python -c 'import pkg.tool' --x")[1] == ["import pkg.tool"]
+    assert parts('git commit -m "a\nb" && python3 - <<EOF\nimport pkg.tool\nEOF')[1] == ["import pkg.tool"]
+    assert parts("echo 'a\nb'; bash scripts/run.sh")[0] == ["bash scripts/run.sh"]  # the quote is carried
+    assert parts("echo 'a <<EOF\nbash scripts/run.sh\nEOF'")[0] == []  # in single quotes, even after $(
+    assert parts("echo '$(x <<EOF'\nbash scripts/run.sh")[0] == ["bash scripts/run.sh"]

@@ -37,6 +37,7 @@ matched and never stored. Never prompt or file text. Every source is a keyword a
 
 from __future__ import annotations
 
+import bisect
 import json
 import os
 import posixpath
@@ -682,15 +683,25 @@ _SEGMENT = re.compile(r"\n|;|&&|\|\||\|")
 #: command inside a loop or a condition (``for …; do bash x.sh``, ``if …; then``, ``! cmd``).
 _PREFIXES = (
     r"(?:\w+=\S*\s+|timeout\s+\S+\s+|sudo\s+|nohup\s+|time\s+|exec\s+|xargs(?:\s+-\S+)*\s+"
-    r"|env(?:\s+-\S+)*\s+|watch(?:\s+-n\s*\S+|\s+-\S+)*\s+|(?:do|then|else|elif|if|while|until)\s+|!\s+)*"
+    r"|env(?:\s+-\S+)*\s+|watch(?:\s+-n\s+\S+|\s+-\S+)*\s+|(?:do|then|else|elif|if|while|until)\s+|!\s+)*"
 )
 _LAUNCH = rf"(?:\(\s*)?{_PREFIXES}(?:uv\s+run\s+|uvx\s+)?"
 #: A heredoc's opening (``<<EOF``, ``<<-'EOF'``, ``<< "EOF"``), matched where a ``<<`` stands outside quotes.
 _HEREDOC_OPEN = re.compile(r"<<(-?)\s*(?:'([^'\n]+)'|\"([^\"\n]+)\"|([\w.-]+))")
 _PYTHON_C = re.compile(r"\bpython[\d.]*(?:\s+-\S+)*\s+-c\s+(?:'([^']*)'|\"((?:\\.|[^\"\\])*)\")")
-#: A line that gives Python its code on standard input: ``python - <<EOF``, ``cat <<EOF | python -``,
-#: ``uv run python - <<EOF``, ``python <<EOF``.
-_PYTHON_READER = re.compile(r"\bpython[\d.]*(?:\s+-\S+)*\s+-(?=\s|$|<)|\bpython[\d.]*\s*<<")
+#: A command of a pipeline that gives Python its code on standard input: ``python - <<EOF``,
+#: ``cat <<EOF | python -``, ``uv run python - <<EOF``, ``python <<EOF`` (not ``echo python -``).
+_PYTHON_READER = re.compile(
+    rf"(?:^|[|(])\s*{_LAUNCH}(?:\S*/)?python[\d.]*(?:\s+-\S+)*(?:\s+-(?=\s|$|<)|\s*<<)"
+)
+#: Where a pipeline ends, in a masked line.
+_PIPELINE_END = re.compile(r";|&&|\|\||&(?!>)")
+#: What :func:`_mask` hides: an escaped character (kept), a quoted string (to its end when never closed;
+#: ``$'…'`` with its escapes), or a ``#`` comment, which starts a word.
+_FILL = {'"': "\0", "'": "\1"}
+_HIDDEN = re.compile(
+    r"\\.|\$'(?:\\.|[^'\\])*(?P<c>')?|'[^']*(?P<s>')?|\"(?:\\.|[^\"\\])*(?P<d>\")?|(?<![^\s;&|(])#[^\n]*"
+)
 
 
 def _package_parts(path: PurePath) -> list[str]:
@@ -778,22 +789,18 @@ def component_handles(added: Iterable[str]) -> dict[str, list]:
     }
 
 
-#: What :func:`_mask` hides: a quoted string (to its end when never closed), or a ``#`` comment, which starts
-#: a word.
-_FILL = {'"': "\0", "'": "\1"}
-_HIDDEN = re.compile(r"'[^']*(')?|\"(?:\\.|[^\"\\])*(\")?|(?<![^\s;&|(])#[^\n]*")
-
-
 def _mask(text: str, *, inside: str = "") -> tuple[str, str]:
     """``text`` with the inside of each quoted string hidden (``\\0`` in double quotes, ``\\1`` in single
     quotes; the quotes kept, so positions hold) and each ``#`` comment turned to spaces: what is left is what
-    the shell reads as words. ``inside`` is the quote ``text`` starts in (a string opened on an earlier line);
-    the quote it ends in is returned with it.
+    the shell reads as words. An escaped character (``\\'``) opens no quote. ``inside`` is the quote ``text``
+    starts in (a string opened on an earlier line); the quote it ends in is returned with it.
 
     >>> _mask("a 'b c' d # e")
     ("a '\\x01\\x01\\x01' d    ", '')
     >>> _mask('x" y "z', inside='"')
     ('\\x00" y "\\x00', '"')
+    >>> _mask("don\\\\'t 'x")
+    ("don\\\\'t '\\x01", "'")
     """
     head = ""
     if inside:
@@ -805,46 +812,82 @@ def _mask(text: str, *, inside: str = "") -> tuple[str, str]:
 
     def hide(m: re.Match) -> str:
         found = m.group(0)
+        if found[0] == "\\":
+            return found
         if found[0] == "#":
             return " " * len(found)
-        closed = bool(m.group(1) or m.group(2))
-        state[0] = "" if closed else found[0]
-        return found[0] + _FILL[found[0]] * (len(found) - 1 - closed) + (found[0] if closed else "")
+        opening = "$'" if found[0] == "$" else found[0]
+        quote = opening[-1]
+        closed = bool(m.group("c") or m.group("s") or m.group("d"))
+        state[0] = "" if closed else quote
+        return opening + _FILL[quote] * (len(found) - len(opening) - closed) + (quote if closed else "")
 
     return head + _HIDDEN.sub(hide, text), state[0]
 
 
 def _heredocs(command: str) -> tuple[str, list[str]]:
-    """``command`` with each heredoc body taken out (its lines left empty), and the bodies a Python reader on
-    the opening line takes as code (:data:`_PYTHON_READER`). The body ends at a line holding only its word
-    (after tabs, for ``<<-``), or the word and a ``)`` closing a ``$( … )``; a body never closed runs to the
-    end, as the shell reads it. Each line is looked at once."""
+    """``command`` with each heredoc body taken out (its lines left empty), and the bodies a Python reader in
+    the opening's pipeline takes as code (:data:`_PYTHON_READER`). A ``<<`` opens a heredoc outside quotes,
+    or in quotes inside a ``$( … )`` that encloses it; never in ``$(( … ))``. The body ends at a line that is
+    its word (after leading tabs, for ``<<-``), or, in a ``$( … )``, the word and a ``)``; a body never
+    closed runs to the end, as the shell reads it. Each line is looked at once, and each pipeline searched
+    for a reader once."""
     lines, code, out, i, inside = command.split("\n"), [], [], 0, ""
     while i < len(lines):
         line = lines[i]
         out.append(line)
         i += 1
         masked, inside = _mask(line, inside=inside)
+        if "<<" not in line:
+            continue
+        ends = [m.span() for m in _PIPELINE_END.finditer(masked)]
+        substs = [m.start() for m in re.finditer(r"\$\((?!\()", line)]
+        ariths = [m.start() for m in re.finditer(r"\$\(\(", line)]
+        closes = [m.start() for m in re.finditer(r"\)", line)]
+        double_closes = [m.start() for m in re.finditer(r"\)\)", line)]
+        readers: dict = {}
+
+        def enclosing(starts: list, stops: list, at: int) -> int | None:
+            """The last of ``starts`` before ``at`` with none of ``stops`` between them, else ``None``."""
+            k = bisect.bisect_left(starts, at) - 1
+            if k < 0:
+                return None
+            nxt = bisect.bisect_right(stops, starts[k])
+            return starts[k] if nxt == len(stops) or stops[nxt] > at else None
+
         for at in (m.start() for m in re.finditer("<<", line)):
-            quoted = masked[at] != "<"
-            if quoted and not (masked[at] == "\0" and "$(" in line[:at]):
-                continue  # in quotes, but for a "$( … )": a command substitution reads its heredocs
+            if masked[at] == "<" and masked[at:at + 3] == "<<<":
+                continue  # a here-string
+            if enclosing(ariths, double_closes, at) is not None:
+                continue  # a shift in $(( … ))
+            subst = enclosing(substs, closes, at)
+            if masked[at] != "<" and not (subst is not None and masked[at] == "\0"):
+                continue  # in quotes, and no "$( … )" around it
             opening = _HEREDOC_OPEN.match(line, at)
             if not opening:
                 continue
             word, body = opening.group(2) or opening.group(3) or opening.group(4), []
             while i < len(lines):
-                end = lines[i].lstrip("\t") if opening.group(1) else lines[i]
-                if end.strip() == word or re.fullmatch(rf"\s*{re.escape(word)}\s*\).*", end):
+                candidate = (lines[i].lstrip("\t") if opening.group(1) else lines[i]).rstrip("\r")
+                if candidate == word or (subst is not None and re.match(rf"{re.escape(word)}\s*\)", candidate)):
                     break
                 body.append(lines[i])
                 out.append("")
                 i += 1
-            reader = line[line.rfind("$(", 0, at):] if quoted else masked
-            if _PYTHON_READER.search(reader):
+            if subst is not None and masked[at] != "<":
+                start, stop = subst + 2, len(line)
+                text = line
+            else:
+                k = bisect.bisect_left(ends, (at, at))
+                start = ends[k - 1][1] if k else 0
+                stop = ends[k][0] if k < len(ends) else len(line)
+                text = masked
+            if (start, stop) not in readers:
+                readers[(start, stop)] = bool(_PYTHON_READER.search(text[start:stop]))
+            if readers[(start, stop)]:
                 code.append("\n".join(body))
             if i < len(lines):  # the terminator: keep what follows the word (a closing ")")
-                rest = lines[i].split(word, 1)[1] if word in lines[i] else ""
+                rest = candidate[len(word):]
                 out.append(rest)
                 inside = _mask(rest, inside=inside)[1]
                 i += 1
