@@ -153,7 +153,9 @@ def _json_or_none(line: str):
 def _with_subagents(sessions: list[Session], subagents: Iterable[Session]) -> list[Session]:
     """``sessions`` with each subagent's records added to its parent session's (a subagent whose parent is
     not among them is a session of its own), so the session that built a component is one session with its
-    subagents."""
+    subagents. A subagent whose parent's transcript is outside the window is its own session, so its use of
+    what its parent built counts from the close, not after ``builder_span`` (rare: subagents end with their
+    parent)."""
     merged = {sid: list(records) for sid, records in sessions}
     for parent, records in subagents:
         merged.setdefault(parent, []).extend(records)
@@ -167,7 +169,10 @@ def all_homes() -> list[Path]:
         from astern.sources import homes  # optional dependency
     except ImportError as e:
         raise RuntimeError("homes='all' needs astern (pip install astern)") from e
-    return [Path(getattr(h, "path", h)) for h in homes("all")]
+    try:
+        return [Path(getattr(h, "path", h)) for h in homes("all")]
+    except Exception as e:  # astern is another package: any failure of it is a reading error here
+        raise RuntimeError(f"astern could not list the homes: {type(e).__name__}: {e}") from e
 
 
 def tool_uses(records: Iterable[Mapping]) -> Iterator[tuple[str, str, Mapping]]:
@@ -274,15 +279,18 @@ def _walk(fetch: Callable[[str | None], tuple[dict, str]], *, cursor: str | None
     page. A first page that failed with nothing in it raises ``RuntimeError``."""
     nodes: list = []
     for n in range(max_pages):
-        page, failed = fetch(cursor)
+        try:
+            page, failed = fetch(cursor)
+        except (OSError, subprocess.SubprocessError) as e:  # gh missing, or a timeout
+            page, failed = {}, f"{type(e).__name__}: {e}"
         if failed and not page and n == 0:
             raise RuntimeError(f"gh api graphql failed: {failed}")
         nodes += [x for x in page.get("nodes") or [] if x]
+        if failed:
+            return nodes, True
         info = page.get("pageInfo") or {}
         if not info.get("hasNextPage") or not info.get("endCursor"):
             return nodes, False
-        if failed:
-            return nodes, True
         cursor = info["endCursor"]
     return nodes, True
 
@@ -427,11 +435,27 @@ def search_before_write(
 #: A session that reads this many distinct SKILL.md files is an audit or census, not a use.
 CENSUS_THRESHOLD = 20
 _SKILL_MD = re.compile(r"(?:^|/)skills/([^/\s'\"]+)/SKILL\.md$")
-#: A read of a SKILL.md in a command (``sed -i`` writes it, so it is no read); the path, then the skill.
+#: A SKILL.md named by a reading command (``sed -i`` or ``--in-place`` writes it, so it is no read); the
+#: path, then the skill. A path that is a redirect's target is written, not read: :func:`_bash_skill_reads`.
 _SKILL_MD_IN_COMMAND = re.compile(
-    r"\b(?:cat|head|tail|sed(?![^|;&\n]*\s-[a-zA-Z]*i)|less|bat|nl)\b[^|;&\n]*?"
+    r"\b(?:cat|head|tail|sed(?![^|;&\n]*\s(?:-[a-zA-Z]*i|--in-place))|less|bat|nl)\b[^|;&\n]*?"
     r"((?<![^\s'\"=])[^\s'\"|;&]*skills/([^/\s'\"]+)/SKILL\.md)"
 )
+
+
+def _bash_skill_reads(command: str) -> list[tuple[str, str]]:
+    """``(path, skill)`` for each SKILL.md a ``cat``-like command reads, leaving out a path that a ``>`` or
+    ``>>`` redirect writes (``cat > SKILL.md <<EOF``, ``cat x >> SKILL.md``).
+
+    >>> _bash_skill_reads("cat <<'EOF' > ~/.claude/skills/a/SKILL.md")
+    []
+    >>> _bash_skill_reads("cat ~/.claude/skills/a/SKILL.md > /tmp/copy.md")
+    [('~/.claude/skills/a/SKILL.md', 'a')]
+    """
+    return [
+        m.groups() for m in _SKILL_MD_IN_COMMAND.finditer(command)
+        if not command[: m.start(1)].rstrip(" \t'\"").endswith(">")
+    ]
 
 
 def _skills_read(name: str, args: Mapping) -> set[str]:
@@ -448,7 +472,7 @@ def _skills_read(name: str, args: Mapping) -> set[str]:
         found = _SKILL_MD.search(str(args.get("file_path") or ""))
         return {found.group(1)} if found else set()
     if name == "Bash":
-        return {skill for _, skill in _SKILL_MD_IN_COMMAND.findall(str(args.get("command") or ""))}
+        return {skill for _, skill in _bash_skill_reads(str(args.get("command") or ""))}
     return set()
 
 
@@ -459,15 +483,16 @@ def _skill_paths_read(name: str, args: Mapping) -> list[tuple[str, str]]:
         found = _SKILL_MD.search(path)
         return [(path, found.group(1))] if found else []
     if name == "Bash":
-        return _SKILL_MD_IN_COMMAND.findall(str(args.get("command") or ""))
+        return _bash_skill_reads(str(args.get("command") or ""))
     return []
 
 
 def _installed_skill_path(path: PurePosixPath) -> bool:
     """Whether ``path`` goes through a folder of installed skills: ``.claude/skills`` (a home's or a
-    project's), or a plugin's under ``.claude/plugins``."""
+    project's, ``.claude-<account>`` for another account's home), or a plugin's under ``plugins``."""
     parts = path.parts
-    return any(x == ".claude" and i + 1 < len(parts) and parts[i + 1] in ("skills", "plugins")
+    return any((x == ".claude" or x.startswith(".claude-")) and i + 1 < len(parts)
+               and parts[i + 1] in ("skills", "plugins")
                for i, x in enumerate(parts))
 
 
@@ -1401,7 +1426,7 @@ def components_reused(
     *,
     days: float,
     now: datetime,
-    sessions: Iterable[Session],
+    sessions: Iterable[Session] | Callable[[], Iterable[Session]],
     closed: Callable[..., list[dict]] = gh_closed_components,
     builder_span: timedelta = BUILDER_SPAN,
 ) -> dict:
@@ -1411,7 +1436,8 @@ def components_reused(
     it added (:func:`component_handles`; a script only from its own repository, a SKILL.md only through it or
     an installed skills folder, and only read; read from Bash commands, Skill calls and SKILL.md reads in the
     transcripts of the homes read). The session that wrote the component's files before the close built it:
-    its calls count only from ``builder_span`` after the close.
+    its calls count only from ``builder_span`` after the close. ``sessions`` may be a function of no argument, called only when
+    some component closed.
 
     A component counts as unused only when all it added is used by commands or skill loads (scripts,
     skills, no module) and no call used it. So an unused one may have been used where the look does not
@@ -1421,10 +1447,12 @@ def components_reused(
     """
     since = (now - timedelta(days=days)).date().isoformat()
     until = (now - timedelta(days=RECURRENCE_AFTER_DAYS)).date().isoformat()
+    listed = closed(since=since, until=until)
+    if callable(sessions):  # read only when something closed (a home's subagents are many)
+        sessions = sessions() if listed else []
     parsed = [
         _calls(records) for _, records in sessions
     ]  # once, whatever the number of components
-    listed = closed(since=since, until=until)
     truncated = bool(getattr(listed, "truncated", False))
     components, cannot_tell = [], 0
     editors = [any(call[2] in EDIT_TOOLS for call in calls) for calls in parsed]
@@ -1649,8 +1677,17 @@ def weekly(
     that replaced the GitHub source is never sent to ``gh`` behind its back.
     """
     now = now or datetime.now(timezone.utc)
+    homes_note = None
     if isinstance(homes, str) and homes == "all":
-        homes = all_homes()
+        try:
+            homes = all_homes()
+        except RuntimeError as e:
+            homes, homes_note = None, str(e)[:300]
+        if not homes:
+            homes_note = homes_note or "astern knows no Claude home"
+            homes_note += f"; read {home or DFLT_CLAUDE_HOME} only"
+    elif isinstance(homes, (str, os.PathLike)):
+        homes = [homes]
     claude_homes = [Path(h).expanduser() for h in (homes or [home or DFLT_CLAUDE_HOME])]
     read_subagents = sessions is None
     if sessions is None:
@@ -1670,6 +1707,7 @@ def weekly(
     result: dict = {
         "window_days": days,
         "homes": [str(h) for h in claude_homes],
+        **({"homes_error": homes_note} if homes_note else {}),
         "at": now.isoformat(timespec="seconds"),
         "sessions": len(sessions),
         "search_before_write": search_before_write(sessions),
@@ -1707,7 +1745,8 @@ def weekly(
     else:
         try:
             with_subagents = (
-                _with_subagents(sessions, (s for h in claude_homes for s in subagent_transcripts(h, days=days)))
+                (lambda: _with_subagents(
+                    sessions, (s for h in claude_homes for s in subagent_transcripts(h, days=days))))
                 if read_subagents else sessions
             )
             result["components_reused"] = components_reused(
@@ -1798,7 +1837,7 @@ def render(result: Mapping) -> str:
             f"{reuse['window'][0]} and {reuse['window'][1]}, {reuse['reused']} of the {reuse['traceable']} that can be "
             "traced were used afterwards by a session that did not write them (run from their own repository or "
             "imported in a command, or a skill loaded); an unused one may have been used where this look does not "
-            "read (another home: weekly(homes='all') reads every one astern knows). "
+            "read (another home: the Python call weekly(homes='all') reads every one astern knows). "
             f"{reuse['cannot_tell']} cannot be told (closed by a commit, nothing a command names, or a module no "
             "command showed in use: imports written into files are not read)."
             + (

@@ -1,6 +1,7 @@
 """opsward weekly: the setup's five numbers and one proposed change (addaix/opsward#80)."""
 
 import json
+import subprocess
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -812,6 +813,14 @@ def test_a_skill_read_counts_through_its_repository_or_an_installed_folder_and_o
     assert reused("Bash", command="sed -i s/a/b/ /w/kit/skills/use-it/SKILL.md") == 0  # a write, not a read
     assert reused("Bash", command="sed -ni p /w/kit/skills/use-it/SKILL.md") == 0
     assert w._skills_read("Bash", {"command": "sed -i x ~/.claude/skills/a/SKILL.md"}) == set()
+    # a redirect onto the SKILL.md, or --in-place, writes it
+    for write in ("cat > ~/.claude/skills/use-it/SKILL.md <<'EOF'", "cat <<EOF > ~/.claude/skills/use-it/SKILL.md",
+                  "cat x >> ~/.claude/skills/use-it/SKILL.md", "head -n3 a >'/w/kit/skills/use-it/SKILL.md'",
+                  "sed --in-place s/a/b/ ~/.claude/skills/use-it/SKILL.md"):
+        assert reused("Bash", command=write) == 0, write
+    assert reused("Bash", command="cat ~/.claude/skills/use-it/SKILL.md > /tmp/copy.md") == 1
+    assert reused("Read", file_path="/h/.claude-iq/skills/use-it/SKILL.md") == 1  # another account's home
+    assert reused("Read", file_path="/h/.claudeish/skills/use-it/SKILL.md") == 0
 
 
 def _session(tmp, project, sid, records, sub=None):
@@ -851,6 +860,29 @@ def test_homes_all_reads_what_astern_knows(monkeypatch, tmp_path):
     monkeypatch.setitem(sys.modules, "astern.sources", None)
     with pytest.raises(RuntimeError, match="astern"):
         w.all_homes()
+    kw = dict(days=30, search=lambda **kw: 0, closed_components=lambda **kw: [], events=[], save=False, now=NOW)
+    out = w.weekly(homes="all", home=str(tmp_path / "a"), **kw)  # astern missing: the default home, said so
+    assert out["homes"] == [str(tmp_path / "a")] and "astern" in out["homes_error"]
+    fake.homes = lambda which: {}["boom"]
+    monkeypatch.setitem(sys.modules, "astern.sources", fake)
+    out = w.weekly(homes="all", home=str(tmp_path / "a"), **kw)
+    assert "KeyError" in out["homes_error"]
+    fake.homes = lambda which: []
+    assert "no Claude home" in w.weekly(homes="all", home=str(tmp_path / "a"), **kw)["homes_error"]
+    for one in (str(tmp_path / "b"), tmp_path / "b"):  # one home, as a string or a path
+        out = w.weekly(homes=one, **kw)
+        assert out["homes"] == [str(tmp_path / "b")] and out["sessions"] == 1 and "homes_error" not in out
+
+
+def test_subagents_are_read_only_when_a_component_closed(monkeypatch, tmp_path):
+    _session(tmp_path, "p", "s1", [], sub=[])
+    read = []
+    monkeypatch.setattr(w, "subagent_transcripts", lambda h, **kw: read.append(h) or iter(()))
+    kw = dict(home=str(tmp_path), days=30, search=lambda **kw: 0, events=[], save=False, now=NOW)
+    w.weekly(closed_components=lambda **kw: [], **kw)
+    assert read == []
+    w.weekly(closed_components=lambda **kw: SKILL, **kw)
+    assert read == [tmp_path]
 
 
 def test_the_builder_counts_after_its_span():
@@ -894,6 +926,21 @@ def test_gh_closed_components_reads_every_page():
     endless = {"search": {"issueCount": 999, "pageInfo": {"hasNextPage": True, "endCursor": "again"}, "nodes": []}}
     out = w.gh_closed_components(since="a", until="b", run=lambda argv, **kw: types_done(0, json.dumps({"data": endless})))
     assert out.truncated is True  # stopped after MAX_PAGES pages
+
+    def flaky(argv, **kw):  # a later page times out, or fails with nothing in it
+        after = next((a.split("=", 1)[1] for a in argv if a.startswith("after=")), None)
+        if after == "F1":
+            raise subprocess.TimeoutExpired(argv, 120)
+        if after == "C1":
+            return types_done(1, "", "HTTP 502")
+        return types_done(0, json.dumps({"data": pages[after]}))
+
+    out = w.gh_closed_components(since="a", until="b", run=flaky)
+    assert [c["added"] for c in out] == [["a.py"]] and out.truncated is True
+    page2_failed = dict(pages, C1={"search": {"issueCount": 0}})  # an empty failed page is never "complete"
+    assert w._walk(lambda c: (page2_failed[c]["search"], "" if c is None else "HTTP 502"))[1] is True
+    with pytest.raises(RuntimeError, match="TimeoutExpired"):
+        w._walk(lambda c: (_ for _ in ()).throw(subprocess.TimeoutExpired("gh", 1)))
 
 
 def types_done(code, stdout, stderr=""):
