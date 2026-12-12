@@ -682,14 +682,16 @@ _SEGMENT = re.compile(r"\n|;|&&|\|\||\|")
 #: What may come before the program a segment runs: assignments, wrappers, and the shell words that start a
 #: command inside a loop or a condition (``for …; do bash x.sh``, ``if …; then``, ``! cmd``).
 _KEYWORD = r"(?:do|then|else|elif|if|while|until)"
-#: An option's value: a word that is neither an option, a shell keyword nor an assignment, so a prefix is
-#: read one way only (``sudo -u do …`` would otherwise be tried both ways, exponentially).
+#: An option's value: a word that is neither an option, a shell keyword nor an assignment. Only the options
+#: that take one (``sudo -u``, ``env -u``, ``watch -n``) read it, so each word of a prefix is read one way only
+#: (``sudo -u nohup …`` read both ways would be tried exponentially).
 _VALUE = rf"(?!-|{_KEYWORD}\s)[^\s|;&()=]+"
 _OPTION = r"-[^\s|;&()]+"
 _PREFIXES = (
-    rf"(?:\w+=(?:\$\([^()\n]*\)|[^\s|;&()])*\s+|timeout\s+\S+\s+|sudo(?:\s+-[A-Za-z]+(?:\s+{_VALUE})?){{0,4}}\s+"
+    rf"(?:\w+=(?:\$\([^()\n]*\)|[^\s|;&()])*\s+|timeout\s+[^\s|;&()]+\s+"
+    rf"|sudo(?:\s+-[ugCDhprtUT]\s+{_VALUE}|\s+-(?![ugCDhprtUT]\s)[A-Za-z]+){{0,4}}\s+"
     rf"|nohup\s+|time\s+|exec\s+|nice(?:\s+-n\s+-?\d+|\s+-\d+)?\s+|xargs(?:\s+{_OPTION})*\s+"
-    rf"|(?:[^\s|;&()]*/)?env(?:\s+{_OPTION})*\s+|watch(?:\s+-n\s+{_VALUE}|\s+-(?!n\s)[^\s|;&()]+)*\s+"
+    rf"|(?:[^\s|;&()=]*/)?env(?:\s+-[uSC]\s+{_VALUE}|\s+-(?![uSC]\s)[^\s|;&()]+)*\s+|watch(?:\s+-n\s+{_VALUE}|\s+-(?!n\s)[^\s|;&()]+)*\s+"
     rf"|{_KEYWORD}\s+|!\s+|\{{\s+)*"
 )
 #: ``uv run`` with up to six options (``--with pandas``, ``--no-project``), or ``uvx``.
@@ -697,7 +699,7 @@ _UV_RUN = r"(?:uv\s+run(?:\s+--?[\w-]+(?:=[^\s|;&()]+|\s+(?!-)[^\s|;&()]+)?){0,6
 _LAUNCH = rf"(?:\(\s*)?{_PREFIXES}{_UV_RUN}?"
 #: A heredoc's opening (``<<EOF``, ``<<-'EOF'``, ``<< "EOF"``), matched where a ``<<`` stands outside quotes.
 _HEREDOC_OPEN = re.compile(r"<<(-?)\s*(?:'([^'\n]+)'|\"([^\"\n]+)\"|\\?([\w.-]+))")
-_PYTHON_C = re.compile(r"\bpython[\d.]*(?:\s+-[^\s|;&()'\"]+)*\s+-c\s+(?:'([^']*)'|\"((?:\\.|[^\"\\])*)\")")
+_PYTHON_C = re.compile(r"(?<![\w-])python[\d.]*(?:\s+-[^\s|;&()'\"]+)*\s+-c\s+(?:'([^']*)'|\"((?:\\.|[^\"\\])*)\")")
 #: A command of a pipeline that gives Python its code on standard input: ``python - <<EOF``,
 #: ``cat <<EOF | python -``, ``uv run python - <<EOF``, ``python <<EOF`` (not ``echo python -``).
 _PYTHON_READER = re.compile(
@@ -869,6 +871,16 @@ class _Frame:
         self.substs = (parent.substs if parent else 0) + (kind == "subst")
 
 
+def _assigned(line: str, at: int) -> bool:
+    """Whether the ``$(`` at ``at`` is the value of an assignment word (``X=$(pwd)``, not ``--x=$(…)``)."""
+    if line[at - 1:at] != "=":
+        return False
+    k = at - 1
+    while k and (line[k - 1].isalnum() or line[k - 1] == "_"):
+        k -= 1
+    return k < at - 1 and not line[k].isdigit() and (k == 0 or line[k - 1] in " \t;&|(")
+
+
 def _scan(line: str, stack: list, lineno: int = 0) -> tuple[str, list, dict, dict, list]:
     """Read line ``lineno`` of shell from the contexts ``stack`` (carried from the line before, changed in
     place).
@@ -888,8 +900,8 @@ def _scan(line: str, stack: list, lineno: int = 0) -> tuple[str, list, dict, dic
 
     def push(kind: str, opened: int, token: int) -> None:
         stack.append(_Frame(kind, parent=stack[-1], opened=opened, line=lineno))
-        if kind in ("subst", "paren") and line[token - 1:token] != "=":  # not an assignment's value: X=$(pwd)
-            opens.append(token)
+        if kind in ("subst", "paren") and not _assigned(line, token):  # an assignment's value (X=$(pwd)) is not
+            opens.append(token)  # another context the reader's span stops at
 
     while i < n:
         frame = stack[-1]

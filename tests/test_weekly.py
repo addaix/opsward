@@ -756,3 +756,21 @@ def test_prefixes_are_read_one_way_only():
         assert large < max(0.05, 20 * small), (unit, small, large)
     small, large = (_best(w._command_parts, "$(" * n + "\n" * n + "<<") for n in (300, 3000))
     assert large < max(0.05, 20 * small), (small, large)
+
+
+def test_every_prefix_word_is_read_one_way():
+    named = w.component_handles(["src/pkg/tool.py", "scripts/run.sh"])["commands"][0]["named"]
+    for x in ("nohup", "time", "exec", "!", "{", "env", "/usr/bin/env", "sudo"):
+        unit = f"sudo -u {x} "
+        assert _best(named.search, unit * 24 + "x") < 0.05, unit
+        assert _best(w._command_parts, "cat <<E | " + unit * 24 + "x\nE") < 0.05, unit
+    assert _best(named.search, "A=/env " * 24 + "x") < 0.05
+    assert _best(w._command_parts, "-python " * 3000) < 0.5
+    parts = w._command_parts
+    for launch in ("sudo -E python -", "sudo -u root -E python -", "sudo -u nohup python -", "env -u X python -"):
+        assert parts(f"{launch} <<EOF\nimport pkg.tool\nEOF")[1] == ["import pkg.tool"], launch
+
+
+def test_a_substitution_in_an_option_still_ends_the_readers_span():
+    parts = w._command_parts
+    assert parts("cat <<'EOF' > f.py --x=$(python - <<<1)\nimport nope.a\nEOF")[1] == []
