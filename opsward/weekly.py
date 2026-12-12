@@ -212,7 +212,9 @@ def gh_closed_components(
         answer = json.loads(done.stdout or "{}")
     except ValueError:
         answer = {}
-    search = ((answer.get("data") if isinstance(answer, dict) else None) or {}).get("search") or {}
+    search = ((answer.get("data") if isinstance(answer, dict) else None) or {}).get(
+        "search"
+    ) or {}
     if done.returncode and not search:
         raise RuntimeError(
             f"gh api graphql failed: {(done.stderr or done.stdout).strip()[-300:]}"
@@ -231,7 +233,13 @@ def gh_closed_components(
             if closer.get("__typename") == "PullRequest" and files is not None
             else None
         )
-        out.append({"url": issue.get("url"), "closed_at": issue.get("closedAt"), "added": added})
+        out.append(
+            {
+                "url": issue.get("url"),
+                "closed_at": issue.get("closedAt"),
+                "added": added,
+            }
+        )
     return out
 
 
@@ -654,7 +662,9 @@ def component_issues_acted_on(
     return {"filed": filed, "closed": closed, "ratio": _ratio(closed, filed)}
 
 
-_TEST_FILE = re.compile(r"(?:^|/)(?:tests?|__tests__)/|(?:^|/)test_[^/]*$|_test\.py$|\.(?:test|spec)\.[jt]sx?$")
+_TEST_FILE = re.compile(
+    r"(?:^|/)(?:tests?|__tests__)/|(?:^|/)test_[^/]*$|_test\.py$|\.(?:test|spec)\.[jt]sx?$"
+)
 _SCRIPT_DIRS = frozenset({"scripts", "bin", "tools"})
 _INTERPRETERS = {
     ".py": r"(?:python[\d.]*|uv\s+run(?:\s+python[\d.]*)?)",
@@ -671,9 +681,13 @@ _SEGMENT = re.compile(r"\n|;|&&|\|\||\|")
 _PREFIXES = r"(?:\w+=\S*\s+|timeout\s+\S+\s+|sudo\s+|nohup\s+|time\s+|exec\s+|xargs(?:\s+-\S+)*\s+)*"
 _LAUNCH = rf"(?:\(\s*)?{_PREFIXES}(?:uv\s+run\s+|uvx\s+)?"
 _HEREDOC = re.compile(r"<<-?\s*(['\"]?)(\w+)\1[^\n]*\n(.*?)\n\s*\2\s*(?:\n|$)", re.S)
-_PYTHON_C = re.compile(r"\bpython[\d.]*(?:\s+-\S+)*\s+-c\s+(?:'([^']*)'|\"((?:\\.|[^\"\\])*)\")", re.S)
+_PYTHON_C = re.compile(
+    r"\bpython[\d.]*(?:\s+-\S+)*\s+-c\s+(?:'([^']*)'|\"((?:\\.|[^\"\\])*)\")", re.S
+)
 _QUOTED = re.compile(r"'[^']*'|\"(?:\\.|[^\"\\])*\"", re.S)
-_PYTHON_LINE = re.compile(r"(?:^|[;&|(]\s*)\S*python[\d.]*(?:\s+-\S+)*\s+-\s*<<|\bpython[\d.]*\s*<<")
+_PYTHON_LINE = re.compile(
+    r"(?:^|[;&|(]\s*)\S*python[\d.]*(?:\s+-\S+)*\s+-\s*<<|\bpython[\d.]*\s*<<"
+)
 
 
 def _package_parts(path: PurePath) -> list[str]:
@@ -711,14 +725,23 @@ def component_handles(added: Iterable[str]) -> dict[str, list]:
             skills.append(p.parts[-2])
             continue
         parts = _package_parts(p)
-        if p.suffix in _INTERPRETERS and len(parts) >= 2 and (p.suffix == ".sh" or parts[0] in _SCRIPT_DIRS):
+        if (
+            p.suffix in _INTERPRETERS
+            and len(parts) >= 2
+            and (p.suffix == ".sh" or parts[0] in _SCRIPT_DIRS)
+        ):
             folder, name = re.escape(p.parent.name), re.escape(p.name)
             named = rf"(?:{_INTERPRETERS[p.suffix]}(?:\s+-\S+)*\s+)?(?:\.?\.?/|~/)?(?:\S*/)?{folder}/{name}"
             bare = rf"(?:{_INTERPRETERS[p.suffix]}(?:\s+-\S+)*\s+(?:\./)?|\./){name}"
             words.add(p.name)
-            commands.append({"named": re.compile(rf"^{_LAUNCH}{named}(?:\s|$|\))"),
-                             "bare": re.compile(rf"^{_LAUNCH}{bare}(?:\s|$|\))"), "folder": p.parent.name,
-                             "name": p.name})
+            commands.append(
+                {
+                    "named": re.compile(rf"^{_LAUNCH}{named}(?:\s|$|\))"),
+                    "bare": re.compile(rf"^{_LAUNCH}{bare}(?:\s|$|\))"),
+                    "folder": p.parent.name,
+                    "name": p.name,
+                }
+            )
             continue
         if p.suffix != ".py":
             continue
@@ -732,13 +755,24 @@ def component_handles(added: Iterable[str]) -> dict[str, list]:
         imports.append(re.compile(rf"(?:\bimport\s+|\bfrom\s+|-m\s+){dotted}(?![\w.])"))
         if len(module) >= 2:
             parent, name = re.escape(".".join(module[:-1])), re.escape(module[-1])
-            imports.append(re.compile(
-                rf"\bfrom\s+{parent}\s+import\s+\(?\s*(?:\w+(?:\s+as\s+\w+)?\s*,\s*)*{name}\b(?!\s*\.)"))
+            imports.append(
+                re.compile(
+                    rf"\bfrom\s+{parent}\s+import\s+\(?\s*(?:\w+(?:\s+as\s+\w+)?\s*,\s*)*{name}\b(?!\s*\.)"
+                )
+            )
         if len(module) == 2 and not module[-1].startswith("_"):
             program, verb = (re.escape(x).replace("_", "[-_]") for x in module)
-            imports.append(re.compile(
-                rf"^{_LAUNCH}(?:{program}|python[\d.]*\s+-m\s+{re.escape(module[0])})\s+{verb}(?:\s|$|\))"))
-    return {"commands": commands, "imports": imports, "skills": sorted(set(skills)), "words": sorted(words)}
+            imports.append(
+                re.compile(
+                    rf"^{_LAUNCH}(?:{program}|python[\d.]*\s+-m\s+{re.escape(module[0])})\s+{verb}(?:\s|$|\))"
+                )
+            )
+    return {
+        "commands": commands,
+        "imports": imports,
+        "skills": sorted(set(skills)),
+        "words": sorted(words),
+    }
 
 
 def _command_parts(command: str) -> tuple[list[str], list[str]]:
@@ -765,7 +799,9 @@ def _command_parts(command: str) -> tuple[list[str], list[str]]:
     text = _HEREDOC.sub(heredoc, command)
     code += [a or b for a, b in _PYTHON_C.findall(text)]
     text = _QUOTED.sub("''", text)
-    segments = [s.strip() for s in _SEGMENT.split(text) if s.strip() and not _NOT_A_USE.match(s)]
+    segments = [
+        s.strip() for s in _SEGMENT.split(text) if s.strip() and not _NOT_A_USE.match(s)
+    ]
     return segments, code
 
 
@@ -789,14 +825,17 @@ def _in_repo(path: str, repo: str | None) -> bool:
         return True
     parts = _posix(path).parts
     return any(
-        x == repo or (x.startswith(f"{repo}-") and "worktrees" in parts[:i]) for i, x in enumerate(parts)
+        x == repo or (x.startswith(f"{repo}-") and "worktrees" in parts[:i])
+        for i, x in enumerate(parts)
     )
 
 
 _CD = re.compile(r"^\(?\s*cd\s+(\S+?)/?$")
 
 
-_HOME = PurePosixPath("/~")  # where ~ points: a folder of no repository, below which ~/x keeps its names
+_HOME = PurePosixPath(
+    "/~"
+)  # where ~ points: a folder of no repository, below which ~/x keeps its names
 _UNKNOWN = PurePosixPath("/?")  # after cd -, or to a quoted target: no repository
 
 
@@ -805,7 +844,11 @@ def _go(here: PurePosixPath, target: str) -> PurePosixPath:
     if target in ("-", "''") or "''" in target:
         return _UNKNOWN
     if target == "~" or target.startswith("~/"):
-        return _posix(posixpath.normpath(str(_HOME / target[2:]))) if target != "~" else _HOME
+        return (
+            _posix(posixpath.normpath(str(_HOME / target[2:])))
+            if target != "~"
+            else _HOME
+        )
     return _posix(posixpath.normpath(str(here / _posix(target))))
 
 
@@ -826,13 +869,24 @@ def _runs(handle: Mapping, segments: list[str], cwd: str, repo: str | None) -> b
         else:
             named = handle["named"].search(s)
             bare = here.name == handle["folder"] and handle["bare"].search(s)
-            tokens = re.findall(rf"\S*{re.escape(handle['folder'])}/{re.escape(handle['name'])}", named.group(0)) if named else []
+            tokens = (
+                re.findall(
+                    rf"\S*{re.escape(handle['folder'])}/{re.escape(handle['name'])}",
+                    named.group(0),
+                )
+                if named
+                else []
+            )
             if named or bare:
-                path = tokens[-1] if tokens else ""  # the script comes last in the match, after any VAR=value
+                path = (
+                    tokens[-1] if tokens else ""
+                )  # the script comes last in the match, after any VAR=value
                 ran_from = _go(here, path.lstrip("(")) if path else here
                 if _in_repo(str(ran_from), repo):
                     return True
-        closes = s.count(")") - s.count("(") + (1 if opens else 0)  # a subshell's own ")" (not a $( … ))
+        closes = (
+            s.count(")") - s.count("(") + (1 if opens else 0)
+        )  # a subshell's own ")" (not a $( … ))
         while closes > 0 and saved:
             here, closes = saved.pop(), closes - 1
     return False
@@ -850,12 +904,22 @@ def _calls(records: Iterable[Mapping]) -> list[Call]:
         if moment is None:
             continue
         for cwd, name, args in tool_uses([r]):
-            segments, code = _command_parts(str(args.get("command", ""))) if name == "Bash" else ([], [])
+            segments, code = (
+                _command_parts(str(args.get("command", "")))
+                if name == "Bash"
+                else ([], [])
+            )
             out.append((moment, cwd, name, args, segments, code))
     return out
 
 
-def _used_after(handles: Mapping, calls: Iterable[Call], closed_at: datetime, *, repo: str | None = None) -> bool:
+def _used_after(
+    handles: Mapping,
+    calls: Iterable[Call],
+    closed_at: datetime,
+    *,
+    repo: str | None = None,
+) -> bool:
     """Whether a call made after ``closed_at`` (its own time) uses one of ``handles``. A namespaced Skill
     call (``plugin:name``) counts only when the namespace is ``repo``."""
     words = handles.get("words") or ()
@@ -870,7 +934,9 @@ def _used_after(handles: Mapping, calls: Iterable[Call], closed_at: datetime, *,
         if _skills_read(name, args) & set(handles["skills"]):
             return True
         command = str(args.get("command", "")).replace("-", "_")
-        if name != "Bash" or (words and not any(w.replace("-", "_") in command for w in words)):
+        if name != "Bash" or (
+            words and not any(w.replace("-", "_") in command for w in words)
+        ):
             continue  # a cheap look first: none of the handles' names is in the command
         if any(_runs(h, segments, cwd, repo) for h in handles["commands"]):
             return True
@@ -886,10 +952,17 @@ def _repo_name(url: str | None) -> str | None:
 
 def _traced(added: Iterable[str]) -> list[str]:
     """The added files a component is traced by: a script, a skill, a module (not a README or a test)."""
-    return [a for a in added if a and any(component_handles([a])[k] for k in ("commands", "imports", "skills"))]
+    return [
+        a
+        for a in added
+        if a
+        and any(component_handles([a])[k] for k in ("commands", "imports", "skills"))
+    ]
 
 
-def _built_it(calls: Iterable[Call], traced: list[str], closed_at: datetime, repo: str | None) -> bool:
+def _built_it(
+    calls: Iterable[Call], traced: list[str], closed_at: datetime, repo: str | None
+) -> bool:
     """Whether a session wrote, before the close, one of the ``traced`` files (:func:`_traced`) in a checkout
     of the component's repository: the session that built it. Files written through Bash or by a subagent
     are not seen."""
@@ -897,7 +970,9 @@ def _built_it(calls: Iterable[Call], traced: list[str], closed_at: datetime, rep
         if moment > closed_at or name not in EDIT_TOOLS:
             continue
         path = str(args.get("file_path") or args.get("notebook_path") or "")
-        if _in_repo(path, repo) and any(path == a or path.endswith("/" + a) for a in traced):
+        if _in_repo(path, repo) and any(
+            path == a or path.endswith("/" + a) for a in traced
+        ):
             return True
     return False
 
@@ -924,7 +999,9 @@ def components_reused(
     """
     since = (now - timedelta(days=days)).date().isoformat()
     until = (now - timedelta(days=RECURRENCE_AFTER_DAYS)).date().isoformat()
-    parsed = [_calls(records) for _, records in sessions]  # once, whatever the number of components
+    parsed = [
+        _calls(records) for _, records in sessions
+    ]  # once, whatever the number of components
     listed = closed(since=since, until=until)
     truncated = bool(getattr(listed, "truncated", False))
     components, cannot_tell = [], 0
@@ -936,16 +1013,28 @@ def components_reused(
         closed_at = _moment(c.get("closed_at"))
         repo = _repo_name(c.get("url"))
         traceable = bool(handles["commands"] or handles["skills"] or handles["imports"])
-        used = traceable and closed_at is not None and any(
-            _used_after(handles, calls, closed_at, repo=repo)
-            for calls, edits in zip(parsed, editors)
-            if not (edits and _built_it(calls, traced_files, closed_at, repo))
+        used = (
+            traceable
+            and closed_at is not None
+            and any(
+                _used_after(handles, calls, closed_at, repo=repo)
+                for calls, edits in zip(parsed, editors)
+                if not (edits and _built_it(calls, traced_files, closed_at, repo))
+            )
         )
-        only_commands = bool(handles["commands"] or handles["skills"]) and not handles["imports"]
+        only_commands = (
+            bool(handles["commands"] or handles["skills"]) and not handles["imports"]
+        )
         if closed_at is None or not (used or only_commands):
             cannot_tell += 1
             continue
-        components.append({"url": c.get("url"), "reused": used, "days_since_close": (now - closed_at).days})
+        components.append(
+            {
+                "url": c.get("url"),
+                "reused": used,
+                "days_since_close": (now - closed_at).days,
+            }
+        )
     reused = sum(1 for c in components if c["reused"])
     out = {
         "closed_completed": len(components) + cannot_tell,
@@ -1183,8 +1272,12 @@ def weekly(
         result["component_issues_acted_on"] = {"error": str(e)[:300]}
     if closed_components is None and search is gh_component_issues:
         closed_components = gh_closed_components
-    if closed_components is None:  # a search wrapped in partial() is "replaced" too: pass closed_components then
-        result["components_reused"] = {"error": "no source of closed components (the GitHub search was replaced)"}
+    if (
+        closed_components is None
+    ):  # a search wrapped in partial() is "replaced" too: pass closed_components then
+        result["components_reused"] = {
+            "error": "no source of closed components (the GitHub search was replaced)"
+        }
     else:
         try:
             result["components_reused"] = components_reused(
@@ -1278,7 +1371,11 @@ def render(result: Mapping) -> str:
             "read (subagents, other machines). "
             f"{reuse['cannot_tell']} cannot be told (closed by a commit, nothing a command names, or a module no "
             "command showed in use: imports written into files are not read)."
-            + (" The list was cut short: more issues or files than one page." if reuse.get("truncated") else ""),
+            + (
+                " The list was cut short: more issues or files than one page."
+                if reuse.get("truncated")
+                else ""
+            ),
         ]
     c = result["corrections"]
     notes = [
