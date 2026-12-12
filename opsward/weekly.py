@@ -493,7 +493,8 @@ def comparable(previous: Mapping | None) -> Mapping | None:
     >>> comparable({"corrections": {"basis": CORRECTIONS_BASIS}, "numbers": {"corrections": 0.2}})["numbers"]
     {'corrections': 0.2}
     """
-    if not previous or (previous.get("corrections") or {}).get("basis") == CORRECTIONS_BASIS:
+    stored = (previous or {}).get("corrections")
+    if not previous or (isinstance(stored, Mapping) and stored.get("basis") == CORRECTIONS_BASIS):
         return previous
     out = dict(previous)
     for part, key in (("numbers", "corrections"), ("guards", "corrections_recurred"), ("reported", "corrections")):
@@ -885,7 +886,7 @@ def render(result: Mapping) -> str:
         f"{label}: {c[key]}"
         for key, label in (
             ("weak", "weak prompts, not counted"),
-            ("unrated", "prompts logged before strength was, counted"),
+            ("unrated", "prompts logged before the hook rated strength, counted"),
             ("surplus", "write-backs beyond the triggers"),
         )
         if c.get(key)

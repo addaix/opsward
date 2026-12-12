@@ -93,6 +93,22 @@ def test_a_value_reported_on_an_older_basis_is_not_compared(tmp_path, monkeypatc
     assert "corrections" in out["news"]  # 0.333 is news: the 0.2 was counted another way
 
 
+def test_a_report_on_an_older_basis_is_still_cleared(tmp_path, monkeypatch):
+    history = tmp_path / "history"
+    (history / "scheduled").mkdir(parents=True)
+    old = {"at": "2026-11-15", "numbers": {"corrections": 0.2}, "reported": {"corrections": 0.2}}
+    (history / "scheduled" / "2026-11-15.json").write_text(json.dumps(old))
+    events = [{"ts": "2026-11-20T10:00:00", "event": "trigger-prompt", "strength": "strong"},
+              {"ts": "2026-11-20T11:00:00", "event": "writeback-seen"}]  # fmt: skip
+    monkeypatch.setenv("OPSWARD_WEEKLY_DIR", str(history))
+    monkeypatch.setattr(s, "stranded", lambda h: (0, []))
+    fake = Fake()
+    out = s.run(config={"repo": "o/r", "thresholds": {**QUIET, "corrections": {"min": 0.5}}},
+                homes=[_home(tmp_path, "h", "s1")], update_issue=fake, is_private=lambda r: False,
+                weekly_kwargs={"search": lambda **_: 2, "events": events, "now": NOW})  # fmt: skip
+    assert out.get("cleared") and "All clear" in fake.calls[-1][3]
+
+
 def test_a_run_saves_its_own_history_and_reads_every_home(tmp_path, monkeypatch):
     a = _home(tmp_path, ".claude", "s1", [("Skill", {"skill": "alpha"})])
     b = _home(tmp_path, ".claude-iq", "s2")

@@ -351,7 +351,8 @@ def run(
     except (OSError, ValueError, KeyError) as e:
         result["numbers"]["stranded_rules"] = None
         result["stranded_rules_error"] = str(e)[:200]
-    last = comparable(_previous(folder, str(result["at"])[:10])) or {}
+    stored = _previous(folder, str(result["at"])[:10]) or {}
+    last = comparable(stored) or {}
     reported = dict(last.get("reported") or {})
     found = news(result, reported, thresholds)
     still = {t.key: t.value for t in trips(result, thresholds)}
@@ -371,7 +372,7 @@ def run(
             **{k: reported.get(k, v) for k, v in still.items()},
             **{t.key: t.value for t in found},
         }
-    elif reported and not still:
+    elif (reported or stored.get("reported")) and not still:  # a report on another basis still stands
         out["spoke"], out["cleared"] = True, True
         body = f"{MARKER}\n\nAll clear: no number is past a threshold now.\n"
         if repo:

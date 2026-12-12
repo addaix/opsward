@@ -210,7 +210,7 @@ def test_the_page_says_what_the_ratio_left_out():
     line = next(x for x in w.render(result).splitlines() if x.startswith("Corrections:"))
     assert line == (
         "Corrections: 1 triggers, 0 written back, 0 stop blocks (weak prompts, not counted: 1;"
-        " prompts logged before strength was, counted: 1)."
+        " prompts logged before the hook rated strength, counted: 1)."
     )
     ev += [{"ts": "2026-11-20T10:02:00", "event": "writeback-seen"}] * 2
     result["corrections"] = w.corrections(ev, days=7, now=NOW)
@@ -230,6 +230,7 @@ def test_a_past_ratio_counted_on_another_basis_is_not_compared(tmp_path, monkeyp
     r = w.weekly(home=str(_home(tmp_path)), search=lambda since: 6, events=events, history=history, now=NOW)
     assert "corrections" not in r["previous"]["numbers"] and r["previous"]["numbers"]["component_issues"] == 1.0
     assert w.comparable({"guards": {"corrections_recurred": 0.5, "x": 1}})["guards"] == {"x": 1}
+    assert w.comparable({"corrections": 0.25, "numbers": {"corrections": 0.25}})["numbers"] == {}  # not a dict: another basis
     again = w.weekly(home=str(_home(tmp_path / "b")), search=lambda since: 6, events=events, history=history,
                      now=NOW + timedelta(days=7))  # fmt: skip
     assert again["previous"]["numbers"]["corrections"] == 1.0  # same basis: compared
