@@ -10,6 +10,8 @@ opsward.weekly
    
       SEARCH_AGENTS
       LOCAL_SEARCH_TOOLS
+      WEAK
+      CORRECTIONS_BASIS
       Session
       CENSUS_THRESHOLD
       RECURRENCE_AFTER_DAYS
@@ -20,6 +22,7 @@ opsward.weekly
    
       astern_counts
       claude_md_before_edit
+      comparable
       component_issues
       component_issues_acted_on
       corrections
@@ -30,6 +33,7 @@ opsward.weekly
       propose
       read_events
       render
+      resolvable
       search_before_write
       skill_use
       tool_uses
