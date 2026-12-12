@@ -1,4 +1,4 @@
-> built 2026-12-12 14:17 UTC from 7c1c6ee (main) · opsward 0.0.65. Details: build_info.json
+> built 2026-12-12 21:12 UTC from 1bda5e5 (main) · opsward 0.0.66. Details: build_info.json
 
 # index.html.md
 
@@ -4237,7 +4237,7 @@ that replaced the GitHub source is never sent to `gh` behind its back.
 
 # About this build
 
-This documentation was built on **2026-12-12 14:17 UTC** from commit <a href="https://github.com/addaix/opsward/commit/7c1c6ee8ba9a5813c57b01ee89f10f89538673e5"><code>7c1c6ee</code></a> on branch <code>main</code>, for **opsward 0.0.65** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-12 21:12 UTC** from commit <a href="https://github.com/addaix/opsward/commit/1bda5e52debbcf1837654777dd3984bc6c4fd29a"><code>1bda5e5</code></a> on branch <code>main</code>, for **opsward 0.0.66** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -4246,7 +4246,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                       |
 |---------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/addaix/opsward/commit/7c1c6ee8ba9a5813c57b01ee89f10f89538673e5"><code>7c1c6ee8ba9a5813c57b01ee89f10f89538673e5</code></a> |
+| Commit              | <a href="https://github.com/addaix/opsward/commit/1bda5e52debbcf1837654777dd3984bc6c4fd29a"><code>1bda5e52debbcf1837654777dd3984bc6c4fd29a</code></a> |
 | Branch              | <code>main</code>                                                                                                                                     |
 | Tags at this commit | none                                                                                                                                                  |
 | Working tree        | clean                                                                                                                                                 |
@@ -4257,9 +4257,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>addaix/opsward</code>                                                                |
-| Run          | <a href="https://github.com/addaix/opsward/actions/runs/48984385154">48984385154</a>       |
+| Run          | <a href="https://github.com/addaix/opsward/actions/runs/49026763540">49026763540</a>       |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>7c1c6ee8ba9a5813c57b01ee89f10f89538673e5</code> (in the history of the built commit) |
+| Event commit | <code>1bda5e52debbcf1837654777dd3984bc6c4fd29a</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -4284,13 +4284,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/opsward/0.0.65/">0.0.65</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/opsward/0.0.66/">0.0.66</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/opsward && cd opsward
-git checkout 7c1c6ee8ba9a5813c57b01ee89f10f89538673e5
+git checkout 1bda5e52debbcf1837654777dd3984bc6c4fd29a
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
