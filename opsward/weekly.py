@@ -39,6 +39,7 @@ from __future__ import annotations
 
 import json
 import os
+import posixpath
 import re
 import subprocess
 from collections import Counter
@@ -776,8 +777,14 @@ def _moment(text) -> datetime | None:
 
 
 def _in_repo(path: str, repo: str | None) -> bool:
-    """Whether ``path`` goes through a checkout of ``repo``: a folder named ``repo``, or ``repo-<x>`` (a worktree)."""
-    return repo is None or any(x == repo or x.startswith(f"{repo}-") for x in PurePath(path).parts)
+    """Whether ``path`` goes through a checkout of ``repo``: a folder named ``repo``, or ``repo-<x>`` inside a
+    ``worktrees`` folder (``reelee-web`` beside ``reelee`` is another repository, not a worktree of it)."""
+    if repo is None:
+        return True
+    parts = PurePath(path).parts
+    return any(
+        x == repo or (x.startswith(f"{repo}-") and "worktrees" in parts[:i]) for i, x in enumerate(parts)
+    )
 
 
 _CD = re.compile(r"^\(?\s*cd\s+(\S+?)/?$")
@@ -785,21 +792,28 @@ _CD = re.compile(r"^\(?\s*cd\s+(\S+?)/?$")
 
 def _runs(handle: Mapping, segments: list[str], cwd: str, repo: str | None) -> bool:
     """Whether a script handle is run in ``segments`` from the component's own repository: the call's
-    folder (its cwd, followed through ``cd``) is in a checkout of it, or the run names a path through one;
-    another repository's ``scripts/run.sh`` is not this one. With no ``repo`` known, any run counts."""
-    here = PurePath(cwd or "/")
+    folder (its cwd, followed through ``cd``; a ``cd`` inside ``( … )`` ends with it) is in a checkout of
+    it, or the script's path goes through one; another repository's ``scripts/run.sh`` is not this one.
+    With no ``repo`` known, any run counts."""
+    here = outside = PurePath(cwd or "/")
     for s in segments:
         moved = _CD.match(s)
         if moved:
-            here = here / moved.group(1)  # an absolute target replaces it
+            if s.lstrip().startswith("("):
+                outside = here
+            target = moved.group(1)
+            if target not in ("''", "-", "~") and not target.startswith("~/"):  # quoted, back, home: not followed
+                here = PurePath(posixpath.normpath(str(here / target)))
             continue
         named = handle["named"].search(s)
         bare = here.name == handle["folder"] and handle["bare"].search(s)
-        if not (named or bare):
-            continue
-        through = re.search(rf"(?:^|[\s/~]){re.escape(repo)}(?:-[^/\s]+)?/", s) if repo else None
-        if _in_repo(str(here), repo) or through:
-            return True
+        if named or bare:
+            path = re.search(r"\S*" + re.escape(handle["folder"]) + r"/\S+", s) if named else None
+            ran_from = here / path.group(0) if path else here  # an absolute script path replaces the folder
+            if _in_repo(posixpath.normpath(str(ran_from)), repo):
+                return True
+        if s.rstrip().endswith(")"):
+            here = outside
     return False
 
 
@@ -849,11 +863,15 @@ def _repo_name(url: str | None) -> str | None:
     return found.group(1) if found else None
 
 
-def _built_it(calls: Iterable[Call], added: Iterable[str], closed_at: datetime, repo: str | None) -> bool:
-    """Whether a session wrote, before the close, one of the files the component is traced by (a script, a
-    skill, a module; not a README) in a checkout of its repository: the session that built it. Files written
-    through Bash or by a subagent are not seen."""
-    traced = [a for a in added if a and any(component_handles([a])[k] for k in ("commands", "imports", "skills"))]
+def _traced(added: Iterable[str]) -> list[str]:
+    """The added files a component is traced by: a script, a skill, a module (not a README or a test)."""
+    return [a for a in added if a and any(component_handles([a])[k] for k in ("commands", "imports", "skills"))]
+
+
+def _built_it(calls: Iterable[Call], traced: list[str], closed_at: datetime, repo: str | None) -> bool:
+    """Whether a session wrote, before the close, one of the ``traced`` files (:func:`_traced`) in a checkout
+    of the component's repository: the session that built it. Files written through Bash or by a subagent
+    are not seen."""
     for moment, _, name, args, _, _ in calls:
         if moment > closed_at or name not in EDIT_TOOLS:
             continue
@@ -889,16 +907,18 @@ def components_reused(
     listed = closed(since=since, until=until)
     truncated = bool(getattr(listed, "truncated", False))
     components, cannot_tell = [], 0
+    editors = [any(call[2] in EDIT_TOOLS for call in calls) for calls in parsed]
     for c in listed:
         added = c.get("added") or []
         handles = component_handles(added)
+        traced_files = _traced(added)
         closed_at = _moment(c.get("closed_at"))
         repo = _repo_name(c.get("url"))
         traceable = bool(handles["commands"] or handles["skills"] or handles["imports"])
         used = traceable and closed_at is not None and any(
             _used_after(handles, calls, closed_at, repo=repo)
-            for calls in parsed
-            if not _built_it(calls, added, closed_at, repo)
+            for calls, edits in zip(parsed, editors)
+            if not (edits and _built_it(calls, traced_files, closed_at, repo))
         )
         only_commands = bool(handles["commands"] or handles["skills"]) and not handles["imports"]
         if closed_at is None or not (used or only_commands):

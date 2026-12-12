@@ -530,3 +530,22 @@ def test_a_run_from_a_worktree_or_after_cd_counts_and_a_readme_does_not_make_a_b
     assert reused([wrote_elsewhere, call("/w/pkg", "bash scripts/release.sh")]) == 1
     h = w.component_handles(["pkg/a_b_c.py"])
     assert w._used_after(h, w._calls([_timed("2026-12-01T00:00:00Z", "Bash", command="pkg a-b_c")]), NOW)
+
+
+def test_a_sibling_repository_is_not_a_worktree_and_cd_is_followed_faithfully():
+    closed = [{"url": "https://github.com/o/pkg/issues/1", "closed_at": "2026-11-05T12:00:00Z",
+               "added": ["scripts/release.sh"]}]
+
+    def reused(cwd, command):
+        rec = {**_timed("2026-11-09T10:00:00Z", "Bash", command=command), "cwd": cwd}
+        return w.components_reused(days=30, now=NOW, sessions=[(0, [rec])], closed=lambda **kw: closed)["reused"]
+
+    assert reused("/w/pkg-other", "bash scripts/release.sh") == 0  # a sibling repository, not a worktree
+    assert reused("/w/other", "bash /w/pkg-other/scripts/release.sh") == 0
+    assert reused("/root/worktrees/o/pkg-feat", "bash scripts/release.sh") == 1
+    assert reused("/w/pkg", "cd ../other && bash scripts/release.sh") == 0
+    assert reused("/w/other", "(cd /w/pkg && make) ; bash scripts/release.sh") == 0
+    assert reused("/w/other", "bash scripts/release.sh /w/pkg/out") == 0
+    assert reused("/w/pkg", "bash /w/other/scripts/release.sh") == 0  # an absolute path elsewhere wins
+    assert reused("/w/other", "bash /w/pkg/scripts/release.sh") == 1
+    assert w._in_repo("/w/pkg-other/x", "pkg") is False and w._in_repo("/root/worktrees/a/pkg-x/y", "pkg") is True
