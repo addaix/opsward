@@ -286,10 +286,11 @@ def _walk(fetch: Callable[[str | None], tuple[dict, str]], *, cursor: str | None
         if failed and not page and n == 0:
             raise RuntimeError(f"gh api graphql failed: {failed}")
         nodes += [x for x in page.get("nodes") or [] if x]
-        if failed:
-            return nodes, True
         info = page.get("pageInfo") or {}
-        if not info.get("hasNextPage") or not info.get("endCursor"):
+        more = bool(info.get("hasNextPage") and info.get("endCursor"))
+        if failed and (more or not page.get("nodes")):  # a partial answer, or nothing: pages left unread
+            return nodes, True
+        if not more:
             return nodes, False
         cursor = info["endCursor"]
     return nodes, True
@@ -439,16 +440,17 @@ _SKILL_MD = re.compile(r"(?:^|/)skills/([^/\s'\"]+)/SKILL\.md$")
 #: path, then the skill. A path that is a redirect's target is written, not read: :func:`_bash_skill_reads`.
 _SKILL_MD_IN_COMMAND = re.compile(
     r"\b(?:cat|head|tail|sed(?![^|;&\n]*\s(?:-[a-zA-Z]*i|--in-place))|less|bat|nl)\b[^|;&\n]*?"
-    r"((?<![^\s'\"=])[^\s'\"|;&]*skills/([^/\s'\"]+)/SKILL\.md)"
+    r"((?<![^\s'\"=<>])[^\s'\"|;&<>]*skills/([^/\s'\"<>]+)/SKILL\.md)"
 )
 
 
 def _bash_skill_reads(command: str) -> list[tuple[str, str]]:
     """``(path, skill)`` for each SKILL.md a ``cat``-like command reads, leaving out a path that a ``>`` or
-    ``>>`` redirect writes (``cat > SKILL.md <<EOF``, ``cat x >> SKILL.md``).
+    ``>>`` redirect writes (``cat > SKILL.md <<EOF``, ``cat x >> SKILL.md``). Known limits: a SKILL.md named in a
+    heredoc's body counts, and so does none behind ``sed`` with `` -i`` anywhere in its arguments, quoted or not.
 
-    >>> _bash_skill_reads("cat <<'EOF' > ~/.claude/skills/a/SKILL.md")
-    []
+    >>> _bash_skill_reads("cat <<'EOF' > ~/.claude/skills/a/SKILL.md"), _bash_skill_reads("cat >~/.claude/skills/a/SKILL.md")
+    ([], [])
     >>> _bash_skill_reads("cat ~/.claude/skills/a/SKILL.md > /tmp/copy.md")
     [('~/.claude/skills/a/SKILL.md', 'a')]
     """
@@ -489,7 +491,8 @@ def _skill_paths_read(name: str, args: Mapping) -> list[tuple[str, str]]:
 
 def _installed_skill_path(path: PurePosixPath) -> bool:
     """Whether ``path`` goes through a folder of installed skills: ``.claude/skills`` (a home's or a
-    project's, ``.claude-<account>`` for another account's home), or a plugin's under ``plugins``."""
+    project's, ``.claude-<account>`` for another account's home), or a plugin's under ``plugins``. Any folder
+    named ``.claude-<something>`` counts, a backup of a home too."""
     parts = path.parts
     return any((x == ".claude" or x.startswith(".claude-")) and i + 1 < len(parts)
                and parts[i + 1] in ("skills", "plugins")
@@ -1687,7 +1690,7 @@ def weekly(
             homes_note = homes_note or "astern knows no Claude home"
             homes_note += f"; read {home or DFLT_CLAUDE_HOME} only"
     elif isinstance(homes, (str, os.PathLike)):
-        homes = [homes]
+        homes = [homes] if str(homes) else None
     claude_homes = [Path(h).expanduser() for h in (homes or [home or DFLT_CLAUDE_HOME])]
     read_subagents = sessions is None
     if sessions is None:
@@ -1785,6 +1788,8 @@ def render(result: Mapping) -> str:
         f"# Weekly look: the setup's five numbers (last {result['window_days']:g} days, {result['sessions']} sessions)",
         "",
     ]
+    if result.get("homes_error"):
+        lines += [f"Homes: not every home was read ({result['homes_error']}).", ""]
     lines += ["| # | Number | Now | Last time | Better |", "|---|---|---|---|---|"]
     for i, num in enumerate(NUMBERS, 1):
         now_v = result["numbers"].get(num.key)

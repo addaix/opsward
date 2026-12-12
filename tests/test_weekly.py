@@ -816,9 +816,11 @@ def test_a_skill_read_counts_through_its_repository_or_an_installed_folder_and_o
     # a redirect onto the SKILL.md, or --in-place, writes it
     for write in ("cat > ~/.claude/skills/use-it/SKILL.md <<'EOF'", "cat <<EOF > ~/.claude/skills/use-it/SKILL.md",
                   "cat x >> ~/.claude/skills/use-it/SKILL.md", "head -n3 a >'/w/kit/skills/use-it/SKILL.md'",
-                  "sed --in-place s/a/b/ ~/.claude/skills/use-it/SKILL.md"):
+                  "sed --in-place s/a/b/ ~/.claude/skills/use-it/SKILL.md", "cat >~/.claude/skills/use-it/SKILL.md <<'EOF'",
+                  "cat x >>/w/kit/skills/use-it/SKILL.md", "head a 2>/w/kit/skills/use-it/SKILL.md"):
         assert reused("Bash", command=write) == 0, write
     assert reused("Bash", command="cat ~/.claude/skills/use-it/SKILL.md > /tmp/copy.md") == 1
+    assert reused("Bash", command="cat <~/.claude/skills/use-it/SKILL.md") == 1
     assert reused("Read", file_path="/h/.claude-iq/skills/use-it/SKILL.md") == 1  # another account's home
     assert reused("Read", file_path="/h/.claudeish/skills/use-it/SKILL.md") == 0
 
@@ -872,6 +874,10 @@ def test_homes_all_reads_what_astern_knows(monkeypatch, tmp_path):
     for one in (str(tmp_path / "b"), tmp_path / "b"):  # one home, as a string or a path
         out = w.weekly(homes=one, **kw)
         assert out["homes"] == [str(tmp_path / "b")] and out["sessions"] == 1 and "homes_error" not in out
+    assert w.weekly(homes="", home=str(tmp_path / "a"), **kw)["homes"] == [str(tmp_path / "a")]
+    fake.homes = lambda which: []
+    page = w.render(w.weekly(homes="all", home=str(tmp_path / "a"), **kw))
+    assert "Homes: not every home was read (astern knows no Claude home" in page
 
 
 def test_subagents_are_read_only_when_a_component_closed(monkeypatch, tmp_path):
@@ -939,6 +945,8 @@ def test_gh_closed_components_reads_every_page():
     assert [c["added"] for c in out] == [["a.py"]] and out.truncated is True
     page2_failed = dict(pages, C1={"search": {"issueCount": 0}})  # an empty failed page is never "complete"
     assert w._walk(lambda c: (page2_failed[c]["search"], "" if c is None else "HTTP 502"))[1] is True
+    partial = {"nodes": [1], "pageInfo": {"hasNextPage": False}}  # gh failed, but the page came back whole
+    assert w._walk(lambda c: (partial, "a GraphQL error")) == ([1], False)
     with pytest.raises(RuntimeError, match="TimeoutExpired"):
         w._walk(lambda c: (_ for _ in ()).throw(subprocess.TimeoutExpired("gh", 1)))
 
