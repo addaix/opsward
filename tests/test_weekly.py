@@ -4,6 +4,8 @@ import json
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+import pytest
+
 from opsward import weekly as w
 
 NOW = datetime(2026, 11, 22, 12, tzinfo=timezone.utc)
@@ -295,3 +297,276 @@ def test_the_guards_are_in_the_result_the_page_and_the_history(tmp_path, monkeyp
     assert "Caught by" in page and "Gamed by" in page
     saved = json.loads((history / "2026-11-22.json").read_text())
     assert saved["guards"] == r["guards"]
+
+
+# --- components reused (#119) ------------------------------------------------------------------------------------
+
+
+def _timed(ts, name, **args):
+    return {**_use(name, **args), "timestamp": ts}
+
+
+CLOSED = [
+    {"url": "u/1", "closed_at": "2026-11-05T12:00:00Z", "added": ["src/pkg/tool.py", "tests/test_tool.py"]},
+    {"url": "u/2", "closed_at": "2026-11-05T12:00:00Z", "added": ["skills/use-it/SKILL.md"]},
+    {"url": "u/3", "closed_at": "2026-11-05T12:00:00Z", "added": ["scripts/thing.py"]},
+    {"url": "u/4", "closed_at": "2026-11-05T12:00:00Z", "added": None},  # closed by a commit
+    {"url": "u/5", "closed_at": "2026-11-05T12:00:00Z", "added": ["lib/src/fill.ts"]},  # nothing a command names
+    {"url": "u/6", "closed_at": "2026-11-05T12:00:00Z", "added": ["other/lib_only.py"]},  # a module no command shows
+]
+
+
+def test_a_component_counts_as_reused_when_a_later_call_imports_runs_or_loads_it():
+    sessions = [
+        ("before", [_timed("2026-11-04T10:00:00Z", "Bash", command="python -m pkg.tool")]),  # before the close
+        ("long-lived", [_timed("2026-11-01T10:00:00Z", "Bash", command="ls"),  # started before, used after
+                        _timed("2026-11-06T10:00:00Z", "Bash", command="cd /w && python -c 'from pkg import tool'")]),
+        ("skill", [_timed("2026-11-07T10:00:00Z", "Read", file_path="/h/.claude/skills/use-it/SKILL.md")]),
+        ("read-only", [_timed("2026-11-07T10:00:00Z", "Bash", command="cat scripts/thing.py"),
+                       _timed("2026-11-07T10:01:00Z", "Bash", command='rg "import other.lib_only" .'),
+                       _timed("2026-11-07T10:02:00Z", "Read", file_path="/w/scripts/thing.py")]),
+        ("no-time", [_use("Bash", command="python scripts/thing.py")]),
+    ]  # fmt: skip
+    asked = []
+
+    def closed(**kw):
+        asked.append(kw)
+        return CLOSED
+
+    out = w.components_reused(days=30, now=NOW, sessions=sessions, closed=closed)
+    assert asked == [{"since": "2026-10-23", "until": "2026-11-15"}]  # closed 7 to 30 days ago
+    assert {c["url"]: c["reused"] for c in out["components"]} == {"u/1": True, "u/2": True, "u/3": False}
+    assert (out["closed_completed"], out["traceable"], out["reused"], out["cannot_tell"]) == (6, 3, 2, 3)
+    assert abs(out["ratio"] - 2 / 3) < 0.01 and out["components"][0]["days_since_close"] == 17
+    assert "truncated" not in out
+    listed = w.Listed(CLOSED)
+    listed.truncated = True
+    assert w.components_reused(days=30, now=NOW, sessions=[], closed=lambda **kw: listed)["truncated"] is True
+
+
+def test_the_handles_of_a_component():
+    h = w.component_handles(["crowsnest/pace.py", "scripts/run.sh", "tools/x.mjs", "pkg/_private.py",
+                             "agent_trash/put.py", "newpkg/__init__.py", "packages/foo/foo/bar.py", "solo.py",
+                             ".claude/hooks/hook.py", "app/util.ts"])  # fmt: skip
+    hit = lambda cmd: w._used_after(h, w._calls([_timed("2026-12-01T00:00:00Z", "Bash", command=cmd)]), NOW - timedelta(days=30))  # noqa: E731
+    for cmd in ("crowsnest pace --week", "python -m crowsnest pace", "cd /w; crowsnest pace", "uv run crowsnest pace",
+                "bash scripts/run.sh", "./scripts/run.sh", "cd scripts && bash run.sh", "node /abs/tools/x.mjs --x",
+                "import pkg._private", "agent-trash put x", "python -c 'import newpkg'", "python -m newpkg",
+                "python -c 'from foo.bar import y'", "python -c 'import solo'",
+                "python - <<'X'\nfrom crowsnest import (\n    other,\n    pace,\n)\nX"):
+        assert hit(cmd), cmd
+    for cmd in ("crowsnest paced", "cat scripts/run.sh", "pkg private", "grep crowsnest/pace.py",
+                "from crowsnest.pace_old import x", 'git commit -m "fix crowsnest pace output"',
+                'gh issue create --title "replace crowsnest pace"', 'rg -n "from crowsnest.pace import" .',
+                "python -c 'from crowsnest import x as pace'", "python .claude/hooks/hook.py", "tsx app/util.ts"):
+        assert not hit(cmd), cmd
+    assert w.component_handles(["tests/test_x.py", "src/__tests__/a.test.ts", "README.md"]) == {
+        "commands": [], "imports": [], "skills": [], "words": []}
+
+
+def test_the_look_counts_reuse_only_from_a_source_it_was_given(tmp_path, monkeypatch):
+    monkeypatch.setattr(w.Path, "is_file", lambda self: _claude_md(self) or Path.exists(self))
+    called = []
+    monkeypatch.setattr(w, "gh_closed_components", lambda **kw: called.append(kw) or [])
+    r = w.weekly(home=str(_home(tmp_path)), search=lambda since: 3, events=[], history=tmp_path / "h", now=NOW)
+    assert "no source" in r["components_reused"]["error"] and not called  # gh is never asked behind the caller's back
+    assert "Components reused: not counted" in w.render(r)
+
+    def closed(**kw):
+        return CLOSED[2:3]
+
+    r = w.weekly(home=str(_home(tmp_path / "b")), search=lambda since: 3, closed_components=closed, events=[],
+                 history=tmp_path / "h2", now=NOW)
+    assert r["components_reused"]["traceable"] == 1
+    assert "Components reused: of 1 component issues closed as completed between 2026-10-23 and 2026-11-15" in w.render(r)
+
+
+def test_a_failing_closed_components_source_is_said_so(tmp_path, monkeypatch):
+    monkeypatch.setattr(w.Path, "is_file", lambda self: _claude_md(self) or Path.exists(self))
+
+    def broken(**kw):
+        raise RuntimeError("gh api graphql failed: rate limited")
+
+    r = w.weekly(home=str(_home(tmp_path)), search=lambda since: 3, closed_components=broken, events=[],
+                 history=tmp_path / "h", now=NOW)
+    assert r["components_reused"] == {"error": "gh api graphql failed: rate limited"}
+
+
+def test_gh_closed_components_reads_the_closing_pull_requests_added_files(monkeypatch):
+    payload = {"data": {"search": {"nodes": [
+        {"url": "u/1", "title": "Component: x", "closedAt": "2026-11-05T12:00:00Z", "timelineItems": {"nodes": [
+            {"closer": {"__typename": "PullRequest", "files": {"nodes": [
+                {"path": "pkg/x.py", "changeType": "ADDED"}, {"path": "pkg/y.py", "changeType": "MODIFIED"}]}}}]}},
+        {"url": "u/2", "title": "Component: y", "closedAt": "2026-11-05T12:00:00Z", "timelineItems": {"nodes": [
+            {"closer": {"__typename": "Commit"}}]}},
+        {"url": "u/3", "title": "Not one", "closedAt": "2026-11-05T12:00:00Z", "timelineItems": {"nodes": []}},
+        {},
+    ]}}}  # fmt: skip
+    seen = []
+
+    class Done:
+        returncode, stdout, stderr = 0, json.dumps(payload), ""
+
+    monkeypatch.setattr(w.subprocess, "run", lambda argv, **kw: seen.append(argv) or Done())
+    out = w.gh_closed_components(since="2026-10-23", until="2026-11-15")
+    assert out == [{"url": "u/1", "closed_at": "2026-11-05T12:00:00Z", "added": ["pkg/x.py"]},
+                   {"url": "u/2", "closed_at": "2026-11-05T12:00:00Z", "added": None}]
+    assert any("reason:completed closed:2026-10-23..2026-11-15" in a for a in seen[0])
+    assert out.truncated is False
+
+
+@pytest.mark.parametrize("code,stdout,expect", [
+    (0, '{"data": null}', []),
+    (1, '{"data": {"search": {"issueCount": 3, "nodes": [{"url": "u", "title": "Component: a", "closedAt": "x"}]}}, '
+        '"errors": [{"message": "no access"}]}', ["u"]),
+])  # fmt: skip
+def test_gh_closed_components_keeps_a_partial_answer_and_survives_an_empty_one(monkeypatch, code, stdout, expect):
+    class Done:
+        returncode, stderr = code, "partial"
+
+    Done.stdout = stdout
+    monkeypatch.setattr(w.subprocess, "run", lambda argv, **kw: Done())
+    out = w.gh_closed_components(since="a", until="b")
+    assert [c["url"] for c in out] == expect
+    assert out.truncated is bool(expect)  # 3 issues, 1 came back
+
+
+def test_gh_closed_components_raises_when_nothing_came_back(monkeypatch):
+    class Done:
+        returncode, stdout, stderr = 1, "", "HTTP 502"
+
+    monkeypatch.setattr(w.subprocess, "run", lambda argv, **kw: Done())
+    with pytest.raises(RuntimeError, match="502"):
+        w.gh_closed_components(since="a", until="b")
+
+
+def test_written_text_is_not_a_use_but_code_given_to_python_is():
+    h = w.component_handles(["src/pkg/tool.py", "scripts/run.sh"])
+    hit = lambda cmd, cwd="/w/pkg": w._used_after(  # noqa: E731
+        h, w._calls([{**_timed("2026-12-01T00:00:00Z", "Bash", command=cmd), "cwd": cwd}]), NOW - timedelta(days=30))
+    for cmd in ('rg -n "import x|from pkg import tool" .', 'echo "done; python -m pkg.tool next"',
+                "git commit -m \"$(cat <<'EOF'\nUse python -m pkg.tool now.\nEOF\n)\"",
+                "gh pr create --body \"$(cat <<'EOF'\n- bash scripts/run.sh\nEOF\n)\"",
+                "cat > README.md <<'EOF'\nfrom pkg import tool\nEOF",
+                "cd /root/other && bash run.sh", "/opt/elsewhere/run.sh", "gh-tools pr"):
+        assert not hit(cmd), cmd
+    for cmd in ("python - <<'EOF'\nfrom pkg import tool\nEOF", "python -c \"from pkg.tool import f\"",
+                "scripts/run.sh --go", "timeout 60 bash scripts/run.sh", "sudo bash scripts/run.sh",
+                "(cd scripts; ./run.sh)", "source scripts/run.sh", "~/proj/scripts/run.sh",
+                "nohup python -m pkg.tool &"):
+        assert hit(cmd), cmd
+    assert hit("bash run.sh", cwd="/w/pkg/scripts")  # a bare name, from a call made in its folder
+
+
+def test_a_module_under_a_tools_or_bin_package_is_a_module_and_a_skill_under_claude_counts():
+    for path in ("src/pkg/tools/fetch.py", "pkg/scripts/__init__.py", "pkg/bin/cli.py"):
+        h = w.component_handles([path])
+        assert not h["commands"] and h["imports"], path
+    assert w.component_handles([".claude/skills/foo/SKILL.md"])["skills"] == ["foo"]
+    assert w.component_handles([".claude/hooks/x.py"]) == {"commands": [], "imports": [], "skills": [], "words": []}
+
+
+def test_a_mixed_component_unseen_cannot_be_told_and_the_building_session_is_not_a_reuse():
+    closed = [
+        {"url": "https://github.com/o/pkg/issues/1", "closed_at": "2026-11-05T12:00:00Z",
+         "added": ["src/pkg/core.py", "docker/entrypoint.sh"]},  # a module and a script, neither seen
+        {"url": "https://github.com/o/pkg/issues/2", "closed_at": "2026-11-05T12:00:00Z",
+         "added": ["scripts/release.sh"]},  # used only by the session that built it
+    ]  # fmt: skip
+    builder = [{**_timed("2026-11-05T10:00:00Z", "Edit", file_path="/w/pkg/scripts/release.sh"), "cwd": "/w/pkg"},
+               {**_timed("2026-11-05T13:00:00Z", "Bash", command="bash scripts/release.sh"), "cwd": "/w/pkg"}]
+    out = w.components_reused(days=30, now=NOW, sessions=[("builder", builder)], closed=lambda **kw: closed)
+    assert (out["cannot_tell"], out["traceable"], out["reused"]) == (1, 1, 0)
+    later = [{**_timed("2026-11-09T10:00:00Z", "Bash", command="bash scripts/release.sh"), "cwd": "/w/pkg"}]
+    out = w.components_reused(days=30, now=NOW, sessions=[("builder", builder), ("later", later)],
+                              closed=lambda **kw: closed)
+    assert out["reused"] == 1  # a later session in the same repository is a reuse
+
+
+def test_a_script_counts_only_from_its_own_repository_and_the_builder_is_who_wrote_it():
+    closed = [{"url": "https://github.com/o/pkg/issues/1", "closed_at": "2026-11-05T12:00:00Z",
+               "added": ["scripts/release.sh", "skills/ship/SKILL.md"]}]
+
+    def session(cwd, command, ts="2026-11-09T10:00:00Z"):
+        return [{**_timed(ts, "Bash", command=command), "cwd": cwd}]
+
+    def reused(*sessions):
+        out = w.components_reused(days=30, now=NOW, sessions=list(enumerate(sessions)), closed=lambda **kw: closed)
+        return out["reused"]
+
+    assert reused(session("/w/other", "bash scripts/release.sh")) == 0  # another repository's script of that name
+    assert reused(session("/w/other/scripts", "./release.sh")) == 0
+    assert reused(session("/w/pkg", "bash scripts/release.sh")) == 1
+    assert reused(session("/w", "bash pkg/scripts/release.sh")) == 1  # named through the repository
+    builder = [{**_timed("2026-11-05T10:00:00Z", "Write", file_path="/root/worktrees/o/pkg-feat/scripts/release.sh"),
+                "cwd": "/root/worktrees/o/pkg-feat"},
+               *session("/root/worktrees/o/pkg-feat", "bash scripts/release.sh", ts="2026-11-05T13:00:00Z")]
+    assert reused(builder) == 0  # its own run after the merge, from a worktree: not a reuse
+    lookout = [{**_timed("2026-11-01T10:00:00Z", "Bash", command="ls"), "cwd": "/root/py/proj"},
+               {**_timed("2026-11-09T10:00:00Z", "Skill", skill="ship"), "cwd": "/root/py/proj"}]
+    assert reused(lookout) == 1  # a long-lived session that wrote nothing of it
+    assert reused([{**_timed("2026-11-09T10:00:00Z", "Skill", skill="otherplugin:ship"), "cwd": "/w"}]) == 0
+    assert reused([{**_timed("2026-11-09T10:00:00Z", "Skill", skill="pkg:ship"), "cwd": "/w"}]) == 1
+
+
+def test_a_run_from_a_worktree_or_after_cd_counts_and_a_readme_does_not_make_a_builder():
+    closed = [{"url": "https://github.com/o/pkg/issues/1", "closed_at": "2026-11-05T12:00:00Z",
+               "added": ["scripts/release.sh", "README.md"]}]
+
+    def reused(*sessions):
+        out = w.components_reused(days=30, now=NOW, sessions=list(enumerate(sessions)), closed=lambda **kw: closed)
+        return out["reused"]
+
+    def call(cwd, command, ts="2026-11-09T10:00:00Z"):
+        return {**_timed(ts, "Bash", command=command), "cwd": cwd}
+
+    assert reused([call("/root/worktrees/o/pkg-wt", "bash scripts/release.sh")]) == 1
+    assert reused([call("/w/other", "cd /w/pkg && bash scripts/release.sh")]) == 1
+    assert reused([call("/w/other", "bash /w/other-pkg/scripts/release.sh")]) == 0
+    assert reused([call("/w/other", "cp x /tmp/pkg/ ; bash scripts/release.sh")]) == 0
+    wrote_a_readme = {**_timed("2026-11-01T10:00:00Z", "Write", file_path="/w/zzz/README.md"), "cwd": "/w/zzz"}
+    wrote_elsewhere = {**_timed("2026-11-01T10:00:00Z", "Write", file_path="/w/zzz/scripts/release.sh"), "cwd": "/w"}
+    assert reused([wrote_a_readme, call("/w/pkg", "bash scripts/release.sh")]) == 1
+    assert reused([wrote_elsewhere, call("/w/pkg", "bash scripts/release.sh")]) == 1
+    h = w.component_handles(["pkg/a_b_c.py"])
+    assert w._used_after(h, w._calls([_timed("2026-12-01T00:00:00Z", "Bash", command="pkg a-b_c")]), NOW)
+
+
+def test_a_sibling_repository_is_not_a_worktree_and_cd_is_followed_faithfully():
+    closed = [{"url": "https://github.com/o/pkg/issues/1", "closed_at": "2026-11-05T12:00:00Z",
+               "added": ["scripts/release.sh"]}]
+
+    def reused(cwd, command):
+        rec = {**_timed("2026-11-09T10:00:00Z", "Bash", command=command), "cwd": cwd}
+        return w.components_reused(days=30, now=NOW, sessions=[(0, [rec])], closed=lambda **kw: closed)["reused"]
+
+    assert reused("/w/pkg-other", "bash scripts/release.sh") == 0  # a sibling repository, not a worktree
+    assert reused("/w/other", "bash /w/pkg-other/scripts/release.sh") == 0
+    assert reused("/root/worktrees/o/pkg-feat", "bash scripts/release.sh") == 1
+    assert reused("/w/pkg", "cd ../other && bash scripts/release.sh") == 0
+    assert reused("/w/other", "(cd /w/pkg && make) ; bash scripts/release.sh") == 0
+    assert reused("/w/other", "bash scripts/release.sh /w/pkg/out") == 0
+    assert reused("/w/pkg", "bash /w/other/scripts/release.sh") == 0  # an absolute path elsewhere wins
+    assert reused("/w/other", "bash /w/pkg/scripts/release.sh") == 1
+    assert w._in_repo("/w/pkg-other/x", "pkg") is False and w._in_repo("/root/worktrees/a/pkg-x/y", "pkg") is True
+
+
+def test_command_substitution_home_and_one_segment_subshells():
+    closed = [{"url": "https://github.com/o/pkg/issues/1", "closed_at": "2026-11-05T12:00:00Z",
+               "added": ["scripts/release.sh"]}]
+
+    def reused(cwd, command):
+        rec = {**_timed("2026-11-09T10:00:00Z", "Bash", command=command), "cwd": cwd}
+        return w.components_reused(days=30, now=NOW, sessions=[(0, [rec])], closed=lambda **kw: closed)["reused"]
+
+    assert reused("/w/other", "cd /w/pkg && export V=$(cat VERSION) && bash scripts/release.sh") == 1
+    assert reused("/w/other", "cd ~/proj/pkg && bash scripts/release.sh") == 1
+    assert reused("/w/pkg", "cd ~/proj/other && bash scripts/release.sh") == 0
+    assert reused("/w/pkg", "cd - && bash scripts/release.sh") == 0
+    assert reused("/w/other", "(cd /w/pkg/sub) ; bash scripts/release.sh") == 0
+    assert reused("/w/other", "ROOT=/w/pkg/scripts/x bash scripts/release.sh") == 0
+    assert reused("/w/pkg", "bash ~/proj/other/scripts/release.sh") == 0
+    assert reused("/w/other", "bash ~/proj/pkg/scripts/release.sh") == 1
+    assert reused("/w/other", "(cd /w/pkg && bash scripts/release.sh)") == 1
+    assert reused("/w/other", "(cd /w/pkg && export V=$(cat VERSION) && bash scripts/release.sh)") == 1
+    assert reused("/w/other", "X=/w/pkg/scripts/release.sh bash scripts/release.sh") == 0
