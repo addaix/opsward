@@ -628,10 +628,28 @@ def _seconds(command):
     return time.perf_counter() - start
 
 
+def _best(fn, text, runs=3):
+    import time
+
+    best = float("inf")
+    for _ in range(runs):
+        start = time.perf_counter()
+        fn(text)
+        best = min(best, time.perf_counter() - start)
+    return best
+
+
 def test_odd_input_is_read_in_linear_time():
-    for unit in ("echo a << b{}\n", "x <<a ", "x << ", "\"$(x <<a \" ", "watch -n1 "):
-        small, large = (_seconds("".join(unit.format(i) for i in range(n)) + "zz scripts/run.sh") for n in (500, 4000))
-        assert large < max(0.05, 8 * 10 * small), (unit, small, large)  # 8 times the input: linear is ~8x, not 64x
+    units = ("echo a << b{}\n", "x <<a ", "x << ", "\"$(x <<a \" ", "| a=b ", "(", "$(echo $(", "x=$(( (1) << 2 )) ",
+             "'$(' <<a ", "case a in a) x <<a ")
+    for unit in units:
+        small, large = (_best(w._command_parts, "".join(unit.format(i) for i in range(n)) + " <<a\nzz scripts/run.sh")
+                        for n in (500, 4000))
+        assert large < max(0.05, 20 * small), (unit, small, large)  # 8 times the input: linear is ~8x, not 64x
+    named = w.component_handles(["src/pkg/tool.py", "scripts/run.sh"])["commands"][0]["named"]
+    for unit in ("watch -n1 ", "sudo -u x ", "uv run --with a "):
+        small, large = (_best(named.search, unit * n + "!") for n in (500, 4000))
+        assert large < max(0.05, 20 * small), (unit, small, large)
 
 
 def test_quotes_across_lines_and_heredocs_in_a_command_substitution():
@@ -665,3 +683,43 @@ def test_what_the_shell_reads_as_code_and_as_commands():
     assert parts("echo 'a\nb'; bash scripts/run.sh")[0] == ["bash scripts/run.sh"]  # the quote is carried
     assert parts("echo 'a <<EOF\nbash scripts/run.sh\nEOF'")[0] == []  # in single quotes, even after $(
     assert parts("echo '$(x <<EOF'\nbash scripts/run.sh")[0] == ["bash scripts/run.sh"]
+
+
+def test_the_contexts_a_heredoc_opens_in():
+    parts = w._command_parts
+    run = "bash scripts/run.sh"
+    # a "$(" in single quotes opens nothing, so "EOF)" does not end the body
+    assert parts(f"echo '$(' && tee f <<EOF\nEOF)\n{run}\nEOF")[0] == ["tee f <<EOF"]
+    # nested substitutions: the reader is in the inner one's pipeline, and the body ends at "EOF)"
+    nested = parts(f"x=$(echo $(date) && python - <<'EOF'\nimport pkg.tool\nEOF\n)\n{run}")
+    assert (nested[0][-1], nested[1]) == (run, ["import pkg.tool"])
+    # a ")" in quotes, and a case pattern's ")", do not close the substitution
+    assert parts(f'x="$(printf \')\'; cat <<\'EOF\'\nsay "hi\nEOF\n)"\n{run}')[0][-1] == run
+    assert parts(f'x="$(case a in a) cat <<\'EOF\'\nsay "hi\nEOF\nesac)"\n{run}')[0][-1] == run
+    # a quoted heredoc in a substitution whose pipeline reads it
+    assert parts("x=\"$(cd /w; python3 - <<'EOF'\nimport pkg.tool\nEOF\n)\"")[1] == ["import pkg.tool"]
+    # arithmetic: nested parentheses, and over two lines
+    assert parts(f"x=$(( ((a)) << 2 ))\n{run}")[0][-1] == run
+    assert parts(f"x=$(( a <<\n 2 ))\n{run}")[0][-1] == run
+    # an escaped newline in a quoted string
+    assert parts(f'git commit -m "one \\\ntwo" && {run}')[0][-1] == run
+    # redirections are not pipeline ends; |& is a pipe
+    assert parts("python3 - 2>&1 <<'EOF'\nimport pkg.tool\nEOF")[1] == ["import pkg.tool"]
+    assert parts("cat <<EOF |& python3 -\nimport pkg.tool\nEOF")[1] == ["import pkg.tool"]
+    assert parts("cat <<EOF & python3 -\nimport pkg.tool\nEOF")[1] == []
+    # wrappers
+    for launch in ("uv run --with pandas python -", "sudo -u x python3 -", "{ python3 -"):
+        assert parts(f"{launch} <<'EOF'\nimport pkg.tool\nEOF")[1] == ["import pkg.tool"], launch
+    # an escaped delimiter is a quoted one
+    assert parts(f"tee f <<\\EOF\n{run}\nEOF")[0] == ["tee f <<\\EOF"]
+    # the terminator's closing ")" closes the substitution
+    assert parts(f"x=$(cat <<EOF\nbody\nEOF)\n{run}")[0][-1] == run
+    # what the scan hides and skips: single quotes and comments are not searched for a reader
+    assert parts("echo '| python -' <<EOF\nimport pkg.tool\nEOF")[1] == []
+    assert parts("tee f <<EOF # | python -\nimport pkg.tool\nEOF")[1] == []
+    assert parts("python3 - <<<x <<'EOF'\nimport pkg.tool\nEOF")[1] == ["import pkg.tool"]  # a here-string ends nothing
+    # "$(( ))" inside "$( )" closes only itself; "(( ))" is arithmetic too
+    assert parts(f"x=$(echo $((1)) && tee f <<EOF\nbody\nEOF)\n{run}")[0][-1] == run
+    assert parts(f"(( x << 2 ))\n{run}")[0][-1] == run
+    # the ")" after a terminator closes the substitution, so the next heredoc is outside it
+    assert parts(f"x=$(cat <<EOF\nbody\nEOF)\ntee g <<EOF\nEOF)\n{run}\nEOF")[0][-1] == "tee g <<EOF"
