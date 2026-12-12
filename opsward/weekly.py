@@ -681,27 +681,49 @@ _NOT_A_USE = re.compile(
 _SEGMENT = re.compile(r"\n|;|&&|\|\||\|")
 #: What may come before the program a segment runs: assignments, wrappers, and the shell words that start a
 #: command inside a loop or a condition (``for …; do bash x.sh``, ``if …; then``, ``! cmd``).
+_KEYWORD = r"(?:do|then|else|elif|if|while|until)"
+#: An option's value: a word that is neither an option, a shell keyword nor an assignment, so a prefix is
+#: read one way only (``sudo -u do …`` would otherwise be tried both ways, exponentially).
+_VALUE = rf"(?!-|{_KEYWORD}\s)[^\s|;&()=]+"
+_OPTION = r"-[^\s|;&()]+"
 _PREFIXES = (
-    r"(?:\w+=[^\s|;&()]*\s+|timeout\s+\S+\s+|sudo(?:\s+-[A-Za-z]+(?:\s+(?!-)[^\s|;&()]+)?){0,4}\s+|nohup\s+"
-    r"|time\s+|exec\s+|xargs(?:\s+-\S+)*\s+|env(?:\s+-\S+)*\s+|watch(?:\s+-n\s+\S+|\s+-\S+)*\s+"
-    r"|(?:do|then|else|elif|if|while|until)\s+|!\s+|\{\s+)*"
+    rf"(?:\w+=(?:\$\([^()\n]*\)|[^\s|;&()])*\s+|timeout\s+\S+\s+|sudo(?:\s+-[A-Za-z]+(?:\s+{_VALUE})?){{0,4}}\s+"
+    rf"|nohup\s+|time\s+|exec\s+|nice(?:\s+-n\s+-?\d+|\s+-\d+)?\s+|xargs(?:\s+{_OPTION})*\s+"
+    rf"|(?:[^\s|;&()]*/)?env(?:\s+{_OPTION})*\s+|watch(?:\s+-n\s+{_VALUE}|\s+-(?!n\s)[^\s|;&()]+)*\s+"
+    rf"|{_KEYWORD}\s+|!\s+|\{{\s+)*"
 )
 #: ``uv run`` with up to six options (``--with pandas``, ``--no-project``), or ``uvx``.
 _UV_RUN = r"(?:uv\s+run(?:\s+--?[\w-]+(?:=[^\s|;&()]+|\s+(?!-)[^\s|;&()]+)?){0,6}\s+|uvx\s+)"
 _LAUNCH = rf"(?:\(\s*)?{_PREFIXES}{_UV_RUN}?"
 #: A heredoc's opening (``<<EOF``, ``<<-'EOF'``, ``<< "EOF"``), matched where a ``<<`` stands outside quotes.
 _HEREDOC_OPEN = re.compile(r"<<(-?)\s*(?:'([^'\n]+)'|\"([^\"\n]+)\"|\\?([\w.-]+))")
-_PYTHON_C = re.compile(r"\bpython[\d.]*(?:\s+-\S+)*\s+-c\s+(?:'([^']*)'|\"((?:\\.|[^\"\\])*)\")")
+_PYTHON_C = re.compile(r"\bpython[\d.]*(?:\s+-[^\s|;&()'\"]+)*\s+-c\s+(?:'([^']*)'|\"((?:\\.|[^\"\\])*)\")")
 #: A command of a pipeline that gives Python its code on standard input: ``python - <<EOF``,
 #: ``cat <<EOF | python -``, ``uv run python - <<EOF``, ``python <<EOF`` (not ``echo python -``).
 _PYTHON_READER = re.compile(
-    rf"(?:^|\|&?|\()\s*{_LAUNCH}(?:[^\s|;&()]*/)?python[\d.]*(?:\s+-\S+)*(?:\s+-(?=\s|$|<)|\s*<<)"
+    rf"(?:^|\|&?|\()\s*{_LAUNCH}(?:[^\s|;&()]*/)?python[\d.]*(?:\s+-[^\s|;&()]+)*(?:\s+-(?=\s|$|<)|\s*<<)"
 )
 #: What :func:`_scan` stops at in code: an escape, the openings and closings of quotes, substitutions,
 #: arithmetic and subshells, a comment, a heredoc or here-string, the ends of a pipeline, ``case``/``esac``.
 _TOKEN = re.compile(
     r"\\[\s\S]|\$\(\(|\$\(|\$'|\(\(|\)\)|<<<|<<|&&|\|\||\|&|[|&;'\"()#]|(?<![\w-])(?:case|esac)(?![\w-])"
 )
+_LAST_KEYWORD = re.compile(rf"{_KEYWORD}$")
+
+
+def _command_starts(line: str, at: int) -> bool:
+    """Whether a word at ``at`` stands where a command starts (``case`` is a keyword only there): at the
+    line's start, or after ``;``, ``&``, ``|``, ``(``, ``{``, ``!`` or a keyword such as ``do``. It looks back
+    over the blanks before it and one word only, so a line is still read in linear time."""
+    j = at
+    while j and line[j - 1] in " \t":
+        j -= 1
+    if j == 0 or line[j - 1] in ";&|({!":
+        return True
+    m = _LAST_KEYWORD.search(line, max(0, j - 5), j)
+    return bool(m) and (m.start() == 0 or line[m.start() - 1] in " \t;&|(")
+
+
 _IN_DOUBLE = re.compile(r'\\[\s\S]|"|\$\(\(|\$\(')
 _IN_ANSI = re.compile(r"(?:\\[\s\S]|[^'\\])*")
 #: What :func:`_mask` hides: an escaped character (kept), a quoted string (to its end when never closed;
@@ -840,15 +862,16 @@ class _Frame:
     around it, itself included; ``opened`` is where its text starts on the current line (0 when it was opened
     on an earlier one); ``cases`` counts the ``case`` it is inside, whose patterns end with a ``)``."""
 
-    __slots__ = ("kind", "substs", "opened", "cases")
+    __slots__ = ("kind", "substs", "opened", "line", "cases")
 
-    def __init__(self, kind: str, *, parent: "_Frame | None" = None, opened: int = 0):
-        self.kind, self.opened, self.cases = kind, opened, 0
+    def __init__(self, kind: str, *, parent: "_Frame | None" = None, opened: int = 0, line: int = 0):
+        self.kind, self.opened, self.line, self.cases = kind, opened, line, 0
         self.substs = (parent.substs if parent else 0) + (kind == "subst")
 
 
-def _scan(line: str, stack: list) -> tuple[str, list, dict, dict, list]:
-    """Read one line of shell from the contexts ``stack`` (carried from the line before, changed in place).
+def _scan(line: str, stack: list, lineno: int = 0) -> tuple[str, list, dict, dict, list]:
+    """Read line ``lineno`` of shell from the contexts ``stack`` (carried from the line before, changed in
+    place).
 
     Returns ``(masked, heredocs, ends, closes, opens)``: the line with quoted text hidden (``\\0`` in double,
     ``\\1`` in single quotes) and comments blanked; each ``<<`` the shell reads as a heredoc's opening, as
@@ -859,15 +882,13 @@ def _scan(line: str, stack: list) -> tuple[str, list, dict, dict, list]:
     ends: dict = {}
     closes: dict = {}
     opens: list = []
-    for frame in stack:
-        frame.opened = 0
 
     def fill(a: int, b: int, ch: str) -> None:
         out[a:b] = ch * (b - a)
 
     def push(kind: str, opened: int, token: int) -> None:
-        stack.append(_Frame(kind, parent=stack[-1], opened=opened))
-        if kind in ("subst", "paren"):
+        stack.append(_Frame(kind, parent=stack[-1], opened=opened, line=lineno))
+        if kind in ("subst", "paren") and line[token - 1:token] != "=":  # not an assignment's value: X=$(pwd)
             opens.append(token)
 
     while i < n:
@@ -929,24 +950,22 @@ def _scan(line: str, stack: list) -> tuple[str, list, dict, dict, list]:
         elif tok[0] == ")":
             i = at + 1  # one ")" at a time
             if kind == "paren" or (kind == "subst" and not frame.cases):
-                closes[id(frame)] = at
+                closes[frame] = at
                 stack.pop()
             elif frame.cases:  # a case pattern ends: a command starts after it
-                ends.setdefault(id(frame), []).append((at, at + 1))
+                ends.setdefault(frame, []).append((at, at + 1))
         elif tok == "#":
             if at == 0 or line[at - 1] in " \t;&|(":
                 fill(at, n, " ")
                 break
         elif tok == "<<":
             heredocs.append((at, frame))
-        elif tok == "case":
-            frame.cases += 1
-        elif tok == "esac":
-            frame.cases = max(0, frame.cases - 1)
+        elif tok in ("case", "esac") and _command_starts(line, at):
+            frame.cases = frame.cases + 1 if tok == "case" else max(0, frame.cases - 1)
         elif tok == "&" and (line[at - 1:at] in ("<", ">") or line[at + 1:at + 2] == ">"):
             continue  # a redirection: 2>&1, &>f, <&3
         else:  # ;  &&  ||  &
-            ends.setdefault(id(frame), []).append((at, i))
+            ends.setdefault(frame, []).append((at, i))
     return "".join(out), heredocs, ends, closes, opens
 
 
@@ -966,7 +985,8 @@ def _heredocs(command: str) -> tuple[str, list[str]]:
         line = lines[i]
         out.append(line)
         i += 1
-        masked, heredocs, ends, closes, opens = _scan(line, stack)
+        lineno = i  # this line's own number (``i`` moves on through the bodies it opens)
+        masked, heredocs, ends, closes, opens = _scan(line, stack, lineno)
         readers: dict = {}
         for at, frame in heredocs:
             opening = _HEREDOC_OPEN.match(line, at)
@@ -980,18 +1000,18 @@ def _heredocs(command: str) -> tuple[str, list[str]]:
                 body.append(lines[i])
                 out.append("")
                 i += 1
-            spans = ends.get(id(frame), [])
+            spans = ends.get(frame, [])
             k = bisect.bisect_left(spans, (at, at))
-            start = spans[k - 1][1] if k else frame.opened
+            start = spans[k - 1][1] if k else frame.opened if frame.line == lineno else 0
             stops = [spans[k][0]] if k < len(spans) else []
-            stops.append(closes.get(id(frame), len(line)))
+            stops.append(closes.get(frame, len(line)))
             later = bisect.bisect_right(opens, at)
             if later < len(opens):
                 stops.append(opens[later])  # a "$(" or subshell opened after it
             stop = min(stops)
-            if (id(frame), start) not in readers:
-                readers[(id(frame), start)] = bool(_PYTHON_READER.search(masked[start:stop]))
-            if readers[(id(frame), start)]:
+            if (frame, start) not in readers:
+                readers[(frame, start)] = bool(_PYTHON_READER.search(masked[start:stop]))
+            if readers[(frame, start)]:
                 code.append("\n".join(body))
             if i < len(lines):  # the terminator: what follows its word (a closing ")") is read as a line
                 rest = candidate[len(word):]

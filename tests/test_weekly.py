@@ -723,3 +723,36 @@ def test_the_contexts_a_heredoc_opens_in():
     assert parts(f"(( x << 2 ))\n{run}")[0][-1] == run
     # the ")" after a terminator closes the substitution, so the next heredoc is outside it
     assert parts(f"x=$(cat <<EOF\nbody\nEOF)\ntee g <<EOF\nEOF)\n{run}\nEOF")[0][-1] == "tee g <<EOF"
+
+
+def test_a_closed_substitution_never_lends_its_bounds_to_a_later_one():
+    parts = w._command_parts
+    assert parts("x=$(date); y=$(python - <<'EOF'\nimport pkg.tool\nEOF\n)")[1] == ["import pkg.tool"]
+    assert parts("A=$(x; python -); B=$(cat <<EOF\nimport pkg.tool\nEOF\n)")[1] == []
+
+
+def test_a_stray_case_word_is_not_a_case():
+    parts = w._command_parts
+    assert parts("x=\"$(grep -c case f)\"; cat > f.py <<'EOF'\nimport pkg.tool\nEOF")[1] == []
+    assert parts("x=\"$(grep -c case f)\"; python - <<'EOF'\nimport pkg.tool\nEOF")[1] == ["import pkg.tool"]
+    assert parts("y=$(git log --grep=case); python - <<EOF\nimport pkg.tool\nEOF")[1] == ["import pkg.tool"]
+
+
+def test_a_reader_behind_an_assignment_holding_a_substitution():
+    parts = w._command_parts
+    assert parts("PYTHONPATH=$(pwd)/src python - <<'EOF'\nimport pkg.tool\nEOF")[1] == ["import pkg.tool"]
+    assert parts("cat <<'EOF' | X=$(pwd) python -\nimport pkg.tool\nEOF")[1] == ["import pkg.tool"]
+    for launch in ("/usr/bin/env python3 -", "nice -n 10 python -", "env -i python -"):
+        assert parts(f"{launch} <<EOF\nimport pkg.tool\nEOF")[1] == ["import pkg.tool"], launch
+
+
+def test_prefixes_are_read_one_way_only():
+    named = w.component_handles(["src/pkg/tool.py", "scripts/run.sh"])["commands"][0]["named"]
+    for unit in ("sudo -u do ", "watch -n do ", "sudo -u then ", "sudo -u A=b "):
+        assert _best(named.search, unit * 40 + "x") < 0.05, unit
+        assert _best(w._command_parts, "cat <<E | " + unit * 40 + "x\nE") < 0.05, unit
+    for unit in ("xargs -|", "env -|"):
+        small, large = (_best(w._command_parts, "cat <<E |" + unit * n + "\nE") for n in (300, 3000))
+        assert large < max(0.05, 20 * small), (unit, small, large)
+    small, large = (_best(w._command_parts, "$(" * n + "\n" * n + "<<") for n in (300, 3000))
+    assert large < max(0.05, 20 * small), (small, large)
