@@ -4,6 +4,8 @@ import json
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+import pytest
+
 from opsward import weekly as w
 
 NOW = datetime(2026, 11, 22, 12, tzinfo=timezone.utc)
@@ -307,20 +309,23 @@ def _timed(ts, name, **args):
 CLOSED = [
     {"url": "u/1", "closed_at": "2026-11-05T12:00:00Z", "added": ["src/pkg/tool.py", "tests/test_tool.py"]},
     {"url": "u/2", "closed_at": "2026-11-05T12:00:00Z", "added": ["skills/use-it/SKILL.md"]},
-    {"url": "u/3", "closed_at": "2026-11-05T12:00:00Z", "added": ["other/thing.py"]},
+    {"url": "u/3", "closed_at": "2026-11-05T12:00:00Z", "added": ["scripts/thing.py"]},
     {"url": "u/4", "closed_at": "2026-11-05T12:00:00Z", "added": None},  # closed by a commit
     {"url": "u/5", "closed_at": "2026-11-05T12:00:00Z", "added": ["lib/src/fill.ts"]},  # nothing a command names
+    {"url": "u/6", "closed_at": "2026-11-05T12:00:00Z", "added": ["other/lib_only.py"]},  # a module no command shows
 ]
 
 
-def test_a_component_counts_as_reused_when_a_later_session_imports_runs_or_loads_it():
+def test_a_component_counts_as_reused_when_a_later_call_imports_runs_or_loads_it():
     sessions = [
-        ("before", [_timed("2026-11-04T10:00:00Z", "Bash", command="python -m pkg.tool")]),  # the building session
-        ("after", [_timed("2026-11-06T10:00:00Z", "Bash", command="cd /w && python -c 'from pkg import tool'")]),
-        ("skill", [_timed("2026-11-07T10:00:00Z", "Skill", skill="plugin:use-it")]),
-        ("read-only", [_timed("2026-11-07T10:00:00Z", "Bash", command="cat other/thing.py"),
-                       _timed("2026-11-07T10:01:00Z", "Read", file_path="/w/other/thing.py")]),
-        ("no-time", [_use("Bash", command="python -m pkg.tool")]),
+        ("before", [_timed("2026-11-04T10:00:00Z", "Bash", command="python -m pkg.tool")]),  # before the close
+        ("long-lived", [_timed("2026-11-01T10:00:00Z", "Bash", command="ls"),  # started before, used after
+                        _timed("2026-11-06T10:00:00Z", "Bash", command="cd /w && python -c 'from pkg import tool'")]),
+        ("skill", [_timed("2026-11-07T10:00:00Z", "Read", file_path="/h/.claude/skills/use-it/SKILL.md")]),
+        ("read-only", [_timed("2026-11-07T10:00:00Z", "Bash", command="cat scripts/thing.py"),
+                       _timed("2026-11-07T10:01:00Z", "Bash", command='rg "import other.lib_only" .'),
+                       _timed("2026-11-07T10:02:00Z", "Read", file_path="/w/scripts/thing.py")]),
+        ("no-time", [_use("Bash", command="python scripts/thing.py")]),
     ]  # fmt: skip
     asked = []
 
@@ -329,20 +334,34 @@ def test_a_component_counts_as_reused_when_a_later_session_imports_runs_or_loads
         return CLOSED
 
     out = w.components_reused(days=30, now=NOW, sessions=sessions, closed=closed)
-    assert asked == [{"since": "2026-10-23", "until": "2026-11-15"}]  # a week old or more
-    assert {c["url"]: c["sessions"] for c in out["components"]} == {"u/1": 1, "u/2": 1, "u/3": 0}
-    assert (out["closed_completed"], out["traceable"], out["reused"], out["cannot_tell"]) == (5, 3, 2, 2)
-    assert abs(out["ratio"] - 2 / 3) < 0.01
+    assert asked == [{"since": "2026-10-23", "until": "2026-11-15"}]  # closed 7 to 30 days ago
+    assert {c["url"]: c["reused"] for c in out["components"]} == {"u/1": True, "u/2": True, "u/3": False}
+    assert (out["closed_completed"], out["traceable"], out["reused"], out["cannot_tell"]) == (6, 3, 2, 3)
+    assert abs(out["ratio"] - 2 / 3) < 0.01 and out["components"][0]["days_since_close"] == 17
+    assert "truncated" not in out
+    listed = w.Listed(CLOSED)
+    listed.truncated = True
+    assert w.components_reused(days=30, now=NOW, sessions=[], closed=lambda **kw: listed)["truncated"] is True
 
 
 def test_the_handles_of_a_component():
-    h = w.component_handles(["crowsnest/pace.py", "scripts/run.sh", "tools/x.mjs", "pkg/_private.py"])
-    hit = lambda cmd: any(p.search(cmd) for p in h["patterns"])  # noqa: E731
-    assert hit("crowsnest pace --week") and hit("python -m crowsnest pace") and hit("cd /w; crowsnest pace")
-    assert hit("bash scripts/run.sh") and hit("node /abs/tools/x.mjs --x") and hit("import pkg._private")
-    assert not hit("crowsnest paced") and not hit("cat scripts/run.sh") and not hit("pkg private")
-    assert not hit("grep crowsnest/pace.py") and not hit("from crowsnest.pace_old import x")
-    assert w.component_handles(["tests/test_x.py", "src/__tests__/a.test.ts", "README.md"]) == {"patterns": [], "skills": []}
+    h = w.component_handles(["crowsnest/pace.py", "scripts/run.sh", "tools/x.mjs", "pkg/_private.py",
+                             "agent_trash/put.py", "newpkg/__init__.py", "packages/foo/foo/bar.py", "solo.py",
+                             ".claude/hooks/hook.py", "app/util.ts"])  # fmt: skip
+    hit = lambda cmd: w._used_after(h, [_timed("2026-12-01T00:00:00Z", "Bash", command=cmd)], NOW - timedelta(days=30))  # noqa: E731
+    for cmd in ("crowsnest pace --week", "python -m crowsnest pace", "cd /w; crowsnest pace", "uv run crowsnest pace",
+                "bash scripts/run.sh", "./scripts/run.sh", "cd scripts && bash run.sh", "node /abs/tools/x.mjs --x",
+                "import pkg._private", "agent-trash put x", "python -c 'import newpkg'", "python -m newpkg",
+                "python -c 'from foo.bar import y'", "python -c 'import solo'",
+                "python - <<'X'\nfrom crowsnest import (\n    other,\n    pace,\n)\nX"):
+        assert hit(cmd), cmd
+    for cmd in ("crowsnest paced", "cat scripts/run.sh", "pkg private", "grep crowsnest/pace.py",
+                "from crowsnest.pace_old import x", 'git commit -m "fix crowsnest pace output"',
+                'gh issue create --title "replace crowsnest pace"', 'rg -n "from crowsnest.pace import" .',
+                "python -c 'from crowsnest import x as pace'", "python .claude/hooks/hook.py", "tsx app/util.ts"):
+        assert not hit(cmd), cmd
+    assert w.component_handles(["tests/test_x.py", "src/__tests__/a.test.ts", "README.md"]) == {
+        "commands": [], "imports": [], "skills": []}
 
 
 def test_the_look_counts_reuse_only_from_a_source_it_was_given(tmp_path, monkeypatch):
@@ -354,12 +373,12 @@ def test_the_look_counts_reuse_only_from_a_source_it_was_given(tmp_path, monkeyp
     assert "Components reused: not counted" in w.render(r)
 
     def closed(**kw):
-        return CLOSED[:1]
+        return CLOSED[2:3]
 
     r = w.weekly(home=str(_home(tmp_path / "b")), search=lambda since: 3, closed_components=closed, events=[],
                  history=tmp_path / "h2", now=NOW)
     assert r["components_reused"]["traceable"] == 1
-    assert "Components reused: of 1 component issues closed as completed" in w.render(r)
+    assert "Components reused: of 1 component issues closed as completed between 2026-10-23 and 2026-11-15" in w.render(r)
 
 
 def test_a_failing_closed_components_source_is_said_so(tmp_path, monkeypatch):
@@ -393,3 +412,29 @@ def test_gh_closed_components_reads_the_closing_pull_requests_added_files(monkey
     assert out == [{"url": "u/1", "closed_at": "2026-11-05T12:00:00Z", "added": ["pkg/x.py"]},
                    {"url": "u/2", "closed_at": "2026-11-05T12:00:00Z", "added": None}]
     assert any("reason:completed closed:2026-10-23..2026-11-15" in a for a in seen[0])
+    assert out.truncated is False
+
+
+@pytest.mark.parametrize("code,stdout,expect", [
+    (0, '{"data": null}', []),
+    (1, '{"data": {"search": {"issueCount": 3, "nodes": [{"url": "u", "title": "Component: a", "closedAt": "x"}]}}, '
+        '"errors": [{"message": "no access"}]}', ["u"]),
+])  # fmt: skip
+def test_gh_closed_components_keeps_a_partial_answer_and_survives_an_empty_one(monkeypatch, code, stdout, expect):
+    class Done:
+        returncode, stderr = code, "partial"
+
+    Done.stdout = stdout
+    monkeypatch.setattr(w.subprocess, "run", lambda argv, **kw: Done())
+    out = w.gh_closed_components(since="a", until="b")
+    assert [c["url"] for c in out] == expect
+    assert out.truncated is bool(expect)  # 3 issues, 1 came back
+
+
+def test_gh_closed_components_raises_when_nothing_came_back(monkeypatch):
+    class Done:
+        returncode, stdout, stderr = 1, "", "HTTP 502"
+
+    monkeypatch.setattr(w.subprocess, "run", lambda argv, **kw: Done())
+    with pytest.raises(RuntimeError, match="502"):
+        w.gh_closed_components(since="a", until="b")

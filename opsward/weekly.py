@@ -27,8 +27,8 @@ Each number is paired with a **guard**: the figure that moves when the number is
 (:data:`GUARDS`). The page shows them beside the numbers, and the scheduled job
 (:mod:`opsward.scheduled`) reports them in the standing issue.
 
-Only metadata is read: tool names, file paths, skill names, timestamps. Never prompt or file
-text. Every source is a keyword argument (``sessions``, ``skills_dirs``, ``search``,
+Only metadata is read: tool names, file paths, skill names, timestamps, and Bash command text,
+matched and never stored. Never prompt or file text. Every source is a keyword argument (``sessions``, ``skills_dirs``, ``search``,
 ``events``, ``history``), so a caller or a test can point it elsewhere.
 
 >>> NUMBERS[0].key, NUMBERS[1].better
@@ -182,34 +182,49 @@ def gh_component_issues(
 
 
 _CLOSED_COMPONENTS_QUERY = """
-query($q: String!, $n: Int!) { search(query: $q, type: ISSUE, first: $n) { nodes { ... on Issue {
+query($q: String!, $n: Int!) { search(query: $q, type: ISSUE, first: $n) { issueCount nodes { ... on Issue {
   url title closedAt timelineItems(itemTypes: [CLOSED_EVENT], last: 1) { nodes { ... on ClosedEvent {
-    closer { __typename ... on PullRequest { files(first: 100) { nodes { path changeType } } } } } } } } } } }
+    closer { __typename ... on PullRequest { changedFiles files(first: 100) { nodes { path changeType } } } } } } } } } } }
 """
+
+
+class Listed(list):
+    """A list that says whether its source cut it short (more issues, or a pull request's files past a page)."""
+
+    truncated = False
 
 
 def gh_closed_components(
     *, since: str, until: str, title: str = COMPONENT_TITLE, limit: int = 100
-) -> list[dict]:
+) -> Listed:
     """The ``gh`` user's ``title`` issues closed as completed between ``since`` and ``until`` (dates):
     ``{url, closed_at, added}``, where ``added`` lists the files the closing pull request added, or is
-    ``None`` when no pull request closed it (a commit, or by hand)."""
+    ``None`` when no pull request closed it (a commit, or by hand). ``truncated`` is set when there were
+    more than ``limit`` issues or a pull request changed more than 100 files. A partial answer (an issue
+    whose closing pull request the token cannot read) keeps what came back."""
     q = f'"{title}" in:title author:@me is:issue is:closed reason:completed closed:{since}..{until}'
     done = subprocess.run(
         ["gh", "api", "graphql", "-f", f"query={_CLOSED_COMPONENTS_QUERY}", "-f", f"q={q}", "-F", f"n={limit}"],
         capture_output=True, text=True, timeout=120, check=False,
     )  # fmt: skip
-    if done.returncode:
+    try:
+        answer = json.loads(done.stdout or "{}")
+    except ValueError:
+        answer = {}
+    search = ((answer.get("data") if isinstance(answer, dict) else None) or {}).get("search") or {}
+    if done.returncode and not search:
         raise RuntimeError(
             f"gh api graphql failed: {(done.stderr or done.stdout).strip()[-300:]}"
         )
-    out = []
-    for issue in json.loads(done.stdout or "{}").get("data", {}).get("search", {}).get("nodes") or []:
+    out = Listed()
+    out.truncated = (search.get("issueCount") or 0) > len(search.get("nodes") or [])
+    for issue in search.get("nodes") or []:
         if not issue or title not in str(issue.get("title", title)):
             continue
         events = (issue.get("timelineItems") or {}).get("nodes") or [{}]
         closer = (events[-1] or {}).get("closer") or {}
         files = (closer.get("files") or {}).get("nodes")
+        out.truncated |= (closer.get("changedFiles") or 0) > len(files or [])
         added = (
             [f["path"] for f in files if f.get("changeType") == "ADDED"]
             if closer.get("__typename") == "PullRequest" and files is not None
@@ -639,60 +654,84 @@ def component_issues_acted_on(
 
 
 _TEST_FILE = re.compile(r"(?:^|/)(?:tests?|__tests__)/|(?:^|/)test_[^/]*$|_test\.py$|\.(?:test|spec)\.[jt]sx?$")
-_RUNNERS = {
+_SCRIPT_DIRS = frozenset({"scripts", "bin", "tools"})
+_INTERPRETERS = {
     ".py": r"(?:python[\d.]*|uv\s+run(?:\s+python[\d.]*)?)",
     ".sh": r"(?:bash|sh|zsh)",
-    ".js": r"(?:node|bun|deno\s+run)",
-    ".mjs": r"(?:node|bun|deno\s+run)",
-    ".ts": r"(?:tsx|bun|deno\s+run|node(?:\s+--experimental-strip-types)?)",
+    ".js": r"(?:node|bun)",
+    ".mjs": r"(?:node|bun)",
+    ".ts": r"(?:tsx|bun|node(?:\s+--experimental-strip-types)?)",
 }
+#: A command segment that only reads, searches or quotes (a grep for importers, a commit message) is no use.
+_NOT_A_USE = re.compile(
+    r"^\s*(?:rg|grep|egrep|ag|ack|git|gh|echo|printf|cat|less|head|tail|sed|awk|find|fd|ls|wc|diff|vim?|nano)\b"
+)
+_SEGMENT = re.compile(r"\n|;|&&|\|\||\|")
+_LAUNCH = r"(?:(?:\w+=\S*\s+)*(?:uv\s+run\s+|uvx\s+)?)"  # env assignments, uv run, uvx
+
+
+def _package_parts(path: PurePath) -> list[str]:
+    """The dotted parts of a Python file's module, without ``src``, a ``python/`` folder or a
+    monorepo's ``packages/<name>/``; ``__init__`` and ``__main__`` name their package."""
+    parts = list(path.with_suffix("").parts)
+    if len(parts) > 2 and parts[0] == "packages":
+        parts = parts[2:]
+    return [x for x in parts if x not in ("src", "python")]
 
 
 def component_handles(added: Iterable[str]) -> dict[str, list]:
     """How a later session would show it uses a component, from the files its pull request added
-    (tests left out): ``patterns`` to look for in a Bash command (``import``, ``from``, ``-m`` of a
-    new Python module, its CLI verb ``<package> <module>``, a new script run by its interpreter), and
-    ``skills`` (a new ``skills/<name>/SKILL.md``, loaded by the Skill tool).
+    (tests left out), in two kinds.
 
-    >>> h = component_handles(["src/pkg/tool.py", "tests/test_tool.py", "skills/use-tool/SKILL.md"])
-    >>> h["skills"], any(p.search("python -c 'from pkg.tool import f'") for p in h["patterns"])
-    (['use-tool'], True)
-    >>> any(p.search("pkg tool --days 7") for p in h["patterns"])
-    True
+    ``commands``: what can only be used by a command or a skill load, so not seeing it means it was
+    not used: a script under ``scripts/``, ``bin/`` or ``tools/`` (or any ``.sh``), run by its
+    interpreter or directly; ``skills``: a new ``skills/<name>/SKILL.md``.
+    ``imports``: what is mostly used from code, so seeing it means it was used and not seeing it says
+    nothing: a new Python module or package imported or run with ``-m`` in a command (``python -c``,
+    a heredoc), or its package's CLI verb ``<package> <module>``.
+
+    >>> h = component_handles(["src/pkg/tool.py", "tests/test_tool.py", "skills/use-it/SKILL.md", "scripts/go.sh"])
+    >>> h["skills"], len(h["commands"]), len(h["imports"]) > 0
+    (['use-it'], 1, True)
     """
-    patterns, skills = [], []
+    commands, imports, skills = [], [], []
     for path in added:
         p = PurePath(path)
-        if _TEST_FILE.search(path):
-            continue
+        if _TEST_FILE.search(path) or any(x.startswith(".") for x in p.parts):
+            continue  # tests, and hidden folders (hooks a harness runs, not a command)
         if p.name == "SKILL.md" and len(p.parts) >= 3 and p.parts[-3] == "skills":
             skills.append(p.parts[-2])
             continue
-        library = p.suffix != ".py" and {"src", "lib", "packages"} & set(p.parts[:-1])
-        if p.suffix in _RUNNERS and not library:  # a script is run; a JS/TS library module is imported in code
-            patterns.append(re.compile(rf"{_RUNNERS[p.suffix]}\s+(?:\S*/)?{re.escape(path)}(?:\s|$|[;&|)])"))
+        if p.suffix in _INTERPRETERS and (p.suffix == ".sh" or _SCRIPT_DIRS & set(p.parts[:-1])):
+            run = rf"(?:{_INTERPRETERS[p.suffix]}(?:\s+-\S+)*\s+(?:\S*/)?|\./(?:\S*/)?|/\S*/){re.escape(p.name)}"
+            commands.append(re.compile(rf"^{_LAUNCH}{run}(?:\s|$)"))
+            continue
         if p.suffix != ".py":
             continue
-        parts = [x for x in p.with_suffix("").parts if x != "src"]
-        if parts[-1] == "__init__":
+        parts = _package_parts(p)
+        if parts and parts[-1] in ("__init__", "__main__"):
             parts = parts[:-1]
-        if len(parts) < 2 or not all(x.isidentifier() for x in parts):
-            continue  # a script, not a module of a package
-        dotted, parent, name = ".".join(parts), ".".join(parts[:-1]), parts[-1]
-        patterns.append(re.compile(rf"(?:\bimport\s+|\bfrom\s+|-m\s+){re.escape(dotted)}(?![\w.])"))
-        patterns.append(re.compile(rf"\bfrom\s+{re.escape(parent)}\s+import\s+[^;\n]*\b{re.escape(name)}\b"))
-        if len(parts) == 2 and not name.startswith("_"):
-            verb = re.escape(name).replace("_", "[-_]")
-            patterns.append(re.compile(rf"(?:^|[;&|(]\s*|\s)(?:{re.escape(parent)}|python[\d.]*\s+-m\s+{re.escape(parent)})\s+{verb}(?:\s|$)"))
-    return {"patterns": patterns, "skills": sorted(set(skills))}
+        if not parts or not all(x.isidentifier() for x in parts):
+            continue
+        dotted = re.escape(".".join(parts))
+        imports.append(re.compile(rf"(?:\bimport\s+|\bfrom\s+|-m\s+){dotted}(?![\w.])"))
+        if len(parts) >= 2:
+            parent, name = re.escape(".".join(parts[:-1])), re.escape(parts[-1])
+            imports.append(re.compile(
+                rf"\bfrom\s+{parent}\s+import\s+\(?\s*(?:\w+(?:\s+as\s+\w+)?\s*,\s*)*{name}\b(?!\s*\.)"))
+        if len(parts) == 2 and not parts[-1].startswith("_"):
+            program, verb = (re.escape(x).replace("_", "[-_]") for x in parts)
+            imports.append(re.compile(rf"^{_LAUNCH}(?:{program}|python[\d.]*\s+-m\s+{re.escape(parts[0])})\s+{verb}(?:\s|$)"))
+    return {"commands": commands, "imports": imports, "skills": sorted(set(skills))}
 
 
-def _started(records: Iterable[Mapping]) -> datetime | None:
-    for r in records:
-        moment = _moment(r.get("timestamp"))
-        if moment is not None:
-            return moment
-    return None
+def _segments(command: str) -> list[str]:
+    """A Bash command's segments that could use something: not a search, a read or a quote.
+
+    >>> _segments('rg "from pkg import x" . && python -m pkg.tool; git commit -m "pkg tool"')
+    ['python -m pkg.tool']
+    """
+    return [s.strip() for s in _SEGMENT.split(command) if s.strip() and not _NOT_A_USE.match(s)]
 
 
 def _moment(text) -> datetime | None:
@@ -703,12 +742,25 @@ def _moment(text) -> datetime | None:
     return moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)
 
 
-def _uses(handles: Mapping, records: Iterable[Mapping]) -> bool:
-    for _, name, args in tool_uses(records):
-        if name == "Skill" and str(args.get("skill", "")).split(":")[-1] in handles["skills"]:
-            return True
-        if name == "Bash" and any(p.search(str(args.get("command", ""))) for p in handles["patterns"]):
-            return True
+def _used_after(handles: Mapping, records: Iterable[Mapping], closed_at: datetime) -> bool:
+    """Whether a tool call made after ``closed_at`` (its own record's time) uses one of ``handles``."""
+    for r in records:
+        moment = _moment(r.get("timestamp"))
+        if moment is None or moment <= closed_at:
+            continue
+        for _, name, args in tool_uses([r]):
+            if name == "Skill" and str(args.get("skill", "")).split(":")[-1] in handles["skills"]:
+                return True
+            if _skills_read(name, args) & set(handles["skills"]):
+                return True
+            if name != "Bash":
+                continue
+            segments = _segments(str(args.get("command", "")))
+            kept = "\n".join(segments)  # an import may span lines (a heredoc, a parenthesised name list)
+            if any(p.search(s) for s in segments for p in handles["commands"]) or any(
+                p.search(s) for s in [*segments, kept] for p in handles["imports"]
+            ):
+                return True
     return False
 
 
@@ -719,40 +771,45 @@ def components_reused(
     sessions: Iterable[Session],
     closed: Callable[..., list[dict]] = gh_closed_components,
 ) -> dict:
-    """Beside number 4: of the ``Component:`` issues closed as completed in the window and at least
-    :data:`RECURRENCE_AFTER_DAYS` old, how many a session that started after the close then used:
-    it imported or ran what the closing pull request added, or loaded the skill it added
-    (:func:`component_handles`, read from Bash commands and Skill calls only).
+    """Beside number 4: of the ``Component:`` issues closed as completed between ``days`` and
+    :data:`RECURRENCE_AFTER_DAYS` ago, how many a tool call made after the close then used: it ran or
+    imported what the closing pull request added, or loaded the skill it added (:func:`component_handles`,
+    read from Bash commands, Skill calls and SKILL.md reads only). A later call may come from any session,
+    the component's own repository included.
 
-    Some cannot be told: closed by a commit or by hand, or with nothing a command would name (a
-    JavaScript or TypeScript library module under ``src/``, ``lib/`` or ``packages/``, or a change to
-    existing files only). They are counted apart, never as unused.
-    Imports written into another package's files are not seen: file text is not read.
+    A component counts as unused only when everything it added is used by a command (a script, a skill)
+    and no call used it. The rest cannot be told: closed by a commit or by hand, adding nothing a command
+    names, or a module seen in no command (its imports are written in files, which are not read). Each
+    traceable component carries ``days_since_close``: one closed a week ago had a week to be used.
     """
     since = (now - timedelta(days=days)).date().isoformat()
     until = (now - timedelta(days=RECURRENCE_AFTER_DAYS)).date().isoformat()
-    sessions = [(sid, records, _started(records)) for sid, records in sessions]
+    sessions = [records for _, records in sessions]
+    listed = closed(since=since, until=until)
+    truncated = bool(getattr(listed, "truncated", False))
     components, cannot_tell = [], 0
-    for c in closed(since=since, until=until):
+    for c in listed:
         handles = component_handles(c.get("added") or [])
         closed_at = _moment(c.get("closed_at"))
-        if not (handles["patterns"] or handles["skills"]) or closed_at is None:
+        used = closed_at is not None and any(_used_after(handles, records, closed_at) for records in sessions)
+        if not used and not (handles["commands"] or handles["skills"]):
             cannot_tell += 1
             continue
-        users = sum(
-            1 for _, records, started in sessions
-            if started is not None and started > closed_at and _uses(handles, records)
-        )  # fmt: skip
-        components.append({"url": c.get("url"), "sessions": users})
-    reused = sum(1 for c in components if c["sessions"])
-    return {
+        age = (now - closed_at).days if closed_at else None
+        components.append({"url": c.get("url"), "reused": used, "days_since_close": age})
+    reused = sum(1 for c in components if c["reused"])
+    out = {
         "closed_completed": len(components) + cannot_tell,
         "traceable": len(components),
         "reused": reused,
         "cannot_tell": cannot_tell,
         "ratio": _ratio(reused, len(components)),
+        "window": [since, until],
         "components": components,
     }
+    if truncated:
+        out["truncated"] = True
+    return out
 
 
 # --- the look -----------------------------------------------------------------------------------
@@ -977,14 +1034,14 @@ def weekly(
         result["component_issues_acted_on"] = {"error": str(e)[:300]}
     if closed_components is None and search is gh_component_issues:
         closed_components = gh_closed_components
-    if closed_components is None:
+    if closed_components is None:  # a search wrapped in partial() is "replaced" too: pass closed_components then
         result["components_reused"] = {"error": "no source of closed components (the GitHub search was replaced)"}
     else:
         try:
             result["components_reused"] = components_reused(
                 days=days, now=now, sessions=sessions, closed=closed_components
             )
-        except (RuntimeError, OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError) as e:
+        except (RuntimeError, OSError, subprocess.SubprocessError, ValueError) as e:
             result["components_reused"] = {"error": str(e)[:300]}
     folder = Path(
         history or os.environ.get(HISTORY_ENVVAR) or DFLT_HISTORY
@@ -1065,10 +1122,12 @@ def render(result: Mapping) -> str:
     elif reuse:
         lines += [
             "",
-            f"Components reused: of {reuse['closed_completed']} component issues closed as completed (a week old or more), "
-            f"{reuse['reused']} of the {reuse['traceable']} that can be traced were used by a later session "
-            f"(an import or run in its commands, or a skill loaded); {reuse['cannot_tell']} cannot be told "
-            "(closed by a commit, or nothing a command would name). Imports written into other packages' files are not read.",
+            f"Components reused: of {reuse['closed_completed']} component issues closed as completed between "
+            f"{reuse['window'][0]} and {reuse['window'][1]}, {reuse['reused']} of the {reuse['traceable']} that can be "
+            "traced were used afterwards, by any session, its own repository's included (run or imported in a command, "
+            f"or a skill loaded); {reuse['cannot_tell']} cannot be told (closed by a commit, or a module no command "
+            "showed in use: imports written into files are not read)."
+            + (" The list was cut short: more issues or files than one page." if reuse.get("truncated") else ""),
         ]
     c = result["corrections"]
     notes = [
