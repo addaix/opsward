@@ -689,9 +689,9 @@ _VALUE = rf"(?!-|{_KEYWORD}\s)[^\s|;&()=]+"
 _OPTION = r"-[^\s|;&()]+"
 _PREFIXES = (
     rf"(?:\w+=(?:\$\([^()\n]*\)|[^\s|;&()])*\s+|timeout\s+[^\s|;&()]+\s+"
-    rf"|sudo(?:\s+-[ugCDhprtUT]\s+{_VALUE}|\s+-(?![ugCDhprtUT]\s)[A-Za-z]+){{0,4}}\s+"
+    rf"|sudo(?:\s+-[A-Za-z]*[ugCDhprtUT]\s+{_VALUE}|\s+-(?![A-Za-z]*[ugCDhprtUT]\s)[A-Za-z]+){{0,4}}\s+"
     rf"|nohup\s+|time\s+|exec\s+|nice(?:\s+-n\s+-?\d+|\s+-\d+)?\s+|xargs(?:\s+{_OPTION})*\s+"
-    rf"|(?:[^\s|;&()=]*/)?env(?:\s+-[uSC]\s+{_VALUE}|\s+-(?![uSC]\s)[^\s|;&()]+)*\s+|watch(?:\s+-n\s+{_VALUE}|\s+-(?!n\s)[^\s|;&()]+)*\s+"
+    rf"|(?:(?!-)[^\s|;&()=]*/)?env(?:\s+-[uSC]\s+{_VALUE}|\s+-(?![uSC]\s)[^\s|;&()]+)*\s+|watch(?:\s+-n\s+{_VALUE}|\s+-(?!n\s)[^\s|;&()]+)*\s+"
     rf"|{_KEYWORD}\s+|!\s+|\{{\s+)*"
 )
 #: ``uv run`` with up to six options (``--with pandas``, ``--no-project``), or ``uvx``.
@@ -1042,7 +1042,9 @@ def _command_parts(command: str) -> tuple[list[str], list[str]]:
     with ``cat > f <<EOF``, a grep pattern), so they are taken out before the command is split; only the code
     given to Python (``python -c '...'`` outside quotes, ``python - <<EOF``) is kept, as ``code``. Segments
     that only read, search, print or record text are dropped. Not read: what ``find -exec`` or ``ssh host
-    '…'`` runs.
+    '…'`` runs. Known limits: a reader inside an earlier ``$( … )`` or ``<( … )`` of the same pipeline, or
+    inside an assignment-shaped argument (``make CC=$(python - …) <<EOF``), is taken as the heredoc's reader;
+    and contexts nested hundreds deep, each with a heredoc, are read in quadratic time.
 
     >>> _command_parts('rg "from pkg import x|y" . && python -m pkg.tool; git commit -m "pkg tool"')
     (['python -m pkg.tool'], [])

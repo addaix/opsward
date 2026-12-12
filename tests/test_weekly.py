@@ -774,3 +774,15 @@ def test_every_prefix_word_is_read_one_way():
 def test_a_substitution_in_an_option_still_ends_the_readers_span():
     parts = w._command_parts
     assert parts("cat <<'EOF' > f.py --x=$(python - <<<1)\nimport nope.a\nEOF")[1] == []
+
+
+def test_an_option_holding_a_path_env_is_read_one_way():
+    named = w.component_handles(["src/pkg/tool.py", "scripts/run.sh"])["commands"][0]["named"]
+    for lead, unit in (("env ", "-a/env "), ("xargs ", "-/env "), ("watch ", "-d/env "), ("env ", "-0/usr/bin/env ")):
+        assert _best(named.search, lead + unit * 24 + "x") < 0.05, unit
+        assert _best(w._command_parts, "cat <<E | " + lead + unit * 24 + "x\nE") < 0.05, unit
+    parts = w._command_parts
+    assert parts("sudo -iu x python - <<EOF\nimport pkg.tool\nEOF")[1] == ["import pkg.tool"]
+    assert _hit(w.component_handles(["src/pkg/tool.py", "scripts/run.sh"]), "sudo -Hu deploy bash scripts/run.sh")
+    for x in ("nohup", "env", "sudo"):
+        assert _best(named.search, f"sudo -iu {x} " * 24 + "x") < 0.05, x
