@@ -695,11 +695,15 @@ _PREFIXES = (
     rf"|{_KEYWORD}\s+|!\s+|\{{\s+)*"
 )
 #: ``uv run`` with up to six options (``--with pandas``, ``--no-project``), or ``uvx``.
-_UV_RUN = r"(?:uv\s+run(?:\s+--?[\w-]+(?:=[^\s|;&()]+|\s+(?!-)[^\s|;&()]+)?){0,6}\s+|uvx\s+)"
+_UV_RUN = (
+    r"(?:uv\s+run(?:\s+--?[\w-]+(?:=[^\s|;&()]+|\s+(?!-)[^\s|;&()]+)?){0,6}\s+|uvx\s+)"
+)
 _LAUNCH = rf"(?:\(\s*)?{_PREFIXES}{_UV_RUN}?"
 #: A heredoc's opening (``<<EOF``, ``<<-'EOF'``, ``<< "EOF"``), matched where a ``<<`` stands outside quotes.
 _HEREDOC_OPEN = re.compile(r"<<(-?)\s*(?:'([^'\n]+)'|\"([^\"\n]+)\"|\\?([\w.-]+))")
-_PYTHON_C = re.compile(r"(?<![\w-])python[\d.]*(?:\s+-[^\s|;&()'\"]+)*\s+-c\s+(?:'([^']*)'|\"((?:\\.|[^\"\\])*)\")")
+_PYTHON_C = re.compile(
+    r"(?<![\w-])python[\d.]*(?:\s+-[^\s|;&()'\"]+)*\s+-c\s+(?:'([^']*)'|\"((?:\\.|[^\"\\])*)\")"
+)
 #: A command of a pipeline that gives Python its code on standard input: ``python - <<EOF``,
 #: ``cat <<EOF | python -``, ``uv run python - <<EOF``, ``python <<EOF`` (not ``echo python -``).
 _PYTHON_READER = re.compile(
@@ -837,10 +841,12 @@ def _mask(text: str, *, inside: str = "") -> tuple[str, str]:
     """
     head = ""
     if inside:
-        closing = re.compile(r"[^']*'" if inside == "'" else r"(?:\\[\s\S]|[^\"\\])*\"").match(text)
+        closing = re.compile(
+            r"[^']*'" if inside == "'" else r"(?:\\[\s\S]|[^\"\\])*\""
+        ).match(text)
         if not closing:
             return _FILL[inside] * len(text), inside
-        head, text = _FILL[inside] * (closing.end() - 1) + inside, text[closing.end():]
+        head, text = _FILL[inside] * (closing.end() - 1) + inside, text[closing.end() :]
     state = [""]
 
     def hide(m: re.Match) -> str:
@@ -853,7 +859,11 @@ def _mask(text: str, *, inside: str = "") -> tuple[str, str]:
         quote = opening[-1]
         closed = bool(m.group("c") or m.group("s") or m.group("d"))
         state[0] = "" if closed else quote
-        return opening + _FILL[quote] * (len(found) - len(opening) - closed) + (quote if closed else "")
+        return (
+            opening
+            + _FILL[quote] * (len(found) - len(opening) - closed)
+            + (quote if closed else "")
+        )
 
     return head + _HIDDEN.sub(hide, text), state[0]
 
@@ -866,14 +876,21 @@ class _Frame:
 
     __slots__ = ("kind", "substs", "opened", "line", "cases")
 
-    def __init__(self, kind: str, *, parent: "_Frame | None" = None, opened: int = 0, line: int = 0):
+    def __init__(
+        self,
+        kind: str,
+        *,
+        parent: "_Frame | None" = None,
+        opened: int = 0,
+        line: int = 0,
+    ):
         self.kind, self.opened, self.line, self.cases = kind, opened, line, 0
         self.substs = (parent.substs if parent else 0) + (kind == "subst")
 
 
 def _assigned(line: str, at: int) -> bool:
     """Whether the ``$(`` at ``at`` is the value of an assignment word (``X=$(pwd)``, not ``--x=$(…)``)."""
-    if line[at - 1:at] != "=":
+    if line[at - 1 : at] != "=":
         return False
     k = at - 1
     while k and (line[k - 1].isalnum() or line[k - 1] == "_"):
@@ -881,7 +898,9 @@ def _assigned(line: str, at: int) -> bool:
     return k < at - 1 and not line[k].isdigit() and (k == 0 or line[k - 1] in " \t;&|(")
 
 
-def _scan(line: str, stack: list, lineno: int = 0) -> tuple[str, list, dict, dict, list]:
+def _scan(
+    line: str, stack: list, lineno: int = 0
+) -> tuple[str, list, dict, dict, list]:
     """Read line ``lineno`` of shell from the contexts ``stack`` (carried from the line before, changed in
     place).
 
@@ -900,7 +919,9 @@ def _scan(line: str, stack: list, lineno: int = 0) -> tuple[str, list, dict, dic
 
     def push(kind: str, opened: int, token: int) -> None:
         stack.append(_Frame(kind, parent=stack[-1], opened=opened, line=lineno))
-        if kind in ("subst", "paren") and not _assigned(line, token):  # an assignment's value (X=$(pwd)) is not
+        if kind in ("subst", "paren") and not _assigned(
+            line, token
+        ):  # an assignment's value (X=$(pwd)) is not
             opens.append(token)  # another context the reader's span stops at
 
     while i < n:
@@ -974,7 +995,9 @@ def _scan(line: str, stack: list, lineno: int = 0) -> tuple[str, list, dict, dic
             heredocs.append((at, frame))
         elif tok in ("case", "esac") and _command_starts(line, at):
             frame.cases = frame.cases + 1 if tok == "case" else max(0, frame.cases - 1)
-        elif tok == "&" and (line[at - 1:at] in ("<", ">") or line[at + 1:at + 2] == ">"):
+        elif tok == "&" and (
+            line[at - 1 : at] in ("<", ">") or line[at + 1 : at + 2] == ">"
+        ):
             continue  # a redirection: 2>&1, &>f, <&3
         else:  # ;  &&  ||  &
             ends.setdefault(frame, []).append((at, i))
@@ -997,7 +1020,9 @@ def _heredocs(command: str) -> tuple[str, list[str]]:
         line = lines[i]
         out.append(line)
         i += 1
-        lineno = i  # this line's own number (``i`` moves on through the bodies it opens)
+        lineno = (
+            i  # this line's own number (``i`` moves on through the bodies it opens)
+        )
         masked, heredocs, ends, closes, opens = _scan(line, stack, lineno)
         readers: dict = {}
         for at, frame in heredocs:
@@ -1006,15 +1031,21 @@ def _heredocs(command: str) -> tuple[str, list[str]]:
                 continue
             word, body = opening.group(2) or opening.group(3) or opening.group(4), []
             while i < len(lines):
-                candidate = (lines[i].lstrip("\t") if opening.group(1) else lines[i]).rstrip("\r")
-                if candidate == word or (frame.substs and re.match(rf"{re.escape(word)}\s*\)", candidate)):
+                candidate = (
+                    lines[i].lstrip("\t") if opening.group(1) else lines[i]
+                ).rstrip("\r")
+                if candidate == word or (
+                    frame.substs and re.match(rf"{re.escape(word)}\s*\)", candidate)
+                ):
                     break
                 body.append(lines[i])
                 out.append("")
                 i += 1
             spans = ends.get(frame, [])
             k = bisect.bisect_left(spans, (at, at))
-            start = spans[k - 1][1] if k else frame.opened if frame.line == lineno else 0
+            start = (
+                spans[k - 1][1] if k else frame.opened if frame.line == lineno else 0
+            )
             stops = [spans[k][0]] if k < len(spans) else []
             stops.append(closes.get(frame, len(line)))
             later = bisect.bisect_right(opens, at)
@@ -1022,11 +1053,15 @@ def _heredocs(command: str) -> tuple[str, list[str]]:
                 stops.append(opens[later])  # a "$(" or subshell opened after it
             stop = min(stops)
             if (frame, start) not in readers:
-                readers[(frame, start)] = bool(_PYTHON_READER.search(masked[start:stop]))
+                readers[(frame, start)] = bool(
+                    _PYTHON_READER.search(masked[start:stop])
+                )
             if readers[(frame, start)]:
                 code.append("\n".join(body))
-            if i < len(lines):  # the terminator: what follows its word (a closing ")") is read as a line
-                rest = candidate[len(word):]
+            if (
+                i < len(lines)
+            ):  # the terminator: what follows its word (a closing ")") is read as a line
+                rest = candidate[len(word) :]
                 if rest.strip():
                     lines[i] = rest
                 else:
@@ -1055,11 +1090,17 @@ def _command_parts(command: str) -> tuple[list[str], list[str]]:
     """
     text, code = _heredocs(command)
     masked = _mask(text)[0]
-    for m in _PYTHON_C.finditer(masked):  # found where the shell reads words; its argument read from the text
+    for m in _PYTHON_C.finditer(
+        masked
+    ):  # found where the shell reads words; its argument read from the text
         start, end = m.span(1) if m.group(1) is not None else m.span(2)
         code.append(text[start:end])
     words = re.sub("[\0\1]+", "", masked)  # each quoted string is now '' or ""
-    segments = [s.strip() for s in _SEGMENT.split(words) if s.strip() and not _NOT_A_USE.match(s)]
+    segments = [
+        s.strip()
+        for s in _SEGMENT.split(words)
+        if s.strip() and not _NOT_A_USE.match(s)
+    ]
     return segments, code
 
 
