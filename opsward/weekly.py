@@ -80,7 +80,7 @@ TRIGGERS = ("trigger-prompt", "trigger-fix-commit")
 #: check (a standing-instruction phrasing): no ``writeback-seen`` can follow it.
 WEAK = "weak"
 #: How :func:`corrections` counts its triggers. A past result without it counted every prompt,
-#: so its value is not compared with this one (:func:`weekly` leaves it out of ``previous``).
+#: so its values are not compared with this one (:func:`comparable`).
 CORRECTIONS_BASIS = "resolvable"
 COMPONENT_TITLE = "Component:"
 
@@ -482,6 +482,26 @@ def resolvable(event: Mapping) -> bool:
     return event.get("event") in TRIGGERS and event.get("strength") != WEAK
 
 
+def comparable(previous: Mapping | None) -> Mapping | None:
+    """``previous`` (a stored result) without what it counted on another basis than this
+    version: when its ``corrections`` lack :data:`CORRECTIONS_BASIS`, the corrections number,
+    its guard and the value the scheduled job reported for it are left out, so nothing is
+    compared across bases (#117).
+
+    >>> comparable({"numbers": {"corrections": 0.2, "x": 1}, "reported": {"corrections": 0.2}})
+    {'numbers': {'x': 1}, 'reported': {}}
+    >>> comparable({"corrections": {"basis": CORRECTIONS_BASIS}, "numbers": {"corrections": 0.2}})["numbers"]
+    {'corrections': 0.2}
+    """
+    if not previous or (previous.get("corrections") or {}).get("basis") == CORRECTIONS_BASIS:
+        return previous
+    out = dict(previous)
+    for part, key in (("numbers", "corrections"), ("guards", "corrections_recurred"), ("reported", "corrections")):
+        if isinstance(out.get(part), Mapping):
+            out[part] = {k: v for k, v in out[part].items() if k != key}
+    return out
+
+
 def corrections(events: Iterable[Mapping], *, days: float, now: datetime) -> dict:
     """Number 5: corrections written back (``writeback-seen``) over the triggers a write-back
     can resolve (:func:`resolvable`), in the window. ``weak`` counts the prompts left out,
@@ -791,11 +811,7 @@ def weekly(
         history or os.environ.get(HISTORY_ENVVAR) or DFLT_HISTORY
     ).expanduser()
     today = now.date().isoformat()
-    previous = _previous(folder, today)
-    if previous and (previous.get("corrections") or {}).get("basis") != CORRECTIONS_BASIS:
-        numbers = dict(previous.get("numbers") or {})
-        numbers.pop("corrections", None)  # counted on another basis: not comparable
-        previous = {**previous, "numbers": numbers}
+    previous = comparable(_previous(folder, today))
     result["previous"] = (
         {
             "at": previous.get("at"),
@@ -866,13 +882,13 @@ def render(result: Mapping) -> str:
         ]
     c = result["corrections"]
     notes = [
-        text
-        for n, text in (
-            (c.get("weak", 0), f"{c.get('weak', 0)} weak prompts not counted"),
-            (c.get("unrated", 0), f"{c.get('unrated', 0)} prompts logged before strength was recorded, counted"),
-            (c.get("surplus", 0), f"{c.get('surplus', 0)} write-backs beyond the triggers"),
+        f"{label}: {c[key]}"
+        for key, label in (
+            ("weak", "weak prompts, not counted"),
+            ("unrated", "prompts logged before strength was, counted"),
+            ("surplus", "write-backs beyond the triggers"),
         )
-        if n
+        if c.get(key)
     ]
     lines += [
         "",

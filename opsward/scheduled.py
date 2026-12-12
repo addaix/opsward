@@ -333,7 +333,7 @@ def run(
     :func:`opsward.candidates.open_candidates`), after the issue is updated and whatever it
     does: the PR URLs are under ``"candidates"``, any failure under ``"candidates_errors"``.
     """
-    from opsward.weekly import _previous, weekly
+    from opsward.weekly import _previous, comparable, weekly
 
     config = load_config() if config is None else _validate(config, "config")
     thresholds = {**DFLT_THRESHOLDS, **(config.get("thresholds") or {})}
@@ -351,7 +351,7 @@ def run(
     except (OSError, ValueError, KeyError) as e:
         result["numbers"]["stranded_rules"] = None
         result["stranded_rules_error"] = str(e)[:200]
-    last = _previous(folder, str(result["at"])[:10]) or {}
+    last = comparable(_previous(folder, str(result["at"])[:10])) or {}
     reported = dict(last.get("reported") or {})
     found = news(result, reported, thresholds)
     still = {t.key: t.value for t in trips(result, thresholds)}
