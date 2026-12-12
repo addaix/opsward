@@ -30,7 +30,7 @@ dependencies = [
     "coact",
     "skill",
     "pyyaml",  # map.yaml and agent front matter (already required by skill)
-    "svgtype>=0.0.1",  # the SVG style block and text measuring (opsward#113)
+    "svgtype>=0.0.2",  # the SVG style block and text measuring (opsward#113)
 ]
 
 [project.scripts]
