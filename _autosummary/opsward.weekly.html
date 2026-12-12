@@ -112,18 +112,21 @@ data-aria-dark="Switch to auto color mode">
       <i class="i-lucide close"></i>
     </button>
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#opsward.weekly.BUILDER_SPAN"><code class="docutils literal notranslate"><span class="pre">BUILDER_SPAN</span></code></a></li>
 <li><a class="reference internal" href="#opsward.weekly.CENSUS_THRESHOLD"><code class="docutils literal notranslate"><span class="pre">CENSUS_THRESHOLD</span></code></a></li>
 <li><a class="reference internal" href="#opsward.weekly.CORRECTIONS_BASIS"><code class="docutils literal notranslate"><span class="pre">CORRECTIONS_BASIS</span></code></a></li>
 <li><a class="reference internal" href="#opsward.weekly.Call"><code class="docutils literal notranslate"><span class="pre">Call</span></code></a></li>
 <li><a class="reference internal" href="#opsward.weekly.Guard"><code class="docutils literal notranslate"><span class="pre">Guard</span></code></a></li>
 <li><a class="reference internal" href="#opsward.weekly.LOCAL_SEARCH_TOOLS"><code class="docutils literal notranslate"><span class="pre">LOCAL_SEARCH_TOOLS</span></code></a></li>
 <li><a class="reference internal" href="#opsward.weekly.Listed"><code class="docutils literal notranslate"><span class="pre">Listed</span></code></a></li>
+<li><a class="reference internal" href="#opsward.weekly.MAX_PAGES"><code class="docutils literal notranslate"><span class="pre">MAX_PAGES</span></code></a></li>
 <li><a class="reference internal" href="#opsward.weekly.Number"><code class="docutils literal notranslate"><span class="pre">Number</span></code></a></li>
 <li><a class="reference internal" href="#opsward.weekly.RECURRENCE_AFTER_DAYS"><code class="docutils literal notranslate"><span class="pre">RECURRENCE_AFTER_DAYS</span></code></a></li>
 <li><a class="reference internal" href="#opsward.weekly.SEARCH_AGENTS"><code class="docutils literal notranslate"><span class="pre">SEARCH_AGENTS</span></code></a></li>
 <li><a class="reference internal" href="#opsward.weekly.Session"><code class="docutils literal notranslate"><span class="pre">Session</span></code></a></li>
 <li><a class="reference internal" href="#opsward.weekly.SkillCounts"><code class="docutils literal notranslate"><span class="pre">SkillCounts</span></code></a></li>
 <li><a class="reference internal" href="#opsward.weekly.WEAK"><code class="docutils literal notranslate"><span class="pre">WEAK</span></code></a></li>
+<li><a class="reference internal" href="#opsward.weekly.all_homes"><code class="docutils literal notranslate"><span class="pre">all_homes()</span></code></a></li>
 <li><a class="reference internal" href="#opsward.weekly.astern_counts"><code class="docutils literal notranslate"><span class="pre">astern_counts()</span></code></a></li>
 <li><a class="reference internal" href="#opsward.weekly.claude_md_before_edit"><code class="docutils literal notranslate"><span class="pre">claude_md_before_edit()</span></code></a></li>
 <li><a class="reference internal" href="#opsward.weekly.comparable"><code class="docutils literal notranslate"><span class="pre">comparable()</span></code></a></li>
@@ -143,6 +146,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#opsward.weekly.resolvable"><code class="docutils literal notranslate"><span class="pre">resolvable()</span></code></a></li>
 <li><a class="reference internal" href="#opsward.weekly.search_before_write"><code class="docutils literal notranslate"><span class="pre">search_before_write()</span></code></a></li>
 <li><a class="reference internal" href="#opsward.weekly.skill_use"><code class="docutils literal notranslate"><span class="pre">skill_use()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.weekly.subagent_transcripts"><code class="docutils literal notranslate"><span class="pre">subagent_transcripts()</span></code></a></li>
 <li><a class="reference internal" href="#opsward.weekly.tool_uses"><code class="docutils literal notranslate"><span class="pre">tool_uses()</span></code></a></li>
 <li><a class="reference internal" href="#opsward.weekly.transcript_counts"><code class="docutils literal notranslate"><span class="pre">transcript_counts()</span></code></a></li>
 <li><a class="reference internal" href="#opsward.weekly.transcripts"><code class="docutils literal notranslate"><span class="pre">transcripts()</span></code></a></li>
@@ -239,11 +243,17 @@ matched and never stored. Never prompt or file text. Every source is a keyword a
 <tr class="row-odd"><td><p><a class="reference internal" href="#opsward.weekly.Session" title="opsward.weekly.Session"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Session</span></code></a></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">(session_id,</span> <span class="pre">records)</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#opsward.weekly.CENSUS_THRESHOLD" title="opsward.weekly.CENSUS_THRESHOLD"><code class="xref py py-obj docutils literal notranslate"><span class="pre">CENSUS_THRESHOLD</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.weekly.MAX_PAGES" title="opsward.weekly.MAX_PAGES"><code class="xref py py-obj docutils literal notranslate"><span class="pre">MAX_PAGES</span></code></a></p></td>
+<td><p>past it, the list says it was cut.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.weekly.CENSUS_THRESHOLD" title="opsward.weekly.CENSUS_THRESHOLD"><code class="xref py py-obj docutils literal notranslate"><span class="pre">CENSUS_THRESHOLD</span></code></a></p></td>
 <td><p>A session that reads this many distinct SKILL.md files is an audit or census, not a use.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.weekly.RECURRENCE_AFTER_DAYS" title="opsward.weekly.RECURRENCE_AFTER_DAYS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">RECURRENCE_AFTER_DAYS</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.weekly.RECURRENCE_AFTER_DAYS" title="opsward.weekly.RECURRENCE_AFTER_DAYS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">RECURRENCE_AFTER_DAYS</span></code></a></p></td>
 <td><p>a recent one has had no time to recur.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.weekly.BUILDER_SPAN" title="opsward.weekly.BUILDER_SPAN"><code class="xref py py-obj docutils literal notranslate"><span class="pre">BUILDER_SPAN</span></code></a></p></td>
+<td><p>its calls before then are not a reuse, its later ones are.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#opsward.weekly.Call" title="opsward.weekly.Call"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Call</span></code></a></p></td>
 <td><p>One tool call, parsed once: <code class="docutils literal notranslate"><span class="pre">(moment,</span> <span class="pre">cwd,</span> <span class="pre">name,</span> <span class="pre">args,</span> <span class="pre">segments,</span> <span class="pre">code)</span></code>.</p></td>
@@ -255,62 +265,68 @@ matched and never stored. Never prompt or file text. Every source is a keyword a
 <div class="table-wrapper autosummary longtable docutils container">
 <table class="autosummary longtable docutils align-default">
 <tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.weekly.astern_counts" title="opsward.weekly.astern_counts"><code class="xref py py-obj docutils literal notranslate"><span class="pre">astern_counts</span></code></a>([store, lens])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.weekly.all_homes" title="opsward.weekly.all_homes"><code class="xref py py-obj docutils literal notranslate"><span class="pre">all_homes</span></code></a>()</p></td>
+<td><p>Every Claude home astern knows on this machine (its accounts, and the mirrors of other machines'), through astern, an optional dependency imported only here.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.weekly.astern_counts" title="opsward.weekly.astern_counts"><code class="xref py py-obj docutils literal notranslate"><span class="pre">astern_counts</span></code></a>([store, lens])</p></td>
 <td><p>A counts provider that reads astern's <code class="docutils literal notranslate"><span class="pre">tooling</span></code> findings instead of the transcripts.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#opsward.weekly.claude_md_before_edit" title="opsward.weekly.claude_md_before_edit"><code class="xref py py-obj docutils literal notranslate"><span class="pre">claude_md_before_edit</span></code></a>(sessions, *[, ...])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.weekly.claude_md_before_edit" title="opsward.weekly.claude_md_before_edit"><code class="xref py py-obj docutils literal notranslate"><span class="pre">claude_md_before_edit</span></code></a>(sessions, *[, ...])</p></td>
 <td><p>Number 3: (session, package) pairs whose nearest <code class="docutils literal notranslate"><span class="pre">CLAUDE.md</span></code> was loaded before the first edit.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.weekly.comparable" title="opsward.weekly.comparable"><code class="xref py py-obj docutils literal notranslate"><span class="pre">comparable</span></code></a>(previous)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.weekly.comparable" title="opsward.weekly.comparable"><code class="xref py py-obj docutils literal notranslate"><span class="pre">comparable</span></code></a>(previous)</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">previous</span></code> (a stored result) without what it counted on another basis than this version: when its <code class="docutils literal notranslate"><span class="pre">corrections</span></code> lack <a class="reference internal" href="#opsward.weekly.CORRECTIONS_BASIS" title="opsward.weekly.CORRECTIONS_BASIS"><code class="xref py py-data docutils literal notranslate"><span class="pre">CORRECTIONS_BASIS</span></code></a>, the corrections number, its guard and the value the scheduled job reported for it are left out, so nothing is compared across bases (#117).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#opsward.weekly.component_handles" title="opsward.weekly.component_handles"><code class="xref py py-obj docutils literal notranslate"><span class="pre">component_handles</span></code></a>(added)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.weekly.component_handles" title="opsward.weekly.component_handles"><code class="xref py py-obj docutils literal notranslate"><span class="pre">component_handles</span></code></a>(added)</p></td>
 <td><p>How a later call would show it uses a component, from the files its pull request added (tests and hidden folders left out, but for <code class="docutils literal notranslate"><span class="pre">.claude/skills</span></code>), in two kinds.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.weekly.component_issues" title="opsward.weekly.component_issues"><code class="xref py py-obj docutils literal notranslate"><span class="pre">component_issues</span></code></a>(*, days, now[, search])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.weekly.component_issues" title="opsward.weekly.component_issues"><code class="xref py py-obj docutils literal notranslate"><span class="pre">component_issues</span></code></a>(*, days, now[, search])</p></td>
 <td><p>Number 4: <code class="docutils literal notranslate"><span class="pre">Component:</span></code> issues filed in the window, and per week.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#opsward.weekly.component_issues_acted_on" title="opsward.weekly.component_issues_acted_on"><code class="xref py py-obj docutils literal notranslate"><span class="pre">component_issues_acted_on</span></code></a>(*, days, now[, search])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.weekly.component_issues_acted_on" title="opsward.weekly.component_issues_acted_on"><code class="xref py py-obj docutils literal notranslate"><span class="pre">component_issues_acted_on</span></code></a>(*, days, now[, search])</p></td>
 <td><p>Guard of number 4: of the <code class="docutils literal notranslate"><span class="pre">Component:</span></code> issues filed in the window and at least <a class="reference internal" href="#opsward.weekly.RECURRENCE_AFTER_DAYS" title="opsward.weekly.RECURRENCE_AFTER_DAYS"><code class="xref py py-data docutils literal notranslate"><span class="pre">RECURRENCE_AFTER_DAYS</span></code></a> old, the share since closed (completed, or closed as a duplicate or not planned because the component already existed).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.weekly.components_reused" title="opsward.weekly.components_reused"><code class="xref py py-obj docutils literal notranslate"><span class="pre">components_reused</span></code></a>(*, days, now, sessions[, ...])</p></td>
-<td><p>Beside number 4: of the <code class="docutils literal notranslate"><span class="pre">Component:</span></code> issues closed as completed between <code class="docutils literal notranslate"><span class="pre">days</span></code> and <a class="reference internal" href="#opsward.weekly.RECURRENCE_AFTER_DAYS" title="opsward.weekly.RECURRENCE_AFTER_DAYS"><code class="xref py py-data docutils literal notranslate"><span class="pre">RECURRENCE_AFTER_DAYS</span></code></a> ago, how many a later session used: a tool call made after the close, in a session that did not write the component's files before it (the one that built it), ran or imported what the closing pull request added, or loaded the skill it added (<a class="reference internal" href="#opsward.weekly.component_handles" title="opsward.weekly.component_handles"><code class="xref py py-func docutils literal notranslate"><span class="pre">component_handles()</span></code></a>; a script only from its own repository; read from Bash commands, Skill calls and SKILL.md reads in the main transcripts of the homes read, not subagents', not other machines').</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.weekly.components_reused" title="opsward.weekly.components_reused"><code class="xref py py-obj docutils literal notranslate"><span class="pre">components_reused</span></code></a>(*, days, now, sessions[, ...])</p></td>
+<td><p>Beside number 4: of the <code class="docutils literal notranslate"><span class="pre">Component:</span></code> issues closed as completed between <code class="docutils literal notranslate"><span class="pre">days</span></code> and <a class="reference internal" href="#opsward.weekly.RECURRENCE_AFTER_DAYS" title="opsward.weekly.RECURRENCE_AFTER_DAYS"><code class="xref py py-data docutils literal notranslate"><span class="pre">RECURRENCE_AFTER_DAYS</span></code></a> ago, how many a later session used: a tool call made after the close, in a session (with its subagents) ran or imported what the closing pull request added, or loaded the skill it added (<a class="reference internal" href="#opsward.weekly.component_handles" title="opsward.weekly.component_handles"><code class="xref py py-func docutils literal notranslate"><span class="pre">component_handles()</span></code></a>; a script only from its own repository, a SKILL.md only through it or an installed skills folder, and only read; read from Bash commands, Skill calls and SKILL.md reads in the transcripts of the homes read).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#opsward.weekly.corrections" title="opsward.weekly.corrections"><code class="xref py py-obj docutils literal notranslate"><span class="pre">corrections</span></code></a>(events, *, days, now)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.weekly.corrections" title="opsward.weekly.corrections"><code class="xref py py-obj docutils literal notranslate"><span class="pre">corrections</span></code></a>(events, *, days, now)</p></td>
 <td><p>Number 5: corrections written back (<code class="docutils literal notranslate"><span class="pre">writeback-seen</span></code>) over the triggers a write-back can resolve (<a class="reference internal" href="#opsward.weekly.resolvable" title="opsward.weekly.resolvable"><code class="xref py py-func docutils literal notranslate"><span class="pre">resolvable()</span></code></a>), in the window.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.weekly.corrections_recurred" title="opsward.weekly.corrections_recurred"><code class="xref py py-obj docutils literal notranslate"><span class="pre">corrections_recurred</span></code></a>(events, *, days, now)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.weekly.corrections_recurred" title="opsward.weekly.corrections_recurred"><code class="xref py py-obj docutils literal notranslate"><span class="pre">corrections_recurred</span></code></a>(events, *, days, now)</p></td>
 <td><p>Guard of number 5: of the folders (<code class="docutils literal notranslate"><span class="pre">cwd</span></code>) whose first write-back in the window is at least <a class="reference internal" href="#opsward.weekly.RECURRENCE_AFTER_DAYS" title="opsward.weekly.RECURRENCE_AFTER_DAYS"><code class="xref py py-data docutils literal notranslate"><span class="pre">RECURRENCE_AFTER_DAYS</span></code></a> old, the share where the user <em>prompted a correction</em> (a <code class="docutils literal notranslate"><span class="pre">trigger-prompt</span></code> that <a class="reference internal" href="#opsward.weekly.resolvable" title="opsward.weekly.resolvable"><code class="xref py py-func docutils literal notranslate"><span class="pre">resolvable()</span></code></a> counts) again afterwards.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#opsward.weekly.gh_closed_components" title="opsward.weekly.gh_closed_components"><code class="xref py py-obj docutils literal notranslate"><span class="pre">gh_closed_components</span></code></a>(*, since, until[, ...])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.weekly.gh_closed_components" title="opsward.weekly.gh_closed_components"><code class="xref py py-obj docutils literal notranslate"><span class="pre">gh_closed_components</span></code></a>(*, since, until[, ...])</p></td>
 <td><p>The <code class="docutils literal notranslate"><span class="pre">gh</span></code> user's <code class="docutils literal notranslate"><span class="pre">title</span></code> issues closed as completed between <code class="docutils literal notranslate"><span class="pre">since</span></code> and <code class="docutils literal notranslate"><span class="pre">until</span></code> (dates): <code class="docutils literal notranslate"><span class="pre">{url,</span> <span class="pre">closed_at,</span> <span class="pre">added}</span></code>, where <code class="docutils literal notranslate"><span class="pre">added</span></code> lists the files the closing pull request added, or is <code class="docutils literal notranslate"><span class="pre">None</span></code> when no pull request closed it (a commit, or by hand).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.weekly.gh_component_issues" title="opsward.weekly.gh_component_issues"><code class="xref py py-obj docutils literal notranslate"><span class="pre">gh_component_issues</span></code></a>(*, since[, title, ...])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.weekly.gh_component_issues" title="opsward.weekly.gh_component_issues"><code class="xref py py-obj docutils literal notranslate"><span class="pre">gh_component_issues</span></code></a>(*, since[, title, ...])</p></td>
 <td><p>How many issues the <code class="docutils literal notranslate"><span class="pre">gh</span></code> user filed since <code class="docutils literal notranslate"><span class="pre">since</span></code> (a date) whose title has <code class="docutils literal notranslate"><span class="pre">title</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#opsward.weekly.guard_values" title="opsward.weekly.guard_values"><code class="xref py py-obj docutils literal notranslate"><span class="pre">guard_values</span></code></a>(result[, previous])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.weekly.guard_values" title="opsward.weekly.guard_values"><code class="xref py py-obj docutils literal notranslate"><span class="pre">guard_values</span></code></a>(result[, previous])</p></td>
 <td><p>Each guard's value in <code class="docutils literal notranslate"><span class="pre">result</span></code> (<code class="docutils literal notranslate"><span class="pre">None</span></code> when it cannot be computed), by guard key.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.weekly.installed_skills" title="opsward.weekly.installed_skills"><code class="xref py py-obj docutils literal notranslate"><span class="pre">installed_skills</span></code></a>(dirs)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.weekly.installed_skills" title="opsward.weekly.installed_skills"><code class="xref py py-obj docutils literal notranslate"><span class="pre">installed_skills</span></code></a>(dirs)</p></td>
 <td><p>Skill names: the folders holding a <code class="docutils literal notranslate"><span class="pre">SKILL.md</span></code> directly under each of <code class="docutils literal notranslate"><span class="pre">dirs</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#opsward.weekly.propose" title="opsward.weekly.propose"><code class="xref py py-obj docutils literal notranslate"><span class="pre">propose</span></code></a>(result, previous)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.weekly.propose" title="opsward.weekly.propose"><code class="xref py py-obj docutils literal notranslate"><span class="pre">propose</span></code></a>(result, previous)</p></td>
 <td><p>One target condition: the number that got worse the most since last time; with no history, the weakest of the shares (a share's distance from its best value).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.weekly.read_events" title="opsward.weekly.read_events"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_events</span></code></a>([path])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.weekly.read_events" title="opsward.weekly.read_events"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_events</span></code></a>([path])</p></td>
 <td><p>The fix-at-source hook's events (<code class="docutils literal notranslate"><span class="pre">$FIX_AT_SOURCE_LOG</span></code>, else its default path).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#opsward.weekly.render" title="opsward.weekly.render"><code class="xref py py-obj docutils literal notranslate"><span class="pre">render</span></code></a>(result)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.weekly.render" title="opsward.weekly.render"><code class="xref py py-obj docutils literal notranslate"><span class="pre">render</span></code></a>(result)</p></td>
 <td><p>The weekly look as a markdown page: the numbers, the change since last time, one proposal.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.weekly.resolvable" title="opsward.weekly.resolvable"><code class="xref py py-obj docutils literal notranslate"><span class="pre">resolvable</span></code></a>(event)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.weekly.resolvable" title="opsward.weekly.resolvable"><code class="xref py py-obj docutils literal notranslate"><span class="pre">resolvable</span></code></a>(event)</p></td>
 <td><p>Whether a fix-at-source event is a trigger a write-back can resolve: a fix commit, or a prompt the hook did not rate <a class="reference internal" href="#opsward.weekly.WEAK" title="opsward.weekly.WEAK"><code class="xref py py-data docutils literal notranslate"><span class="pre">WEAK</span></code></a>.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#opsward.weekly.search_before_write" title="opsward.weekly.search_before_write"><code class="xref py py-obj docutils literal notranslate"><span class="pre">search_before_write</span></code></a>(sessions, *[, suffixes])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.weekly.search_before_write" title="opsward.weekly.search_before_write"><code class="xref py py-obj docutils literal notranslate"><span class="pre">search_before_write</span></code></a>(sessions, *[, suffixes])</p></td>
 <td><p>Number 1: new source files written after a fleet search, over all new source files.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.weekly.skill_use" title="opsward.weekly.skill_use"><code class="xref py py-obj docutils literal notranslate"><span class="pre">skill_use</span></code></a>(sessions, *, installed[, ...])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.weekly.skill_use" title="opsward.weekly.skill_use"><code class="xref py py-obj docutils literal notranslate"><span class="pre">skill_use</span></code></a>(sessions, *, installed[, ...])</p></td>
 <td><p>Number 2: how each skill was loaded, and the installed skills no session loaded at all.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.weekly.subagent_transcripts" title="opsward.weekly.subagent_transcripts"><code class="xref py py-obj docutils literal notranslate"><span class="pre">subagent_transcripts</span></code></a>([home, days])</p></td>
+<td><p>The subagents' transcripts under <code class="docutils literal notranslate"><span class="pre">home</span></code> (<code class="docutils literal notranslate"><span class="pre">projects/&lt;project&gt;/&lt;session&gt;/subagents/*.jsonl</span></code>) modified within <code class="docutils literal notranslate"><span class="pre">days</span></code>, each as <code class="docutils literal notranslate"><span class="pre">(parent</span> <span class="pre">session</span> <span class="pre">id,</span> <span class="pre">records)</span></code>; read apart from <a class="reference internal" href="#opsward.weekly.transcripts" title="opsward.weekly.transcripts"><code class="xref py py-func docutils literal notranslate"><span class="pre">transcripts()</span></code></a>, so the other numbers keep counting the main transcripts alone.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#opsward.weekly.tool_uses" title="opsward.weekly.tool_uses"><code class="xref py py-obj docutils literal notranslate"><span class="pre">tool_uses</span></code></a>(records)</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">(cwd,</span> <span class="pre">tool</span> <span class="pre">name,</span> <span class="pre">input)</span></code> for every tool call in a transcript, in order.</p></td>
@@ -335,7 +351,7 @@ matched and never stored. Never prompt or file text. Every source is a keyword a
 <td><p>The figure that catches one number being gamed: where it is in the result, which way is healthy.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#opsward.weekly.Listed" title="opsward.weekly.Listed"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Listed</span></code></a>([iterable])</p></td>
-<td><p>A list that says whether its source cut it short (more issues, or a pull request's files past a page).</p></td>
+<td><p>A list that says whether its source cut it short (more issues, or a pull request's files, than were read).</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#opsward.weekly.Number" title="opsward.weekly.Number"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Number</span></code></a>(key, label, field, better, target)</p></td>
 <td><p>One of the five: where its value is in the result, which way is better, and the change it suggests.</p></td>
@@ -346,6 +362,18 @@ matched and never stored. Never prompt or file text. Every source is a keyword a
 </tbody>
 </table>
 </div>
+<dl class="py data">
+<dt class="sig sig-object py" id="opsward.weekly.BUILDER_SPAN">
+<span class="sig-prename descclassname"><span class="pre">opsward.weekly.</span></span><span class="sig-name descname"><span class="pre">BUILDER_SPAN</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">datetime.timedelta(days=1)</span></span><a class="headerlink" href="#opsward.weekly.BUILDER_SPAN" title="Link to this definition">#</a></dt>
+<dd><p>its calls before
+then are not a reuse, its later ones are.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>How long after the close the session that built a component is still finishing it</p>
+</dd>
+</dl>
+</dd></dl>
+
 <dl class="py data">
 <dt class="sig sig-object py" id="opsward.weekly.CENSUS_THRESHOLD">
 <span class="sig-prename descclassname"><span class="pre">opsward.weekly.</span></span><span class="sig-name descname"><span class="pre">CENSUS_THRESHOLD</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">20</span></span><a class="headerlink" href="#opsward.weekly.CENSUS_THRESHOLD" title="Link to this definition">#</a></dt>
@@ -390,7 +418,18 @@ in nearly every session, so it is reported as context, not as the number.</p>
 <dt class="sig sig-object py" id="opsward.weekly.Listed">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">opsward.weekly.</span></span><span class="sig-name descname"><span class="pre">Listed</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">iterable</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em>, <em class="sig-param"><span class="positional-only-separator o"><abbr title="Positional-only parameter separator (PEP 570)"><span class="pre">/</span></abbr></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/weekly.html#Listed"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.weekly.Listed" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a></p>
-<p>A list that says whether its source cut it short (more issues, or a pull request’s files past a page).</p>
+<p>A list that says whether its source cut it short (more issues, or a pull request’s files, than were read).</p>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="opsward.weekly.MAX_PAGES">
+<span class="sig-prename descclassname"><span class="pre">opsward.weekly.</span></span><span class="sig-name descname"><span class="pre">MAX_PAGES</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">20</span></span><a class="headerlink" href="#opsward.weekly.MAX_PAGES" title="Link to this definition">#</a></dt>
+<dd><p>past it, the list says it was cut.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>The most pages read for one search or one pull request’s files</p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py class">
@@ -451,6 +490,18 @@ search skill, or a fleet search command at the start of a Bash command (not afte
 <span class="sig-prename descclassname"><span class="pre">opsward.weekly.</span></span><span class="sig-name descname"><span class="pre">WEAK</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'weak'</span></span><a class="headerlink" href="#opsward.weekly.WEAK" title="Link to this definition">#</a></dt>
 <dd><p>The <code class="docutils literal notranslate"><span class="pre">strength</span></code> the fix-at-source hook gives a <code class="docutils literal notranslate"><span class="pre">trigger-prompt</span></code> that never arms its Stop
 check (a standing-instruction phrasing): no <code class="docutils literal notranslate"><span class="pre">writeback-seen</span></code> can follow it.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="opsward.weekly.all_homes">
+<span class="sig-prename descclassname"><span class="pre">opsward.weekly.</span></span><span class="sig-name descname"><span class="pre">all_homes</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/weekly.html#all_homes"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.weekly.all_homes" title="Link to this definition">#</a></dt>
+<dd><p>Every Claude home astern knows on this machine (its accounts, and the mirrors of other machines’),
+through astern, an optional dependency imported only here.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Path</span></code></a>]</span></p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py function">
@@ -563,13 +614,15 @@ duplicate or not planned because the component already existed).</p>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="opsward.weekly.components_reused">
-<span class="sig-prename descclassname"><span class="pre">opsward.weekly.</span></span><span class="sig-name descname"><span class="pre">components_reused</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">*</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">days</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">now</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sessions</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">closed</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;function</span> <span class="pre">gh_closed_components&gt;</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/weekly.html#components_reused"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.weekly.components_reused" title="Link to this definition">#</a></dt>
+<span class="sig-prename descclassname"><span class="pre">opsward.weekly.</span></span><span class="sig-name descname"><span class="pre">components_reused</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">*</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">days</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">now</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sessions</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">closed</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;function</span> <span class="pre">gh_closed_components&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">builder_span</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">datetime.timedelta(days=1)</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/weekly.html#components_reused"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.weekly.components_reused" title="Link to this definition">#</a></dt>
 <dd><p>Beside number 4: of the <code class="docutils literal notranslate"><span class="pre">Component:</span></code> issues closed as completed between <code class="docutils literal notranslate"><span class="pre">days</span></code> and
 <a class="reference internal" href="#opsward.weekly.RECURRENCE_AFTER_DAYS" title="opsward.weekly.RECURRENCE_AFTER_DAYS"><code class="xref py py-data docutils literal notranslate"><span class="pre">RECURRENCE_AFTER_DAYS</span></code></a> ago, how many a later session used: a tool call made after the close, in
-a session that did not write the component’s files before it (the one that built it), ran or imported
-what the closing pull request added, or loaded the skill it added (<a class="reference internal" href="#opsward.weekly.component_handles" title="opsward.weekly.component_handles"><code class="xref py py-func docutils literal notranslate"><span class="pre">component_handles()</span></code></a>; a script
-only from its own repository; read from Bash commands, Skill calls and SKILL.md reads in the main
-transcripts of the homes read, not subagents’, not other machines’).</p>
+a session (with its subagents) ran or imported what the closing pull request added, or loaded the skill
+it added (<a class="reference internal" href="#opsward.weekly.component_handles" title="opsward.weekly.component_handles"><code class="xref py py-func docutils literal notranslate"><span class="pre">component_handles()</span></code></a>; a script only from its own repository, a SKILL.md only through it or
+an installed skills folder, and only read; read from Bash commands, Skill calls and SKILL.md reads in the
+transcripts of the homes read). The session that wrote the component’s files before the close built it:
+its calls count only from <code class="docutils literal notranslate"><span class="pre">builder_span</span></code> after the close. <code class="docutils literal notranslate"><span class="pre">sessions</span></code> may be a function of no argument, called only when
+some component closed.</p>
 <p>A component counts as unused only when all it added is used by commands or skill loads (scripts,
 skills, no module) and no call used it. So an unused one may have been used where the look does not
 read. The rest cannot be told: closed by a commit or by hand, adding nothing a command names, or adding
@@ -622,12 +675,13 @@ least <a class="reference internal" href="#opsward.weekly.RECURRENCE_AFTER_DAYS"
 
 <dl class="py function">
 <dt class="sig sig-object py" id="opsward.weekly.gh_closed_components">
-<span class="sig-prename descclassname"><span class="pre">opsward.weekly.</span></span><span class="sig-name descname"><span class="pre">gh_closed_components</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">since</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">until</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">title</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'Component:'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">limit</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">100</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/weekly.html#gh_closed_components"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.weekly.gh_closed_components" title="Link to this definition">#</a></dt>
+<span class="sig-prename descclassname"><span class="pre">opsward.weekly.</span></span><span class="sig-name descname"><span class="pre">gh_closed_components</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">since</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">until</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">title</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'Component:'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">limit</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">100</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">run</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/weekly.html#gh_closed_components"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.weekly.gh_closed_components" title="Link to this definition">#</a></dt>
 <dd><p>The <code class="docutils literal notranslate"><span class="pre">gh</span></code> user’s <code class="docutils literal notranslate"><span class="pre">title</span></code> issues closed as completed between <code class="docutils literal notranslate"><span class="pre">since</span></code> and <code class="docutils literal notranslate"><span class="pre">until</span></code> (dates):
 <code class="docutils literal notranslate"><span class="pre">{url,</span> <span class="pre">closed_at,</span> <span class="pre">added}</span></code>, where <code class="docutils literal notranslate"><span class="pre">added</span></code> lists the files the closing pull request added, or is
-<code class="docutils literal notranslate"><span class="pre">None</span></code> when no pull request closed it (a commit, or by hand). <code class="docutils literal notranslate"><span class="pre">truncated</span></code> is set when there were
-more than <code class="docutils literal notranslate"><span class="pre">limit</span></code> issues or a pull request changed more than 100 files. A partial answer (an issue
-whose closing pull request the token cannot read) keeps what came back.</p>
+<code class="docutils literal notranslate"><span class="pre">None</span></code> when no pull request closed it (a commit, or by hand). Issues are read <code class="docutils literal notranslate"><span class="pre">limit</span></code> a page and a
+pull request’s files 100 a page, up to <a class="reference internal" href="#opsward.weekly.MAX_PAGES" title="opsward.weekly.MAX_PAGES"><code class="xref py py-data docutils literal notranslate"><span class="pre">MAX_PAGES</span></code></a> pages each; <code class="docutils literal notranslate"><span class="pre">truncated</span></code> is set when some
+were left unread. A partial answer (an issue whose closing pull request the token cannot read) keeps
+what came back; <code class="docutils literal notranslate"><span class="pre">run</span></code> is injectable.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#opsward.weekly.Listed" title="opsward.weekly.Listed"><code class="xref py py-class docutils literal notranslate"><span class="pre">Listed</span></code></a></span></p>
@@ -792,6 +846,19 @@ reads astern’s lens findings instead. The default is not switched (see #100).<
 </dd></dl>
 
 <dl class="py function">
+<dt class="sig sig-object py" id="opsward.weekly.subagent_transcripts">
+<span class="sig-prename descclassname"><span class="pre">opsward.weekly.</span></span><span class="sig-name descname"><span class="pre">subagent_transcripts</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">home</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">days</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">30</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/weekly.html#subagent_transcripts"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.weekly.subagent_transcripts" title="Link to this definition">#</a></dt>
+<dd><p>The subagents’ transcripts under <code class="docutils literal notranslate"><span class="pre">home</span></code> (<code class="docutils literal notranslate"><span class="pre">projects/&lt;project&gt;/&lt;session&gt;/subagents/*.jsonl</span></code>) modified
+within <code class="docutils literal notranslate"><span class="pre">days</span></code>, each as <code class="docutils literal notranslate"><span class="pre">(parent</span> <span class="pre">session</span> <span class="pre">id,</span> <span class="pre">records)</span></code>; read apart from <a class="reference internal" href="#opsward.weekly.transcripts" title="opsward.weekly.transcripts"><code class="xref py py-func docutils literal notranslate"><span class="pre">transcripts()</span></code></a>, so the
+other numbers keep counting the main transcripts alone.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Iterator</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>]]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
 <dt class="sig sig-object py" id="opsward.weekly.tool_uses">
 <span class="sig-prename descclassname"><span class="pre">opsward.weekly.</span></span><span class="sig-name descname"><span class="pre">tool_uses</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">records</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/weekly.html#tool_uses"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.weekly.tool_uses" title="Link to this definition">#</a></dt>
 <dd><p><code class="docutils literal notranslate"><span class="pre">(cwd,</span> <span class="pre">tool</span> <span class="pre">name,</span> <span class="pre">input)</span></code> for every tool call in a transcript, in order.</p>
@@ -845,7 +912,8 @@ reads astern’s lens findings instead. The default is not switched (see #100).<
 <p>Saves this run’s numbers to <code class="docutils literal notranslate"><span class="pre">history</span></code> (<code class="docutils literal notranslate"><span class="pre">$OPSWARD_WEEKLY_DIR</span></code>, else
 <code class="docutils literal notranslate"><span class="pre">~/.local/share/opsward/weekly</span></code>) as <code class="docutils literal notranslate"><span class="pre">YYYY-MM-DD.json</span></code> unless <code class="docutils literal notranslate"><span class="pre">save=False</span></code>.</p>
 <p><code class="docutils literal notranslate"><span class="pre">homes</span></code> reads several Claude homes at once (transcripts and skills of each; a session
-found in two is read once); <code class="docutils literal notranslate"><span class="pre">home</span></code> is the single-home form and <code class="docutils literal notranslate"><span class="pre">homes</span></code> wins.</p>
+found in two is read once), <code class="docutils literal notranslate"><span class="pre">&quot;all&quot;</span></code> every home astern knows (<a class="reference internal" href="#opsward.weekly.all_homes" title="opsward.weekly.all_homes"><code class="xref py py-func docutils literal notranslate"><span class="pre">all_homes()</span></code></a>); <code class="docutils literal notranslate"><span class="pre">home</span></code> is the
+single-home form and <code class="docutils literal notranslate"><span class="pre">homes</span></code> wins. The reuse look also reads the homes’ subagent transcripts.</p>
 <p><code class="docutils literal notranslate"><span class="pre">closed_components</span></code> is the source of <a class="reference internal" href="#opsward.weekly.components_reused" title="opsward.weekly.components_reused"><code class="xref py py-func docutils literal notranslate"><span class="pre">components_reused()</span></code></a>. Left out, it is
 <a class="reference internal" href="#opsward.weekly.gh_closed_components" title="opsward.weekly.gh_closed_components"><code class="xref py py-func docutils literal notranslate"><span class="pre">gh_closed_components()</span></code></a> when <code class="docutils literal notranslate"><span class="pre">search</span></code> is the <code class="docutils literal notranslate"><span class="pre">gh</span></code> one too, and nothing otherwise: a caller
 that replaced the GitHub source is never sent to <code class="docutils literal notranslate"><span class="pre">gh</span></code> behind its back.</p>
@@ -898,7 +966,7 @@ that replaced the GitHub source is never sent to <code class="docutils literal n
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=22d3c163"></script>
+      <script src="../_static/documentation_options.js?v=86ab457a"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

@@ -13,14 +13,17 @@ opsward.weekly
       WEAK
       CORRECTIONS_BASIS
       Session
+      MAX_PAGES
       CENSUS_THRESHOLD
       RECURRENCE_AFTER_DAYS
+      BUILDER_SPAN
       Call
    
    .. rubric:: Functions
 
    .. autosummary::
    
+      all_homes
       astern_counts
       claude_md_before_edit
       comparable
@@ -40,6 +43,7 @@ opsward.weekly
       resolvable
       search_before_write
       skill_use
+      subagent_transcripts
       tool_uses
       transcript_counts
       transcripts
