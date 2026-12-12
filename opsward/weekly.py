@@ -47,7 +47,7 @@ from collections.abc import Callable, Iterable, Iterator, Mapping
 from dataclasses import dataclass
 from functools import partial
 from datetime import datetime, timedelta, timezone
-from pathlib import Path, PurePath
+from pathlib import Path, PurePath, PurePosixPath
 
 DFLT_DAYS = 30
 DFLT_CLAUDE_HOME = Path("~/.claude")
@@ -777,12 +777,17 @@ def _moment(text) -> datetime | None:
     return moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)
 
 
+def _posix(path) -> PurePosixPath:
+    """A transcript's path as a POSIX path, whatever the machine (a Windows cwd's backslashes become slashes)."""
+    return PurePosixPath(str(path).replace("\\", "/"))
+
+
 def _in_repo(path: str, repo: str | None) -> bool:
     """Whether ``path`` goes through a checkout of ``repo``: a folder named ``repo``, or ``repo-<x>`` inside a
     ``worktrees`` folder (``reelee-web`` beside ``reelee`` is another repository, not a worktree of it)."""
     if repo is None:
         return True
-    parts = PurePath(path).parts
+    parts = _posix(path).parts
     return any(
         x == repo or (x.startswith(f"{repo}-") and "worktrees" in parts[:i]) for i, x in enumerate(parts)
     )
@@ -791,17 +796,17 @@ def _in_repo(path: str, repo: str | None) -> bool:
 _CD = re.compile(r"^\(?\s*cd\s+(\S+?)/?$")
 
 
-_HOME = PurePath("/~")  # where ~ points: a folder of no repository, below which ~/x keeps its names
-_UNKNOWN = PurePath("/?")  # after cd -, or to a quoted target: no repository
+_HOME = PurePosixPath("/~")  # where ~ points: a folder of no repository, below which ~/x keeps its names
+_UNKNOWN = PurePosixPath("/?")  # after cd -, or to a quoted target: no repository
 
 
-def _go(here: PurePath, target: str) -> PurePath:
+def _go(here: PurePosixPath, target: str) -> PurePosixPath:
     """The folder ``cd target`` leads to from ``here``."""
     if target in ("-", "''") or "''" in target:
         return _UNKNOWN
     if target == "~" or target.startswith("~/"):
-        return PurePath(posixpath.normpath(str(_HOME / target[2:]))) if target != "~" else _HOME
-    return PurePath(posixpath.normpath(str(here / target)))
+        return _posix(posixpath.normpath(str(_HOME / target[2:]))) if target != "~" else _HOME
+    return _posix(posixpath.normpath(str(here / _posix(target))))
 
 
 def _runs(handle: Mapping, segments: list[str], cwd: str, repo: str | None) -> bool:
@@ -809,8 +814,8 @@ def _runs(handle: Mapping, segments: list[str], cwd: str, repo: str | None) -> b
     path, joined to the call's folder (its cwd, followed through ``cd``; a ``cd`` inside ``( … )`` ends
     with it), goes through a checkout of it; another repository's ``scripts/run.sh`` is not this one.
     With no ``repo`` known, any run counts."""
-    here = PurePath(cwd or "/")
-    saved: list[PurePath] = []
+    here = _posix(cwd or "/")
+    saved: list[PurePosixPath] = []
     for s in segments:
         opens = s.lstrip().startswith("(")
         if opens:
