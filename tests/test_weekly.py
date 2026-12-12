@@ -1,6 +1,7 @@
 """opsward weekly: the setup's five numbers and one proposed change (addaix/opsward#80)."""
 
 import json
+import subprocess
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -786,3 +787,171 @@ def test_an_option_holding_a_path_env_is_read_one_way():
     assert _hit(w.component_handles(["src/pkg/tool.py", "scripts/run.sh"]), "sudo -Hu deploy bash scripts/run.sh")
     for x in ("nohup", "env", "sudo"):
         assert _best(named.search, f"sudo -iu {x} " * 24 + "x") < 0.05, x
+
+
+# --- which reads count, which transcripts, the builder's span, pagination (#123) ---------------------------------
+
+
+def _reuse(closed, sessions, **kw):
+    return w.components_reused(days=30, now=NOW, sessions=sessions, closed=lambda **_: closed, **kw)
+
+
+SKILL = [{"url": "https://github.com/o/kit/issues/1", "closed_at": "2026-11-05T12:00:00Z",
+          "added": ["skills/use-it/SKILL.md"]}]  # fmt: skip
+
+
+def test_a_skill_read_counts_through_its_repository_or_an_installed_folder_and_only_as_a_read():
+    def reused(name, cwd="/w", **args):
+        return _reuse(SKILL, [(0, [{**_timed("2026-11-09T10:00:00Z", name, **args), "cwd": cwd}])])["reused"]
+
+    assert reused("Read", file_path="/h/.claude/skills/use-it/SKILL.md") == 1
+    assert reused("Read", file_path="/w/kit/skills/use-it/SKILL.md") == 1
+    assert reused("Read", file_path="/w/other/skills/use-it/SKILL.md") == 0  # another repository's skill
+    assert reused("Bash", command="cat skills/use-it/SKILL.md", cwd="/w/kit") == 1
+    assert reused("Bash", command="cat skills/use-it/SKILL.md", cwd="/w/other") == 0
+    assert reused("Bash", command="sed -n 1,20p ~/.claude/skills/use-it/SKILL.md") == 1
+    assert reused("Bash", command="sed -i s/a/b/ /w/kit/skills/use-it/SKILL.md") == 0  # a write, not a read
+    assert reused("Bash", command="sed -ni p /w/kit/skills/use-it/SKILL.md") == 0
+    assert w._skills_read("Bash", {"command": "sed -i x ~/.claude/skills/a/SKILL.md"}) == set()
+    # a redirect onto the SKILL.md, or --in-place, writes it
+    for write in ("cat > ~/.claude/skills/use-it/SKILL.md <<'EOF'", "cat <<EOF > ~/.claude/skills/use-it/SKILL.md",
+                  "cat x >> ~/.claude/skills/use-it/SKILL.md", "head -n3 a >'/w/kit/skills/use-it/SKILL.md'",
+                  "sed --in-place s/a/b/ ~/.claude/skills/use-it/SKILL.md", "cat >~/.claude/skills/use-it/SKILL.md <<'EOF'",
+                  "cat x >>/w/kit/skills/use-it/SKILL.md", "head a 2>/w/kit/skills/use-it/SKILL.md"):
+        assert reused("Bash", command=write) == 0, write
+    assert reused("Bash", command="cat ~/.claude/skills/use-it/SKILL.md > /tmp/copy.md") == 1
+    assert reused("Bash", command="cat <~/.claude/skills/use-it/SKILL.md") == 1
+    assert reused("Read", file_path="/h/.claude-iq/skills/use-it/SKILL.md") == 1  # another account's home
+    assert reused("Read", file_path="/h/.claudeish/skills/use-it/SKILL.md") == 0
+
+
+def _session(tmp, project, sid, records, sub=None):
+    folder = tmp / "projects" / project
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / f"{sid}.jsonl").write_text("\n".join(json.dumps(r) for r in records) + "\n")
+    if sub is not None:
+        (folder / sid / "subagents").mkdir(parents=True)
+        (folder / sid / "subagents" / "agent-a1.jsonl").write_text("\n".join(json.dumps(r) for r in sub) + "\n")
+
+
+def test_subagent_transcripts_join_their_session_for_the_reuse_look_only(tmp_path):
+    use = {**_timed("2026-11-09T10:00:00Z", "Read", file_path="/h/.claude/skills/use-it/SKILL.md"), "isSidechain": True}
+    _session(tmp_path, "p", "s1", [_timed("2026-11-09T09:00:00Z", "Bash", command="ls")], sub=[use, "not a record"])
+    assert [sid for sid, _ in w.subagent_transcripts(tmp_path, days=30)] == ["s1"]
+    out = w.weekly(home=str(tmp_path), days=30, search=lambda **kw: 0, closed_components=lambda **kw: SKILL,
+                   events=[], save=False, now=NOW)
+    assert out["components_reused"]["reused"] == 1
+    assert out["sessions"] == 1 and out["skill_use"]  # the other numbers read the main transcript alone
+    merged = w._with_subagents([("s1", [1])], [("s1", [2]), ("orphan", [3])])
+    assert merged == [("s1", [1, 2]), ("orphan", [3])]
+
+
+def test_homes_all_reads_what_astern_knows(monkeypatch, tmp_path):
+    import sys
+    import types
+
+    _session(tmp_path / "a", "p", "s1", [])
+    _session(tmp_path / "b", "p", "s2", [])
+    fake = types.ModuleType("astern.sources")
+    fake.homes = lambda which: [types.SimpleNamespace(path=tmp_path / "a"), types.SimpleNamespace(path=tmp_path / "b")]
+    monkeypatch.setitem(sys.modules, "astern", types.ModuleType("astern"))
+    monkeypatch.setitem(sys.modules, "astern.sources", fake)
+    out = w.weekly(homes="all", days=30, search=lambda **kw: 0, closed_components=lambda **kw: [], events=[],
+                   save=False, now=NOW)
+    assert out["sessions"] == 2 and out["homes"] == [str(tmp_path / "a"), str(tmp_path / "b")]
+    monkeypatch.setitem(sys.modules, "astern.sources", None)
+    with pytest.raises(RuntimeError, match="astern"):
+        w.all_homes()
+    kw = dict(days=30, search=lambda **kw: 0, closed_components=lambda **kw: [], events=[], save=False, now=NOW)
+    out = w.weekly(homes="all", home=str(tmp_path / "a"), **kw)  # astern missing: the default home, said so
+    assert out["homes"] == [str(tmp_path / "a")] and "astern" in out["homes_error"]
+    fake.homes = lambda which: {}["boom"]
+    monkeypatch.setitem(sys.modules, "astern.sources", fake)
+    out = w.weekly(homes="all", home=str(tmp_path / "a"), **kw)
+    assert "KeyError" in out["homes_error"]
+    fake.homes = lambda which: []
+    assert "no Claude home" in w.weekly(homes="all", home=str(tmp_path / "a"), **kw)["homes_error"]
+    for one in (str(tmp_path / "b"), tmp_path / "b"):  # one home, as a string or a path
+        out = w.weekly(homes=one, **kw)
+        assert out["homes"] == [str(tmp_path / "b")] and out["sessions"] == 1 and "homes_error" not in out
+    assert w.weekly(homes="", home=str(tmp_path / "a"), **kw)["homes"] == [str(tmp_path / "a")]
+    fake.homes = lambda which: []
+    page = w.render(w.weekly(homes="all", home=str(tmp_path / "a"), **kw))
+    assert "Homes: not every home was read (astern knows no Claude home" in page
+
+
+def test_subagents_are_read_only_when_a_component_closed(monkeypatch, tmp_path):
+    _session(tmp_path, "p", "s1", [], sub=[])
+    read = []
+    monkeypatch.setattr(w, "subagent_transcripts", lambda h, **kw: read.append(h) or iter(()))
+    kw = dict(home=str(tmp_path), days=30, search=lambda **kw: 0, events=[], save=False, now=NOW)
+    w.weekly(closed_components=lambda **kw: [], **kw)
+    assert read == []
+    w.weekly(closed_components=lambda **kw: SKILL, **kw)
+    assert read == [tmp_path]
+
+
+def test_the_builder_counts_after_its_span():
+    closed = [{"url": "https://github.com/o/pkg/issues/1", "closed_at": "2026-11-05T12:00:00Z",
+               "added": ["scripts/release.sh"]}]  # fmt: skip
+    wrote = {**_timed("2026-11-05T10:00:00Z", "Write", file_path="/w/pkg/scripts/release.sh"), "cwd": "/w/pkg"}
+
+    def reused(when, **kw):
+        run = {**_timed(when, "Bash", command="bash scripts/release.sh"), "cwd": "/w/pkg"}
+        return _reuse(closed, [(0, [wrote, run])], **kw)["reused"]
+
+    assert reused("2026-11-05T20:00:00Z") == 0  # still finishing it
+    assert reused("2026-11-09T10:00:00Z") == 1  # days later: a reuse
+    assert reused("2026-11-09T10:00:00Z", builder_span=timedelta(days=10)) == 0
+
+
+def test_gh_closed_components_reads_every_page():
+    def issue(n, files=None, more=False, changed=0):
+        connection = {"nodes": files or [], "pageInfo": {"hasNextPage": more, "endCursor": "F1" if more else None}}
+        return {"url": f"u/{n}", "title": "Component: x", "closedAt": "2026-11-05T12:00:00Z", "timelineItems": {
+            "nodes": [{"closer": {"__typename": "PullRequest", "id": f"PR{n}", "changedFiles": changed,
+                                  "files": connection}}]}}
+
+    pages = {
+        None: {"search": {"issueCount": 2, "pageInfo": {"hasNextPage": True, "endCursor": "C1"},
+                          "nodes": [issue(1, [{"path": "a.py", "changeType": "ADDED"}], more=True, changed=3)]}},
+        "C1": {"search": {"issueCount": 2, "pageInfo": {"hasNextPage": False, "endCursor": "C2"}, "nodes": [issue(2)]}},
+        "F1": {"node": {"files": {"pageInfo": {"hasNextPage": False}, "nodes": [
+            {"path": "b.py", "changeType": "ADDED"}, {"path": "c.py", "changeType": "MODIFIED"}]}}},
+    }  # fmt: skip
+    asked = []
+
+    def run(argv, **kw):
+        after = next((a.split("=", 1)[1] for a in argv if a.startswith("after=")), None)
+        asked.append(after)
+        return types_done(0, json.dumps({"data": pages[after]}))
+
+    out = w.gh_closed_components(since="a", until="b", run=run)
+    assert [c["added"] for c in out] == [["a.py", "b.py"], []] and out.truncated is False
+    assert asked == [None, "F1", "C1"] or asked == [None, "C1", "F1"]
+    endless = {"search": {"issueCount": 999, "pageInfo": {"hasNextPage": True, "endCursor": "again"}, "nodes": []}}
+    out = w.gh_closed_components(since="a", until="b", run=lambda argv, **kw: types_done(0, json.dumps({"data": endless})))
+    assert out.truncated is True  # stopped after MAX_PAGES pages
+
+    def flaky(argv, **kw):  # a later page times out, or fails with nothing in it
+        after = next((a.split("=", 1)[1] for a in argv if a.startswith("after=")), None)
+        if after == "F1":
+            raise subprocess.TimeoutExpired(argv, 120)
+        if after == "C1":
+            return types_done(1, "", "HTTP 502")
+        return types_done(0, json.dumps({"data": pages[after]}))
+
+    out = w.gh_closed_components(since="a", until="b", run=flaky)
+    assert [c["added"] for c in out] == [["a.py"]] and out.truncated is True
+    page2_failed = dict(pages, C1={"search": {"issueCount": 0}})  # an empty failed page is never "complete"
+    assert w._walk(lambda c: (page2_failed[c]["search"], "" if c is None else "HTTP 502"))[1] is True
+    partial = {"nodes": [1], "pageInfo": {"hasNextPage": False}}  # gh failed, but the page came back whole
+    assert w._walk(lambda c: (partial, "a GraphQL error")) == ([1], False)
+    with pytest.raises(RuntimeError, match="TimeoutExpired"):
+        w._walk(lambda c: (_ for _ in ()).throw(subprocess.TimeoutExpired("gh", 1)))
+
+
+def types_done(code, stdout, stderr=""):
+    import types
+
+    return types.SimpleNamespace(returncode=code, stdout=stdout, stderr=stderr)
