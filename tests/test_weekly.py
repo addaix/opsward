@@ -1,7 +1,7 @@
 """opsward weekly: the setup's five numbers and one proposed change (addaix/opsward#80)."""
 
 import json
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from opsward import weekly as w
@@ -167,6 +167,83 @@ def test_corrections_recurred_counts_folders_where_a_correction_was_prompted_aga
     out = w.corrections_recurred(ev, days=30, now=NOW.replace(tzinfo=None))
     assert out == {"folders_with_writeback": 3, "recurred": 1, "ratio": 0.333}
     assert w.corrections_recurred([], days=30, now=NOW)["ratio"] is None
+
+
+def test_corrections_count_only_triggers_a_write_back_can_resolve():
+    ev = [
+        {"ts": "2026-11-20T10:00:00", "event": "trigger-prompt", "strength": "strong"},
+        {"ts": "2026-11-20T10:01:00", "event": "trigger-prompt", "strength": "weak"},  # never arms the stop
+        {"ts": "2026-11-20T10:02:00", "event": "trigger-prompt", "strength": "weak"},
+        {"ts": "2026-11-20T10:03:00", "event": "trigger-prompt"},  # logged before the hook rated strength: counted
+        {"ts": "2026-11-20T10:04:00", "event": "trigger-fix-commit"},
+        {"ts": "2026-11-20T10:05:00", "event": "writeback-seen"},
+        {"ts": "2026-11-20T10:06:00", "event": "writeback-seen"},
+        {"ts": "2026-09-01T10:00:00", "event": "trigger-prompt", "strength": "weak"},  # outside the window
+    ]
+    out = w.corrections(ev, days=7, now=NOW)
+    assert out == {
+        "triggers": 3, "writebacks": 2, "stop_blocks": 0, "weak": 2, "unrated": 1, "surplus": 0,
+        "basis": "resolvable", "ratio": 0.667,
+    }  # fmt: skip
+
+
+def test_odd_strengths_count_as_unrated_and_surplus_write_backs_are_said():
+    ev = [
+        {"ts": "2026-11-20T10:00:00", "event": "trigger-prompt", "strength": None},
+        {"ts": "2026-11-20T10:01:00", "event": "trigger-prompt", "strength": "WEAK"},
+        {"ts": "2026-11-20T10:02:00", "event": "writeback-seen"},
+        {"ts": "2026-11-20T10:03:00", "event": "writeback-seen"},
+        {"ts": "2026-11-20T10:04:00", "event": "writeback-seen"},
+    ]
+    out = w.corrections(ev, days=7, now=NOW)
+    assert (out["triggers"], out["unrated"], out["weak"], out["surplus"], out["ratio"]) == (2, 2, 0, 1, 1.0)
+
+
+def test_the_page_says_what_the_ratio_left_out():
+    ev = [
+        {"ts": "2026-11-20T10:00:00", "event": "trigger-prompt", "strength": "weak"},
+        {"ts": "2026-11-20T10:01:00", "event": "trigger-prompt"},
+    ]
+    result = {"window_days": 7, "sessions": 1, "numbers": {}, "proposal": {"text": "x"},
+              "search_before_write": {}, "skill_use": {"never_invoked": [], "installed": 0},
+              "component_issues": {}, "corrections": w.corrections(ev, days=7, now=NOW)}  # fmt: skip
+    line = next(x for x in w.render(result).splitlines() if x.startswith("Corrections:"))
+    assert line == (
+        "Corrections: 1 triggers, 0 written back, 0 stop blocks (weak prompts, not counted: 1;"
+        " prompts logged before the hook rated strength, counted: 1)."
+    )
+    ev += [{"ts": "2026-11-20T10:02:00", "event": "writeback-seen"}] * 2
+    result["corrections"] = w.corrections(ev, days=7, now=NOW)
+    assert "; write-backs beyond the triggers: 1)." in w.render(result)
+    result["corrections"] = w.corrections([], days=7, now=NOW)
+    assert "Corrections: 0 triggers, 0 written back, 0 stop blocks." in w.render(result)
+
+
+def test_a_past_ratio_counted_on_another_basis_is_not_compared(tmp_path, monkeypatch):
+    monkeypatch.setattr(w.Path, "is_file", lambda self: _claude_md(self) or Path.exists(self))
+    history = tmp_path / "hist"
+    history.mkdir()
+    old = {"at": "2026-11-15", "numbers": {"corrections": 0.25, "component_issues": 1.0}, "corrections": {"ratio": 0.25}}
+    (history / "2026-11-15.json").write_text(json.dumps(old))
+    events = [{"ts": "2026-11-20T10:00:00", "event": "trigger-prompt", "strength": "strong"},
+              {"ts": "2026-11-20T10:01:00", "event": "writeback-seen"}]  # fmt: skip
+    r = w.weekly(home=str(_home(tmp_path)), search=lambda since: 6, events=events, history=history, now=NOW)
+    assert "corrections" not in r["previous"]["numbers"] and r["previous"]["numbers"]["component_issues"] == 1.0
+    assert w.comparable({"guards": {"corrections_recurred": 0.5, "x": 1}})["guards"] == {"x": 1}
+    assert w.comparable({"corrections": 0.25, "numbers": {"corrections": 0.25}})["numbers"] == {}  # not a dict: another basis
+    again = w.weekly(home=str(_home(tmp_path / "b")), search=lambda since: 6, events=events, history=history,
+                     now=NOW + timedelta(days=7))  # fmt: skip
+    assert again["previous"]["numbers"]["corrections"] == 1.0  # same basis: compared
+
+
+def test_a_weak_prompt_after_a_write_back_is_not_a_recurrence():
+    ev = [
+        {"ts": "2026-11-05T10:00:00", "event": "writeback-seen", "cwd": "/a"},
+        {"ts": "2026-11-10T10:00:00", "event": "trigger-prompt", "strength": "weak", "cwd": "/a"},
+        {"ts": "2026-11-05T10:00:00", "event": "writeback-seen", "cwd": "/b"},
+        {"ts": "2026-11-10T10:00:00", "event": "trigger-prompt", "strength": "strong", "cwd": "/b"},
+    ]
+    assert w.corrections_recurred(ev, days=30, now=NOW.replace(tzinfo=None))["recurred"] == 1
 
 
 def test_component_issues_acted_on_looks_at_issues_a_week_old_and_asks_for_closed_ones():

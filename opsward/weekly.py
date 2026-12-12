@@ -18,8 +18,9 @@ The five numbers, over the last ``days`` (30 by default):
    ``CLAUDE.md`` the session had loaded first (its cwd is inside the package, or it read the
    file before the first edit).
 4. **Component issues per week**: issues titled ``Component: ...`` the owner filed.
-5. **Corrections written back**: ``writeback-seen`` events over the triggers (``trigger-prompt``,
-   ``trigger-fix-commit``) in the fix-at-source hook's event log.
+5. **Corrections written back**: ``writeback-seen`` events over the triggers that can be written
+   back (``trigger-fix-commit``, and ``trigger-prompt`` unless the hook rated it ``weak``) in the
+   fix-at-source hook's event log (:func:`resolvable`).
 
 Each number is paired with a **guard**: the figure that moves when the number is gamed
 (:data:`GUARDS`). The page shows them beside the numbers, and the scheduled job
@@ -75,6 +76,12 @@ LOCAL_SEARCH_TOOLS = ("Grep", "Glob")
 LOCAL_SEARCH_COMMAND = re.compile(r"(?:^|[;&(]|&&)\s*(?:rg|grep|find|fd)(?:\s|$)")
 EDIT_TOOLS = ("Edit", "Write", "MultiEdit", "NotebookEdit")
 TRIGGERS = ("trigger-prompt", "trigger-fix-commit")
+#: The ``strength`` the fix-at-source hook gives a ``trigger-prompt`` that never arms its Stop
+#: check (a standing-instruction phrasing): no ``writeback-seen`` can follow it.
+WEAK = "weak"
+#: How :func:`corrections` counts its triggers. A past result without it counted every prompt,
+#: so its values are not compared with this one (:func:`comparable`).
+CORRECTIONS_BASIS = "resolvable"
 COMPONENT_TITLE = "Component:"
 
 #: One transcript: ``(session_id, records)``.
@@ -459,17 +466,60 @@ def component_issues(
     return {"filed": filed, "per_week": round(filed / (days / 7), 2)}
 
 
+def resolvable(event: Mapping) -> bool:
+    """Whether a fix-at-source event is a trigger a write-back can resolve: a fix commit, or a
+    prompt the hook did not rate :data:`WEAK`.
+
+    A prompt logged before the hook rated strength (no ``strength``) counts, as all prompts
+    did: the ratio then understates rather than overstates, and such events leave the window
+    within weeks. ``unrated`` in :func:`corrections` says how many there are.
+
+    >>> [resolvable({"event": "trigger-prompt", "strength": s}) for s in ("strong", "weak", None)]
+    [True, False, True]
+    >>> resolvable({"event": "trigger-fix-commit"}), resolvable({"event": "stop-block"})
+    (True, False)
+    """
+    return event.get("event") in TRIGGERS and event.get("strength") != WEAK
+
+
+def comparable(previous: Mapping | None) -> Mapping | None:
+    """``previous`` (a stored result) without what it counted on another basis than this
+    version: when its ``corrections`` lack :data:`CORRECTIONS_BASIS`, the corrections number,
+    its guard and the value the scheduled job reported for it are left out, so nothing is
+    compared across bases (#117).
+
+    >>> comparable({"numbers": {"corrections": 0.2, "x": 1}, "reported": {"corrections": 0.2}})
+    {'numbers': {'x': 1}, 'reported': {}}
+    >>> comparable({"corrections": {"basis": CORRECTIONS_BASIS}, "numbers": {"corrections": 0.2}})["numbers"]
+    {'corrections': 0.2}
+    """
+    stored = (previous or {}).get("corrections")
+    if not previous or (isinstance(stored, Mapping) and stored.get("basis") == CORRECTIONS_BASIS):
+        return previous
+    out = dict(previous)
+    for part, key in (("numbers", "corrections"), ("guards", "corrections_recurred"), ("reported", "corrections")):
+        if isinstance(out.get(part), Mapping):
+            out[part] = {k: v for k, v in out[part].items() if k != key}
+    return out
+
+
 def corrections(events: Iterable[Mapping], *, days: float, now: datetime) -> dict:
-    """Number 5: corrections written back (``writeback-seen``) over triggers, in the window."""
+    """Number 5: corrections written back (``writeback-seen``) over the triggers a write-back
+    can resolve (:func:`resolvable`), in the window. ``weak`` counts the prompts left out,
+    ``unrated`` the prompts with no strength the hook writes (logged before it rated strength:
+    counted), and ``surplus`` the write-backs beyond the triggers, which the ratio leaves out."""
     since = (
         (now - timedelta(days=days)).replace(tzinfo=None).isoformat(timespec="seconds")
     )
-    kinds = Counter(
-        str(e.get("event")) for e in events if str(e.get("ts", "")) >= since
-    )
-    triggers = sum(kinds[t] for t in TRIGGERS)
+    window = [e for e in events if str(e.get("ts", "")) >= since]
+    kinds = Counter(str(e.get("event")) for e in window)
+    prompts = [e for e in window if e.get("event") == "trigger-prompt"]
+    triggers = sum(map(resolvable, window))
     return {
         "triggers": triggers, "writebacks": kinds["writeback-seen"], "stop_blocks": kinds["stop-block"],
+        "weak": sum(e.get("strength") == WEAK for e in prompts),
+        "unrated": sum(e.get("strength") not in ("strong", WEAK) for e in prompts),
+        "surplus": max(0, kinds["writeback-seen"] - triggers), "basis": CORRECTIONS_BASIS,
         "ratio": _ratio(min(kinds["writeback-seen"], triggers), triggers),
     }  # fmt: skip
 
@@ -483,7 +533,7 @@ def corrections_recurred(
 ) -> dict:
     """Guard of number 5: of the folders (``cwd``) whose first write-back in the window is at
     least :data:`RECURRENCE_AFTER_DAYS` old, the share where the user *prompted a correction*
-    (``trigger-prompt``) again afterwards.
+    (a ``trigger-prompt`` that :func:`resolvable` counts) again afterwards.
 
     A write-back that holds does not bring the same trigger back; padding the write-back count
     (the number) with notes that fix nothing does. Fix commits are not counted: they are routine.
@@ -512,7 +562,7 @@ def corrections_recurred(
             continue
         if kind == "writeback-seen":
             first_writeback.setdefault(cwd, ts)
-        elif kind == "trigger-prompt":
+        elif kind == "trigger-prompt" and resolvable(e):
             last_prompt[cwd] = ts
     judged = {c: ts for c, ts in first_writeback.items() if ts <= mature}
     recurred = sum(last_prompt.get(c, "") > ts for c, ts in judged.items())
@@ -762,7 +812,7 @@ def weekly(
         history or os.environ.get(HISTORY_ENVVAR) or DFLT_HISTORY
     ).expanduser()
     today = now.date().isoformat()
-    previous = _previous(folder, today)
+    previous = comparable(_previous(folder, today))
     result["previous"] = (
         {
             "at": previous.get("at"),
@@ -832,9 +882,19 @@ def render(result: Mapping) -> str:
             f"Component issues: not counted ({result['component_issues']['error']}).",
         ]
     c = result["corrections"]
+    notes = [
+        f"{label}: {c[key]}"
+        for key, label in (
+            ("weak", "weak prompts, not counted"),
+            ("unrated", "prompts logged before the hook rated strength, counted"),
+            ("surplus", "write-backs beyond the triggers"),
+        )
+        if c.get(key)
+    ]
     lines += [
         "",
-        f"Corrections: {c['triggers']} triggers, {c['writebacks']} written back, {c['stop_blocks']} stop blocks.",
+        f"Corrections: {c['triggers']} triggers, {c['writebacks']} written back, {c['stop_blocks']} stop blocks"
+        + (f" ({'; '.join(notes)})." if notes else "."),
     ]
     lines += ["", "## One proposed target condition", "", result["proposal"]["text"], "",
               "The change is yours to pick: make one, at the highest rung of the mechanism ladder that fits, and measure it next week."]  # fmt: skip
