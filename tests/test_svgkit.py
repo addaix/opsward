@@ -42,15 +42,15 @@ def test_the_style_block_has_the_shared_classes_in_both_themes():
     assert svgkit.ALERT[1] in dark and svgkit.ALERT[0] not in dark
     assert svgkit.ALERT[0] in light
     bg = svgkit.TOKENS["dark"]["bg"]
-    assert f'.pc:not([data-theme="light"]) .cardf{{fill:var(--opsward-bg, {bg})}}' in dark
-    assert f'.pc[data-theme="dark"] .cardf{{fill:var(--opsward-bg, {bg})}}' in dark
+    assert f'.pc:where(:not([data-theme="light"])) .cardf{{fill:var(--opsward-bg, {bg})}}' in dark
+    assert f'.pc:where([data-theme="dark"]) .cardf{{fill:var(--opsward-bg, {bg})}}' in dark
 
 
 def test_kind_colours_are_themed_tokens_a_page_can_override():
     css = svgkit.style_block("pc")
     light, dark = svgkit.KIND_COLOURS["skill"][0], svgkit.KIND_COLOURS["skill"][1]
     assert f".pc .k-skill{{fill:var(--opsward-k-skill, {light})}}" in css
-    assert f'.pc[data-theme="dark"] .ks-skill{{stroke:var(--opsward-k-skill, {dark})}}' in css
+    assert f'.pc:where([data-theme="dark"]) .ks-skill{{stroke:var(--opsward-k-skill, {dark})}}' in css
     tint = svgkit.KIND_COLOURS["hook"][2]
     assert f".pc .kt-hook{{fill:var(--opsward-k-hook-tint, {tint})}}" in css
     assert f".pc .onk{{fill:var(--opsward-on-kind, {svgkit.ON_KIND[0]})}}" in css

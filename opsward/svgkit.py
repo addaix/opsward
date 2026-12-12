@@ -112,16 +112,16 @@ def _accent_tokens() -> dict:
 
 def _accent_rules() -> dict:
     rules = {
-        ".alert": {"fill": "alert"},
-        ".alerts": {"stroke": "alert"},
-        ".alertt": {"fill": "alert-tint"},
+        ".alert": {"fill": "$alert"},
+        ".alerts": {"stroke": "$alert"},
+        ".alertt": {"fill": "$alert-tint"},
     }
     for k in KIND_COLOURS:
-        rules[f".k-{k}"] = {"fill": f"k-{k}"}
-        rules[f".ks-{k}"] = {"stroke": f"k-{k}"}
-        rules[f".kt-{k}"] = {"fill": f"k-{k}-tint"}
-        rules[f".kf-{k}"] = {"fill": f"k-{k}"}
-    rules[".onk"] = {"fill": "on-kind"}
+        rules[f".k-{k}"] = {"fill": f"$k-{k}"}
+        rules[f".ks-{k}"] = {"stroke": f"$k-{k}"}
+        rules[f".kt-{k}"] = {"fill": f"$k-{k}-tint"}
+        rules[f".kf-{k}"] = {"fill": f"$k-{k}"}
+    rules[".onk"] = {"fill": "$on-kind"}
     return rules
 
 
