@@ -761,9 +761,10 @@ def comparable(
     or a :data:`MIXED_BASIS` window), or ``current`` (this run's result) is not. The value
     the scheduled job last reported is kept whenever ``previous`` says its basis (resolvable
     or mixed), so the same ratio is not posted again each week a window stays mixed, nor when
-    it turns resolvable (unrated prompts only add to the denominator, so a mixed ratio is
-    never above the resolvable one), nor when the basis flips back and forth; it is left out
-    only for a record from before the basis was recorded. ``current`` ``None`` stands for a
+    it turns resolvable (for the same events, unrated prompts only add to the denominator,
+    so a mixed ratio is never above the resolvable one); a basis that flips back and forth
+    is posted again only at a new low. It is left out only for a record from before the
+    basis was recorded. ``current`` ``None`` stands for a
     run on :data:`CORRECTIONS_BASIS`.
 
     >>> comparable({"numbers": {"corrections": 0.2, "x": 1}, "reported": {"corrections": 0.2}})
@@ -778,6 +779,8 @@ def comparable(
     >>> kept = comparable(mixed, {"corrections": {"basis": MIXED_BASIS}})
     >>> kept["numbers"], kept["reported"]
     ({}, {'corrections': 0.2})
+    >>> comparable(mixed)["reported"]  # then a resolvable run: same 0.2, not news again
+    {'corrections': 0.2}
     """
     if not previous:
         return previous
