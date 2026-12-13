@@ -82,9 +82,14 @@ TRIGGERS = ("trigger-prompt", "trigger-fix-commit")
 #: The ``strength`` the fix-at-source hook gives a ``trigger-prompt`` that never arms its Stop
 #: check (a standing-instruction phrasing): no ``writeback-seen`` can follow it.
 WEAK = "weak"
+#: The ``strength`` of a ``trigger-prompt`` that arms the hook's Stop check: a write-back can follow it.
+STRONG = "strong"
 #: How :func:`corrections` counts its triggers. A past result without it counted every prompt,
 #: so its values are not compared with this one (:func:`comparable`).
 CORRECTIONS_BASIS = "resolvable"
+#: The basis of a window that still holds prompts logged before the hook rated strength: some
+#: of them were weak, so its ratio is compared with no other window's (#126).
+MIXED_BASIS = "mixed"
 COMPONENT_TITLE = "Component:"
 
 #: One transcript: ``(session_id, records)``.
@@ -714,34 +719,50 @@ def component_issues(
 
 def resolvable(event: Mapping) -> bool:
     """Whether a fix-at-source event is a trigger a write-back can resolve: a fix commit, or a
-    prompt the hook did not rate :data:`WEAK`.
+    prompt the hook rated :data:`STRONG`.
 
-    A prompt logged before the hook rated strength (no ``strength``) counts, as all prompts
-    did: the ratio then understates rather than overstates, and such events leave the window
-    within weeks. ``unrated`` in :func:`corrections` says how many there are.
+    A prompt logged before the hook rated strength (no ``strength`` key) counts, as all
+    prompts did, and makes the window's basis :data:`MIXED_BASIS` (:func:`corrections`). Any
+    other strength (``weak``, a misspelling, a value a later hook adds) does not count: an
+    allow-list, so a strength that does not arm the Stop check never returns to the
+    denominator. ``unknown_strength`` in :func:`corrections` counts the unrecognised ones.
 
-    >>> [resolvable({"event": "trigger-prompt", "strength": s}) for s in ("strong", "weak", None)]
-    [True, False, True]
-    >>> resolvable({"event": "trigger-fix-commit"}), resolvable({"event": "stop-block"})
-    (True, False)
+    >>> [resolvable({"event": "trigger-prompt", "strength": s}) for s in ("strong", "weak", None, "WEAK")]
+    [True, False, False, False]
+    >>> resolvable({"event": "trigger-prompt"}), resolvable({"event": "trigger-fix-commit"})
+    (True, True)
+    >>> resolvable({"event": "stop-block"})
+    False
     """
-    return event.get("event") in TRIGGERS and event.get("strength") != WEAK
+    kind = event.get("event")
+    if kind == "trigger-prompt":
+        return "strength" not in event or event["strength"] == STRONG
+    return kind in TRIGGERS
 
 
-def comparable(previous: Mapping | None) -> Mapping | None:
+def _basis(result: Mapping | None) -> str | None:
+    stored = (result or {}).get("corrections")
+    return stored.get("basis") if isinstance(stored, Mapping) else None
+
+
+def comparable(previous: Mapping | None, current: Mapping | None = None) -> Mapping | None:
     """``previous`` (a stored result) without what it counted on another basis than this
-    version: when its ``corrections`` lack :data:`CORRECTIONS_BASIS`, the corrections number,
-    its guard and the value the scheduled job reported for it are left out, so nothing is
-    compared across bases (#117).
+    version: when its ``corrections`` lack :data:`CORRECTIONS_BASIS` (an older version, or a
+    :data:`MIXED_BASIS` window), or when ``current`` (this run's result) is not on that basis
+    either, the corrections number, its guard and the value the scheduled job reported for
+    it are left out, so nothing is compared across bases (#117, #126).
 
     >>> comparable({"numbers": {"corrections": 0.2, "x": 1}, "reported": {"corrections": 0.2}})
     {'numbers': {'x': 1}, 'reported': {}}
-    >>> comparable({"corrections": {"basis": CORRECTIONS_BASIS}, "numbers": {"corrections": 0.2}})["numbers"]
+    >>> clean = {"corrections": {"basis": CORRECTIONS_BASIS}, "numbers": {"corrections": 0.2}}
+    >>> comparable(clean)["numbers"]
     {'corrections': 0.2}
+    >>> comparable(clean, {"corrections": {"basis": MIXED_BASIS}})["numbers"]
+    {}
     """
-    stored = (previous or {}).get("corrections")
     if not previous or (
-        isinstance(stored, Mapping) and stored.get("basis") == CORRECTIONS_BASIS
+        _basis(previous) == CORRECTIONS_BASIS
+        and (current is None or _basis(current) == CORRECTIONS_BASIS)
     ):
         return previous
     out = dict(previous)
@@ -758,8 +779,10 @@ def comparable(previous: Mapping | None) -> Mapping | None:
 def corrections(events: Iterable[Mapping], *, days: float, now: datetime) -> dict:
     """Number 5: corrections written back (``writeback-seen``) over the triggers a write-back
     can resolve (:func:`resolvable`), in the window. ``weak`` counts the prompts left out,
-    ``unrated`` the prompts with no strength the hook writes (logged before it rated strength:
-    counted), and ``surplus`` the write-backs beyond the triggers, which the ratio leaves out."""
+    ``unknown_strength`` those left out for a strength the hook does not write (neither
+    ``strong`` nor ``weak``), ``unrated`` the prompts with no strength at all (logged before
+    the hook rated strength: counted, which makes ``basis`` :data:`MIXED_BASIS`), and
+    ``surplus`` the write-backs beyond the triggers, which the ratio leaves out."""
     since = (
         (now - timedelta(days=days)).replace(tzinfo=None).isoformat(timespec="seconds")
     )
@@ -767,11 +790,14 @@ def corrections(events: Iterable[Mapping], *, days: float, now: datetime) -> dic
     kinds = Counter(str(e.get("event")) for e in window)
     prompts = [e for e in window if e.get("event") == "trigger-prompt"]
     triggers = sum(map(resolvable, window))
+    unrated = sum("strength" not in e for e in prompts)
     return {
         "triggers": triggers, "writebacks": kinds["writeback-seen"], "stop_blocks": kinds["stop-block"],
         "weak": sum(e.get("strength") == WEAK for e in prompts),
-        "unrated": sum(e.get("strength") not in ("strong", WEAK) for e in prompts),
-        "surplus": max(0, kinds["writeback-seen"] - triggers), "basis": CORRECTIONS_BASIS,
+        "unknown_strength": sum("strength" in e and e["strength"] not in (STRONG, WEAK) for e in prompts),
+        "unrated": unrated,
+        "surplus": max(0, kinds["writeback-seen"] - triggers),
+        "basis": MIXED_BASIS if unrated else CORRECTIONS_BASIS,
         "ratio": _ratio(min(kinds["writeback-seen"], triggers), triggers),
     }  # fmt: skip
 
@@ -1820,7 +1846,7 @@ def weekly(
         history or os.environ.get(HISTORY_ENVVAR) or DFLT_HISTORY
     ).expanduser()
     today = now.date().isoformat()
-    previous = comparable(_previous(folder, today))
+    previous = comparable(_previous(folder, today), result)
     result["previous"] = (
         {
             "at": previous.get("at"),
@@ -1915,6 +1941,7 @@ def render(result: Mapping) -> str:
         f"{label}: {c[key]}"
         for key, label in (
             ("weak", "weak prompts, not counted"),
+            ("unknown_strength", "prompts with a strength the hook does not write, not counted"),
             ("unrated", "prompts logged before the hook rated strength, counted"),
             ("surplus", "write-backs beyond the triggers"),
         )
@@ -1923,7 +1950,12 @@ def render(result: Mapping) -> str:
     lines += [
         "",
         f"Corrections: {c['triggers']} triggers, {c['writebacks']} written back, {c['stop_blocks']} stop blocks"
-        + (f" ({'; '.join(notes)})." if notes else "."),
+        + (f" ({'; '.join(notes)})." if notes else ".")
+        + (
+            " Unrated prompts may include weak ones, so this ratio is compared with no other week's."
+            if c.get("basis") == MIXED_BASIS
+            else ""
+        ),
     ]
     lines += ["", "## One proposed target condition", "", result["proposal"]["text"], "",
               "The change is yours to pick: make one, at the highest rung of the mechanism ladder that fits, and measure it next week."]  # fmt: skip

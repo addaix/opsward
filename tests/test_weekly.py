@@ -185,21 +185,50 @@ def test_corrections_count_only_triggers_a_write_back_can_resolve():
     ]
     out = w.corrections(ev, days=7, now=NOW)
     assert out == {
-        "triggers": 3, "writebacks": 2, "stop_blocks": 0, "weak": 2, "unrated": 1, "surplus": 0,
-        "basis": "resolvable", "ratio": 0.667,
+        "triggers": 3, "writebacks": 2, "stop_blocks": 0, "weak": 2, "unknown_strength": 0, "unrated": 1,
+        "surplus": 0, "basis": "mixed", "ratio": 0.667,
     }  # fmt: skip
+    rated = [e for e in ev if e.get("event") != "trigger-prompt" or "strength" in e]
+    assert w.corrections(rated, days=7, now=NOW)["basis"] == "resolvable"
 
 
-def test_odd_strengths_count_as_unrated_and_surplus_write_backs_are_said():
+def test_odd_strengths_are_not_counted_and_surplus_write_backs_are_said():
+    """An allow-list: only ``strong`` (or no strength at all) is a trigger (#126)."""
     ev = [
         {"ts": "2026-11-20T10:00:00", "event": "trigger-prompt", "strength": None},
         {"ts": "2026-11-20T10:01:00", "event": "trigger-prompt", "strength": "WEAK"},
+        {"ts": "2026-11-20T10:01:30", "event": "trigger-prompt", "strength": "medium"},
+        {"ts": "2026-11-20T10:01:40", "event": "trigger-prompt", "strength": " weak"},
+        {"ts": "2026-11-20T10:01:50", "event": "trigger-prompt", "strength": ""},
+        {"ts": "2026-11-20T10:01:55", "event": "trigger-prompt", "strength": "strong"},
         {"ts": "2026-11-20T10:02:00", "event": "writeback-seen"},
         {"ts": "2026-11-20T10:03:00", "event": "writeback-seen"},
-        {"ts": "2026-11-20T10:04:00", "event": "writeback-seen"},
     ]
     out = w.corrections(ev, days=7, now=NOW)
-    assert (out["triggers"], out["unrated"], out["weak"], out["surplus"], out["ratio"]) == (2, 2, 0, 1, 1.0)
+    assert (out["triggers"], out["unknown_strength"], out["unrated"], out["weak"]) == (1, 5, 0, 0)
+    assert (out["surplus"], out["ratio"], out["basis"]) == (1, 1.0, "resolvable")
+
+
+def test_a_mixed_basis_ratio_is_compared_with_no_other_week(tmp_path, monkeypatch):
+    """The issue's example: 10 unrated + 2 write-backs stored 0.2; a later clean week must not read as better or worse (#126)."""
+    monkeypatch.setattr(w.Path, "is_file", lambda self: _claude_md(self) or Path.exists(self))
+    history = tmp_path / "hist"
+    history.mkdir()
+    unrated = [{"ts": f"2026-11-1{i % 9}T10:00:00", "event": "trigger-prompt"} for i in range(10)]
+    early = unrated + [{"ts": "2026-11-18T11:00:00", "event": "writeback-seen"}] * 2
+    first = w.weekly(home=str(_home(tmp_path)), search=lambda since: 6, events=early, history=history, now=NOW)
+    assert (first["corrections"]["basis"], first["corrections"]["ratio"]) == ("mixed", 0.2)
+    later = [{"ts": "2026-11-26T10:00:00", "event": "trigger-prompt", "strength": "strong"}] * 4 + [
+        {"ts": "2026-11-26T10:00:00", "event": "trigger-prompt", "strength": "weak"}] * 6 + [
+        {"ts": "2026-11-26T11:00:00", "event": "writeback-seen"}]  # fmt: skip
+    again = w.weekly(home=str(_home(tmp_path / "b")), search=lambda since: 6, events=later, history=history,
+                     now=NOW + timedelta(days=7), days=6)  # fmt: skip
+    assert again["corrections"]["basis"] == "resolvable"
+    assert "corrections" not in again["previous"]["numbers"]
+    # and a mixed window this week is not compared with a clean one before it
+    clean = {"corrections": {"basis": "resolvable"}, "numbers": {"corrections": 0.5, "x": 1}}
+    assert w.comparable(clean, {"corrections": {"basis": "mixed"}})["numbers"] == {"x": 1}
+    assert w.comparable(clean, {"corrections": {"basis": "resolvable"}}) is clean
 
 
 def test_the_page_says_what_the_ratio_left_out():
@@ -214,7 +243,11 @@ def test_the_page_says_what_the_ratio_left_out():
     assert line == (
         "Corrections: 1 triggers, 0 written back, 0 stop blocks (weak prompts, not counted: 1;"
         " prompts logged before the hook rated strength, counted: 1)."
+        " Unrated prompts may include weak ones, so this ratio is compared with no other week's."
     )
+    odd = w.corrections([{"ts": "2026-11-20T10:00:00", "event": "trigger-prompt", "strength": "medium"}], days=7, now=NOW)
+    result["corrections"] = odd
+    assert "a strength the hook does not write, not counted: 1)." in w.render(result)
     ev += [{"ts": "2026-11-20T10:02:00", "event": "writeback-seen"}] * 2
     result["corrections"] = w.corrections(ev, days=7, now=NOW)
     assert "; write-backs beyond the triggers: 1)." in w.render(result)
