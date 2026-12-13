@@ -336,3 +336,21 @@ def test_no_pr_is_opened_unless_the_flag_is_on(tmp_path, monkeypatch):
 def test_the_candidates_config_is_validated(bad):
     with pytest.raises(ValueError, match="candidates"):
         s._validate(bad, "config")
+
+
+def test_a_mixed_window_reports_its_ratio_once_not_every_week(tmp_path, monkeypatch):
+    # prompts logged before the hook rated strength stay in the 30-day window for weeks:
+    # the same ratio on the same (mixed) basis is not news again (#126 review)
+    events = [{"ts": "2026-11-20T10:00:00", "event": "trigger-prompt"}] * 5 + [
+        {"ts": "2026-11-20T11:00:00", "event": "writeback-seen"}]  # fmt: skip
+    monkeypatch.setenv("OPSWARD_WEEKLY_DIR", str(tmp_path / "history"))
+    monkeypatch.setattr(s, "stranded", lambda h: (0, []))
+    fake = Fake()
+    config = {"repo": "o/r", "thresholds": {**QUIET, "corrections": {"min": 0.5}}}
+    home = _home(tmp_path, "h", "s1")
+    for week, spoke in ((0, True), (7, False), (14, False)):
+        out = s.run(config=config, homes=[home], update_issue=fake, is_private=lambda r: False,
+                    weekly_kwargs={"search": lambda **_: 2, "events": events,
+                                   "now": NOW + timedelta(days=week)})  # fmt: skip
+        assert out["spoke"] is spoke, (week, out)
+    assert len(fake.calls) == 1

@@ -741,18 +741,27 @@ def resolvable(event: Mapping) -> bool:
 
 
 def _basis(result: Mapping | None) -> str | None:
+    """The basis ``result``'s corrections were counted on; a window with unrated prompts is
+    :data:`MIXED_BASIS` whatever its label says (#121's records said ``resolvable`` for it)."""
     stored = (result or {}).get("corrections")
-    return stored.get("basis") if isinstance(stored, Mapping) else None
+    if not isinstance(stored, Mapping):
+        return None
+    if stored.get("unrated"):
+        return MIXED_BASIS
+    return stored.get("basis")
 
 
 def comparable(
     previous: Mapping | None, current: Mapping | None = None
 ) -> Mapping | None:
-    """``previous`` (a stored result) without what it counted on another basis than this
-    version: when its ``corrections`` lack :data:`CORRECTIONS_BASIS` (an older version, or a
-    :data:`MIXED_BASIS` window), or when ``current`` (this run's result) is not on that basis
-    either, the corrections number, its guard and the value the scheduled job reported for
-    it are left out, so nothing is compared across bases (#117, #126).
+    """``previous`` (a stored result) without what it counted on another basis (#117, #126).
+
+    The corrections number and its guard are compared only between two windows on
+    :data:`CORRECTIONS_BASIS`: they are left out when ``previous`` is not (an older version,
+    or a :data:`MIXED_BASIS` window), or ``current`` (this run's result) is not. The value
+    the scheduled job last reported is kept while the basis stays the same (two mixed
+    windows in a row do not report the same ratio twice), and left out when it changes.
+    ``current`` ``None`` stands for a run on :data:`CORRECTIONS_BASIS`.
 
     >>> comparable({"numbers": {"corrections": 0.2, "x": 1}, "reported": {"corrections": 0.2}})
     {'numbers': {'x': 1}, 'reported': {}}
@@ -761,18 +770,25 @@ def comparable(
     {'corrections': 0.2}
     >>> comparable(clean, {"corrections": {"basis": MIXED_BASIS}})["numbers"]
     {}
+    >>> mixed = {"corrections": {"basis": MIXED_BASIS}, "numbers": {"corrections": 0.2},
+    ...          "reported": {"corrections": 0.2}}
+    >>> kept = comparable(mixed, {"corrections": {"basis": MIXED_BASIS}})
+    >>> kept["numbers"], kept["reported"]
+    ({}, {'corrections': 0.2})
     """
-    if not previous or (
-        _basis(previous) == CORRECTIONS_BASIS
-        and (current is None or _basis(current) == CORRECTIONS_BASIS)
-    ):
+    if not previous:
+        return previous
+    before = _basis(previous)
+    now = CORRECTIONS_BASIS if current is None else _basis(current)
+    drop = []
+    if not (before == now == CORRECTIONS_BASIS):
+        drop += [("numbers", "corrections"), ("guards", "corrections_recurred")]
+    if before != now:
+        drop.append(("reported", "corrections"))
+    if not drop:
         return previous
     out = dict(previous)
-    for part, key in (
-        ("numbers", "corrections"),
-        ("guards", "corrections_recurred"),
-        ("reported", "corrections"),
-    ):
+    for part, key in drop:
         if isinstance(out.get(part), Mapping):
             out[part] = {k: v for k, v in out[part].items() if k != key}
     return out
@@ -1848,7 +1864,13 @@ def weekly(
         history or os.environ.get(HISTORY_ENVVAR) or DFLT_HISTORY
     ).expanduser()
     today = now.date().isoformat()
-    previous = comparable(_previous(folder, today), result)
+    stored = _previous(folder, today)
+    previous = comparable(stored, result)
+    if stored and "corrections" in (stored.get("numbers") or {}):
+        # say on the page when last week's ratio was left out for its basis
+        result["corrections"]["compared"] = "corrections" in (
+            previous.get("numbers") or {}
+        )
     result["previous"] = (
         {
             "at": previous.get("at"),
@@ -1959,7 +1981,11 @@ def render(result: Mapping) -> str:
         + (
             " Unrated prompts may include weak ones, so this ratio is compared with no other week's."
             if c.get("basis") == MIXED_BASIS
-            else ""
+            else (
+                " Last week's ratio was counted on another basis, so it is not compared with this one."
+                if c.get("compared") is False
+                else ""
+            )
         ),
     ]
     lines += ["", "## One proposed target condition", "", result["proposal"]["text"], "",

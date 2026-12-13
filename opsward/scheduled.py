@@ -352,7 +352,7 @@ def run(
         result["numbers"]["stranded_rules"] = None
         result["stranded_rules_error"] = str(e)[:200]
     stored = _previous(folder, str(result["at"])[:10]) or {}
-    last = comparable(stored) or {}
+    last = comparable(stored, result) or {}
     reported = dict(last.get("reported") or {})
     found = news(result, reported, thresholds)
     still = {t.key: t.value for t in trips(result, thresholds)}

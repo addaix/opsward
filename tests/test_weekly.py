@@ -225,10 +225,15 @@ def test_a_mixed_basis_ratio_is_compared_with_no_other_week(tmp_path, monkeypatc
                      now=NOW + timedelta(days=7), days=6)  # fmt: skip
     assert again["corrections"]["basis"] == "resolvable"
     assert "corrections" not in again["previous"]["numbers"]
+    assert again["corrections"]["compared"] is False
+    assert "Last week's ratio was counted on another basis" in w.render(again)
     # and a mixed window this week is not compared with a clean one before it
     clean = {"corrections": {"basis": "resolvable"}, "numbers": {"corrections": 0.5, "x": 1}}
     assert w.comparable(clean, {"corrections": {"basis": "mixed"}})["numbers"] == {"x": 1}
     assert w.comparable(clean, {"corrections": {"basis": "resolvable"}}) is clean
+    # a record #121 labelled resolvable while it held unrated prompts is mixed all the same
+    mislabelled = {"corrections": {"basis": "resolvable", "unrated": 3}, "numbers": {"corrections": 0.5}}
+    assert w.comparable(mislabelled)["numbers"] == {}
 
 
 def test_the_page_says_what_the_ratio_left_out():
