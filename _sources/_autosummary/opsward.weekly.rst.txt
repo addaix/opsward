@@ -11,7 +11,9 @@ opsward.weekly
       SEARCH_AGENTS
       LOCAL_SEARCH_TOOLS
       WEAK
+      STRONG
       CORRECTIONS_BASIS
+      MIXED_BASIS
       Session
       MAX_PAGES
       CENSUS_THRESHOLD

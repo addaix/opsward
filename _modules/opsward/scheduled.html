@@ -531,7 +531,7 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="352">        <span class="n">result</span><span class="p">[</span><span class="s2">"numbers"</span><span class="p">][</span><span class="s2">"stranded_rules"</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
 </span><span data-line="353">        <span class="n">result</span><span class="p">[</span><span class="s2">"stranded_rules_error"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">e</span><span class="p">)[:</span><span class="mi">200</span><span class="p">]</span>
 </span><span data-line="354">    <span class="n">stored</span> <span class="o">=</span> <span class="n">_previous</span><span class="p">(</span><span class="n">folder</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="n">result</span><span class="p">[</span><span class="s2">"at"</span><span class="p">])[:</span><span class="mi">10</span><span class="p">])</span> <span class="ow">or</span> <span class="p">{}</span>
-</span><span data-line="355">    <span class="n">last</span> <span class="o">=</span> <span class="n">comparable</span><span class="p">(</span><span class="n">stored</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{}</span>
+</span><span data-line="355">    <span class="n">last</span> <span class="o">=</span> <span class="n">comparable</span><span class="p">(</span><span class="n">stored</span><span class="p">,</span> <span class="n">result</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{}</span>
 </span><span data-line="356">    <span class="n">reported</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">last</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"reported"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})</span>
 </span><span data-line="357">    <span class="n">found</span> <span class="o">=</span> <span class="n">news</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="n">reported</span><span class="p">,</span> <span class="n">thresholds</span><span class="p">)</span>
 </span><span data-line="358">    <span class="n">still</span> <span class="o">=</span> <span class="p">{</span><span class="n">t</span><span class="o">.</span><span class="n">key</span><span class="p">:</span> <span class="n">t</span><span class="o">.</span><span class="n">value</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">trips</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="n">thresholds</span><span class="p">)}</span>
@@ -659,7 +659,7 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </footer>
-      <script src="../../_static/documentation_options.js?v=86ab457a"></script>
+      <script src="../../_static/documentation_options.js?v=6eb1e6b8"></script>
       <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
