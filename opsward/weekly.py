@@ -759,9 +759,12 @@ def comparable(
     The corrections number and its guard are compared only between two windows on
     :data:`CORRECTIONS_BASIS`: they are left out when ``previous`` is not (an older version,
     or a :data:`MIXED_BASIS` window), or ``current`` (this run's result) is not. The value
-    the scheduled job last reported is kept while the basis stays the same (two mixed
-    windows in a row do not report the same ratio twice), and left out when it changes.
-    ``current`` ``None`` stands for a run on :data:`CORRECTIONS_BASIS`.
+    the scheduled job last reported is kept whenever ``previous`` says its basis (resolvable
+    or mixed), so the same ratio is not posted again each week a window stays mixed, nor when
+    it turns resolvable (unrated prompts only add to the denominator, so a mixed ratio is
+    never above the resolvable one), nor when the basis flips back and forth; it is left out
+    only for a record from before the basis was recorded. ``current`` ``None`` stands for a
+    run on :data:`CORRECTIONS_BASIS`.
 
     >>> comparable({"numbers": {"corrections": 0.2, "x": 1}, "reported": {"corrections": 0.2}})
     {'numbers': {'x': 1}, 'reported': {}}
@@ -783,7 +786,7 @@ def comparable(
     drop = []
     if not (before == now == CORRECTIONS_BASIS):
         drop += [("numbers", "corrections"), ("guards", "corrections_recurred")]
-    if before != now:
+    if before is None:
         drop.append(("reported", "corrections"))
     if not drop:
         return previous

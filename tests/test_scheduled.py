@@ -354,3 +354,19 @@ def test_a_mixed_window_reports_its_ratio_once_not_every_week(tmp_path, monkeypa
                                    "now": NOW + timedelta(days=week)})  # fmt: skip
         assert out["spoke"] is spoke, (week, out)
     assert len(fake.calls) == 1
+
+
+def test_a_window_turning_resolvable_does_not_post_the_same_ratio_again(tmp_path, monkeypatch):
+    monkeypatch.setenv("OPSWARD_WEEKLY_DIR", str(tmp_path / "history"))
+    monkeypatch.setattr(s, "stranded", lambda h: (0, []))
+    fake = Fake()
+    config = {"repo": "o/r", "thresholds": {**QUIET, "corrections": {"min": 0.5}}}
+    home = _home(tmp_path, "h", "s1")
+    unrated = [{"ts": "2026-11-20T10:00:00", "event": "trigger-prompt"}] * 5 + [
+        {"ts": "2026-11-20T11:00:00", "event": "writeback-seen"}]  # fmt: skip
+    rated = [{**e, "strength": "strong"} if e["event"] == "trigger-prompt" else e for e in unrated]
+    for week, events in ((0, unrated), (7, rated), (14, unrated), (21, rated)):
+        s.run(config=config, homes=[home], update_issue=fake, is_private=lambda r: False,
+              weekly_kwargs={"search": lambda **_: 2, "events": events,
+                             "now": NOW + timedelta(days=week)})  # fmt: skip
+    assert len(fake.calls) == 1  # 0.2 throughout: said once, whatever the basis
