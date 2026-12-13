@@ -745,7 +745,9 @@ def _basis(result: Mapping | None) -> str | None:
     return stored.get("basis") if isinstance(stored, Mapping) else None
 
 
-def comparable(previous: Mapping | None, current: Mapping | None = None) -> Mapping | None:
+def comparable(
+    previous: Mapping | None, current: Mapping | None = None
+) -> Mapping | None:
     """``previous`` (a stored result) without what it counted on another basis than this
     version: when its ``corrections`` lack :data:`CORRECTIONS_BASIS` (an older version, or a
     :data:`MIXED_BASIS` window), or when ``current`` (this run's result) is not on that basis
@@ -1941,7 +1943,10 @@ def render(result: Mapping) -> str:
         f"{label}: {c[key]}"
         for key, label in (
             ("weak", "weak prompts, not counted"),
-            ("unknown_strength", "prompts with a strength the hook does not write, not counted"),
+            (
+                "unknown_strength",
+                "prompts with a strength the hook does not write, not counted",
+            ),
             ("unrated", "prompts logged before the hook rated strength, counted"),
             ("surplus", "write-backs beyond the triggers"),
         )
