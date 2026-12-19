@@ -159,3 +159,46 @@ def test_cli_rules_and_triage(tree, capsys):
     cli.triage("a date outside the trip's start and end dates", *specs, loaded="piano-voicing")
     out = capsys.readouterr().out
     assert "verdict: routing" in out and "temporal-reasoning" in out
+
+
+def test_decisions_are_the_approvers_and_move_one_way(tmp_path):
+    st = ProposalStore(tmp_path / "p.jsonl", approvers={"acme": "lead", "*": "owner"})
+    p = st.add(Proposal("content", "acme-temporal-reasoning", "acme", "Invented rule."))
+    with pytest.raises(ValueError, match="for lead to decide"):
+        st.decide(p.id, "approved", by="somebody else")
+    with pytest.raises(ValueError, match="reason"):
+        st.decide(p.id, "approved", by="owner", override=True)
+    st.decide(p.id, "approved", by="owner", override=True, reason="lead away a month")
+    assert "override of lead" in st[p.id].reason
+    with pytest.raises(ValueError, match="applied_in"):
+        st.decide(p.id, "applied", by="builder")
+    st.decide(p.id, "applied", by="builder", applied_in="v2")
+    with pytest.raises(ValueError, match="cannot become approved"):
+        st.decide(p.id, "approved", by="lead")
+
+
+def test_cli_layer_defaults_to_the_targets_root(tree, tmp_path, capsys, monkeypatch):
+    conf = tmp_path / "triage.yaml"
+    conf.write_text(
+        json.dumps(
+            {
+                "roots": [{"path": str(r.path), "layer": r.layer} for r in tree],
+                "approvers": {"acme": "lead", "*": "owner"},
+                "proposals": str(tmp_path / "p.jsonl"),
+            }
+        )
+    )
+    cli.proposals_add("content", "acme-temporal-reasoning", "Invented.", settings=str(conf))
+    assert "waiting on lead" in capsys.readouterr().out
+
+
+def test_rules_cli_has_a_cut_off(tree, capsys):
+    specs = [f"{r.path}:{r.layer}" for r in tree]
+    cli.rules("museum parking for coaches near the station", *specs)
+    assert "No rule about" in capsys.readouterr().out
+
+
+def test_triage_verdict_carries_the_override_link(tree):
+    v = triage("no museum visit outside its opening hours", roots=tree)
+    assert v.owner == "temporal-reasoning" and v.rule.rule_id == "TR-2"
+    assert any("acme-temporal-reasoning" in o for o in v.rule.overridden_by)

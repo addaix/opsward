@@ -1018,26 +1018,36 @@ def _triage_setup(roots, settings):
     return conf, (roots_of(roots) if roots else roots_from_settings(conf))
 
 
-def rules(query: str, *roots: str, limit: int = 5, settings: str = "", format: str = "text"):
+def rules(
+    query: str,
+    *roots: str,
+    limit: int = 5,
+    min_share: float = -1.0,
+    settings: str = "",
+    format: str = "text",
+):
     """Do we have a rule about QUERY? The rules inside the skills and CLAUDE.md files, with owner, layer and file:line.
 
     :param query: the subject, in a few words
     :param roots: skill folders or instruction files, each `path` or `path:layer` (default: the settings' roots, else the user's and the project's skills and CLAUDE.md)
     :param limit: how many rules to show
+    :param min_share: the share of QUERY's words a line must hold to count as a rule about it (default: the settings' rule threshold, else 0.5); a weaker hit is not a rule
     :param settings: a triage settings file (default: $OPSWARD_TRIAGE_SETTINGS, else ~/.config/opsward/triage.yaml)
     :param format: text or json
     """
     from dataclasses import asdict
 
-    from opsward.triage import find_rules
+    from opsward.triage import DFLT_RULE_SHARE, find_rules
 
-    _, rts = _triage_setup(roots, settings)
-    hits = find_rules(query, roots=rts, limit=limit)
+    conf, rts = _triage_setup(roots, settings)
+    if min_share < 0:
+        min_share = (conf.get("thresholds") or {}).get("rule", DFLT_RULE_SHARE)
+    hits = find_rules(query, roots=rts, limit=limit, min_share=min_share)
     if format == "json":
         print(json.dumps([asdict(h) for h in hits], indent=2))
         return
     if not hits:
-        print(f"No rule about {query!r} in {len(rts)} roots.")
+        print(f"No rule about {query!r} in {len(rts)} roots (none holds {min_share:.0%} of its words).")
         return
     for h in hits:
         rid = f" {h.rule_id}" if h.rule_id else ""
@@ -1095,6 +1105,10 @@ def triage(
     if v.rule:
         print(f"rule:    {v.rule.text[:110]}")
         print(f"         {v.rule.source}")
+        if v.rule.overrides:
+            print(f"         overrides {v.rule.core} {', '.join(v.rule.overrides)}")
+        for o in v.rule.overridden_by:
+            print(f"         overridden by {o}")
     if v.loaded is not None:
         print(f"loaded:  {'yes' if v.loaded else 'no'}")
     print("next:    " + v.proposal)
@@ -1188,7 +1202,7 @@ def proposals_add(
     target: str,
     text: str,
     *,
-    layer: str = "core",
+    layer: str = "",
     evidence: str = "",
     approver: str = "",
     store: str = "",
@@ -1199,15 +1213,18 @@ def proposals_add(
     :param kind: content, routing, new-skill or rung-up
     :param target: the skill or file to change
     :param text: the proposed rule or change (invented examples only)
-    :param layer: where it belongs: core when statable without naming the client, else the client's layer
+    :param layer: where it belongs: core when statable without naming the client, else the client's layer (default: the layer of the root holding TARGET, else core)
     :param evidence: comma-separated note ids, transcript ids or links (never a note's text)
     :param approver: who decides (default: the settings' approver for the layer)
     :param store: the proposals file
     :param settings: a triage settings file
     """
-    from opsward.triage import Proposal
+    from opsward.triage import Proposal, layer_of
 
     st = _store(settings, store)
+    if not layer:
+        _, rts = _triage_setup((), settings)
+        layer = layer_of(target, rts) or "core"
     ev = [e.strip() for e in evidence.split(",") if e.strip()]
     try:
         p = st.add(Proposal(kind, target, layer, text, evidence=ev, approver=approver))
@@ -1224,22 +1241,26 @@ def proposals_decide(
     by: str = "",
     reason: str = "",
     applied_in: str = "",
+    override: bool = False,
     store: str = "",
     settings: str = "",
 ):
     """Record a person's decision on proposal PID: approved, rejected, withdrawn; or applied (with --applied-in).
+
+    Approving or rejecting is the recorded approver's: --by must name them, or --override with a --reason.
 
     :param pid: the proposal's id
     :param status: approved, rejected, withdrawn or applied
     :param by: who decided (required)
     :param reason: why, in a line
     :param applied_in: where an approved change landed (a PR, a commit, a version)
+    :param override: decide in the approver's place (needs --reason; kept in the record)
     :param store: the proposals file
     :param settings: a triage settings file
     """
     st = _store(settings, store)
     try:
-        p = st.decide(pid, status, by=by, reason=reason, applied_in=applied_in)
+        p = st.decide(pid, status, by=by, reason=reason, applied_in=applied_in, override=override)
     except (KeyError, ValueError) as e:
         print(f"Error: {e}", file=sys.stderr)
         sys.exit(2)

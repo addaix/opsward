@@ -287,13 +287,15 @@ def find_rules(
     search: Callable | None = None,
     min_share: float = 0.0,
     idf: Callable[[str], float] | None = None,
+    link_cards: Sequence | None = None,
 ) -> list[RuleHit]:
     """The rules about ``query`` across ``roots`` (or prebuilt rule ``cards``), best first.
 
     Each hit carries its owner, layer, ``file:line``, matched share and, across layers,
     the specialisations that override it (``overridden_by``) or the core it specialises
     (``core``, with the overridden ``overrides`` rule ID). ``idf`` weighs the query's words
-    (default: over ``cards``); pass a wider corpus's to compare shares across calls.
+    (default: over ``cards``); pass a wider corpus's to compare shares across calls, and
+    ``link_cards`` (default ``cards``) to find the overrides among more cards than are searched.
     """
     toolery = _require_toolery()
     cards = cards if cards is not None else rule_cards(roots or default_roots())
@@ -307,7 +309,7 @@ def find_rules(
             hits.append(RuleHit.of(card, score=score, share_=s))
     hits.sort(key=lambda h: (-h.share, -h.score))
     hits = hits[:limit]
-    _link_layers(hits, cards)
+    _link_layers(hits, cards if link_cards is None else link_cards)
     return hits
 
 
@@ -337,7 +339,8 @@ def _owner_shares(note: str, rules: Sequence, skills: Sequence) -> list[tuple[st
 
     An owner's share is the larger of its description's share of the note's words and its
     best single rule's share: never the share of its whole body, which a long file wins on
-    any subject. Ties go to the owner whose description and best rule together hold more.
+    any subject. Ties go to the owner whose description and best rule together hold more,
+    then to the core layer: a note that does not name the client is a core subject first.
     """
     idf = idf_table(list(rules) + list(skills))
     weights = {t: idf(t) for t in dict.fromkeys(_tokens(note))}
@@ -357,7 +360,7 @@ def _owner_shares(note: str, rules: Sequence, skills: Sequence) -> list[tuple[st
         (o, layers[o], max(desc.get(o, 0.0), best.get(o, 0.0)), desc.get(o, 0.0) + best.get(o, 0.0))
         for o in owners
     ]
-    ranked.sort(key=lambda x: (-x[2], -x[3], x[0]))
+    ranked.sort(key=lambda x: (-x[2], -x[3], x[1] != "core", x[0]))
     return [(o, layer, s) for o, layer, s, _ in ranked]
 
 
@@ -395,7 +398,9 @@ def triage(
     own_rules = [c for c in rules if c.name == owner]
     idf = idf_table(list(rules) + list(skills))
     hits = (
-        find_rules(note, cards=own_rules, limit=1, search=search, idf=idf) if own_rules else []
+        find_rules(note, cards=own_rules, limit=1, search=search, idf=idf, link_cards=rules)
+        if own_rules
+        else []
     )
     rule = hits[0] if hits and hits[0].share >= rule_share else None
     if rule is None:
@@ -613,15 +618,46 @@ class ProposalStore:
         p.approver = p.approver or self.approvers.get(p.layer, self.approvers.get("*", ""))
         return self._append(p)
 
-    def decide(self, pid: str, status: str, *, by: str, reason: str = "", applied_in: str = "") -> Proposal:
-        """Record a person's decision (or that an approved change was applied, with where)."""
+    #: The moves a decision may make: a person decides a proposal; only an approved one is applied.
+    MOVES = {
+        "proposed": {"approved", "rejected", "withdrawn"},
+        "approved": {"applied", "withdrawn"},
+    }
+
+    def decide(
+        self,
+        pid: str,
+        status: str,
+        *,
+        by: str,
+        reason: str = "",
+        applied_in: str = "",
+        override: bool = False,
+    ) -> Proposal:
+        """Record a person's decision (or that an approved change was applied, and where).
+
+        Only the moves in :attr:`MOVES` are allowed. Approving or rejecting is the recorded
+        approver's (``by`` must name them) unless ``override`` is set, which needs a
+        ``reason`` and is kept in the record. ``applied`` needs ``applied_in`` (a PR, a
+        commit, a version); anyone who applied it may record it.
+        """
         if status not in STATUSES[1:]:
             raise ValueError(f"status must be one of {STATUSES[1:]}")
         if not by:
             raise ValueError("a decision names who made it (by=)")
         p = self[pid]
-        if status == "applied" and p.status != "approved":
-            raise ValueError(f"{pid} is {p.status}: only an approved proposal is applied")
+        if status not in self.MOVES.get(p.status, set()):
+            raise ValueError(f"{pid} is {p.status}: it cannot become {status}")
+        if status == "applied" and not applied_in:
+            raise ValueError("applied needs where it landed (applied_in=)")
+        if status in {"approved", "rejected"} and p.approver and by != p.approver:
+            if not override:
+                raise ValueError(
+                    f"{pid} is for {p.approver} to decide, not {by} (override needs a reason)"
+                )
+            if not reason:
+                raise ValueError("an override names its reason (reason=)")
+            reason = f"override of {p.approver}: {reason}"
         p.status, p.decided_by, p.decided_at = status, by, _now()
         p.reason = reason or p.reason
         p.applied_in = applied_in or p.applied_in
@@ -655,6 +691,14 @@ def load_settings(path: str | os.PathLike | None = None) -> dict:
     if not isinstance(data, dict):
         raise ValueError(f"{p}: triage settings must be a mapping")
     return data
+
+
+def layer_of(target: str, roots: Iterable[Root]) -> str | None:
+    """The layer of the root that holds skill or file ``target`` (None when no root holds it)."""
+    for c in skill_cards(roots):
+        if c.name == target or c.id == target:
+            return c.extra.get("layer")
+    return None
 
 
 def roots_from_settings(settings: Mapping) -> list[Root]:
