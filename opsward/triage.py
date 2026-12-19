@@ -109,7 +109,7 @@ class Root:
             return spec
         text = str(spec)
         path, sep, layer = text.rpartition(":")
-        if sep and path and "/" not in layer and layer:
+        if sep and len(path) > 1 and layer and not set(layer) & set("/\\"):  # not C:\\...
             return cls(Path(path).expanduser(), layer)
         return cls(Path(text).expanduser())
 

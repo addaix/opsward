@@ -1,6 +1,7 @@
 """Tests for opsward.triage: rule lookup across layers, the verdict ladder, coverage, proposals."""
 
 import json
+from pathlib import Path
 
 import pytest
 
@@ -67,13 +68,15 @@ def tree(tmp_path):
 def test_root_parse():
     assert Root.parse("/a/b:acme") == Root(Root.parse("/a/b").path, "acme")
     assert Root.parse("/a/b").layer == "core"
+    assert Root.parse(r"C:\\skills").layer == "core"  # a drive letter is not a path:layer split
 
 
 def test_find_rules_links_layers(tree):
     hits = find_rules("opening hours for a museum visit", roots=tree, limit=3)
     top = hits[0]
     assert (top.owner, top.rule_id, top.layer) == ("temporal-reasoning", "TR-2", "core")
-    assert top.source.endswith("temporal-reasoning/SKILL.md:8")
+    path, line = top.source.rsplit(":", 1)
+    assert (Path(path).parent.name, Path(path).name, line) == ("temporal-reasoning", "SKILL.md", "8")
     assert any("acme-temporal-reasoning (acme)" in o for o in top.overridden_by)
     over = next(h for h in find_rules("sunrise tours", roots=tree) if h.overrides)
     assert (over.owner, over.layer, over.overrides, over.core) == (
