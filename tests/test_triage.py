@@ -141,8 +141,9 @@ def test_overlap_skips_declared_specialisation(tree):
 def test_proposal_store_needs_a_person(tmp_path):
     st = ProposalStore(tmp_path / "p.jsonl", approvers={"acme": "the client lead", "*": "the owner"})
     p = st.add(Proposal("content", "acme-temporal-reasoning", "acme", "Invented: tours end by 22:00."))
-    assert (p.id, p.status, p.approver) == ("P0001", "proposed", "the client lead")
-    assert st.add(Proposal("routing", "temporal-reasoning", "core", "x")).approver == "the owner"
+    assert (p.id[:2], p.status, p.approver) == ("P-", "proposed", "the client lead")
+    q = st.add(Proposal("routing", "temporal-reasoning", "core", "x"))
+    assert q.approver == "the owner"
     with pytest.raises(ValueError):
         st.decide(p.id, "applied", by="a bot")  # not approved yet
     with pytest.raises(ValueError):
@@ -151,7 +152,7 @@ def test_proposal_store_needs_a_person(tmp_path):
         st.add(Proposal("delete-everything", "x", "core", "y"))
     st.decide(p.id, "approved", by="the client lead")
     st.decide(p.id, "applied", by="the builder", applied_in="v0.4.0")
-    assert [x.id for x in st.pending()] == ["P0002"]
+    assert [x.id for x in st.pending()] == [q.id]
     assert ProposalStore(tmp_path / "p.jsonl")[p.id].applied_in == "v0.4.0"
 
 
@@ -165,7 +166,7 @@ def test_cli_rules_and_triage(tree, capsys):
 
 
 def test_decisions_are_the_approvers_and_move_one_way(tmp_path):
-    st = ProposalStore(tmp_path / "p.jsonl", approvers={"acme": "lead", "*": "owner"})
+    st = ProposalStore(tmp_path / "p.jsonl", approvers={"acme": "lead", "*": "owner"}, overriders=["owner"])
     p = st.add(Proposal("content", "acme-temporal-reasoning", "acme", "Invented rule."))
     with pytest.raises(ValueError, match="for lead to decide"):
         st.decide(p.id, "approved", by="somebody else")
@@ -205,3 +206,91 @@ def test_triage_verdict_carries_the_override_link(tree):
     v = triage("no museum visit outside its opening hours", roots=tree)
     assert v.owner == "temporal-reasoning" and v.rule.rule_id == "TR-2"
     assert any("acme-temporal-reasoning" in o for o in v.rule.overridden_by)
+
+
+# --- the adversarial review's findings, pinned -------------------------------------------------------
+
+
+def test_the_gate_fails_closed_and_ignores_a_proposer_set_approver(tmp_path):
+    st = ProposalStore(tmp_path / "p.jsonl")  # no approvers at all
+    p = st.add(Proposal("content", "x", "core", "a rule", approver="agent"))
+    assert p.approver == ""
+    with pytest.raises(ValueError, match="nobody"):
+        st.decide(p.id, "approved", by="agent")
+    st2 = ProposalStore(tmp_path / "p.jsonl", approvers={"acme": ["Ana", "Ben"]})
+    q = st2.add(Proposal("content", "x", "acme", "a rule"))
+    with pytest.raises(ValueError, match="may not override"):
+        st2.decide(q.id, "approved", by="intruder", override=True, reason="because")
+    assert st2.decide(q.id, "approved", by="BEN ").status == "approved"
+    st3 = ProposalStore(tmp_path / "p.jsonl", approvers={"*": "Ana"}, overriders=["Lead"])
+    r = st3.add(Proposal("content", "x", "core", "a rule"))
+    assert st3.decide(r.id, "rejected", by="lead", override=True, reason="away").reason == "override of Ana: away"
+
+
+def test_concurrent_writers_lose_nothing(tmp_path):
+    import multiprocessing as mp
+
+    path = tmp_path / "p.jsonl"
+    procs = [mp.get_context("spawn").Process(target=_add_many, args=(str(path), 15)) for _ in range(4)]
+    for p in procs:
+        p.start()
+    for p in procs:
+        p.join()
+    assert len(list(ProposalStore(path))) == 60
+
+
+def _add_many(path, n):
+    st = ProposalStore(path, approvers={"*": "a"})
+    for i in range(n):
+        st.add(Proposal("content", "x", "core", f"rule {i}"))
+
+
+def test_a_torn_line_and_unknown_fields_do_not_lose_records(tmp_path):
+    path = tmp_path / "p.jsonl"
+    st = ProposalStore(path, approvers={"*": "a"})
+    p = st.add(Proposal("content", "x", "core", "a rule"))
+    with open(path, "a") as fh:
+        fh.write('{"id": "torn", "kind": "cont')  # a crash mid-write
+    st.decide(p.id, "rejected", by="a")
+    assert st[p.id].status == "rejected" and st.skipped == 1
+    with open(path, "a") as fh:
+        fh.write(json.dumps({**json.loads(path.read_text().splitlines()[-1]), "host_meta": 1}) + "\n")
+    assert st[p.id].status == "rejected" and st[p.id].extra == {"host_meta": 1}
+
+
+def test_a_missing_root_raises_and_a_time_is_not_a_layer(tmp_path):
+    with pytest.raises(FileNotFoundError):
+        roots_of([str(tmp_path / "gone") + ":acme"])
+    assert Root.parse("/data/runs/2026-12-19T10:00").layer == "core"
+
+
+def test_one_name_in_two_layers_stays_two_owners(tmp_path):
+    _skill(tmp_path / "core", "dates", "Dates in a plan.", "- Check every date against the trip span.")
+    _skill(tmp_path / "acme", "dates", "Dates for Acme.", "- Acme trips start on a Monday, never a Sunday.")
+    roots = roots_of([f"{tmp_path / 'core'}:core", f"{tmp_path / 'acme'}:acme"])
+    v = triage("Acme trips start on a Monday, never a Sunday", roots=roots, loaded={"plugin:dates"})
+    assert (v.owner, v.layer, v.verdict) == ("dates", "acme", "adherence")
+    assert any("(acme)" in a or "(acme)" in b for a, b, _ in overlap(roots=roots, min_share=0.0))
+
+
+def test_a_specialisation_is_skipped_by_name_not_by_substring(tmp_path):
+    _skill(tmp_path, "dates", "Dates in a trip plan: check spans.", "- x")
+    _skill(tmp_path, "acme-dates", "Dates in a trip plan for acme: check spans.", "- x",
+           meta="metadata: {specialises: update-dates}")
+    pairs = {(a, b) for a, b, _ in overlap(roots=roots_of([tmp_path]), min_share=0.3)}
+    assert ("acme-dates", "dates") in pairs
+
+
+def test_read_notes_takes_lists_boms_and_subfolders(tmp_path):
+    (tmp_path / "a").mkdir()
+    (tmp_path / "a" / "n.json").write_text(json.dumps([{"id": "n1", "text": "x"}, {"id": "n2", "text": "y"}]))
+    (tmp_path / "b.jsonl").write_text('\ufeff{"id": "n3", "text": "z"}\n', encoding="utf-8")
+    (tmp_path / "c.json.bak").write_text('{"id": "n4", "text": "w"}')
+    assert [n["id"] for n in read_notes(tmp_path, recursive=True)] == ["n1", "n2", "n3"]
+
+
+def _skill(root, name, description, body, *, meta=""):
+    d = Path(root) / name
+    d.mkdir(parents=True, exist_ok=True)
+    front = f"---\nname: {name}\ndescription: {description}\n" + (meta + "\n" if meta else "") + "---\n"
+    (d / "SKILL.md").write_text(front + body + "\n")

@@ -1015,7 +1015,11 @@ def _triage_setup(roots, settings):
     from opsward.triage import load_settings, roots_from_settings, roots_of
 
     conf = load_settings(settings or None)
-    return conf, (roots_of(roots) if roots else roots_from_settings(conf))
+    try:
+        return conf, (roots_of(roots) if roots else roots_from_settings(conf))
+    except FileNotFoundError as e:
+        print(f"Error: {e}", file=sys.stderr)
+        sys.exit(2)
 
 
 def rules(
@@ -1172,7 +1176,9 @@ def _store(settings, store):
 
     conf = load_settings(settings or None)
     path = store or conf.get("proposals") or "~/.local/share/opsward/proposals.jsonl"
-    return ProposalStore(path, approvers=conf.get("approvers") or {})
+    return ProposalStore(
+        path, approvers=conf.get("approvers") or {}, overriders=conf.get("overriders") or ()
+    )
 
 
 def proposals_ls(*, all: bool = False, store: str = "", settings: str = "", format: str = "text"):
@@ -1204,7 +1210,6 @@ def proposals_add(
     *,
     layer: str = "",
     evidence: str = "",
-    approver: str = "",
     store: str = "",
     settings: str = "",
 ):
@@ -1215,7 +1220,6 @@ def proposals_add(
     :param text: the proposed rule or change (invented examples only)
     :param layer: where it belongs: core when statable without naming the client, else the client's layer (default: the layer of the root holding TARGET, else core)
     :param evidence: comma-separated note ids, transcript ids or links (never a note's text)
-    :param approver: who decides (default: the settings' approver for the layer)
     :param store: the proposals file
     :param settings: a triage settings file
     """
@@ -1227,11 +1231,11 @@ def proposals_add(
         layer = layer_of(target, rts) or "core"
     ev = [e.strip() for e in evidence.split(",") if e.strip()]
     try:
-        p = st.add(Proposal(kind, target, layer, text, evidence=ev, approver=approver))
+        p = st.add(Proposal(kind, target, layer, text, evidence=ev))
     except ValueError as e:
         print(f"Error: {e}", file=sys.stderr)
         sys.exit(2)
-    print(f"{p.id} proposed, waiting on {p.approver or 'an approver'}")
+    print(f"{p.id} proposed, waiting on {p.approver or 'nobody: set an approver for this layer in the settings'}")
 
 
 def proposals_decide(

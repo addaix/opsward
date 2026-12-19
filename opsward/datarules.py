@@ -25,6 +25,8 @@ patterns live in the client's repository and the mechanism here.
 >>> d = behaviour_diff([day], [], ["Day 3", "Tag 3", "Lunch"])
 >>> d["no_longer_read"]
 ['Day 3']
+>>> d["read_differently"]
+[]
 """
 
 from __future__ import annotations
@@ -46,10 +48,17 @@ class PatternRule:
     positive: list[str] = field(default_factory=list)
     negative: list[str] = field(default_factory=list)
     pattern: str = ""
+    extra: dict = field(default_factory=dict)  #: a host's own fields, kept as they are
+
+    def __post_init__(self):
+        try:
+            self._compiled = re.compile(self.pattern) if self.pattern else None
+        except re.error as e:
+            raise ValueError(f"rule {self.id!r}: its pattern does not compile ({e})") from e
 
     def matches(self, line: str) -> bool:
         """Whether this rule reads ``line``."""
-        return bool(self.pattern) and re.search(self.pattern, line) is not None
+        return self._compiled is not None and self._compiled.search(line) is not None
 
 
 def check(rule: PatternRule) -> dict[str, list[str]]:
@@ -68,17 +77,21 @@ def reads(rules: Iterable[PatternRule], line: str) -> list[str]:
 
 def behaviour_diff(
     old: Sequence[PatternRule], new: Sequence[PatternRule], corpus: Iterable[str]
-) -> dict[str, list[str]]:
+) -> dict[str, list]:
     """What changes over ``corpus`` when ``old`` rules become ``new``: lines ``now_read``
-    (no old rule read them, a new one does) and ``no_longer_read`` (the reverse)."""
-    now, lost = [], []
+    (no old rule read them, a new one does), ``no_longer_read`` (the reverse), and
+    ``read_differently``: ``(line, old ids, new ids)`` for a line read by other rules than
+    before (a parser that sorts lines into kinds changes most often this way)."""
+    now, lost, moved = [], [], []
     for line in dict.fromkeys(corpus):
-        before, after = bool(reads(old, line)), bool(reads(new, line))
+        before, after = reads(old, line), reads(new, line)
         if after and not before:
             now.append(line)
         elif before and not after:
             lost.append(line)
-    return {"now_read": now, "no_longer_read": lost}
+        elif before and set(before) != set(after):
+            moved.append((line, before, after))
+    return {"now_read": now, "no_longer_read": lost, "read_differently": moved}
 
 
 def plain(
@@ -89,7 +102,8 @@ def plain(
     what: str = "Reads",
 ) -> str:
     """A proposal as its approver reads it: the description, examples, and the corpus diff.
-    Never the pattern.
+    Never the pattern. The diff quotes corpus lines: keep the text where those lines may be
+    (a client's lines stay with the client's store).
 
     >>> print(plain(PatternRule("t", "a day number in German: Tag 3", ["Tag 3"], ["Tagesausflug"]),
     ...             what="Reads as a day"))
@@ -108,17 +122,32 @@ def plain(
             if got:
                 more = f" (and {len(got) - examples} more)" if len(got) > examples else ""
                 lines.append(f"  {label}: " + "; ".join(got[:examples]) + more)
+        for line, before, after in list(diff.get("read_differently") or ())[:examples]:
+            lines.append(f"  now read as {', '.join(after)}, not {', '.join(before)}: {line}")
     return "\n".join(lines)
 
 
 def load_rules(path: str | os.PathLike) -> list[PatternRule]:
-    """Rules from a JSON file: a list of objects with PatternRule's fields."""
-    return [PatternRule(**d) for d in json.loads(Path(path).read_text(encoding="utf-8"))]
+    """Rules from a JSON file: a list of objects with PatternRule's fields (others go to
+    ``extra``). A pattern that does not compile raises, naming its rule."""
+    known = set(PatternRule.__dataclass_fields__)
+    return [
+        PatternRule(
+            **{k: v for k, v in d.items() if k in known and k != "extra"},
+            extra={**d.get("extra", {}), **{k: v for k, v in d.items() if k not in known}},
+        )
+        for d in json.loads(Path(path).read_text(encoding="utf-8-sig"))
+    ]
 
 
 def save_rules(rules: Iterable[PatternRule], path: str | os.PathLike) -> None:
     """Write rules as JSON (one object per rule, in order)."""
     Path(path).write_text(
-        json.dumps([asdict(r) for r in rules], indent=2, ensure_ascii=False) + "\n",
+        json.dumps([_flat(r) for r in rules], indent=2, ensure_ascii=False) + "\n",
         encoding="utf-8",
     )
+
+
+def _flat(rule: PatternRule) -> dict:
+    d = asdict(rule)
+    return {**{k: v for k, v in d.items() if k != "extra"}, **d["extra"]}

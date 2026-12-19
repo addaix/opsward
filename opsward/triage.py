@@ -39,6 +39,7 @@ from __future__ import annotations
 import json
 import math
 import os
+import re
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
@@ -89,6 +90,9 @@ def _require_toolery():
 # --- roots ---------------------------------------------------------------------------------
 
 
+_LAYER = re.compile(r"[A-Za-z][\w.-]*")
+
+
 @dataclass(frozen=True)
 class Root:
     """An instruction root: a folder of skills or one instruction file, and its layer."""
@@ -109,14 +113,20 @@ class Root:
             return spec
         text = str(spec)
         path, sep, layer = text.rpartition(":")
-        if sep and len(path) > 1 and layer and not set(layer) & set("/\\"):  # not C:\\...
+        # a layer is a name (not "00" of a time, not the "\\x" after a drive letter)
+        if sep and len(path) > 1 and _LAYER.fullmatch(layer):
             return cls(Path(path).expanduser(), layer)
         return cls(Path(text).expanduser())
 
 
-def roots_of(specs: Iterable[str | os.PathLike | Root]) -> list[Root]:
-    """Parse root specs; nonexistent paths are dropped."""
-    return [r for r in map(Root.parse, specs) if r.path.exists()]
+def roots_of(specs: Iterable[str | os.PathLike | Root], *, missing: str = "raise") -> list[Root]:
+    """Parse root specs. A root that does not exist raises (``missing="raise"``): a moved
+    skills folder must not quietly turn every verdict into ``coverage``. ``"drop"`` skips it."""
+    roots = list(map(Root.parse, specs))
+    gone = [str(r.path) for r in roots if not r.path.exists()]
+    if gone and missing == "raise":
+        raise FileNotFoundError(f"instruction root(s) not found: {', '.join(gone)}")
+    return [r for r in roots if r.path.exists()]
 
 
 def default_roots() -> list[Root]:
@@ -125,12 +135,13 @@ def default_roots() -> list[Root]:
 
     home = default_claude_config_dir()
     return roots_of(
-        [
+        missing="drop",
+        specs=[
             Root(home / "skills", "core"),
             Root(home / "CLAUDE.md", "core"),
             Root(Path(".claude/skills").resolve(), "project"),
             Root(Path("CLAUDE.md").resolve(), "project"),
-        ]
+        ],
     )
 
 
@@ -151,7 +162,8 @@ def skill_cards(roots: Iterable[Root]) -> list:
     out = []
     for r in roots:
         if r.path.is_file():
-            name = file_owner(r.path)
+            # named as toolery.rules names the file's rules (its frontmatter name, if any)
+            name = next((c.name for c in toolery.rules(r.path, layer=r.layer)), file_owner(r.path))
             out.append(
                 toolery.Card(
                     id=f"{r.layer}/{name}",
@@ -298,7 +310,7 @@ def find_rules(
     ``link_cards`` (default ``cards``) to find the overrides among more cards than are searched.
     """
     toolery = _require_toolery()
-    cards = cards if cards is not None else rule_cards(roots or default_roots())
+    cards = cards if cards is not None else rule_cards(default_roots() if roots is None else roots)
     search = search or toolery.rule_search
     idf = idf or idf_table(cards)
     weights = {t: idf(t) for t in dict.fromkeys(_tokens(query))}
@@ -346,19 +358,18 @@ def _owner_shares(note: str, rules: Sequence, skills: Sequence) -> list[tuple[st
     weights = {t: idf(t) for t in dict.fromkeys(_tokens(note))}
     if not weights:
         return []
-    desc: dict[str, float] = {}
-    best: dict[str, float] = {}
-    layers: dict[str, str] = {}
+    desc: dict[tuple[str, str], float] = {}
+    best: dict[tuple[str, str], float] = {}
     for c in skills:
-        desc[c.name] = max(desc.get(c.name, 0.0), share(weights, _words(c)))
-        layers.setdefault(c.name, c.extra.get("layer", "core"))
+        k = (c.name, c.extra.get("layer", "core"))  # one name may live in two layers
+        desc[k] = max(desc.get(k, 0.0), share(weights, _words(c)))
     for c in rules:
-        best[c.name] = max(best.get(c.name, 0.0), share(weights, _words(c)))
-        layers.setdefault(c.name, c.extra.get("layer", "core"))
-    owners = set(desc) | set(best)
+        k = (c.name, c.extra.get("layer", "core"))
+        best[k] = max(best.get(k, 0.0), share(weights, _words(c)))
     ranked = [
-        (o, layers[o], max(desc.get(o, 0.0), best.get(o, 0.0)), desc.get(o, 0.0) + best.get(o, 0.0))
-        for o in owners
+        (o, layer, max(desc.get(k, 0.0), best.get(k, 0.0)), desc.get(k, 0.0) + best.get(k, 0.0))
+        for k in set(desc) | set(best)
+        for o, layer in [k]
     ]
     ranked.sort(key=lambda x: (-x[2], -x[3], x[1] != "core", x[0]))
     return [(o, layer, s) for o, layer, s, _ in ranked]
@@ -395,7 +406,7 @@ def triage(
     if not top or top[0][2] < owner_share:
         return _verdict("coverage", None, None, top[0][2] if top else 0.0, None, None, cands)
     owner, layer, oshare = top[0]
-    own_rules = [c for c in rules if c.name == owner]
+    own_rules = [c for c in rules if c.name == owner and c.extra.get("layer", "core") == layer]
     idf = idf_table(list(rules) + list(skills))
     hits = (
         find_rules(note, cards=own_rules, limit=1, search=search, idf=idf, link_cards=rules)
@@ -408,7 +419,8 @@ def triage(
     if loaded is None:
         return _verdict("unknown-routing", owner, layer, oshare, rule, None, cands)
     always = {c.name for c in skills if c.kind == "file"}
-    was_loaded = owner in set(loaded) or owner in always
+    loaded = {str(n).rpartition(":")[2] for n in loaded}  # "plugin:skill" names the skill
+    was_loaded = owner in loaded or owner in always
     kind = "adherence" if was_loaded else "routing"
     return _verdict(kind, owner, layer, oshare, rule, was_loaded, cands)
 
@@ -455,21 +467,37 @@ def read_transcript(path: str | os.PathLike) -> list[dict]:
 # --- many notes: coverage and overlap ---------------------------------------------------------------
 
 
-def read_notes(path: str | os.PathLike, *, text_field: str = "text") -> Iterator[dict]:
-    """Notes from a JSON-lines file (one object per line, its text under ``text_field``) or a
-    folder of them (``*.jsonl``, ``*.json``: one note per file). Each note keeps its fields;
-    ``id`` defaults to the file and line."""
+def read_notes(
+    path: str | os.PathLike, *, text_field: str = "text", recursive: bool = False
+) -> Iterator[dict]:
+    """Notes from a JSON-lines file (one object per line, its text under ``text_field``), a
+    JSON file (one object, or a list of them), or a folder of such files (``*.jsonl``,
+    ``*.json``; ``recursive`` for subfolders). Each note keeps its fields; ``id`` defaults to
+    the file and line. Lines that are not JSON objects with text are skipped."""
     p = Path(path).expanduser()
-    files = sorted(p.glob("*.json*")) if p.is_dir() else [p]
+    if p.is_dir():
+        files = sorted(
+            f for f in (p.rglob("*") if recursive else p.glob("*")) if f.suffix in (".jsonl", ".json")
+        )
+    else:
+        files = [p]
     for f in files:
-        lines = f.read_text(errors="replace").splitlines()
+        raw = f.read_text(encoding="utf-8-sig", errors="replace")
         if f.suffix == ".json":
-            lines = [" ".join(lines)]
-        for i, line in enumerate(lines, 1):
             try:
-                obj = json.loads(line)
+                obj = json.loads(raw)
             except ValueError:
                 continue
+            items = obj if isinstance(obj, list) else [obj]
+            entries = list(enumerate(items, 1))
+        else:
+            entries = []
+            for i, line in enumerate(raw.splitlines(), 1):
+                try:
+                    entries.append((i, json.loads(line)))
+                except ValueError:
+                    continue
+        for i, obj in entries:
             if isinstance(obj, dict) and obj.get(text_field):
                 yield {"id": f"{f.name}:{i}", **obj, "text": str(obj[text_field])}
 
@@ -502,6 +530,18 @@ def coverage(
     }
 
 
+_SPEC = re.compile(r"specialises\s*:\s*['\"]?([\w.-]+)")
+
+
+def _specialises(card) -> str:
+    """The core skill a card declares it specialises (``metadata: {specialises: x}``), or ''."""
+    spec = card.extra.get("specialises")
+    if spec:
+        return str(spec)
+    m = _SPEC.search(str(card.extra.get("metadata", "")))
+    return m.group(1) if m else ""
+
+
 def overlap(
     *,
     roots: Iterable[Root] | None = None,
@@ -513,16 +553,22 @@ def overlap(
 
     A specialisation and the core it declares are expected to overlap and are skipped.
     """
-    skills = skills if skills is not None else skill_cards(roots or default_roots())
+    skills = skills if skills is not None else skill_cards(default_roots() if roots is None else roots)
     skills = [s for s in skills if s.description]
     idf = idf_table(skills)
-    bags = {s.name: set(_words(s)) for s in skills}
-    spec = {s.name: s.extra.get("metadata", "") for s in skills}
+    twice = {n for n in (s.name for s in skills) if sum(t.name == n for t in skills) > 1}
+
+    def label(s):
+        return f"{s.name} ({s.extra.get('layer', 'core')})" if s.name in twice else s.name
+
+    bags = {label(s): set(_words(s)) for s in skills}
+    spec = {label(s): _specialises(s) for s in skills}
+    base = {label(s): s.name for s in skills}
     out = []
     names = sorted(bags)
     for i, a in enumerate(names):
         for b in names[i + 1 :]:
-            if b in spec[a] or a in spec[b]:
+            if spec[a] == base[b] or spec[b] == base[a]:
                 continue
             small, big = sorted((bags[a], bags[b]), key=len)
             s = share({t: idf(t) for t in small}, big)
@@ -548,10 +594,13 @@ class Proposal:
     """A proposed change to the instructions, waiting on (or carrying) a person's decision.
 
     ``kind``: ``content`` | ``routing`` | ``new-skill`` | ``rung-up`` | ``pattern``; ``target``:
-    the skill, file, or pattern set; ``layer``: where the change belongs (``core`` when it can be stated without
-    naming the client, else the client's layer); ``text``: the proposed rule or change, with
-    invented examples only; ``evidence``: note ids, transcript ids, links (never a note's
-    text); ``approver``: who decides, from the host's approvers by layer.
+    the skill, file, or pattern set; ``layer``: where the change belongs (``core`` when it can
+    be stated without naming the client, else the client's layer); ``text``: the proposed rule
+    or change, with invented examples (a ``pattern`` proposal may quote the host's own lines
+    when the store sits with the host's data); ``evidence``: note ids, transcript ids, links
+    (never a note's text); ``approver``: who was asked, recorded from the store's approvers
+    when the proposal was added (deciding checks the store's map again, not this field);
+    ``extra``: fields a host adds, kept as they are.
     """
 
     kind: str
@@ -567,72 +616,145 @@ class Proposal:
     decided_at: str = ""
     reason: str = ""
     applied_in: str = ""
+    extra: dict = field(default_factory=dict)
+
+    @classmethod
+    def from_dict(cls, d: Mapping) -> Proposal:
+        """A proposal from a stored line; fields this version does not know go to ``extra``."""
+        known = {f for f in cls.__dataclass_fields__}
+        p = cls(**{k: v for k, v in d.items() if k in known})
+        p.extra = {**dict(d.get("extra") or {}), **{k: v for k, v in d.items() if k not in known}}
+        return p
+
+
+def _norm(name: str) -> str:
+    return " ".join(str(name).split()).casefold()
+
+
+def _people(value) -> list[str]:
+    if not value:
+        return []
+    return [value] if isinstance(value, str) else [str(v) for v in value]
 
 
 class ProposalStore:
     """Proposals as append-only JSON lines: each line a full snapshot; the last one per id wins.
 
+    Safe for several writers on one machine: each add or decision reads, checks and appends
+    under an exclusive lock, and ids are random. The gate fails closed: approving or rejecting
+    needs a person the store's ``approvers`` map names for the proposal's layer (``*`` for the
+    rest; one name or a list; names compared without case or extra spaces), or ``may_decide``
+    when a host injects its own rule (``may_decide(by, proposal, status) -> bool``).
+    ``overriders`` may decide in an approver's place, with a reason that is kept.
+
     >>> import tempfile, os
-    >>> store = ProposalStore(os.path.join(tempfile.mkdtemp(), "p.jsonl"))
+    >>> store = ProposalStore(os.path.join(tempfile.mkdtemp(), "p.jsonl"), approvers={"*": "Ana"})
     >>> p = store.add(Proposal("content", "dates", "core", "Check every date against the trip's span."))
-    >>> store.decide(p.id, "approved", by="the approver").status
+    >>> store.decide(p.id, "approved", by=" ana ").status
     'approved'
-    >>> [x.id for x in store.pending()]
+    >>> store.pending()
     []
     """
-
-    def __init__(
-        self,
-        path: str | os.PathLike,
-        *,
-        approvers: Mapping[str, str] | None = None,
-        kinds: Iterable[str] = PROPOSAL_KINDS,
-    ):
-        self.path = Path(path).expanduser()
-        self.approvers = dict(approvers or {})
-        self.kinds = frozenset(kinds)
-
-    def _append(self, p: Proposal) -> Proposal:
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        with self.path.open("a", encoding="utf-8") as fh:
-            fh.write(json.dumps(asdict(p), ensure_ascii=False) + "\n")
-        return p
-
-    def __iter__(self) -> Iterator[Proposal]:
-        return iter(self._latest().values())
-
-    def _latest(self) -> dict[str, Proposal]:
-        latest: dict[str, Proposal] = {}
-        if self.path.is_file():
-            for line in self.path.read_text(encoding="utf-8").splitlines():
-                try:
-                    d = json.loads(line)
-                    latest[d["id"]] = Proposal(**d)
-                except (ValueError, TypeError, KeyError):
-                    continue
-        return latest
-
-    def __getitem__(self, pid: str) -> Proposal:
-        return self._latest()[pid]
-
-    def add(self, p: Proposal) -> Proposal:
-        """Record a new proposal (status ``proposed``); its approver defaults from its layer."""
-        if p.kind not in self.kinds:
-            raise ValueError(f"unknown proposal kind {p.kind!r} (known: {sorted(self.kinds)})")
-        existing = self._latest()
-        p.id = p.id or f"P{len(existing) + 1:04d}"
-        if p.id in existing:
-            raise ValueError(f"proposal {p.id} exists")
-        p.created = p.created or _now()
-        p.status = "proposed"
-        p.approver = p.approver or self.approvers.get(p.layer, self.approvers.get("*", ""))
-        return self._append(p)
 
     #: The moves a decision may make: a person decides a proposal; only an approved one is applied.
     MOVES = {
         "proposed": {"approved", "rejected", "withdrawn"},
         "approved": {"applied", "withdrawn"},
     }
+
+    def __init__(
+        self,
+        path: str | os.PathLike,
+        *,
+        approvers: Mapping[str, str | Sequence[str]] | None = None,
+        overriders: Iterable[str] = (),
+        may_decide: Callable[[str, Proposal, str], bool] | None = None,
+        kinds: Iterable[str] = PROPOSAL_KINDS,
+    ):
+        self.path = Path(path).expanduser()
+        self.approvers = dict(approvers or {})
+        self.overriders = {_norm(o) for o in overriders}
+        self.may_decide = may_decide
+        self.kinds = frozenset(kinds)
+        self.skipped = 0  #: unreadable lines met by the last read
+
+    # --- storage ---
+
+    def _locked(self):
+        import contextlib
+
+        @contextlib.contextmanager
+        def lock():
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            with open(self.path.with_name(self.path.name + ".lock"), "a") as fh:
+                try:
+                    import fcntl
+
+                    fcntl.flock(fh, fcntl.LOCK_EX)
+                except ImportError:  # pragma: no cover - Windows: msvcrt locks a byte range
+                    import msvcrt
+
+                    fh.seek(0)
+                    msvcrt.locking(fh.fileno(), msvcrt.LK_LOCK, 1)
+                yield
+
+        return lock()
+
+    def _append(self, p: Proposal) -> Proposal:
+        line = json.dumps(asdict(p), ensure_ascii=False) + "\n"
+        torn = self.path.is_file() and self.path.stat().st_size > 0 and not self.path.read_bytes().endswith(b"\n")
+        with open(self.path, "a", encoding="utf-8") as fh:
+            fh.write(("\n" if torn else "") + line)
+        return p
+
+    def _latest(self) -> dict[str, Proposal]:
+        latest: dict[str, Proposal] = {}
+        self.skipped = 0
+        if self.path.is_file():
+            for line in self.path.read_text(encoding="utf-8").splitlines():
+                if not line.strip():
+                    continue
+                try:
+                    p = Proposal.from_dict(json.loads(line))
+                    latest[p.id] = p
+                except (ValueError, TypeError, AttributeError):
+                    self.skipped += 1
+        return latest
+
+    def __iter__(self) -> Iterator[Proposal]:
+        return iter(self._latest().values())
+
+    def __getitem__(self, pid: str) -> Proposal:
+        return self._latest()[pid]
+
+    # --- the gate ---
+
+    def approvers_for(self, layer: str) -> list[str]:
+        """The people the map names for ``layer`` (else for ``*``)."""
+        return _people(self.approvers.get(layer, self.approvers.get("*")))
+
+    def _allowed(self, by: str, p: Proposal, status: str) -> bool:
+        if self.may_decide is not None:
+            return bool(self.may_decide(by, p, status))
+        return _norm(by) in {_norm(a) for a in self.approvers_for(p.layer)}
+
+    # --- operations ---
+
+    def add(self, p: Proposal) -> Proposal:
+        """Record a new proposal (status ``proposed``), asked of its layer's approvers."""
+        import uuid
+
+        if p.kind not in self.kinds:
+            raise ValueError(f"unknown proposal kind {p.kind!r} (known: {sorted(self.kinds)})")
+        with self._locked():
+            existing = self._latest()
+            p.id = p.id or f"P-{uuid.uuid4().hex[:8]}"
+            if p.id in existing:
+                raise ValueError(f"proposal {p.id} exists")
+            p.created = p.created or _now()
+            p.status = "proposed"
+            p.approver = ", ".join(self.approvers_for(p.layer))
+            return self._append(p)
 
     def decide(
         self,
@@ -646,32 +768,36 @@ class ProposalStore:
     ) -> Proposal:
         """Record a person's decision (or that an approved change was applied, and where).
 
-        Only the moves in :attr:`MOVES` are allowed. Approving or rejecting is the recorded
-        approver's (``by`` must name them) unless ``override`` is set, which needs a
-        ``reason`` and is kept in the record. ``applied`` needs ``applied_in`` (a PR, a
-        commit, a version); anyone who applied it may record it.
+        Only the moves in :attr:`MOVES` are allowed. Approving or rejecting needs ``by`` to be
+        one of the layer's approvers (or allowed by ``may_decide``); with ``override``, one of
+        ``overriders``, with a ``reason`` that is kept. With no approver for the layer, nobody
+        may approve: the gate fails closed. ``applied`` needs ``applied_in`` (a PR, a commit, a
+        version); anyone who applied it may record it.
         """
         if status not in STATUSES[1:]:
             raise ValueError(f"status must be one of {STATUSES[1:]}")
-        if not by:
+        if not str(by).strip():
             raise ValueError("a decision names who made it (by=)")
-        p = self[pid]
-        if status not in self.MOVES.get(p.status, set()):
-            raise ValueError(f"{pid} is {p.status}: it cannot become {status}")
-        if status == "applied" and not applied_in:
-            raise ValueError("applied needs where it landed (applied_in=)")
-        if status in {"approved", "rejected"} and p.approver and by != p.approver:
-            if not override:
-                raise ValueError(
-                    f"{pid} is for {p.approver} to decide, not {by} (override needs a reason)"
-                )
-            if not reason:
-                raise ValueError("an override names its reason (reason=)")
-            reason = f"override of {p.approver}: {reason}"
-        p.status, p.decided_by, p.decided_at = status, by, _now()
-        p.reason = reason or p.reason
-        p.applied_in = applied_in or p.applied_in
-        return self._append(p)
+        with self._locked():
+            p = self._latest()[pid]
+            if status not in self.MOVES.get(p.status, set()):
+                raise ValueError(f"{pid} is {p.status}: it cannot become {status}")
+            if status == "applied" and not applied_in:
+                raise ValueError("applied needs where it landed (applied_in=)")
+            if status in {"approved", "rejected"} and not self._allowed(by, p, status):
+                who = ", ".join(self.approvers_for(p.layer))
+                if not override:
+                    who = who or "nobody (no approver set for this layer)"
+                    raise ValueError(f"{pid} is for {who} to decide, not {by}")
+                if _norm(by) not in self.overriders:
+                    raise ValueError(f"{by} may not override an approver")
+                if not reason:
+                    raise ValueError("an override names its reason (reason=)")
+                reason = f"override of {who or 'no approver'}: {reason}"
+            p.status, p.decided_by, p.decided_at = status, by, _now()
+            p.reason = reason or p.reason
+            p.applied_in = applied_in or p.applied_in
+            return self._append(p)
 
     def pending(self) -> list[Proposal]:
         """Proposals waiting on a decision."""
