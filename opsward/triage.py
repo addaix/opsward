@@ -534,6 +534,9 @@ def overlap(
 # --- proposals and the human decision ---------------------------------------------------------------
 
 STATUSES = ("proposed", "approved", "rejected", "applied", "withdrawn")
+PROPOSAL_KINDS = frozenset({"content", "routing", "new-skill", "rung-up", "pattern"})
+"""What a proposal may change: a skill's content or routing, a new skill, a rule moved up a rung,
+or a pattern kept as data (:mod:`opsward.datarules`). A host may pass its own ``kinds``."""
 
 
 def _now() -> str:
@@ -544,8 +547,8 @@ def _now() -> str:
 class Proposal:
     """A proposed change to the instructions, waiting on (or carrying) a person's decision.
 
-    ``kind``: ``content`` | ``routing`` | ``new-skill`` | ``rung-up``; ``target``: the skill
-    or file; ``layer``: where the change belongs (``core`` when it can be stated without
+    ``kind``: ``content`` | ``routing`` | ``new-skill`` | ``rung-up`` | ``pattern``; ``target``:
+    the skill, file, or pattern set; ``layer``: where the change belongs (``core`` when it can be stated without
     naming the client, else the client's layer); ``text``: the proposed rule or change, with
     invented examples only; ``evidence``: note ids, transcript ids, links (never a note's
     text); ``approver``: who decides, from the host's approvers by layer.
@@ -578,9 +581,16 @@ class ProposalStore:
     []
     """
 
-    def __init__(self, path: str | os.PathLike, *, approvers: Mapping[str, str] | None = None):
+    def __init__(
+        self,
+        path: str | os.PathLike,
+        *,
+        approvers: Mapping[str, str] | None = None,
+        kinds: Iterable[str] = PROPOSAL_KINDS,
+    ):
         self.path = Path(path).expanduser()
         self.approvers = dict(approvers or {})
+        self.kinds = frozenset(kinds)
 
     def _append(self, p: Proposal) -> Proposal:
         self.path.parent.mkdir(parents=True, exist_ok=True)
@@ -607,8 +617,8 @@ class ProposalStore:
 
     def add(self, p: Proposal) -> Proposal:
         """Record a new proposal (status ``proposed``); its approver defaults from its layer."""
-        if p.kind not in {"content", "routing", "new-skill", "rung-up"}:
-            raise ValueError(f"unknown proposal kind {p.kind!r}")
+        if p.kind not in self.kinds:
+            raise ValueError(f"unknown proposal kind {p.kind!r} (known: {sorted(self.kinds)})")
         existing = self._latest()
         p.id = p.id or f"P{len(existing) + 1:04d}"
         if p.id in existing:

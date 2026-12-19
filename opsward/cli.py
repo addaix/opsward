@@ -1208,9 +1208,9 @@ def proposals_add(
     store: str = "",
     settings: str = "",
 ):
-    """Record a proposed change (KIND: content, routing, new-skill, rung-up) to TARGET, for a person to decide.
+    """Record a proposed change (KIND: content, routing, new-skill, rung-up, pattern) to TARGET, for a person to decide.
 
-    :param kind: content, routing, new-skill or rung-up
+    :param kind: content, routing, new-skill, rung-up, or pattern (a rule kept as data)
     :param target: the skill or file to change
     :param text: the proposed rule or change (invented examples only)
     :param layer: where it belongs: core when statable without naming the client, else the client's layer (default: the layer of the root holding TARGET, else core)
