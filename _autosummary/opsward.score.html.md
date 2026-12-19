@@ -25,7 +25,7 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 A CLAUDE.md over its size budget, with the sections worth moving out.
 
-#### describe(, deducted=None)
+#### describe(`*`, deducted=None)
 
 One-paragraph finding naming the longest sections and where to move them.
 
@@ -35,7 +35,7 @@ left fewer than `penalty` to take); omit it to leave the figure out.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### opsward.score.claude_md_size_overrun(content, , max_chars=10000, docs_dir='misc/docs', top=3)
+### opsward.score.claude_md_size_overrun(content, `*`, max_chars=10000, docs_dir='misc/docs', top=3)
 
 Return a [`SizeOverrun`](#opsward.score.SizeOverrun) if *content* exceeds *max_chars*, else None.
 
@@ -52,7 +52,7 @@ True
 * **Return type:**
   [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`SizeOverrun`](#opsward.score.SizeOverrun)]
 
-### opsward.score.diagnose(scan_result, , claude_md_max_chars=10000, listing_budget_chars=30000)
+### opsward.score.diagnose(scan_result, `*`, claude_md_max_chars=10000, listing_budget_chars=30000)
 
 Score a ScanResult and return a DiagnosisReport.
 
@@ -77,7 +77,7 @@ Project-relative docs dir to suggest moving sections into.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### opsward.score.skill_reachability_findings(sr, , suggestions, listing_budget_chars=30000)
+### opsward.score.skill_reachability_findings(sr, `*`, suggestions, listing_budget_chars=30000)
 
 Why a project skill may never trigger, as note lines (and one suggestion each).
 

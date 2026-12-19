@@ -138,7 +138,7 @@ reports them.
 * **Return type:**
   [`Iterator`](https://docs.python.org/3/library/typing.html#typing.Iterator)[[`GeneratedFile`](opsward.base.html.md#opsward.base.GeneratedFile)]
 
-### opsward.subagents.subagent_spec(skill, , text=None)
+### opsward.subagents.subagent_spec(skill, `*`, text=None)
 
 Return the twin a skill declares, or `None`.
 

@@ -38,7 +38,7 @@ roster can be checked. `created` and `last_validated` stay with whoever validate
 | [`problems_of`](#opsward.roster.problems_of)(decl)            | What is wrong with a parsed declaration (empty when it is well-formed).                                                                                           |
 | [`render`](#opsward.roster.render)(items)                | The roster as YAML (every scalar JSON-quoted, which YAML reads), one block per entry.                                                                             |
 
-### opsward.roster.check(project, , path=None)
+### opsward.roster.check(project, `*`, path=None)
 
 `(is the roster file current, what is wrong)`; a missing file is not current.
 

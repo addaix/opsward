@@ -104,7 +104,7 @@ phrased as a habit), else `fleet` or `project` by its wording.
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
-### opsward.memory_audit.is_stub(memory, , short=400, head=200)
+### opsward.memory_audit.is_stub(memory, `*`, short=400, head=200)
 
 A memory that says it moved: the marker in its name or opening, or anywhere in a short one.
 
@@ -118,7 +118,7 @@ False
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-### opsward.memory_audit.memories(home=None, , kinds=('feedback',))
+### opsward.memory_audit.memories(home=None, `*`, kinds=('feedback',))
 
 Every memory of `kinds` under `home`’s project folders (`MEMORY.md` indexes excluded).
 
@@ -150,7 +150,7 @@ keys lifted to the top (`metadata: type: feedback` gives `type`).
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
-### opsward.memory_audit.project_dir(folder, , scan_lines=200)
+### opsward.memory_audit.project_dir(folder, `*`, scan_lines=200)
 
 The working directory a project folder is for, read from its transcripts, else `""`.
 
@@ -188,7 +188,7 @@ Claude Code’s folder name for a working directory: every non-alphanumeric is `
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### opsward.memory_audit.render(result, , home=None)
+### opsward.memory_audit.render(result, `*`, home=None)
 
 The audit as a markdown page: fleet-wide memories and their proposed owner first.
 

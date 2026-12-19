@@ -183,14 +183,14 @@ The delta is below the bound: the primitive does worse than none at all.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### opsward.evals.anthropic_agent(, model='claude-opus-5-5', client=None, max_tokens=16000)
+### opsward.evals.anthropic_agent(`*`, model='claude-opus-5-5', client=None, max_tokens=16000)
 
 A paid single-call agent: the config is the system prompt, the task the user turn.
 
 * **Return type:**
   [`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`GoldenTask`](#opsward.evals.GoldenTask), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)], [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
-### opsward.evals.anthropic_judge(, model='claude-opus-5-5', client=None, max_tokens=16000)
+### opsward.evals.anthropic_judge(`*`, model='claude-opus-5-5', client=None, max_tokens=16000)
 
 A paid judge over the Messages API. `client` defaults to `anthropic.Anthropic()`.
 
@@ -263,7 +263,7 @@ Tasks from a JSON list of `{"name", "prompt", "expect": [...], "forbid": [...]}`
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`GoldenTask`](#opsward.evals.GoldenTask)]
 
-### opsward.evals.parse_verdict(reply, , max_score)
+### opsward.evals.parse_verdict(reply, `*`, max_score)
 
 `(score, reasoning)` from a judge reply: the *last* JSON object in it with a `score`.
 
@@ -291,7 +291,7 @@ read next to it), but it is not an independent opinion.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### opsward.evals.run_golden_tasks(tasks, , agent, config, baseline='', runs=1)
+### opsward.evals.run_golden_tasks(tasks, `*`, agent, config, baseline='', runs=1)
 
 Run every task `runs` times under `config` and under `baseline`; count passes.
 
@@ -302,7 +302,7 @@ An agent error is recorded, never raised, and leaves that run out of the pass ra
 * **Return type:**
   [`GoldenReport`](#opsward.evals.GoldenReport)
 
-### opsward.evals.run_primitive_eval(tasks, , agent, config, primitive, runs=1, min_delta=0.0)
+### opsward.evals.run_primitive_eval(tasks, `*`, agent, config, primitive, runs=1, min_delta=0.0)
 
 Run the golden tasks with `primitive` installed next to `config`, and without it.
 

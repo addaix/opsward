@@ -23,8 +23,15 @@ opsward.cli
       memory_audit
       new
       note
+      overlap
       portability
+      proposals_add
+      proposals_decide
+      proposals_ls
       recommend
       roster
+      rules
+      triage
+      triage_notes
       weekly
    

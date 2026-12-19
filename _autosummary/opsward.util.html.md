@@ -23,7 +23,7 @@ Shared helpers for opsward.
 Put this on a line (as `<!-- opsward: ignore-path -->` or `# opsward: ignore-path`)
 and the paths on it are not checked; alone on its line, it covers the next line too.
 
-### opsward.util.checked_lines(content, , marker='opsward: ignore-path')
+### opsward.util.checked_lines(content, `*`, marker='opsward: ignore-path')
 
 `content` without the lines an ignore-path marker covers.
 
@@ -57,7 +57,7 @@ inside a generated region ([`without_generated_regions()`](#opsward.util.without
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
-### opsward.util.iter_files(directory, , suffix='', recursive=False, \_seen=None)
+### opsward.util.iter_files(directory, `*`, suffix='', recursive=False, \_seen=None)
 
 Yield files in *directory*, optionally filtered by suffix.
 

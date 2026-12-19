@@ -71,6 +71,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l4"><a class="reference internal" href="../../_autosummary/opsward.data.templates.html">opsward.data.templates</a></li>
 </ul>
 </li>
+<li class="toctree-l3"><a class="reference internal" href="../../_autosummary/opsward.datarules.html">opsward.datarules</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/opsward.decisions.html">opsward.decisions</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/opsward.discover.html">opsward.discover</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/opsward.evals.html">opsward.evals</a></li>
@@ -90,6 +91,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/opsward.subagents.html">opsward.subagents</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/opsward.svgcard.html">opsward.svgcard</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/opsward.svgkit.html">opsward.svgkit</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../_autosummary/opsward.triage.html">opsward.triage</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/opsward.util.html">opsward.util</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/opsward.weekly.html">opsward.weekly</a></li>
 </ul>
@@ -1212,29 +1214,319 @@ data-aria-dark="Switch to auto color mode">
 
 </span><span data-line="1012">
 </span><span data-line="1013">
-</span><span data-line="1014"><span class="c1"># The SSOT of the CLI surface: a name -&gt; command mapping, with nested groups.</span>
-</span><span data-line="1015"><span class="n">_dispatch_funcs</span> <span class="o">=</span> <span class="p">{</span>
-</span><span data-line="1016">    <span class="s2">"diagnose"</span><span class="p">:</span> <span class="n">diagnose</span><span class="p">,</span>
-</span><span data-line="1017">    <span class="s2">"generate"</span><span class="p">:</span> <span class="n">generate</span><span class="p">,</span>
-</span><span data-line="1018">    <span class="s2">"maintain"</span><span class="p">:</span> <span class="n">maintain</span><span class="p">,</span>
-</span><span data-line="1019">    <span class="s2">"recommend"</span><span class="p">:</span> <span class="n">recommend</span><span class="p">,</span>
-</span><span data-line="1020">    <span class="s2">"install-skills"</span><span class="p">:</span> <span class="n">install_skills</span><span class="p">,</span>
-</span><span data-line="1021">    <span class="s2">"find"</span><span class="p">:</span> <span class="n">find</span><span class="p">,</span>
-</span><span data-line="1022">    <span class="s2">"fleet"</span><span class="p">:</span> <span class="n">fleet</span><span class="p">,</span>
-</span><span data-line="1023">    <span class="s2">"lint"</span><span class="p">:</span> <span class="n">lint</span><span class="p">,</span>
-</span><span data-line="1024">    <span class="s2">"portability"</span><span class="p">:</span> <span class="n">portability</span><span class="p">,</span>
-</span><span data-line="1025">    <span class="s2">"eval"</span><span class="p">:</span> <span class="n">eval_</span><span class="p">,</span>
-</span><span data-line="1026">    <span class="s2">"weekly"</span><span class="p">:</span> <span class="n">weekly</span><span class="p">,</span>
-</span><span data-line="1027">    <span class="s2">"memory-audit"</span><span class="p">:</span> <span class="n">memory_audit</span><span class="p">,</span>
-</span><span data-line="1028">    <span class="s2">"roster"</span><span class="p">:</span> <span class="n">roster</span><span class="p">,</span>
-</span><span data-line="1029">    <span class="s2">"decision"</span><span class="p">:</span> <span class="p">[</span><span class="n">new</span><span class="p">,</span> <span class="n">note</span><span class="p">],</span>
-</span><span data-line="1030">    <span class="s2">"cards"</span><span class="p">:</span> <span class="p">{</span>
-</span><span data-line="1031">        <span class="s2">"ls"</span><span class="p">:</span> <span class="n">cards_ls</span><span class="p">,</span>
-</span><span data-line="1032">        <span class="s2">"check"</span><span class="p">:</span> <span class="n">cards_check</span><span class="p">,</span>
-</span><span data-line="1033">        <span class="s2">"render"</span><span class="p">:</span> <span class="n">cards_render</span><span class="p">,</span>
-</span><span data-line="1034">        <span class="s2">"ack"</span><span class="p">:</span> <span class="n">cards_ack</span><span class="p">,</span>
-</span><span data-line="1035">    <span class="p">},</span>
-</span><span data-line="1036"><span class="p">}</span>
+</span><span data-line="1014"><span class="k">def</span><span class="w"> </span><span class="nf">_triage_setup</span><span class="p">(</span><span class="n">roots</span><span class="p">,</span> <span class="n">settings</span><span class="p">):</span>
+</span><span data-line="1015">    <span class="kn">from</span><span class="w"> </span><span class="nn">opsward.triage</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_settings</span><span class="p">,</span> <span class="n">roots_from_settings</span><span class="p">,</span> <span class="n">roots_of</span>
+</span><span data-line="1016">
+</span><span data-line="1017">    <span class="n">conf</span> <span class="o">=</span> <span class="n">load_settings</span><span class="p">(</span><span class="n">settings</span> <span class="ow">or</span> <span class="kc">None</span><span class="p">)</span>
+</span><span data-line="1018">    <span class="k">try</span><span class="p">:</span>
+</span><span data-line="1019">        <span class="k">return</span> <span class="n">conf</span><span class="p">,</span> <span class="p">(</span><span class="n">roots_of</span><span class="p">(</span><span class="n">roots</span><span class="p">)</span> <span class="k">if</span> <span class="n">roots</span> <span class="k">else</span> <span class="n">roots_from_settings</span><span class="p">(</span><span class="n">conf</span><span class="p">))</span>
+</span><span data-line="1020">    <span class="k">except</span> <span class="ne">FileNotFoundError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+</span><span data-line="1021">        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Error: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">file</span><span class="o">=</span><span class="n">sys</span><span class="o">.</span><span class="n">stderr</span><span class="p">)</span>
+</span><span data-line="1022">        <span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+</span><span data-line="1023">
+</span><span data-line="1024">
+<div class="viewcode-block" id="rules">
+<a class="viewcode-back" href="../../_autosummary/opsward.cli.html#opsward.cli.rules">[docs]</a>
+</span><span data-line="1025"><span class="k">def</span><span class="w"> </span><span class="nf">rules</span><span class="p">(</span>
+</span><span data-line="1026">    <span class="n">query</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+</span><span data-line="1027">    <span class="o">*</span><span class="n">roots</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+</span><span data-line="1028">    <span class="n">limit</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">5</span><span class="p">,</span>
+</span><span data-line="1029">    <span class="n">min_share</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="o">-</span><span class="mf">1.0</span><span class="p">,</span>
+</span><span data-line="1030">    <span class="n">settings</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+</span><span data-line="1031">    <span class="nb">format</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"text"</span><span class="p">,</span>
+</span><span data-line="1032"><span class="p">):</span>
+</span><span data-line="1033"><span class="w">    </span><span class="sd">"""Do we have a rule about QUERY? The rules inside the skills and CLAUDE.md files, with owner, layer and file:line.</span>
+</span><span data-line="1034">
+</span><span data-line="1035"><span class="sd">    :param query: the subject, in a few words</span>
+</span><span data-line="1036"><span class="sd">    :param roots: skill folders or instruction files, each `path` or `path:layer` (default: the settings' roots, else the user's and the project's skills and CLAUDE.md)</span>
+</span><span data-line="1037"><span class="sd">    :param limit: how many rules to show</span>
+</span><span data-line="1038"><span class="sd">    :param min_share: the share of QUERY's words a line must hold to count as a rule about it (default: the settings' rule threshold, else 0.5); a weaker hit is not a rule</span>
+</span><span data-line="1039"><span class="sd">    :param settings: a triage settings file (default: $OPSWARD_TRIAGE_SETTINGS, else ~/.config/opsward/triage.yaml)</span>
+</span><span data-line="1040"><span class="sd">    :param format: text or json</span>
+</span><span data-line="1041"><span class="sd">    """</span>
+</span><span data-line="1042">    <span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">asdict</span>
+</span><span data-line="1043">
+</span><span data-line="1044">    <span class="kn">from</span><span class="w"> </span><span class="nn">opsward.triage</span><span class="w"> </span><span class="kn">import</span> <span class="n">DFLT_RULE_SHARE</span><span class="p">,</span> <span class="n">find_rules</span>
+</span><span data-line="1045">
+</span><span data-line="1046">    <span class="n">conf</span><span class="p">,</span> <span class="n">rts</span> <span class="o">=</span> <span class="n">_triage_setup</span><span class="p">(</span><span class="n">roots</span><span class="p">,</span> <span class="n">settings</span><span class="p">)</span>
+</span><span data-line="1047">    <span class="k">if</span> <span class="n">min_share</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
+</span><span data-line="1048">        <span class="n">min_share</span> <span class="o">=</span> <span class="p">(</span><span class="n">conf</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"thresholds"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"rule"</span><span class="p">,</span> <span class="n">DFLT_RULE_SHARE</span><span class="p">)</span>
+</span><span data-line="1049">    <span class="n">hits</span> <span class="o">=</span> <span class="n">find_rules</span><span class="p">(</span><span class="n">query</span><span class="p">,</span> <span class="n">roots</span><span class="o">=</span><span class="n">rts</span><span class="p">,</span> <span class="n">limit</span><span class="o">=</span><span class="n">limit</span><span class="p">,</span> <span class="n">min_share</span><span class="o">=</span><span class="n">min_share</span><span class="p">)</span>
+</span><span data-line="1050">    <span class="k">if</span> <span class="nb">format</span> <span class="o">==</span> <span class="s2">"json"</span><span class="p">:</span>
+</span><span data-line="1051">        <span class="nb">print</span><span class="p">(</span><span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">([</span><span class="n">asdict</span><span class="p">(</span><span class="n">h</span><span class="p">)</span> <span class="k">for</span> <span class="n">h</span> <span class="ow">in</span> <span class="n">hits</span><span class="p">],</span> <span class="n">indent</span><span class="o">=</span><span class="mi">2</span><span class="p">))</span>
+</span><span data-line="1052">        <span class="k">return</span>
+</span><span data-line="1053">    <span class="k">if</span> <span class="ow">not</span> <span class="n">hits</span><span class="p">:</span>
+</span><span data-line="1054">        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"No rule about </span><span class="si">{</span><span class="n">query</span><span class="si">!r}</span><span class="s2"> in </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">rts</span><span class="p">)</span><span class="si">}</span><span class="s2"> roots (none holds </span><span class="si">{</span><span class="n">min_share</span><span class="si">:</span><span class="s2">.0%</span><span class="si">}</span><span class="s2"> of its words)."</span><span class="p">)</span>
+</span><span data-line="1055">        <span class="k">return</span>
+</span><span data-line="1056">    <span class="k">for</span> <span class="n">h</span> <span class="ow">in</span> <span class="n">hits</span><span class="p">:</span>
+</span><span data-line="1057">        <span class="n">rid</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">" </span><span class="si">{</span><span class="n">h</span><span class="o">.</span><span class="n">rule_id</span><span class="si">}</span><span class="s2">"</span> <span class="k">if</span> <span class="n">h</span><span class="o">.</span><span class="n">rule_id</span> <span class="k">else</span> <span class="s2">""</span>
+</span><span data-line="1058">        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">h</span><span class="o">.</span><span class="n">share</span><span class="si">:</span><span class="s2">4.2f</span><span class="si">}</span><span class="s2">  </span><span class="si">{</span><span class="n">h</span><span class="o">.</span><span class="n">owner</span><span class="si">}{</span><span class="n">rid</span><span class="si">}</span><span class="s2"> [</span><span class="si">{</span><span class="n">h</span><span class="o">.</span><span class="n">layer</span><span class="si">}</span><span class="s2">]  </span><span class="si">{</span><span class="n">h</span><span class="o">.</span><span class="n">text</span><span class="p">[:</span><span class="mi">110</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span data-line="1059">        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"      </span><span class="si">{</span><span class="n">h</span><span class="o">.</span><span class="n">source</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span data-line="1060">        <span class="k">if</span> <span class="n">h</span><span class="o">.</span><span class="n">overrides</span><span class="p">:</span>
+</span><span data-line="1061">            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"      overrides </span><span class="si">{</span><span class="n">h</span><span class="o">.</span><span class="n">core</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">h</span><span class="o">.</span><span class="n">overrides</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span data-line="1062">        <span class="k">for</span> <span class="n">o</span> <span class="ow">in</span> <span class="n">h</span><span class="o">.</span><span class="n">overridden_by</span><span class="p">:</span>
+</span><span data-line="1063">            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"      overridden by </span><span class="si">{</span><span class="n">o</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span></div>
+
+</span><span data-line="1064">
+</span><span data-line="1065">
+</span><span data-line="1066"><span class="k">def</span><span class="w"> </span><span class="nf">_triage_kwargs</span><span class="p">(</span><span class="n">conf</span><span class="p">,</span> <span class="n">loaded</span><span class="p">,</span> <span class="n">transcript</span><span class="p">):</span>
+</span><span data-line="1067">    <span class="kn">from</span><span class="w"> </span><span class="nn">opsward.triage</span><span class="w"> </span><span class="kn">import</span> <span class="n">loaded_skills</span><span class="p">,</span> <span class="n">read_transcript</span>
+</span><span data-line="1068">
+</span><span data-line="1069">    <span class="n">th</span> <span class="o">=</span> <span class="n">conf</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"thresholds"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{}</span>
+</span><span data-line="1070">    <span class="n">kw</span> <span class="o">=</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">th</span><span class="p">[</span><span class="n">t</span><span class="p">]</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">t</span> <span class="ow">in</span> <span class="p">((</span><span class="s2">"owner_share"</span><span class="p">,</span> <span class="s2">"owner"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"rule_share"</span><span class="p">,</span> <span class="s2">"rule"</span><span class="p">))</span> <span class="k">if</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">th</span><span class="p">}</span>
+</span><span data-line="1071">    <span class="n">seen</span> <span class="o">=</span> <span class="n">loaded_skills</span><span class="p">(</span><span class="n">read_transcript</span><span class="p">(</span><span class="n">transcript</span><span class="p">))</span> <span class="k">if</span> <span class="n">transcript</span> <span class="k">else</span> <span class="kc">None</span>
+</span><span data-line="1072">    <span class="k">if</span> <span class="n">loaded</span><span class="p">:</span>
+</span><span data-line="1073">        <span class="n">seen</span> <span class="o">=</span> <span class="p">(</span><span class="n">seen</span> <span class="ow">or</span> <span class="nb">set</span><span class="p">())</span> <span class="o">|</span> <span class="p">{</span><span class="n">s</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">loaded</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">","</span><span class="p">)</span> <span class="k">if</span> <span class="n">s</span><span class="o">.</span><span class="n">strip</span><span class="p">()}</span>
+</span><span data-line="1074">    <span class="k">return</span> <span class="p">{</span><span class="o">**</span><span class="n">kw</span><span class="p">,</span> <span class="s2">"loaded"</span><span class="p">:</span> <span class="n">seen</span><span class="p">}</span>
+</span><span data-line="1075">
+</span><span data-line="1076">
+<div class="viewcode-block" id="triage">
+<a class="viewcode-back" href="../../_autosummary/opsward.cli.html#opsward.cli.triage">[docs]</a>
+</span><span data-line="1077"><span class="k">def</span><span class="w"> </span><span class="nf">triage</span><span class="p">(</span>
+</span><span data-line="1078">    <span class="n">note</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+</span><span data-line="1079">    <span class="o">*</span><span class="n">roots</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+</span><span data-line="1080">    <span class="n">loaded</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+</span><span data-line="1081">    <span class="n">transcript</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+</span><span data-line="1082">    <span class="n">settings</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+</span><span data-line="1083">    <span class="nb">format</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"text"</span><span class="p">,</span>
+</span><span data-line="1084"><span class="p">):</span>
+</span><span data-line="1085"><span class="w">    </span><span class="sd">"""Which skill should have caught NOTE, was it loaded, does it hold the rule; and what to propose.</span>
+</span><span data-line="1086">
+</span><span data-line="1087"><span class="sd">    The verdict: coverage (no skill owns it), content (the owner has no rule), routing (the rule</span>
+</span><span data-line="1088"><span class="sd">    exists, its skill was not loaded), adherence (loaded, not followed: a higher rung), or</span>
+</span><span data-line="1089"><span class="sd">    unknown-routing (no evidence of what was loaded). Suggests only: record a proposal with</span>
+</span><span data-line="1090"><span class="sd">    `opsward proposals add`, and a person decides.</span>
+</span><span data-line="1091">
+</span><span data-line="1092"><span class="sd">    :param note: the problem, as noted</span>
+</span><span data-line="1093"><span class="sd">    :param roots: skill folders or instruction files, each `path` or `path:layer`</span>
+</span><span data-line="1094"><span class="sd">    :param loaded: comma-separated skills the session had loaded (routing evidence)</span>
+</span><span data-line="1095"><span class="sd">    :param transcript: a Claude Code transcript (.jsonl) to read the loaded skills from</span>
+</span><span data-line="1096"><span class="sd">    :param settings: a triage settings file</span>
+</span><span data-line="1097"><span class="sd">    :param format: text or json</span>
+</span><span data-line="1098"><span class="sd">    """</span>
+</span><span data-line="1099">    <span class="kn">from</span><span class="w"> </span><span class="nn">opsward.triage</span><span class="w"> </span><span class="kn">import</span> <span class="n">triage</span> <span class="k">as</span> <span class="n">_triage</span>
+</span><span data-line="1100">
+</span><span data-line="1101">    <span class="n">conf</span><span class="p">,</span> <span class="n">rts</span> <span class="o">=</span> <span class="n">_triage_setup</span><span class="p">(</span><span class="n">roots</span><span class="p">,</span> <span class="n">settings</span><span class="p">)</span>
+</span><span data-line="1102">    <span class="n">v</span> <span class="o">=</span> <span class="n">_triage</span><span class="p">(</span><span class="n">note</span><span class="p">,</span> <span class="n">roots</span><span class="o">=</span><span class="n">rts</span><span class="p">,</span> <span class="o">**</span><span class="n">_triage_kwargs</span><span class="p">(</span><span class="n">conf</span><span class="p">,</span> <span class="n">loaded</span><span class="p">,</span> <span class="n">transcript</span><span class="p">))</span>
+</span><span data-line="1103">    <span class="k">if</span> <span class="nb">format</span> <span class="o">==</span> <span class="s2">"json"</span><span class="p">:</span>
+</span><span data-line="1104">        <span class="nb">print</span><span class="p">(</span><span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">v</span><span class="o">.</span><span class="n">to_dict</span><span class="p">(),</span> <span class="n">indent</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="nb">str</span><span class="p">))</span>
+</span><span data-line="1105">        <span class="k">return</span>
+</span><span data-line="1106">    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"verdict: </span><span class="si">{</span><span class="n">v</span><span class="o">.</span><span class="n">verdict</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span data-line="1107">    <span class="k">if</span> <span class="n">v</span><span class="o">.</span><span class="n">owner</span><span class="p">:</span>
+</span><span data-line="1108">        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"owner:   </span><span class="si">{</span><span class="n">v</span><span class="o">.</span><span class="n">owner</span><span class="si">}</span><span class="s2"> [</span><span class="si">{</span><span class="n">v</span><span class="o">.</span><span class="n">layer</span><span class="si">}</span><span class="s2">]  (share </span><span class="si">{</span><span class="n">v</span><span class="o">.</span><span class="n">owner_share</span><span class="si">}</span><span class="s2">)"</span><span class="p">)</span>
+</span><span data-line="1109">    <span class="k">if</span> <span class="n">v</span><span class="o">.</span><span class="n">rule</span><span class="p">:</span>
+</span><span data-line="1110">        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"rule:    </span><span class="si">{</span><span class="n">v</span><span class="o">.</span><span class="n">rule</span><span class="o">.</span><span class="n">text</span><span class="p">[:</span><span class="mi">110</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span data-line="1111">        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"         </span><span class="si">{</span><span class="n">v</span><span class="o">.</span><span class="n">rule</span><span class="o">.</span><span class="n">source</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span data-line="1112">        <span class="k">if</span> <span class="n">v</span><span class="o">.</span><span class="n">rule</span><span class="o">.</span><span class="n">overrides</span><span class="p">:</span>
+</span><span data-line="1113">            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"         overrides </span><span class="si">{</span><span class="n">v</span><span class="o">.</span><span class="n">rule</span><span class="o">.</span><span class="n">core</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">v</span><span class="o">.</span><span class="n">rule</span><span class="o">.</span><span class="n">overrides</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span data-line="1114">        <span class="k">for</span> <span class="n">o</span> <span class="ow">in</span> <span class="n">v</span><span class="o">.</span><span class="n">rule</span><span class="o">.</span><span class="n">overridden_by</span><span class="p">:</span>
+</span><span data-line="1115">            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"         overridden by </span><span class="si">{</span><span class="n">o</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span data-line="1116">    <span class="k">if</span> <span class="n">v</span><span class="o">.</span><span class="n">loaded</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="1117">        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"loaded:  </span><span class="si">{</span><span class="s1">'yes'</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="n">v</span><span class="o">.</span><span class="n">loaded</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="s1">'no'</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span data-line="1118">    <span class="nb">print</span><span class="p">(</span><span class="s2">"next:    "</span> <span class="o">+</span> <span class="n">v</span><span class="o">.</span><span class="n">proposal</span><span class="p">)</span>
+</span><span data-line="1119">    <span class="nb">print</span><span class="p">(</span><span class="s2">"candidates: "</span> <span class="o">+</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">o</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">s</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">o</span><span class="p">,</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">v</span><span class="o">.</span><span class="n">candidates</span><span class="p">))</span></div>
+
+</span><span data-line="1120">
+</span><span data-line="1121">
+<div class="viewcode-block" id="triage_notes">
+<a class="viewcode-back" href="../../_autosummary/opsward.cli.html#opsward.cli.triage_notes">[docs]</a>
+</span><span data-line="1122"><span class="k">def</span><span class="w"> </span><span class="nf">triage_notes</span><span class="p">(</span>
+</span><span data-line="1123">    <span class="n">notes</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+</span><span data-line="1124">    <span class="o">*</span><span class="n">roots</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+</span><span data-line="1125">    <span class="n">text_field</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"text"</span><span class="p">,</span>
+</span><span data-line="1126">    <span class="n">loaded</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+</span><span data-line="1127">    <span class="n">settings</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+</span><span data-line="1128">    <span class="nb">format</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"text"</span><span class="p">,</span>
+</span><span data-line="1129"><span class="p">):</span>
+</span><span data-line="1130"><span class="w">    </span><span class="sd">"""Triage every note in NOTES (a JSON-lines file or a folder) and summarise: verdicts, owners hit, notes nothing covers.</span>
+</span><span data-line="1131">
+</span><span data-line="1132"><span class="sd">    Prints note ids, never note text (a note may quote a client).</span>
+</span><span data-line="1133">
+</span><span data-line="1134"><span class="sd">    :param notes: a JSON-lines file, or a folder of .jsonl / .json notes</span>
+</span><span data-line="1135"><span class="sd">    :param roots: skill folders or instruction files, each `path` or `path:layer`</span>
+</span><span data-line="1136"><span class="sd">    :param text_field: the field holding each note's text</span>
+</span><span data-line="1137"><span class="sd">    :param loaded: comma-separated skills loaded in every session (rarely known; leave empty)</span>
+</span><span data-line="1138"><span class="sd">    :param settings: a triage settings file</span>
+</span><span data-line="1139"><span class="sd">    :param format: text or json</span>
+</span><span data-line="1140"><span class="sd">    """</span>
+</span><span data-line="1141">    <span class="kn">from</span><span class="w"> </span><span class="nn">opsward.triage</span><span class="w"> </span><span class="kn">import</span> <span class="n">coverage</span><span class="p">,</span> <span class="n">read_notes</span>
+</span><span data-line="1142">
+</span><span data-line="1143">    <span class="n">conf</span><span class="p">,</span> <span class="n">rts</span> <span class="o">=</span> <span class="n">_triage_setup</span><span class="p">(</span><span class="n">roots</span><span class="p">,</span> <span class="n">settings</span><span class="p">)</span>
+</span><span data-line="1144">    <span class="n">report</span> <span class="o">=</span> <span class="n">coverage</span><span class="p">(</span>
+</span><span data-line="1145">        <span class="n">read_notes</span><span class="p">(</span><span class="n">notes</span><span class="p">,</span> <span class="n">text_field</span><span class="o">=</span><span class="n">text_field</span><span class="p">),</span> <span class="n">roots</span><span class="o">=</span><span class="n">rts</span><span class="p">,</span> <span class="o">**</span><span class="n">_triage_kwargs</span><span class="p">(</span><span class="n">conf</span><span class="p">,</span> <span class="n">loaded</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span>
+</span><span data-line="1146">    <span class="p">)</span>
+</span><span data-line="1147">    <span class="k">if</span> <span class="nb">format</span> <span class="o">==</span> <span class="s2">"json"</span><span class="p">:</span>
+</span><span data-line="1148">        <span class="nb">print</span><span class="p">(</span><span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">report</span><span class="p">,</span> <span class="n">indent</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="nb">str</span><span class="p">))</span>
+</span><span data-line="1149">        <span class="k">return</span>
+</span><span data-line="1150">    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">report</span><span class="p">[</span><span class="s1">'notes'</span><span class="p">]</span><span class="si">}</span><span class="s2"> notes: "</span> <span class="o">+</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">k</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">v</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">report</span><span class="p">[</span><span class="s2">"verdicts"</span><span class="p">]</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">v</span><span class="p">))</span>
+</span><span data-line="1151">    <span class="k">for</span> <span class="n">owner</span><span class="p">,</span> <span class="n">n</span> <span class="ow">in</span> <span class="nb">list</span><span class="p">(</span><span class="n">report</span><span class="p">[</span><span class="s2">"owners"</span><span class="p">]</span><span class="o">.</span><span class="n">items</span><span class="p">())[:</span><span class="mi">10</span><span class="p">]:</span>
+</span><span data-line="1152">        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  </span><span class="si">{</span><span class="n">n</span><span class="si">:</span><span class="s2">3d</span><span class="si">}</span><span class="s2">  </span><span class="si">{</span><span class="n">owner</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span data-line="1153">    <span class="k">if</span> <span class="n">report</span><span class="p">[</span><span class="s2">"uncovered"</span><span class="p">]:</span>
+</span><span data-line="1154">        <span class="nb">print</span><span class="p">(</span><span class="s2">"No skill owns: "</span> <span class="o">+</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">map</span><span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="n">report</span><span class="p">[</span><span class="s2">"uncovered"</span><span class="p">])))</span></div>
+
+</span><span data-line="1155">
+</span><span data-line="1156">
+<div class="viewcode-block" id="overlap">
+<a class="viewcode-back" href="../../_autosummary/opsward.cli.html#opsward.cli.overlap">[docs]</a>
+</span><span data-line="1157"><span class="k">def</span><span class="w"> </span><span class="nf">overlap</span><span class="p">(</span><span class="o">*</span><span class="n">roots</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">min_share</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.35</span><span class="p">,</span> <span class="n">settings</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">):</span>
+</span><span data-line="1158"><span class="w">    </span><span class="sd">"""Skill pairs whose descriptions share most of their subject words: candidates for routing confusion.</span>
+</span><span data-line="1159">
+</span><span data-line="1160"><span class="sd">    :param roots: skill folders, each `path` or `path:layer`</span>
+</span><span data-line="1161"><span class="sd">    :param min_share: the smallest IDF-weighted share to report</span>
+</span><span data-line="1162"><span class="sd">    :param settings: a triage settings file</span>
+</span><span data-line="1163"><span class="sd">    """</span>
+</span><span data-line="1164">    <span class="kn">from</span><span class="w"> </span><span class="nn">opsward.triage</span><span class="w"> </span><span class="kn">import</span> <span class="n">overlap</span> <span class="k">as</span> <span class="n">_overlap</span>
+</span><span data-line="1165">
+</span><span data-line="1166">    <span class="n">_</span><span class="p">,</span> <span class="n">rts</span> <span class="o">=</span> <span class="n">_triage_setup</span><span class="p">(</span><span class="n">roots</span><span class="p">,</span> <span class="n">settings</span><span class="p">)</span>
+</span><span data-line="1167">    <span class="n">pairs</span> <span class="o">=</span> <span class="n">_overlap</span><span class="p">(</span><span class="n">roots</span><span class="o">=</span><span class="n">rts</span><span class="p">,</span> <span class="n">min_share</span><span class="o">=</span><span class="n">min_share</span><span class="p">)</span>
+</span><span data-line="1168">    <span class="k">if</span> <span class="ow">not</span> <span class="n">pairs</span><span class="p">:</span>
+</span><span data-line="1169">        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"No skill pair shares </span><span class="si">{</span><span class="n">min_share</span><span class="si">:</span><span class="s2">.0%</span><span class="si">}</span><span class="s2"> of its description words."</span><span class="p">)</span>
+</span><span data-line="1170">    <span class="k">for</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">,</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">pairs</span><span class="p">:</span>
+</span><span data-line="1171">        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">s</span><span class="si">:</span><span class="s2">4.2f</span><span class="si">}</span><span class="s2">  </span><span class="si">{</span><span class="n">a</span><span class="si">}</span><span class="s2">  &lt;-&gt;  </span><span class="si">{</span><span class="n">b</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span></div>
+
+</span><span data-line="1172">
+</span><span data-line="1173">
+</span><span data-line="1174"><span class="k">def</span><span class="w"> </span><span class="nf">_store</span><span class="p">(</span><span class="n">settings</span><span class="p">,</span> <span class="n">store</span><span class="p">):</span>
+</span><span data-line="1175">    <span class="kn">from</span><span class="w"> </span><span class="nn">opsward.triage</span><span class="w"> </span><span class="kn">import</span> <span class="n">ProposalStore</span><span class="p">,</span> <span class="n">load_settings</span>
+</span><span data-line="1176">
+</span><span data-line="1177">    <span class="n">conf</span> <span class="o">=</span> <span class="n">load_settings</span><span class="p">(</span><span class="n">settings</span> <span class="ow">or</span> <span class="kc">None</span><span class="p">)</span>
+</span><span data-line="1178">    <span class="n">path</span> <span class="o">=</span> <span class="n">store</span> <span class="ow">or</span> <span class="n">conf</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"proposals"</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">"~/.local/share/opsward/proposals.jsonl"</span>
+</span><span data-line="1179">    <span class="k">return</span> <span class="n">ProposalStore</span><span class="p">(</span>
+</span><span data-line="1180">        <span class="n">path</span><span class="p">,</span> <span class="n">approvers</span><span class="o">=</span><span class="n">conf</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"approvers"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{},</span> <span class="n">overriders</span><span class="o">=</span><span class="n">conf</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"overriders"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">()</span>
+</span><span data-line="1181">    <span class="p">)</span>
+</span><span data-line="1182">
+</span><span data-line="1183">
+<div class="viewcode-block" id="proposals_ls">
+<a class="viewcode-back" href="../../_autosummary/opsward.cli.html#opsward.cli.proposals_ls">[docs]</a>
+</span><span data-line="1184"><span class="k">def</span><span class="w"> </span><span class="nf">proposals_ls</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="nb">all</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span> <span class="n">store</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span> <span class="n">settings</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span> <span class="nb">format</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"text"</span><span class="p">):</span>
+</span><span data-line="1185"><span class="w">    </span><span class="sd">"""The proposals waiting on a person's decision (--all: every proposal).</span>
+</span><span data-line="1186">
+</span><span data-line="1187"><span class="sd">    :param all: include decided ones</span>
+</span><span data-line="1188"><span class="sd">    :param store: the proposals file (default: the settings' `proposals`, else ~/.local/share/opsward/proposals.jsonl)</span>
+</span><span data-line="1189"><span class="sd">    :param settings: a triage settings file</span>
+</span><span data-line="1190"><span class="sd">    :param format: text or json</span>
+</span><span data-line="1191"><span class="sd">    """</span>
+</span><span data-line="1192">    <span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">asdict</span>
+</span><span data-line="1193">
+</span><span data-line="1194">    <span class="n">st</span> <span class="o">=</span> <span class="n">_store</span><span class="p">(</span><span class="n">settings</span><span class="p">,</span> <span class="n">store</span><span class="p">)</span>
+</span><span data-line="1195">    <span class="n">items</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">st</span><span class="p">)</span> <span class="k">if</span> <span class="nb">all</span> <span class="k">else</span> <span class="n">st</span><span class="o">.</span><span class="n">pending</span><span class="p">()</span>
+</span><span data-line="1196">    <span class="k">if</span> <span class="nb">format</span> <span class="o">==</span> <span class="s2">"json"</span><span class="p">:</span>
+</span><span data-line="1197">        <span class="nb">print</span><span class="p">(</span><span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">([</span><span class="n">asdict</span><span class="p">(</span><span class="n">p</span><span class="p">)</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">items</span><span class="p">],</span> <span class="n">indent</span><span class="o">=</span><span class="mi">2</span><span class="p">))</span>
+</span><span data-line="1198">        <span class="k">return</span>
+</span><span data-line="1199">    <span class="k">if</span> <span class="ow">not</span> <span class="n">items</span><span class="p">:</span>
+</span><span data-line="1200">        <span class="nb">print</span><span class="p">(</span><span class="s2">"No proposals waiting."</span> <span class="k">if</span> <span class="ow">not</span> <span class="nb">all</span> <span class="k">else</span> <span class="s2">"No proposals."</span><span class="p">)</span>
+</span><span data-line="1201">    <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">items</span><span class="p">:</span>
+</span><span data-line="1202">        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">p</span><span class="o">.</span><span class="n">id</span><span class="si">}</span><span class="s2">  </span><span class="si">{</span><span class="n">p</span><span class="o">.</span><span class="n">status</span><span class="si">:</span><span class="s2">9</span><span class="si">}</span><span class="s2">  </span><span class="si">{</span><span class="n">p</span><span class="o">.</span><span class="n">kind</span><span class="si">:</span><span class="s2">9</span><span class="si">}</span><span class="s2">  </span><span class="si">{</span><span class="n">p</span><span class="o">.</span><span class="n">target</span><span class="si">}</span><span class="s2"> [</span><span class="si">{</span><span class="n">p</span><span class="o">.</span><span class="n">layer</span><span class="si">}</span><span class="s2">]  -&gt; </span><span class="si">{</span><span class="n">p</span><span class="o">.</span><span class="n">approver</span><span class="w"> </span><span class="ow">or</span><span class="w"> </span><span class="s1">'?'</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span data-line="1203">        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"       </span><span class="si">{</span><span class="n">p</span><span class="o">.</span><span class="n">text</span><span class="p">[:</span><span class="mi">110</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span></div>
+
+</span><span data-line="1204">
+</span><span data-line="1205">
+<div class="viewcode-block" id="proposals_add">
+<a class="viewcode-back" href="../../_autosummary/opsward.cli.html#opsward.cli.proposals_add">[docs]</a>
+</span><span data-line="1206"><span class="k">def</span><span class="w"> </span><span class="nf">proposals_add</span><span class="p">(</span>
+</span><span data-line="1207">    <span class="n">kind</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+</span><span data-line="1208">    <span class="n">target</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+</span><span data-line="1209">    <span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+</span><span data-line="1210">    <span class="o">*</span><span class="p">,</span>
+</span><span data-line="1211">    <span class="n">layer</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+</span><span data-line="1212">    <span class="n">evidence</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+</span><span data-line="1213">    <span class="n">store</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+</span><span data-line="1214">    <span class="n">settings</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+</span><span data-line="1215"><span class="p">):</span>
+</span><span data-line="1216"><span class="w">    </span><span class="sd">"""Record a proposed change (KIND: content, routing, new-skill, rung-up, pattern) to TARGET, for a person to decide.</span>
+</span><span data-line="1217">
+</span><span data-line="1218"><span class="sd">    :param kind: content, routing, new-skill, rung-up, or pattern (a rule kept as data)</span>
+</span><span data-line="1219"><span class="sd">    :param target: the skill or file to change</span>
+</span><span data-line="1220"><span class="sd">    :param text: the proposed rule or change (invented examples only)</span>
+</span><span data-line="1221"><span class="sd">    :param layer: where it belongs: core when statable without naming the client, else the client's layer (default: the layer of the root holding TARGET, else core)</span>
+</span><span data-line="1222"><span class="sd">    :param evidence: comma-separated note ids, transcript ids or links (never a note's text)</span>
+</span><span data-line="1223"><span class="sd">    :param store: the proposals file</span>
+</span><span data-line="1224"><span class="sd">    :param settings: a triage settings file</span>
+</span><span data-line="1225"><span class="sd">    """</span>
+</span><span data-line="1226">    <span class="kn">from</span><span class="w"> </span><span class="nn">opsward.triage</span><span class="w"> </span><span class="kn">import</span> <span class="n">Proposal</span><span class="p">,</span> <span class="n">layer_of</span>
+</span><span data-line="1227">
+</span><span data-line="1228">    <span class="n">st</span> <span class="o">=</span> <span class="n">_store</span><span class="p">(</span><span class="n">settings</span><span class="p">,</span> <span class="n">store</span><span class="p">)</span>
+</span><span data-line="1229">    <span class="k">if</span> <span class="ow">not</span> <span class="n">layer</span><span class="p">:</span>
+</span><span data-line="1230">        <span class="n">_</span><span class="p">,</span> <span class="n">rts</span> <span class="o">=</span> <span class="n">_triage_setup</span><span class="p">((),</span> <span class="n">settings</span><span class="p">)</span>
+</span><span data-line="1231">        <span class="n">layer</span> <span class="o">=</span> <span class="n">layer_of</span><span class="p">(</span><span class="n">target</span><span class="p">,</span> <span class="n">rts</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">"core"</span>
+</span><span data-line="1232">    <span class="n">ev</span> <span class="o">=</span> <span class="p">[</span><span class="n">e</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="k">for</span> <span class="n">e</span> <span class="ow">in</span> <span class="n">evidence</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">","</span><span class="p">)</span> <span class="k">if</span> <span class="n">e</span><span class="o">.</span><span class="n">strip</span><span class="p">()]</span>
+</span><span data-line="1233">    <span class="k">try</span><span class="p">:</span>
+</span><span data-line="1234">        <span class="n">p</span> <span class="o">=</span> <span class="n">st</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">Proposal</span><span class="p">(</span><span class="n">kind</span><span class="p">,</span> <span class="n">target</span><span class="p">,</span> <span class="n">layer</span><span class="p">,</span> <span class="n">text</span><span class="p">,</span> <span class="n">evidence</span><span class="o">=</span><span class="n">ev</span><span class="p">))</span>
+</span><span data-line="1235">    <span class="k">except</span> <span class="ne">ValueError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+</span><span data-line="1236">        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Error: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">file</span><span class="o">=</span><span class="n">sys</span><span class="o">.</span><span class="n">stderr</span><span class="p">)</span>
+</span><span data-line="1237">        <span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+</span><span data-line="1238">    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">p</span><span class="o">.</span><span class="n">id</span><span class="si">}</span><span class="s2"> proposed, waiting on </span><span class="si">{</span><span class="n">p</span><span class="o">.</span><span class="n">approver</span><span class="w"> </span><span class="ow">or</span><span class="w"> </span><span class="s1">'nobody: set an approver for this layer in the settings'</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span></div>
+
+</span><span data-line="1239">
+</span><span data-line="1240">
+<div class="viewcode-block" id="proposals_decide">
+<a class="viewcode-back" href="../../_autosummary/opsward.cli.html#opsward.cli.proposals_decide">[docs]</a>
+</span><span data-line="1241"><span class="k">def</span><span class="w"> </span><span class="nf">proposals_decide</span><span class="p">(</span>
+</span><span data-line="1242">    <span class="n">pid</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+</span><span data-line="1243">    <span class="n">status</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+</span><span data-line="1244">    <span class="o">*</span><span class="p">,</span>
+</span><span data-line="1245">    <span class="n">by</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+</span><span data-line="1246">    <span class="n">reason</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+</span><span data-line="1247">    <span class="n">applied_in</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+</span><span data-line="1248">    <span class="n">override</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+</span><span data-line="1249">    <span class="n">store</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+</span><span data-line="1250">    <span class="n">settings</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+</span><span data-line="1251"><span class="p">):</span>
+</span><span data-line="1252"><span class="w">    </span><span class="sd">"""Record a person's decision on proposal PID: approved, rejected, withdrawn; or applied (with --applied-in).</span>
+</span><span data-line="1253">
+</span><span data-line="1254"><span class="sd">    Approving or rejecting is the recorded approver's: --by must name them, or --override with a --reason.</span>
+</span><span data-line="1255">
+</span><span data-line="1256"><span class="sd">    :param pid: the proposal's id</span>
+</span><span data-line="1257"><span class="sd">    :param status: approved, rejected, withdrawn or applied</span>
+</span><span data-line="1258"><span class="sd">    :param by: who decided (required)</span>
+</span><span data-line="1259"><span class="sd">    :param reason: why, in a line</span>
+</span><span data-line="1260"><span class="sd">    :param applied_in: where an approved change landed (a PR, a commit, a version)</span>
+</span><span data-line="1261"><span class="sd">    :param override: decide in the approver's place (needs --reason; kept in the record)</span>
+</span><span data-line="1262"><span class="sd">    :param store: the proposals file</span>
+</span><span data-line="1263"><span class="sd">    :param settings: a triage settings file</span>
+</span><span data-line="1264"><span class="sd">    """</span>
+</span><span data-line="1265">    <span class="n">st</span> <span class="o">=</span> <span class="n">_store</span><span class="p">(</span><span class="n">settings</span><span class="p">,</span> <span class="n">store</span><span class="p">)</span>
+</span><span data-line="1266">    <span class="k">try</span><span class="p">:</span>
+</span><span data-line="1267">        <span class="n">p</span> <span class="o">=</span> <span class="n">st</span><span class="o">.</span><span class="n">decide</span><span class="p">(</span><span class="n">pid</span><span class="p">,</span> <span class="n">status</span><span class="p">,</span> <span class="n">by</span><span class="o">=</span><span class="n">by</span><span class="p">,</span> <span class="n">reason</span><span class="o">=</span><span class="n">reason</span><span class="p">,</span> <span class="n">applied_in</span><span class="o">=</span><span class="n">applied_in</span><span class="p">,</span> <span class="n">override</span><span class="o">=</span><span class="n">override</span><span class="p">)</span>
+</span><span data-line="1268">    <span class="k">except</span> <span class="p">(</span><span class="ne">KeyError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">)</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+</span><span data-line="1269">        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Error: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">file</span><span class="o">=</span><span class="n">sys</span><span class="o">.</span><span class="n">stderr</span><span class="p">)</span>
+</span><span data-line="1270">        <span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+</span><span data-line="1271">    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">p</span><span class="o">.</span><span class="n">id</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">p</span><span class="o">.</span><span class="n">status</span><span class="si">}</span><span class="s2"> by </span><span class="si">{</span><span class="n">p</span><span class="o">.</span><span class="n">decided_by</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span></div>
+
+</span><span data-line="1272">
+</span><span data-line="1273">
+</span><span data-line="1274"><span class="c1"># The SSOT of the CLI surface: a name -&gt; command mapping, with nested groups.</span>
+</span><span data-line="1275"><span class="n">_dispatch_funcs</span> <span class="o">=</span> <span class="p">{</span>
+</span><span data-line="1276">    <span class="s2">"diagnose"</span><span class="p">:</span> <span class="n">diagnose</span><span class="p">,</span>
+</span><span data-line="1277">    <span class="s2">"generate"</span><span class="p">:</span> <span class="n">generate</span><span class="p">,</span>
+</span><span data-line="1278">    <span class="s2">"maintain"</span><span class="p">:</span> <span class="n">maintain</span><span class="p">,</span>
+</span><span data-line="1279">    <span class="s2">"recommend"</span><span class="p">:</span> <span class="n">recommend</span><span class="p">,</span>
+</span><span data-line="1280">    <span class="s2">"install-skills"</span><span class="p">:</span> <span class="n">install_skills</span><span class="p">,</span>
+</span><span data-line="1281">    <span class="s2">"find"</span><span class="p">:</span> <span class="n">find</span><span class="p">,</span>
+</span><span data-line="1282">    <span class="s2">"fleet"</span><span class="p">:</span> <span class="n">fleet</span><span class="p">,</span>
+</span><span data-line="1283">    <span class="s2">"lint"</span><span class="p">:</span> <span class="n">lint</span><span class="p">,</span>
+</span><span data-line="1284">    <span class="s2">"portability"</span><span class="p">:</span> <span class="n">portability</span><span class="p">,</span>
+</span><span data-line="1285">    <span class="s2">"eval"</span><span class="p">:</span> <span class="n">eval_</span><span class="p">,</span>
+</span><span data-line="1286">    <span class="s2">"weekly"</span><span class="p">:</span> <span class="n">weekly</span><span class="p">,</span>
+</span><span data-line="1287">    <span class="s2">"memory-audit"</span><span class="p">:</span> <span class="n">memory_audit</span><span class="p">,</span>
+</span><span data-line="1288">    <span class="s2">"roster"</span><span class="p">:</span> <span class="n">roster</span><span class="p">,</span>
+</span><span data-line="1289">    <span class="s2">"rules"</span><span class="p">:</span> <span class="n">rules</span><span class="p">,</span>
+</span><span data-line="1290">    <span class="s2">"triage"</span><span class="p">:</span> <span class="n">triage</span><span class="p">,</span>
+</span><span data-line="1291">    <span class="s2">"triage-notes"</span><span class="p">:</span> <span class="n">triage_notes</span><span class="p">,</span>
+</span><span data-line="1292">    <span class="s2">"overlap"</span><span class="p">:</span> <span class="n">overlap</span><span class="p">,</span>
+</span><span data-line="1293">    <span class="s2">"proposals"</span><span class="p">:</span> <span class="p">{</span>
+</span><span data-line="1294">        <span class="s2">"ls"</span><span class="p">:</span> <span class="n">proposals_ls</span><span class="p">,</span>
+</span><span data-line="1295">        <span class="s2">"add"</span><span class="p">:</span> <span class="n">proposals_add</span><span class="p">,</span>
+</span><span data-line="1296">        <span class="s2">"decide"</span><span class="p">:</span> <span class="n">proposals_decide</span><span class="p">,</span>
+</span><span data-line="1297">    <span class="p">},</span>
+</span><span data-line="1298">    <span class="s2">"decision"</span><span class="p">:</span> <span class="p">[</span><span class="n">new</span><span class="p">,</span> <span class="n">note</span><span class="p">],</span>
+</span><span data-line="1299">    <span class="s2">"cards"</span><span class="p">:</span> <span class="p">{</span>
+</span><span data-line="1300">        <span class="s2">"ls"</span><span class="p">:</span> <span class="n">cards_ls</span><span class="p">,</span>
+</span><span data-line="1301">        <span class="s2">"check"</span><span class="p">:</span> <span class="n">cards_check</span><span class="p">,</span>
+</span><span data-line="1302">        <span class="s2">"render"</span><span class="p">:</span> <span class="n">cards_render</span><span class="p">,</span>
+</span><span data-line="1303">        <span class="s2">"ack"</span><span class="p">:</span> <span class="n">cards_ack</span><span class="p">,</span>
+</span><span data-line="1304">    <span class="p">},</span>
+</span><span data-line="1305"><span class="p">}</span>
 </span></pre></div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
@@ -1262,7 +1554,7 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </footer>
-      <script src="../../_static/documentation_options.js?v=6eb1e6b8"></script>
+      <script src="../../_static/documentation_options.js?v=cac962a1"></script>
       <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>

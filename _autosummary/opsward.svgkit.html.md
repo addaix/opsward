@@ -78,7 +78,7 @@ comes with an icon and a word, never alone.
 Custom properties are named `--opsward-<token>`, so a page that inlines a card can
 theme it on purpose without its own `--bg` restyling the card by accident.
 
-### opsward.svgkit.caps(x, y, s, , size, cls, anchor=None)
+### opsward.svgkit.caps(x, y, s, `*`, size, cls, anchor=None)
 
 A capitals label (700, tracked); `anchor` is `start`, `middle` or `end`.
 
@@ -101,7 +101,7 @@ The tracking follows every letter, the last one too (as SVG’s `letter-spacing`
 * **Return type:**
   [`float`](https://docs.python.org/3/builtins/functions.html#float)
 
-### opsward.svgkit.chips(items, x0, y0, width, , size=15, note_size=13, h=28, gap=6, pad=10, face='mono', center=False)
+### opsward.svgkit.chips(items, x0, y0, width, `*`, size=15, note_size=13, h=28, gap=6, pad=10, face='mono', center=False)
 
 Chips laid left to right, wrapping; an item is a name or `{name, note}`.
 
@@ -120,7 +120,7 @@ Escape for XML text or attributes, dropping characters XML 1.0 forbids.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### opsward.svgkit.fit_size(text, width, size, , face='mono', weight=700, floor=0.6, caps=False)
+### opsward.svgkit.fit_size(text, width, size, `*`, face='mono', weight=700, floor=0.6, caps=False)
 
 The largest size up to `size` (down to `floor` of it) at which `text` fits.
 
@@ -137,7 +137,7 @@ True
 * **Return type:**
   [`float`](https://docs.python.org/3/builtins/functions.html#float)
 
-### opsward.svgkit.icon(name, x, y, size, cls, , icons=None)
+### opsward.svgkit.icon(name, x, y, size, cls, `*`, icons=None)
 
 A 24x24 stroke icon drawn at `size`; `icons` (name to inner SVG) is merged over [`ICONS`](#opsward.svgkit.ICONS).
 
@@ -162,7 +162,7 @@ Text content with `backticked` spans set in mono.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### opsward.svgkit.style_block(scope, , tokens={'dark': {'bg': '#121315', 'border': '#2b2c31', 'chip': '#191a1d', 'fg': '#ececef', 'mut': '#a3a4ae', 'soft': '#1c1d21', 'strong': '#6e6f7a'}, 'light': {'bg': '#fcfcfb', 'border': '#e3e3e7', 'chip': '#ffffff', 'fg': '#17181b', 'mut': '#5c5d66', 'soft': '#f1f1f3', 'strong': '#8b8c96'}})
+### opsward.svgkit.style_block(scope, `*`, tokens={'dark': {'bg': '#121315', 'border': '#2b2c31', 'chip': '#191a1d', 'fg': '#ececef', 'mut': '#a3a4ae', 'soft': '#1c1d21', 'strong': '#6e6f7a'}, 'light': {'bg': '#fcfcfb', 'border': '#e3e3e7', 'chip': '#ffffff', 'fg': '#17181b', 'mut': '#5c5d66', 'soft': '#f1f1f3', 'strong': '#8b8c96'}})
 
 The `<style>` element: every rule under `.{scope}`, the root’s class.
 
@@ -192,7 +192,7 @@ True
 * **Return type:**
   [`float`](https://docs.python.org/3/builtins/functions.html#float)
 
-### opsward.svgkit.thumb(name, kind, , parts=(), size=120, scope='pc')
+### opsward.svgkit.thumb(name, kind, `*`, parts=(), size=120, scope='pc')
 
 A square thumbnail: a kind-tinted tile with the kind’s icon and word, and the name.
 

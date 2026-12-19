@@ -106,7 +106,7 @@ name -> (validator, is-it-available).
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
-### opsward.lint.lint(scan_result, , validators='auto')
+### opsward.lint.lint(scan_result, `*`, validators='auto')
 
 Every spec/config violation in the scanned project, skills first, then hooks.
 

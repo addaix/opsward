@@ -1,6 +1,6 @@
 # opsward.generate
 
-### opsward.generate(scan_result, , agents_md=False, hooks=False)
+### opsward.generate(scan_result, `*`, agents_md=False, hooks=False)
 
 Determine which artifacts are missing, render templates, return files to create.
 

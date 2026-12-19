@@ -87,7 +87,7 @@ The ADRs a scan found (`ScanResult.decisions`), numbered files only.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`DocSpec`](opsward.base.html.md#opsward.base.DocSpec)]
 
-### opsward.decisions.log_append(decisions_dir, text, , date=None)
+### opsward.decisions.log_append(decisions_dir, text, `*`, date=None)
 
 The log file and the full content it should hold after appending *text*.
 
@@ -99,7 +99,7 @@ caller writes; this does not.
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
-### opsward.decisions.log_entry(text, , date=None)
+### opsward.decisions.log_entry(text, `*`, date=None)
 
 One Y-statement line for `decisions/log.md`.
 
@@ -111,7 +111,7 @@ One Y-statement line for `decisions/log.md`.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### opsward.decisions.new_adr(decisions_dir, title, , status='Proposed', date=None, evidence='')
+### opsward.decisions.new_adr(decisions_dir, title, `*`, status='Proposed', date=None, evidence='')
 
 The next numbered ADR for *title*, rendered from the `adr.md` template.
 

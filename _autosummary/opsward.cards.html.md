@@ -92,7 +92,7 @@ Where one card stands against its primitive.
 
 The JSON Schema keywords the built-in validator implements; the schema may use no other.
 
-### opsward.cards.ack_card(card, , today=None, render=None)
+### opsward.cards.ack_card(card, `*`, today=None, render=None)
 
 Record that the card holds for its primitive as it is now, write the JSON back,
 and redraw the SVG (its footer shows the date). Raises `ValueError` on an invalid
@@ -163,7 +163,7 @@ The card’s JSON with `_path` set; a file that is not a JSON object loads as
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### opsward.cards.render_card_file(card, , render=None)
+### opsward.cards.render_card_file(card, `*`, render=None)
 
 Write the card’s SVG beside its JSON and return its path.
 

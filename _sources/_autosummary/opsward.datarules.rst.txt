@@ -1,0 +1,23 @@
+opsward.datarules
+=================
+
+.. automodule:: opsward.datarules
+
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      behaviour_diff
+      check
+      load_rules
+      plain
+      reads
+      save_rules
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      PatternRule
+   

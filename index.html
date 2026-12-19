@@ -74,6 +74,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l4"><a class="reference internal" href="_autosummary/opsward.data.templates.html">opsward.data.templates</a></li>
 </ul>
 </li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/opsward.datarules.html">opsward.datarules</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/opsward.decisions.html">opsward.decisions</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/opsward.discover.html">opsward.discover</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/opsward.evals.html">opsward.evals</a></li>
@@ -93,6 +94,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/opsward.subagents.html">opsward.subagents</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/opsward.svgcard.html">opsward.svgcard</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/opsward.svgkit.html">opsward.svgkit</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/opsward.triage.html">opsward.triage</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/opsward.util.html">opsward.util</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/opsward.weekly.html">opsward.weekly</a></li>
 </ul>
@@ -120,6 +122,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#fleet">Fleet</a></li>
 <li><a class="reference internal" href="#weekly-look">Weekly look</a></li>
 <li><a class="reference internal" href="#memory-audit">Memory audit</a></li>
+<li><a class="reference internal" href="#skill-triage-which-skill-should-have-caught-it">Skill triage: which skill should have caught it</a></li>
 <li><a class="reference internal" href="#skills-as-subagents">Skills as subagents</a></li>
 <li><a class="reference internal" href="#primitive-cards">Primitive cards</a></li>
 <li><a class="reference internal" href="#output-formats">Output Formats</a></li>
@@ -277,6 +280,19 @@ skill templates, and agents — only what’s missing, never overwrites existing
 </span></pre></div>
 </div>
 <p>The scope test is a heuristic (it looks for habit wording and for the project’s own name). In Python, <code class="docutils literal notranslate"><span class="pre">opsward.memory_audit.audit(classify=...)</span></code> takes a judge instead, and <code class="docutils literal notranslate"><span class="pre">similarity=</span></code> takes another duplicate measure.</p>
+</section>
+<section id="skill-triage-which-skill-should-have-caught-it">
+<h3>Skill triage: which skill should have caught it<a class="headerlink" href="#skill-triage-which-skill-should-have-caught-it" title="Link to this heading">#</a></h3>
+<p>When someone notes a problem (a person’s “that’s wrong”, a failed check, a review finding), <code class="docutils literal notranslate"><span class="pre">opsward</span> <span class="pre">triage</span></code> traces it to the instruction that should have prevented it, over any set of instruction roots (skill folders, <code class="docutils literal notranslate"><span class="pre">CLAUDE.md</span></code> / <code class="docutils literal notranslate"><span class="pre">AGENTS.md</span></code> files), each labelled with a layer (<code class="docutils literal notranslate"><span class="pre">core</span></code>, a client’s name). It answers with a verdict: <code class="docutils literal notranslate"><span class="pre">coverage</span></code> (no skill owns the subject), <code class="docutils literal notranslate"><span class="pre">content</span></code> (the owner holds no rule about it), <code class="docutils literal notranslate"><span class="pre">routing</span></code> (the rule exists, its skill was not loaded), <code class="docutils literal notranslate"><span class="pre">adherence</span></code> (loaded, held the rule, not followed: move it up a rung, to a check or a hook, rather than repeat it), or <code class="docutils literal notranslate"><span class="pre">unknown-routing</span></code> (no evidence of what was loaded). It suggests only; a person decides, and the decision is recorded.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">opsward<span class="w"> </span>rules<span class="w"> </span><span class="s2">"opening hours"</span><span class="w"> </span>~/.claude/skills:core<span class="w"> </span>./client-skills:acme<span class="w">   </span><span class="c1"># do we have a rule about X?</span>
+</span><span data-line="2">opsward<span class="w"> </span>triage<span class="w"> </span><span class="s2">"the plan put a museum visit at 2 a.m."</span><span class="w"> </span>--transcript<span class="w"> </span>session.jsonl
+</span><span data-line="3">opsward<span class="w"> </span>triage-notes<span class="w"> </span>notes.jsonl<span class="w"> </span>--format<span class="w"> </span>json<span class="w">      </span><span class="c1"># verdicts over many notes: ids only, never their text</span>
+</span><span data-line="4">opsward<span class="w"> </span>overlap<span class="w"> </span>~/.claude/skills<span class="w">                    </span><span class="c1"># descriptions that share most words: routing confusion</span>
+</span><span data-line="5">opsward<span class="w"> </span>proposals<span class="w"> </span>add<span class="w"> </span>content<span class="w"> </span>temporal-reasoning<span class="w"> </span><span class="s2">"Opening hours bound every visit."</span><span class="w"> </span>--layer<span class="w"> </span>core
+</span><span data-line="6">opsward<span class="w"> </span>proposals<span class="w"> </span>decide<span class="w"> </span>P0001<span class="w"> </span>approved<span class="w"> </span>--by<span class="w"> </span>&lt;who&gt;<span class="w">  </span><span class="c1"># then ls, applied --applied-in &lt;PR or version&gt;</span>
+</span></pre></div>
+</div>
+<p>Rules are the list items, paragraphs and table rows inside the files (toolery’s <code class="docutils literal notranslate"><span class="pre">rules</span></code> harvester), matched by BM25; scores are the IDF-weighted share of the note’s subject words a rule or a skill holds. A client skill that declares <code class="docutils literal notranslate"><span class="pre">metadata:</span> <span class="pre">{specialises:</span> <span class="pre">&lt;core&gt;}</span></code> and says <code class="docutils literal notranslate"><span class="pre">Overrides</span> <span class="pre">TR-3:</span> <span class="pre">...</span></code> is linked to the core rule it replaces. The same proposals store governs rules kept as data: <code class="docutils literal notranslate"><span class="pre">opsward.datarules</span></code> keeps a parser’s patterns as a plain-words description with positive and negative examples (the regex stored, never shown), checks them, and diffs two rule sets over a corpus (what would now be read, what would no longer be), so an approver decides from sentences and examples (proposal kind <code class="docutils literal notranslate"><span class="pre">pattern</span></code>). Settings (roots by layer, <code class="docutils literal notranslate"><span class="pre">approvers</span></code> by layer, one name or a list, <code class="docutils literal notranslate"><span class="pre">*</span></code> for the rest; <code class="docutils literal notranslate"><span class="pre">overriders</span></code>; the proposals file; thresholds) are read from <code class="docutils literal notranslate"><span class="pre">~/.config/opsward/triage.yaml</span></code> or <code class="docutils literal notranslate"><span class="pre">$OPSWARD_TRIAGE_SETTINGS</span></code>. The gate fails closed: a layer with no approver cannot have a proposal approved, the proposer cannot name the approver, and an override is recorded with its reason. The store is safe for several writers on one machine (each write is locked; ids are random); a host with its own sign-in passes <code class="docutils literal notranslate"><span class="pre">ProposalStore(...,</span> <span class="pre">may_decide=)</span></code>. In Python, <code class="docutils literal notranslate"><span class="pre">opsward.triage.triage(...,</span> <span class="pre">search=)</span></code> takes any toolery search backend (<code class="docutils literal notranslate"><span class="pre">toolery.IrBackend</span></code> for semantic search).</p>
 </section>
 <section id="skills-as-subagents">
 <h3>Skills as subagents<a class="headerlink" href="#skills-as-subagents" title="Link to this heading">#</a></h3>
@@ -556,7 +572,7 @@ known_issues.md, and content quality.</p>
 </section>
 </section>
 
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-13 10:59 UTC from <a href="https://github.com/addaix/opsward/commit/23e87460fae1dc9570bee4052382cc31318b79ee">23e8746</a> (main) · opsward 0.0.68 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-19 12:15 UTC from <a href="https://github.com/addaix/opsward/commit/d91ecc8aa5d63095720c99b7e2266b669b298aaa">d91ecc8</a> (main) · opsward 0.0.69 · <a href="about-this-build.html">about this build</a></p>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
     <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
@@ -591,7 +607,7 @@ known_issues.md, and content quality.</p>
     </div>
   </div>
 </footer>
-      <script src="_static/documentation_options.js?v=6eb1e6b8"></script>
+      <script src="_static/documentation_options.js?v=cac962a1"></script>
       <script src="_static/doctools.js?v=fd6eb6e6"></script>
       <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="_static/clipboard.min.js?v=a7894cd8"></script>

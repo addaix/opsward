@@ -56,7 +56,7 @@ The SVG of one valid card (its JSON as a mapping). Pure and deterministic.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### opsward.svgcard.render_thumb(card, , size=120)
+### opsward.svgcard.render_thumb(card, `*`, size=120)
 
 The square thumbnail of one valid card: its kind, name and (for a group) members.
 

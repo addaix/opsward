@@ -4,26 +4,33 @@ CLI dispatch for opsward.
 
 ### Functions
 
-| [`cards_ack`](#opsward.cli.cards_ack)(\*targets)                              | Record that each card still holds for its primitive as it is now, and redraw it.                       |
-|----------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------|
-| [`cards_check`](#opsward.cli.cards_check)(\*targets[, source, format])          | Report cards out of step with their primitive; exit 1 if any fails.                                    |
-| [`cards_ls`](#opsward.cli.cards_ls)(\*targets[, format])                     | List primitive cards: state, kind, name and file.                                                      |
-| [`cards_render`](#opsward.cli.cards_render)(\*targets)                           | Write each card's SVG beside its JSON (card.json -> card.svg).                                         |
-| [`diagnose`](#opsward.cli.diagnose)(\*project_roots[, format, verbose, ...]) | Diagnose the AI agent setup of one or more projects.                                                   |
-| [`eval_`](#opsward.cli.eval_)(project_root, \*[, judge, samples, ...])    | Report-only evals of a project's agent setup: an LLM judge of CLAUDE.md, and golden tasks.             |
-| [`find`](#opsward.cli.find)(query, \*project_roots[, kinds, ...])        | Find assets (skills, agents, docs) across one or more projects by QUERY.                               |
-| [`fleet`](#opsward.cli.fleet)(\*project_roots[, under, depth, ...])       | Diagnose many projects at once and roll the results up into one fleet report.                          |
-| [`generate`](#opsward.cli.generate)(\*project_roots[, write, format, ...])   | Generate missing AI setup artifacts for one or more projects.                                          |
-| [`install_skills`](#opsward.cli.install_skills)([target, global_install, ...])     | Install opsward's Claude Code skills (and agents) into a project or globally.                          |
-| [`lint`](#opsward.cli.lint)(\*project_roots[, validators, format])       | Check skill specs and the hooks config: pass or fail, no score (exit 1 on any finding).                |
-| [`maintain`](#opsward.cli.maintain)(\*project_roots[, format])               | Check for stale references, out-of-sync docs, and other drift.                                         |
-| [`memory_audit`](#opsward.cli.memory_audit)([kinds, format])                     | List auto-memories that hold fleet-wide rules, and propose who should own each.                        |
-| [`new`](#opsward.cli.new)(title[, write, project_root, status, ...])    | Allocate the next numbered ADR for TITLE (dry run unless --write; never overwrites).                   |
-| [`note`](#opsward.cli.note)(text[, write, project_root])                 | Append TEXT as a dated one-line decision (a Y-statement) to decisions/log.md (dry run unless --write). |
-| [`portability`](#opsward.cli.portability)(\*project_roots[, format])            | Show which agent hosts find project instructions, and how renders drift from AGENTS.md.                |
-| [`recommend`](#opsward.cli.recommend)(\*project_roots[, format])              | Recommend ecosystem skills based on the project's tech stack.                                          |
-| [`roster`](#opsward.cli.roster)(project[, check, out])                     | Write (or check) roster.yaml from the metadata.equerry of skills and agents.                           |
-| [`weekly`](#opsward.cli.weekly)([days, format, no_save])                   | Print the agent setup's five numbers over the last DAYS, and one proposed change.                      |
+| [`cards_ack`](#opsward.cli.cards_ack)(\*targets)                              | Record that each card still holds for its primitive as it is now, and redraw it.                                              |
+|----------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------|
+| [`cards_check`](#opsward.cli.cards_check)(\*targets[, source, format])          | Report cards out of step with their primitive; exit 1 if any fails.                                                           |
+| [`cards_ls`](#opsward.cli.cards_ls)(\*targets[, format])                     | List primitive cards: state, kind, name and file.                                                                             |
+| [`cards_render`](#opsward.cli.cards_render)(\*targets)                           | Write each card's SVG beside its JSON (card.json -> card.svg).                                                                |
+| [`diagnose`](#opsward.cli.diagnose)(\*project_roots[, format, verbose, ...]) | Diagnose the AI agent setup of one or more projects.                                                                          |
+| [`eval_`](#opsward.cli.eval_)(project_root, \*[, judge, samples, ...])    | Report-only evals of a project's agent setup: an LLM judge of CLAUDE.md, and golden tasks.                                    |
+| [`find`](#opsward.cli.find)(query, \*project_roots[, kinds, ...])        | Find assets (skills, agents, docs) across one or more projects by QUERY.                                                      |
+| [`fleet`](#opsward.cli.fleet)(\*project_roots[, under, depth, ...])       | Diagnose many projects at once and roll the results up into one fleet report.                                                 |
+| [`generate`](#opsward.cli.generate)(\*project_roots[, write, format, ...])   | Generate missing AI setup artifacts for one or more projects.                                                                 |
+| [`install_skills`](#opsward.cli.install_skills)([target, global_install, ...])     | Install opsward's Claude Code skills (and agents) into a project or globally.                                                 |
+| [`lint`](#opsward.cli.lint)(\*project_roots[, validators, format])       | Check skill specs and the hooks config: pass or fail, no score (exit 1 on any finding).                                       |
+| [`maintain`](#opsward.cli.maintain)(\*project_roots[, format])               | Check for stale references, out-of-sync docs, and other drift.                                                                |
+| [`memory_audit`](#opsward.cli.memory_audit)([kinds, format])                     | List auto-memories that hold fleet-wide rules, and propose who should own each.                                               |
+| [`new`](#opsward.cli.new)(title[, write, project_root, status, ...])    | Allocate the next numbered ADR for TITLE (dry run unless --write; never overwrites).                                          |
+| [`note`](#opsward.cli.note)(text[, write, project_root])                 | Append TEXT as a dated one-line decision (a Y-statement) to decisions/log.md (dry run unless --write).                        |
+| [`overlap`](#opsward.cli.overlap)(\*roots[, min_share, settings])           | Skill pairs whose descriptions share most of their subject words: candidates for routing confusion.                           |
+| [`portability`](#opsward.cli.portability)(\*project_roots[, format])            | Show which agent hosts find project instructions, and how renders drift from AGENTS.md.                                       |
+| [`proposals_add`](#opsward.cli.proposals_add)(kind, target, text, \*[, ...])      | Record a proposed change (KIND: content, routing, new-skill, rung-up, pattern) to TARGET, for a person to decide.             |
+| [`proposals_decide`](#opsward.cli.proposals_decide)(pid, status, \*[, by, ...])      | Record a person's decision on proposal PID: approved, rejected, withdrawn; or applied (with --applied-in).                    |
+| [`proposals_ls`](#opsward.cli.proposals_ls)(\*[, all, store, settings, format])  | The proposals waiting on a person's decision (--all: every proposal).                                                         |
+| [`recommend`](#opsward.cli.recommend)(\*project_roots[, format])              | Recommend ecosystem skills based on the project's tech stack.                                                                 |
+| [`roster`](#opsward.cli.roster)(project[, check, out])                     | Write (or check) roster.yaml from the metadata.equerry of skills and agents.                                                  |
+| [`rules`](#opsward.cli.rules)(query, \*roots[, limit, min_share, ...])    | Do we have a rule about QUERY? The rules inside the skills and CLAUDE.md files, with owner, layer and [file:line](file:line). |
+| [`triage`](#opsward.cli.triage)(note, \*roots[, loaded, transcript, ...])  | Which skill should have caught NOTE, was it loaded, does it hold the rule; and what to propose.                               |
+| [`triage_notes`](#opsward.cli.triage_notes)(notes, \*roots[, text_field, ...])   | Triage every note in NOTES (a JSON-lines file or a folder) and summarise: verdicts, owners hit, notes nothing covers.         |
+| [`weekly`](#opsward.cli.weekly)([days, format, no_save])                   | Print the agent setup's five numbers over the last DAYS, and one proposed change.                                             |
 
 ### opsward.cli.cards_ack(\*targets)
 
@@ -79,7 +86,7 @@ Diagnose the AI agent setup of one or more projects.
   * **verbose** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – show additional detail in text output
   * **min_score** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – minimum overall score to pass (exit 0); below this exits 1
 
-### opsward.cli.eval_(project_root, , judge='rubric', samples=1, tasks='', runs=1, format='text', primitive='', min_delta=0.0)
+### opsward.cli.eval_(project_root, `*`, judge='rubric', samples=1, tasks='', runs=1, format='text', primitive='', min_delta=0.0)
 
 Report-only evals of a project’s agent setup: an LLM judge of CLAUDE.md, and golden tasks.
 
@@ -153,7 +160,7 @@ actually write files. Existing files are never overwritten.
   * **agents_md** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – also generate AGENTS.md (cross-platform agent instructions)
   * **hooks** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – also generate starter hook scripts
 
-### opsward.cli.install_skills(target='.', , global_install=False, agents=True, write=False)
+### opsward.cli.install_skills(target='.', `*`, global_install=False, agents=True, write=False)
 
 Install opsward’s Claude Code skills (and agents) into a project or globally.
 
@@ -225,6 +232,15 @@ Append TEXT as a dated one-line decision (a Y-statement) to decisions/log.md (dr
   * **write** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – actually append (default: dry run); the log is created from its template when missing
   * **project_root** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – the project directory (default: current dir)
 
+### opsward.cli.overlap(\*roots, min_share=0.35, settings='')
+
+Skill pairs whose descriptions share most of their subject words: candidates for routing confusion.
+
+* **Parameters:**
+  * **roots** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – skill folders, each `path` or `path:layer`
+  * **min_share** ([`float`](https://docs.python.org/3/builtins/functions.html#float)) – the smallest IDF-weighted share to report
+  * **settings** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – a triage settings file
+
 ### opsward.cli.portability(\*project_roots, format='text')
 
 Show which agent hosts find project instructions, and how renders drift from AGENTS.md.
@@ -237,6 +253,45 @@ opsward[lint]) every project skill whose render drops fields. Report-only.
 * **Parameters:**
   * **project_roots** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – one or more project directories (default: current dir)
   * **format** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – output format — ‘text’ or ‘json’
+
+### opsward.cli.proposals_add(kind, target, text, `*`, layer='', evidence='', store='', settings='')
+
+Record a proposed change (KIND: content, routing, new-skill, rung-up, pattern) to TARGET, for a person to decide.
+
+* **Parameters:**
+  * **kind** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – content, routing, new-skill, rung-up, or pattern (a rule kept as data)
+  * **target** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – the skill or file to change
+  * **text** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – the proposed rule or change (invented examples only)
+  * **layer** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – where it belongs: core when statable without naming the client, else the client’s layer (default: the layer of the root holding TARGET, else core)
+  * **evidence** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – comma-separated note ids, transcript ids or links (never a note’s text)
+  * **store** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – the proposals file
+  * **settings** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – a triage settings file
+
+### opsward.cli.proposals_decide(pid, status, `*`, by='', reason='', applied_in='', override=False, store='', settings='')
+
+Record a person’s decision on proposal PID: approved, rejected, withdrawn; or applied (with –applied-in).
+
+Approving or rejecting is the recorded approver’s: –by must name them, or –override with a –reason.
+
+* **Parameters:**
+  * **pid** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – the proposal’s id
+  * **status** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – approved, rejected, withdrawn or applied
+  * **by** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – who decided (required)
+  * **reason** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – why, in a line
+  * **applied_in** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – where an approved change landed (a PR, a commit, a version)
+  * **override** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – decide in the approver’s place (needs –reason; kept in the record)
+  * **store** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – the proposals file
+  * **settings** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – a triage settings file
+
+### opsward.cli.proposals_ls(`*`, all=False, store='', settings='', format='text')
+
+The proposals waiting on a person’s decision (–all: every proposal).
+
+* **Parameters:**
+  * **all** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – include decided ones
+  * **store** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – the proposals file (default: the settings’ `proposals`, else ~/.local/share/opsward/proposals.jsonl)
+  * **settings** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – a triage settings file
+  * **format** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – text or json
 
 ### opsward.cli.recommend(\*project_roots, format='text')
 
@@ -262,6 +317,49 @@ disk is not what the primitives declare.
   * **project** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – the project directory
   * **check** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – compare roster.yaml with the primitives instead of writing it
   * **out** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – the roster file (default: PROJECT/roster.yaml)
+
+### opsward.cli.rules(query, \*roots, limit=5, min_share=-1.0, settings='', format='text')
+
+Do we have a rule about QUERY? The rules inside the skills and CLAUDE.md files, with owner, layer and [file:line](file:line).
+
+* **Parameters:**
+  * **query** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – the subject, in a few words
+  * **roots** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – skill folders or instruction files, each `path` or `path:layer` (default: the settings’ roots, else the user’s and the project’s skills and CLAUDE.md)
+  * **limit** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – how many rules to show
+  * **min_share** ([`float`](https://docs.python.org/3/builtins/functions.html#float)) – the share of QUERY’s words a line must hold to count as a rule about it (default: the settings’ rule threshold, else 0.5); a weaker hit is not a rule
+  * **settings** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – a triage settings file (default: $OPSWARD_TRIAGE_SETTINGS, else ~/.config/opsward/triage.yaml)
+  * **format** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – text or json
+
+### opsward.cli.triage(note, \*roots, loaded='', transcript='', settings='', format='text')
+
+Which skill should have caught NOTE, was it loaded, does it hold the rule; and what to propose.
+
+The verdict: coverage (no skill owns it), content (the owner has no rule), routing (the rule
+exists, its skill was not loaded), adherence (loaded, not followed: a higher rung), or
+unknown-routing (no evidence of what was loaded). Suggests only: record a proposal with
+`opsward proposals add`, and a person decides.
+
+* **Parameters:**
+  * **note** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – the problem, as noted
+  * **roots** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – skill folders or instruction files, each `path` or `path:layer`
+  * **loaded** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – comma-separated skills the session had loaded (routing evidence)
+  * **transcript** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – a Claude Code transcript (.jsonl) to read the loaded skills from
+  * **settings** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – a triage settings file
+  * **format** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – text or json
+
+### opsward.cli.triage_notes(notes, \*roots, text_field='text', loaded='', settings='', format='text')
+
+Triage every note in NOTES (a JSON-lines file or a folder) and summarise: verdicts, owners hit, notes nothing covers.
+
+Prints note ids, never note text (a note may quote a client).
+
+* **Parameters:**
+  * **notes** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – a JSON-lines file, or a folder of .jsonl / .json notes
+  * **roots** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – skill folders or instruction files, each `path` or `path:layer`
+  * **text_field** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – the field holding each note’s text
+  * **loaded** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – comma-separated skills loaded in every session (rarely known; leave empty)
+  * **settings** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – a triage settings file
+  * **format** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – text or json
 
 ### opsward.cli.weekly(days=30, format='text', no_save=False)
 

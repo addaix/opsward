@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="en" data-accent-color="crimson" data-content_root="../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>opsward.triage - opsward</title><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="opsward.util" href="opsward.util.html" /><link rel="prev" title="opsward.svgkit" href="opsward.svgkit.html" /><script>
+    function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
+    setColorMode(localStorage._theme||"auto");
+  </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=d88b86f9" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx_autodoc_typehints.css?v=057ac668" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+}
+</style>
+    
+  <meta property="og:type" content="website"/><meta property="og:title" content="opsward.triage"/>
+    <meta name="twitter:card" content="summary"/>
+  
+<link rel="alternate" type="text/markdown" href="opsward.triage.html.md">
+<link rel="describedby" href="../llms.txt" type="text/markdown">
+</head>
+<body><div class="sy-head">
+  <div class="sy-head-blur"></div>
+  <div class="sy-head-inner sy-container mx-auto">
+    <a class="sy-head-brand" href="../index.html">
+      
+      
+      <strong>opsward</strong>
+    </a>
+    <div class="sy-head-nav" id="head-nav">
+      <nav class="sy-head-links"></nav>
+      <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../search.html" method="get">
+  <input type="text" name="q" placeholder="Search" />
+  <kbd>/</kbd>
+</form><div class="sy-head-socials">
+  <a href="https://github.com/addaix/opsward" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div></div>
+    </div>
+    <div class="sy-head-actions flex items-center shrink-0 print:hidden"><button class="js-theme theme-switch flex items-center"
+data-aria-auto="Switch to light color mode"
+data-aria-light="Switch to dark color mode"
+data-aria-dark="Switch to auto color mode">
+<i class="i-lucide theme-icon"></i>
+</button><button class="md:hidden flex items-center js-menu" aria-label="Menu" type="button" aria-controls="head-nav" aria-expanded="false">
+        <div class="hamburger">
+          <span class="hamburger_1"></span>
+          <span class="hamburger_2"></span>
+          <span class="hamburger_3"></span>
+        </div>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="sy-page sy-container flex mx-auto">
+  <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
+    <div class="sy-lside-inner md:sticky">
+      <div class="sy-scrollbar p-6">
+        <div class="globaltoc" data-expand-depth="0"><ul class="current">
+<li class="toctree-l1 current"><a class="reference internal" href="../api.html">API reference</a><ul class="current">
+<li class="toctree-l2 current"><a class="reference internal" href="opsward.html">opsward</a><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="opsward.base.html">opsward.base</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.candidates.html">opsward.candidates</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.cards.html">opsward.cards</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.cli.html">opsward.cli</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.data.html">opsward.data</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="opsward.data.templates.html">opsward.data.templates</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.datarules.html">opsward.datarules</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.decisions.html">opsward.decisions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.discover.html">opsward.discover</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.evals.html">opsward.evals</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.fleet.html">opsward.fleet</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.generate.html">opsward.generate</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.lint.html">opsward.lint</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.maintain.html">opsward.maintain</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.memory_audit.html">opsward.memory_audit</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.portability.html">opsward.portability</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.publication.html">opsward.publication</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.recommend.html">opsward.recommend</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.roster.html">opsward.roster</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.scan.html">opsward.scan</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.scheduled.html">opsward.scheduled</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.score.html">opsward.score</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.security.html">opsward.security</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.subagents.html">opsward.subagents</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.svgcard.html">opsward.svgcard</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.svgkit.html">opsward.svgkit</a></li>
+<li class="toctree-l3 current"><a class="current reference internal" href="#">opsward.triage</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.util.html">opsward.util</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.weekly.html">opsward.weekly</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../ai-agents.html">For AI agents</a></li>
+</ul>
+
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="lside-overlay js-menu" role="button" aria-label="Close left sidebar" aria-controls="lside" aria-expanded="false"></div>
+  <aside id="rside" class="sy-rside pb-3 w-64 shrink-0 order-last">
+    <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
+      <i class="i-lucide close"></i>
+    </button>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#opsward.triage.DFLT_OWNER_SHARE"><code class="docutils literal notranslate"><span class="pre">DFLT_OWNER_SHARE</span></code></a></li>
+<li><a class="reference internal" href="#opsward.triage.DFLT_RULE_SHARE"><code class="docutils literal notranslate"><span class="pre">DFLT_RULE_SHARE</span></code></a></li>
+<li><a class="reference internal" href="#opsward.triage.DFLT_UNSEEN"><code class="docutils literal notranslate"><span class="pre">DFLT_UNSEEN</span></code></a></li>
+<li><a class="reference internal" href="#opsward.triage.PROPOSAL_KINDS"><code class="docutils literal notranslate"><span class="pre">PROPOSAL_KINDS</span></code></a></li>
+<li><a class="reference internal" href="#opsward.triage.Proposal"><code class="docutils literal notranslate"><span class="pre">Proposal</span></code></a><ul>
+<li><a class="reference internal" href="#opsward.triage.Proposal.from_dict"><code class="docutils literal notranslate"><span class="pre">Proposal.from_dict()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#opsward.triage.ProposalStore"><code class="docutils literal notranslate"><span class="pre">ProposalStore</span></code></a><ul>
+<li><a class="reference internal" href="#opsward.triage.ProposalStore.MOVES"><code class="docutils literal notranslate"><span class="pre">ProposalStore.MOVES</span></code></a></li>
+<li><a class="reference internal" href="#opsward.triage.ProposalStore.add"><code class="docutils literal notranslate"><span class="pre">ProposalStore.add()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.triage.ProposalStore.approvers_for"><code class="docutils literal notranslate"><span class="pre">ProposalStore.approvers_for()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.triage.ProposalStore.decide"><code class="docutils literal notranslate"><span class="pre">ProposalStore.decide()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.triage.ProposalStore.pending"><code class="docutils literal notranslate"><span class="pre">ProposalStore.pending()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.triage.ProposalStore.skipped"><code class="docutils literal notranslate"><span class="pre">ProposalStore.skipped</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#opsward.triage.Root"><code class="docutils literal notranslate"><span class="pre">Root</span></code></a><ul>
+<li><a class="reference internal" href="#opsward.triage.Root.parse"><code class="docutils literal notranslate"><span class="pre">Root.parse()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#opsward.triage.RuleHit"><code class="docutils literal notranslate"><span class="pre">RuleHit</span></code></a></li>
+<li><a class="reference internal" href="#opsward.triage.Verdict"><code class="docutils literal notranslate"><span class="pre">Verdict</span></code></a></li>
+<li><a class="reference internal" href="#opsward.triage.coverage"><code class="docutils literal notranslate"><span class="pre">coverage()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.triage.default_roots"><code class="docutils literal notranslate"><span class="pre">default_roots()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.triage.file_owner"><code class="docutils literal notranslate"><span class="pre">file_owner()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.triage.find_rules"><code class="docutils literal notranslate"><span class="pre">find_rules()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.triage.idf_table"><code class="docutils literal notranslate"><span class="pre">idf_table()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.triage.layer_of"><code class="docutils literal notranslate"><span class="pre">layer_of()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.triage.load_settings"><code class="docutils literal notranslate"><span class="pre">load_settings()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.triage.loaded_skills"><code class="docutils literal notranslate"><span class="pre">loaded_skills()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.triage.overlap"><code class="docutils literal notranslate"><span class="pre">overlap()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.triage.read_notes"><code class="docutils literal notranslate"><span class="pre">read_notes()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.triage.read_transcript"><code class="docutils literal notranslate"><span class="pre">read_transcript()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.triage.roots_from_settings"><code class="docutils literal notranslate"><span class="pre">roots_from_settings()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.triage.roots_of"><code class="docutils literal notranslate"><span class="pre">roots_of()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.triage.rule_cards"><code class="docutils literal notranslate"><span class="pre">rule_cards()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.triage.share"><code class="docutils literal notranslate"><span class="pre">share()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.triage.skill_cards"><code class="docutils literal notranslate"><span class="pre">skill_cards()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.triage.triage"><code class="docutils literal notranslate"><span class="pre">triage()</span></code></a></li>
+</ul>
+</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+  </aside>
+  <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
+  <main class="sy-main w-full max-sm:max-w-full print:pt-6">
+<div class="sy-breadcrumbs" role="navigation">
+  <div class="sy-breadcrumbs-inner flex items-center">
+    <div class="md:hidden mr-3">
+      <button class="js-menu" aria-label="Menu" type="button" aria-controls="lside" aria-expanded="false">
+        <i class="i-lucide menu"></i>
+      </button>
+    </div>
+    <ol class="flex-1" itemscope itemtype="https://schema.org/BreadcrumbList"><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../index.html"><span itemprop="name">opsward</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="1" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../api.html"><span itemprop="name">API reference</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="2" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="opsward.html"><span itemprop="name">opsward</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="3" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <strong itemprop="name">opsward.triage</strong>
+        <meta itemprop="position" content="4" />
+      </li></ol>
+    <div class="xl:hidden ml-1">
+      <button class="js-menu" aria-label="Show table of contents" type="button" aria-controls="rside"
+        aria-expanded="false">
+        <i class="i-lucide outdent"></i>
+      </button>
+    </div>
+  </div>
+</div><div class="flex flex-col break-words justify-between">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue dark-code" role="main">
+          <section id="module-opsward.triage">
+<span id="opsward-triage"></span><h1>opsward.triage<a class="headerlink" href="#module-opsward.triage" title="Link to this heading">#</a></h1>
+<p>Skill triage: which skill should have caught a noted problem, and what to propose.</p>
+<p>A skill-based agent system improves when each problem someone notes (a person’s “that’s
+wrong”, a failed check, a review finding) is traced to the instruction that should have
+prevented it. This module does the deterministic half of that trace, over any set of
+instruction roots (skill folders, <code class="docutils literal notranslate"><span class="pre">CLAUDE.md</span></code> / <code class="docutils literal notranslate"><span class="pre">AGENTS.md</span></code> files), each labelled with
+its <strong>layer</strong> (<code class="docutils literal notranslate"><span class="pre">core</span></code>, a client’s name, <code class="docutils literal notranslate"><span class="pre">project</span></code>…):</p>
+<ul class="simple">
+<li><p><a class="reference internal" href="#opsward.triage.find_rules" title="opsward.triage.find_rules"><code class="xref py py-func docutils literal notranslate"><span class="pre">find_rules()</span></code></a> answers “do we have a rule about X?”: the units of guidance inside the
+instruction files (list items, paragraphs, table rows, via <code class="docutils literal notranslate"><span class="pre">toolery.rules</span></code>), ranked by
+BM25, each with its owner, layer and <code class="docutils literal notranslate"><span class="pre">file:line</span></code>. A client skill that declares
+<code class="docutils literal notranslate"><span class="pre">metadata:</span> <span class="pre">{specialises:</span> <span class="pre">&lt;core&gt;}</span></code> and says <code class="docutils literal notranslate"><span class="pre">Overrides</span> <span class="pre">TR-3:</span> <span class="pre">...</span></code> is linked to the core
+rule it replaces, and the other way round.</p></li>
+<li><p><a class="reference internal" href="#opsward.triage.triage" title="opsward.triage.triage"><code class="xref py py-func docutils literal notranslate"><span class="pre">triage()</span></code></a> places one noted problem on the <strong>verdict ladder</strong>: <code class="docutils literal notranslate"><span class="pre">coverage</span></code> (no skill
+owns the subject), <code class="docutils literal notranslate"><span class="pre">content</span></code> (the owner holds no rule about it), <code class="docutils literal notranslate"><span class="pre">routing</span></code> (the owner
+holds the rule but the session did not load it), <code class="docutils literal notranslate"><span class="pre">adherence</span></code> (loaded, held the rule,
+not followed: move it up a rung, never repeat it louder), or <code class="docutils literal notranslate"><span class="pre">unknown-routing</span></code> (the rule
+exists; no evidence whether it was loaded). Whether the problem is about instructions at
+all (rather than a code bug) is the caller’s judgement, made first.</p></li>
+<li><p><a class="reference internal" href="#opsward.triage.coverage" title="opsward.triage.coverage"><code class="xref py py-func docutils literal notranslate"><span class="pre">coverage()</span></code></a> runs <a class="reference internal" href="#opsward.triage.triage" title="opsward.triage.triage"><code class="xref py py-func docutils literal notranslate"><span class="pre">triage()</span></code></a> over many notes and counts the verdicts, the owners
+hit and the notes nothing covers; <a class="reference internal" href="#opsward.triage.overlap" title="opsward.triage.overlap"><code class="xref py py-func docutils literal notranslate"><span class="pre">overlap()</span></code></a> lists skill pairs whose descriptions
+share most of their subject words (candidates for routing confusion).</p></li>
+<li><p><a class="reference internal" href="#opsward.triage.Proposal" title="opsward.triage.Proposal"><code class="xref py py-class docutils literal notranslate"><span class="pre">Proposal</span></code></a> and <a class="reference internal" href="#opsward.triage.ProposalStore" title="opsward.triage.ProposalStore"><code class="xref py py-class docutils literal notranslate"><span class="pre">ProposalStore</span></code></a> keep the proposed changes and the human
+decision on each, as append-only JSON lines. Nothing here applies a change: a person
+approves, and the host’s own write-back route applies it.</p></li>
+</ul>
+<p>Matching is lexical by default (BM25 with stemming and stopwords) and the <code class="docutils literal notranslate"><span class="pre">search=</span></code>
+keyword takes any <code class="docutils literal notranslate"><span class="pre">toolery</span></code> search backend (<code class="docutils literal notranslate"><span class="pre">toolery.IrBackend</span></code> for semantic search).
+Scores are reported as the <strong>matched share</strong>: the IDF-weighted share of the note’s subject
+words that a rule or a skill contains, between 0 and 1, so thresholds mean the same in a
+small client corpus and a large fleet.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">share</span><span class="p">({</span><span class="s2">"a"</span><span class="p">:</span> <span class="mf">1.0</span><span class="p">,</span> <span class="s2">"b"</span><span class="p">:</span> <span class="mf">3.0</span><span class="p">},</span> <span class="p">{</span><span class="s2">"b"</span><span class="p">,</span> <span class="s2">"c"</span><span class="p">})</span>
+</span><span data-line="2"><span class="go">0.75</span>
+</span></pre></div>
+</div>
+<p class="rubric">Module Attributes</p>
+<div class="table-wrapper autosummary longtable docutils container">
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.triage.DFLT_OWNER_SHARE" title="opsward.triage.DFLT_OWNER_SHARE"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DFLT_OWNER_SHARE</span></code></a></p></td>
+<td><p>A skill owns a note's subject when it holds at least this IDF-weighted share of its words.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.triage.DFLT_RULE_SHARE" title="opsward.triage.DFLT_RULE_SHARE"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DFLT_RULE_SHARE</span></code></a></p></td>
+<td><p>A rule speaks to a note when it holds at least this IDF-weighted share of its words.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.triage.DFLT_UNSEEN" title="opsward.triage.DFLT_UNSEEN"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DFLT_UNSEEN</span></code></a></p></td>
+<td><p>A note word found in no instruction weighs this fraction of the rarest seen word.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.triage.PROPOSAL_KINDS" title="opsward.triage.PROPOSAL_KINDS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PROPOSAL_KINDS</span></code></a></p></td>
+<td><p>a skill's content or routing, a new skill, a rule moved up a rung, or a pattern kept as data (<a class="reference internal" href="opsward.datarules.html#module-opsward.datarules" title="opsward.datarules"><code class="xref py py-mod docutils literal notranslate"><span class="pre">opsward.datarules</span></code></a>).</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p class="rubric">Functions</p>
+<div class="table-wrapper autosummary longtable docutils container">
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.triage.coverage" title="opsward.triage.coverage"><code class="xref py py-obj docutils literal notranslate"><span class="pre">coverage</span></code></a>(notes, *[, roots])</p></td>
+<td><p>Triage every note and summarise: verdict counts, owners hit, the notes nothing covers.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.triage.default_roots" title="opsward.triage.default_roots"><code class="xref py py-obj docutils literal notranslate"><span class="pre">default_roots</span></code></a>()</p></td>
+<td><p>The user's skills and <code class="docutils literal notranslate"><span class="pre">CLAUDE.md</span></code> (layer <code class="docutils literal notranslate"><span class="pre">core</span></code>), the project's (layer <code class="docutils literal notranslate"><span class="pre">project</span></code>).</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.triage.file_owner" title="opsward.triage.file_owner"><code class="xref py py-obj docutils literal notranslate"><span class="pre">file_owner</span></code></a>(path)</p></td>
+<td><p>The owner name <code class="docutils literal notranslate"><span class="pre">toolery.rules</span></code> gives an instruction file that is not a skill: <code class="docutils literal notranslate"><span class="pre">parent/name</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.triage.find_rules" title="opsward.triage.find_rules"><code class="xref py py-obj docutils literal notranslate"><span class="pre">find_rules</span></code></a>(query, *[, roots, cards, limit, ...])</p></td>
+<td><p>The rules about <code class="docutils literal notranslate"><span class="pre">query</span></code> across <code class="docutils literal notranslate"><span class="pre">roots</span></code> (or prebuilt rule <code class="docutils literal notranslate"><span class="pre">cards</span></code>), best first.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.triage.idf_table" title="opsward.triage.idf_table"><code class="xref py py-obj docutils literal notranslate"><span class="pre">idf_table</span></code></a>(cards, *[, tokenize, unseen])</p></td>
+<td><p>An IDF function over <code class="docutils literal notranslate"><span class="pre">cards</span></code>' texts.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.triage.layer_of" title="opsward.triage.layer_of"><code class="xref py py-obj docutils literal notranslate"><span class="pre">layer_of</span></code></a>(target, roots)</p></td>
+<td><p>The layer of the root that holds skill or file <code class="docutils literal notranslate"><span class="pre">target</span></code> (None when no root holds it).</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.triage.load_settings" title="opsward.triage.load_settings"><code class="xref py py-obj docutils literal notranslate"><span class="pre">load_settings</span></code></a>([path])</p></td>
+<td><p>A host's triage settings (YAML or JSON): <code class="docutils literal notranslate"><span class="pre">roots</span></code> (<code class="docutils literal notranslate"><span class="pre">[{path,</span> <span class="pre">layer}]</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;path:layer&quot;</span></code>), <code class="docutils literal notranslate"><span class="pre">approvers</span></code> (layer -&gt; who decides; <code class="docutils literal notranslate"><span class="pre">*</span></code> for the rest), <code class="docutils literal notranslate"><span class="pre">proposals</span></code> (the store's path), <code class="docutils literal notranslate"><span class="pre">thresholds</span></code> (<code class="docutils literal notranslate"><span class="pre">owner</span></code>, <code class="docutils literal notranslate"><span class="pre">rule</span></code>), <code class="docutils literal notranslate"><span class="pre">notes</span></code> (feedback sources, for the host's own use).</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.triage.loaded_skills" title="opsward.triage.loaded_skills"><code class="xref py py-obj docutils literal notranslate"><span class="pre">loaded_skills</span></code></a>(records)</p></td>
+<td><p>The skills a Claude Code transcript loaded: by the Skill tool, or by reading a SKILL.md.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.triage.overlap" title="opsward.triage.overlap"><code class="xref py py-obj docutils literal notranslate"><span class="pre">overlap</span></code></a>(*[, roots, skills, min_share])</p></td>
+<td><p>Skill pairs whose descriptions share at least <code class="docutils literal notranslate"><span class="pre">min_share</span></code> of their subject words (IDF-weighted, the smaller description's view): candidates for routing confusion.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.triage.read_notes" title="opsward.triage.read_notes"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_notes</span></code></a>(path, *[, text_field, recursive])</p></td>
+<td><p>Notes from a JSON-lines file (one object per line, its text under <code class="docutils literal notranslate"><span class="pre">text_field</span></code>), a JSON file (one object, or a list of them), or a folder of such files (<code class="docutils literal notranslate"><span class="pre">*.jsonl</span></code>, <code class="docutils literal notranslate"><span class="pre">*.json</span></code>; <code class="docutils literal notranslate"><span class="pre">recursive</span></code> for subfolders).</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.triage.read_transcript" title="opsward.triage.read_transcript"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_transcript</span></code></a>(path)</p></td>
+<td><p>The JSON records of a Claude Code transcript file (bad lines skipped).</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.triage.roots_from_settings" title="opsward.triage.roots_from_settings"><code class="xref py py-obj docutils literal notranslate"><span class="pre">roots_from_settings</span></code></a>(settings)</p></td>
+<td><p>The settings' <code class="docutils literal notranslate"><span class="pre">roots</span></code> as <a class="reference internal" href="#opsward.triage.Root" title="opsward.triage.Root"><code class="xref py py-class docutils literal notranslate"><span class="pre">Root</span></code></a> s (default roots when there are none).</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.triage.roots_of" title="opsward.triage.roots_of"><code class="xref py py-obj docutils literal notranslate"><span class="pre">roots_of</span></code></a>(specs, *[, missing])</p></td>
+<td><p>Parse root specs.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.triage.rule_cards" title="opsward.triage.rule_cards"><code class="xref py py-obj docutils literal notranslate"><span class="pre">rule_cards</span></code></a>(roots)</p></td>
+<td><p>The rule cards of every root (<code class="docutils literal notranslate"><span class="pre">toolery.rules</span></code>), each tagged with its root's layer.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.triage.share" title="opsward.triage.share"><code class="xref py py-obj docutils literal notranslate"><span class="pre">share</span></code></a>(weights, present)</p></td>
+<td><p>The weighted share of <code class="docutils literal notranslate"><span class="pre">weights</span></code>' words found in <code class="docutils literal notranslate"><span class="pre">present</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.triage.skill_cards" title="opsward.triage.skill_cards"><code class="xref py py-obj docutils literal notranslate"><span class="pre">skill_cards</span></code></a>(roots)</p></td>
+<td><p>One description-level card per skill (folder roots) or per file (file roots), with layer.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.triage.triage" title="opsward.triage.triage"><code class="xref py py-obj docutils literal notranslate"><span class="pre">triage</span></code></a>(note, *[, roots, rules, skills, ...])</p></td>
+<td><p>Place one noted problem on the verdict ladder (see the module docstring).</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p class="rubric">Classes</p>
+<div class="table-wrapper autosummary longtable docutils container">
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.triage.Proposal" title="opsward.triage.Proposal"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Proposal</span></code></a>(kind, target, layer, text[, ...])</p></td>
+<td><p>A proposed change to the instructions, waiting on (or carrying) a person's decision.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.triage.ProposalStore" title="opsward.triage.ProposalStore"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ProposalStore</span></code></a>(path, *[, approvers, ...])</p></td>
+<td><p>Proposals as append-only JSON lines: each line a full snapshot; the last one per id wins.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.triage.Root" title="opsward.triage.Root"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Root</span></code></a>(path[, layer])</p></td>
+<td><p>An instruction root: a folder of skills or one instruction file, and its layer.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.triage.RuleHit" title="opsward.triage.RuleHit"><code class="xref py py-obj docutils literal notranslate"><span class="pre">RuleHit</span></code></a>(owner, layer, text, source, share, score)</p></td>
+<td><p>A rule found for a query: where it is, how much of the query it holds, its layer links.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.triage.Verdict" title="opsward.triage.Verdict"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Verdict</span></code></a>(verdict, owner, layer, owner_share, ...)</p></td>
+<td><p>Where a noted problem sits on the ladder, the evidence, and what to propose.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<dl class="py data">
+<dt class="sig sig-object py" id="opsward.triage.DFLT_OWNER_SHARE">
+<span class="sig-prename descclassname"><span class="pre">opsward.triage.</span></span><span class="sig-name descname"><span class="pre">DFLT_OWNER_SHARE</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">0.4</span></span><a class="headerlink" href="#opsward.triage.DFLT_OWNER_SHARE" title="Link to this definition">#</a></dt>
+<dd><p>A skill owns a note’s subject when it holds at least this IDF-weighted share of its words.</p>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="opsward.triage.DFLT_RULE_SHARE">
+<span class="sig-prename descclassname"><span class="pre">opsward.triage.</span></span><span class="sig-name descname"><span class="pre">DFLT_RULE_SHARE</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">0.5</span></span><a class="headerlink" href="#opsward.triage.DFLT_RULE_SHARE" title="Link to this definition">#</a></dt>
+<dd><p>A rule speaks to a note when it holds at least this IDF-weighted share of its words.</p>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="opsward.triage.DFLT_UNSEEN">
+<span class="sig-prename descclassname"><span class="pre">opsward.triage.</span></span><span class="sig-name descname"><span class="pre">DFLT_UNSEEN</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">0.5</span></span><a class="headerlink" href="#opsward.triage.DFLT_UNSEEN" title="Link to this definition">#</a></dt>
+<dd><p>A note word found in no instruction weighs this fraction of the rarest seen word.</p>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="opsward.triage.PROPOSAL_KINDS">
+<span class="sig-prename descclassname"><span class="pre">opsward.triage.</span></span><span class="sig-name descname"><span class="pre">PROPOSAL_KINDS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">frozenset({'content',</span> <span class="pre">'new-skill',</span> <span class="pre">'pattern',</span> <span class="pre">'routing',</span> <span class="pre">'rung-up'})</span></span><a class="headerlink" href="#opsward.triage.PROPOSAL_KINDS" title="Link to this definition">#</a></dt>
+<dd><p>a skill’s content or routing, a new skill, a rule moved up a rung,
+or a pattern kept as data (<a class="reference internal" href="opsward.datarules.html#module-opsward.datarules" title="opsward.datarules"><code class="xref py py-mod docutils literal notranslate"><span class="pre">opsward.datarules</span></code></a>). A host may pass its own <code class="docutils literal notranslate"><span class="pre">kinds</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>What a proposal may change</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="opsward.triage.Proposal">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">opsward.triage.</span></span><span class="sig-name descname"><span class="pre">Proposal</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">kind</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">target</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">layer</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">text</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">evidence</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">list()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">approver</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">id</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">status</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'proposed'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">created</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">decided_by</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">decided_at</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">reason</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">applied_in</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">extra</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">dict()</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/triage.html#Proposal"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.triage.Proposal" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
+<p>A proposed change to the instructions, waiting on (or carrying) a person’s decision.</p>
+<p><code class="docutils literal notranslate"><span class="pre">kind</span></code>: <code class="docutils literal notranslate"><span class="pre">content</span></code> | <code class="docutils literal notranslate"><span class="pre">routing</span></code> | <code class="docutils literal notranslate"><span class="pre">new-skill</span></code> | <code class="docutils literal notranslate"><span class="pre">rung-up</span></code> | <code class="docutils literal notranslate"><span class="pre">pattern</span></code>; <code class="docutils literal notranslate"><span class="pre">target</span></code>:
+the skill, file, or pattern set; <code class="docutils literal notranslate"><span class="pre">layer</span></code>: where the change belongs (<code class="docutils literal notranslate"><span class="pre">core</span></code> when it can
+be stated without naming the client, else the client’s layer); <code class="docutils literal notranslate"><span class="pre">text</span></code>: the proposed rule
+or change, with invented examples (a <code class="docutils literal notranslate"><span class="pre">pattern</span></code> proposal may quote the host’s own lines
+when the store sits with the host’s data); <code class="docutils literal notranslate"><span class="pre">evidence</span></code>: note ids, transcript ids, links
+(never a note’s text); <code class="docutils literal notranslate"><span class="pre">approver</span></code>: who was asked, recorded from the store’s approvers
+when the proposal was added (deciding checks the store’s map again, not this field);
+<code class="docutils literal notranslate"><span class="pre">extra</span></code>: fields a host adds, kept as they are.</p>
+<dl class="field-list simple">
+</dl>
+<dl class="py method">
+<dt class="sig sig-object py" id="opsward.triage.Proposal.from_dict">
+<span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">from_dict</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">d</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/triage.html#Proposal.from_dict"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.triage.Proposal.from_dict" title="Link to this definition">#</a></dt>
+<dd><p>A proposal from a stored line; fields this version does not know go to <code class="docutils literal notranslate"><span class="pre">extra</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#opsward.triage.Proposal" title="opsward.triage.Proposal"><code class="xref py py-class docutils literal notranslate"><span class="pre">Proposal</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="opsward.triage.ProposalStore">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">opsward.triage.</span></span><span class="sig-name descname"><span class="pre">ProposalStore</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">approvers</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">overriders</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">may_decide</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">kinds</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">frozenset({'content',</span> <span class="pre">'new-skill',</span> <span class="pre">'pattern',</span> <span class="pre">'routing',</span> <span class="pre">'rung-up'})</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/triage.html#ProposalStore"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.triage.ProposalStore" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
+<p>Proposals as append-only JSON lines: each line a full snapshot; the last one per id wins.</p>
+<p>Safe for several writers on one machine: each add or decision reads, checks and appends
+under an exclusive lock, and ids are random. The gate fails closed: approving or rejecting
+needs a person the store’s <code class="docutils literal notranslate"><span class="pre">approvers</span></code> map names for the proposal’s layer (<code class="docutils literal notranslate"><span class="pre">*</span></code> for the
+rest; one name or a list; names compared without case or extra spaces), or <code class="docutils literal notranslate"><span class="pre">may_decide</span></code>
+when a host injects its own rule (<code class="docutils literal notranslate"><span class="pre">may_decide(by,</span> <span class="pre">proposal,</span> <span class="pre">status)</span> <span class="pre">-&gt;</span> <span class="pre">bool</span></code>).
+<code class="docutils literal notranslate"><span class="pre">overriders</span></code> may decide in an approver’s place, with a reason that is kept.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">tempfile</span><span class="o">,</span><span class="w"> </span><span class="nn">os</span>
+</span><span data-line="2"><span class="gp">&gt;&gt;&gt; </span><span class="n">store</span> <span class="o">=</span> <span class="n">ProposalStore</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">tempfile</span><span class="o">.</span><span class="n">mkdtemp</span><span class="p">(),</span> <span class="s2">"p.jsonl"</span><span class="p">),</span> <span class="n">approvers</span><span class="o">=</span><span class="p">{</span><span class="s2">"*"</span><span class="p">:</span> <span class="s2">"Ana"</span><span class="p">})</span>
+</span><span data-line="3"><span class="gp">&gt;&gt;&gt; </span><span class="n">p</span> <span class="o">=</span> <span class="n">store</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">Proposal</span><span class="p">(</span><span class="s2">"content"</span><span class="p">,</span> <span class="s2">"dates"</span><span class="p">,</span> <span class="s2">"core"</span><span class="p">,</span> <span class="s2">"Check every date against the trip's span."</span><span class="p">))</span>
+</span><span data-line="4"><span class="gp">&gt;&gt;&gt; </span><span class="n">store</span><span class="o">.</span><span class="n">decide</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">id</span><span class="p">,</span> <span class="s2">"approved"</span><span class="p">,</span> <span class="n">by</span><span class="o">=</span><span class="s2">" ana "</span><span class="p">)</span><span class="o">.</span><span class="n">status</span>
+</span><span data-line="5"><span class="go">'approved'</span>
+</span><span data-line="6"><span class="gp">&gt;&gt;&gt; </span><span class="n">store</span><span class="o">.</span><span class="n">pending</span><span class="p">()</span>
+</span><span data-line="7"><span class="go">[]</span>
+</span></pre></div>
+</div>
+<dl class="field-list simple">
+</dl>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="opsward.triage.ProposalStore.MOVES">
+<span class="sig-name descname"><span class="pre">MOVES</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">{'approved':</span> <span class="pre">{'applied',</span> <span class="pre">'withdrawn'},</span> <span class="pre">'proposed':</span> <span class="pre">{'approved',</span> <span class="pre">'rejected',</span> <span class="pre">'withdrawn'}}</span></span><a class="headerlink" href="#opsward.triage.ProposalStore.MOVES" title="Link to this definition">#</a></dt>
+<dd><p>a person decides a proposal; only an approved one is applied.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>The moves a decision may make</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="opsward.triage.ProposalStore.add">
+<span class="sig-name descname"><span class="pre">add</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">p</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/triage.html#ProposalStore.add"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.triage.ProposalStore.add" title="Link to this definition">#</a></dt>
+<dd><p>Record a new proposal (status <code class="docutils literal notranslate"><span class="pre">proposed</span></code>), asked of its layer’s approvers.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#opsward.triage.Proposal" title="opsward.triage.Proposal"><code class="xref py py-class docutils literal notranslate"><span class="pre">Proposal</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="opsward.triage.ProposalStore.approvers_for">
+<span class="sig-name descname"><span class="pre">approvers_for</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">layer</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/triage.html#ProposalStore.approvers_for"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.triage.ProposalStore.approvers_for" title="Link to this definition">#</a></dt>
+<dd><p>The people the map names for <code class="docutils literal notranslate"><span class="pre">layer</span></code> (else for <code class="docutils literal notranslate"><span class="pre">*</span></code>).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="opsward.triage.ProposalStore.decide">
+<span class="sig-name descname"><span class="pre">decide</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">pid</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">status</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">by</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">reason</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">applied_in</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">override</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/triage.html#ProposalStore.decide"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.triage.ProposalStore.decide" title="Link to this definition">#</a></dt>
+<dd><p>Record a person’s decision (or that an approved change was applied, and where).</p>
+<p>Only the moves in <a class="reference internal" href="#opsward.triage.ProposalStore.MOVES" title="opsward.triage.ProposalStore.MOVES"><code class="xref py py-attr docutils literal notranslate"><span class="pre">MOVES</span></code></a> are allowed. Approving or rejecting needs <code class="docutils literal notranslate"><span class="pre">by</span></code> to be
+one of the layer’s approvers (or allowed by <code class="docutils literal notranslate"><span class="pre">may_decide</span></code>); with <code class="docutils literal notranslate"><span class="pre">override</span></code>, one of
+<code class="docutils literal notranslate"><span class="pre">overriders</span></code>, with a <code class="docutils literal notranslate"><span class="pre">reason</span></code> that is kept. With no approver for the layer, nobody
+may approve: the gate fails closed. <code class="docutils literal notranslate"><span class="pre">applied</span></code> needs <code class="docutils literal notranslate"><span class="pre">applied_in</span></code> (a PR, a commit, a
+version); anyone who applied it may record it.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#opsward.triage.Proposal" title="opsward.triage.Proposal"><code class="xref py py-class docutils literal notranslate"><span class="pre">Proposal</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="opsward.triage.ProposalStore.pending">
+<span class="sig-name descname"><span class="pre">pending</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/triage.html#ProposalStore.pending"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.triage.ProposalStore.pending" title="Link to this definition">#</a></dt>
+<dd><p>Proposals waiting on a decision.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference internal" href="#opsward.triage.Proposal" title="opsward.triage.Proposal"><code class="xref py py-class docutils literal notranslate"><span class="pre">Proposal</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="opsward.triage.ProposalStore.skipped">
+<span class="sig-name descname"><span class="pre">skipped</span></span><a class="headerlink" href="#opsward.triage.ProposalStore.skipped" title="Link to this definition">#</a></dt>
+<dd><p>unreadable lines met by the last read</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="opsward.triage.Root">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">opsward.triage.</span></span><span class="sig-name descname"><span class="pre">Root</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">layer</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'core'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/triage.html#Root"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.triage.Root" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
+<p>An instruction root: a folder of skills or one instruction file, and its layer.</p>
+<dl class="field-list simple">
+</dl>
+<dl class="py method">
+<dt class="sig sig-object py" id="opsward.triage.Root.parse">
+<span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">parse</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">spec</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/triage.html#Root.parse"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.triage.Root.parse" title="Link to this definition">#</a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">&quot;path&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;path:layer&quot;</span></code> (or a Root, returned as is).</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">Root</span><span class="o">.</span><span class="n">parse</span><span class="p">(</span><span class="s2">"~/skills:acme"</span><span class="p">)</span><span class="o">.</span><span class="n">layer</span>
+</span><span data-line="2"><span class="go">'acme'</span>
+</span><span data-line="3"><span class="gp">&gt;&gt;&gt; </span><span class="n">Root</span><span class="o">.</span><span class="n">parse</span><span class="p">(</span><span class="s2">"/a/b"</span><span class="p">)</span><span class="o">.</span><span class="n">layer</span>
+</span><span data-line="4"><span class="go">'core'</span>
+</span></pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#opsward.triage.Root" title="opsward.triage.Root"><code class="xref py py-class docutils literal notranslate"><span class="pre">Root</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="opsward.triage.RuleHit">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">opsward.triage.</span></span><span class="sig-name descname"><span class="pre">RuleHit</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">owner</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">layer</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">text</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">source</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">share</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">score</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rule_id</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">overrides</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">overridden_by</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">list()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">core</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/triage.html#RuleHit"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.triage.RuleHit" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
+<p>A rule found for a query: where it is, how much of the query it holds, its layer links.</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="opsward.triage.Verdict">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">opsward.triage.</span></span><span class="sig-name descname"><span class="pre">Verdict</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">verdict</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">owner</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">layer</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">owner_share</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rule</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">loaded</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">candidates</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">proposal_kind</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">proposal</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/triage.html#Verdict"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.triage.Verdict" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
+<p>Where a noted problem sits on the ladder, the evidence, and what to propose.</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="opsward.triage.coverage">
+<span class="sig-prename descclassname"><span class="pre">opsward.triage.</span></span><span class="sig-name descname"><span class="pre">coverage</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">notes</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">roots</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">triage_kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/triage.html#coverage"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.triage.coverage" title="Link to this definition">#</a></dt>
+<dd><p>Triage every note and summarise: verdict counts, owners hit, the notes nothing covers.</p>
+<p>The summary carries note ids, never note text: a note may quote a client.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="opsward.triage.default_roots">
+<span class="sig-prename descclassname"><span class="pre">opsward.triage.</span></span><span class="sig-name descname"><span class="pre">default_roots</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/triage.html#default_roots"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.triage.default_roots" title="Link to this definition">#</a></dt>
+<dd><p>The user’s skills and <code class="docutils literal notranslate"><span class="pre">CLAUDE.md</span></code> (layer <code class="docutils literal notranslate"><span class="pre">core</span></code>), the project’s (layer <code class="docutils literal notranslate"><span class="pre">project</span></code>).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference internal" href="#opsward.triage.Root" title="opsward.triage.Root"><code class="xref py py-class docutils literal notranslate"><span class="pre">Root</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="opsward.triage.file_owner">
+<span class="sig-prename descclassname"><span class="pre">opsward.triage.</span></span><span class="sig-name descname"><span class="pre">file_owner</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/triage.html#file_owner"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.triage.file_owner" title="Link to this definition">#</a></dt>
+<dd><p>The owner name <code class="docutils literal notranslate"><span class="pre">toolery.rules</span></code> gives an instruction file that is not a skill: <code class="docutils literal notranslate"><span class="pre">parent/name</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="opsward.triage.find_rules">
+<span class="sig-prename descclassname"><span class="pre">opsward.triage.</span></span><span class="sig-name descname"><span class="pre">find_rules</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">query</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">roots</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cards</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">limit</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">5</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">search</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_share</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">idf</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">link_cards</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/triage.html#find_rules"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.triage.find_rules" title="Link to this definition">#</a></dt>
+<dd><p>The rules about <code class="docutils literal notranslate"><span class="pre">query</span></code> across <code class="docutils literal notranslate"><span class="pre">roots</span></code> (or prebuilt rule <code class="docutils literal notranslate"><span class="pre">cards</span></code>), best first.</p>
+<p>Each hit carries its owner, layer, <code class="docutils literal notranslate"><span class="pre">file:line</span></code>, matched share and, across layers,
+the specialisations that override it (<code class="docutils literal notranslate"><span class="pre">overridden_by</span></code>) or the core it specialises
+(<code class="docutils literal notranslate"><span class="pre">core</span></code>, with the overridden <code class="docutils literal notranslate"><span class="pre">overrides</span></code> rule ID). <code class="docutils literal notranslate"><span class="pre">idf</span></code> weighs the query’s words
+(default: over <code class="docutils literal notranslate"><span class="pre">cards</span></code>); pass a wider corpus’s to compare shares across calls, and
+<code class="docutils literal notranslate"><span class="pre">link_cards</span></code> (default <code class="docutils literal notranslate"><span class="pre">cards</span></code>) to find the overrides among more cards than are searched.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference internal" href="#opsward.triage.RuleHit" title="opsward.triage.RuleHit"><code class="xref py py-class docutils literal notranslate"><span class="pre">RuleHit</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="opsward.triage.idf_table">
+<span class="sig-prename descclassname"><span class="pre">opsward.triage.</span></span><span class="sig-name descname"><span class="pre">idf_table</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">cards</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">tokenize</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">unseen</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.5</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/triage.html#idf_table"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.triage.idf_table" title="Link to this definition">#</a></dt>
+<dd><p>An IDF function over <code class="docutils literal notranslate"><span class="pre">cards</span></code>’ texts.</p>
+<p>A word no card contains gets <code class="docutils literal notranslate"><span class="pre">unseen</span></code> times the IDF of a word only one card contains:
+it still counts (a subject the instructions never mention is a coverage signal), but
+less than a word that tells the instructions apart.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">toolery</span><span class="w"> </span><span class="kn">import</span> <span class="n">Card</span>
+</span><span data-line="2"><span class="gp">&gt;&gt;&gt; </span><span class="n">idf</span> <span class="o">=</span> <span class="n">idf_table</span><span class="p">([</span><span class="n">Card</span><span class="p">(</span><span class="s2">"a"</span><span class="p">,</span> <span class="s2">"rule"</span><span class="p">,</span> <span class="s2">"x"</span><span class="p">,</span> <span class="s2">"dates"</span><span class="p">),</span> <span class="n">Card</span><span class="p">(</span><span class="s2">"b"</span><span class="p">,</span> <span class="s2">"rule"</span><span class="p">,</span> <span class="s2">"y"</span><span class="p">,</span> <span class="s2">"maps"</span><span class="p">)])</span>
+</span><span data-line="3"><span class="gp">&gt;&gt;&gt; </span><span class="n">idf</span><span class="p">(</span><span class="s2">"dat"</span><span class="p">)</span> <span class="o">==</span> <span class="n">idf</span><span class="p">(</span><span class="s2">"map"</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">idf</span><span class="p">(</span><span class="s2">"zebra"</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span>
+</span><span data-line="4"><span class="go">True</span>
+</span></pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Callable</span></code></a>[[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>], <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="opsward.triage.layer_of">
+<span class="sig-prename descclassname"><span class="pre">opsward.triage.</span></span><span class="sig-name descname"><span class="pre">layer_of</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">target</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">roots</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/triage.html#layer_of"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.triage.layer_of" title="Link to this definition">#</a></dt>
+<dd><p>The layer of the root that holds skill or file <code class="docutils literal notranslate"><span class="pre">target</span></code> (None when no root holds it).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="opsward.triage.load_settings">
+<span class="sig-prename descclassname"><span class="pre">opsward.triage.</span></span><span class="sig-name descname"><span class="pre">load_settings</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/triage.html#load_settings"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.triage.load_settings" title="Link to this definition">#</a></dt>
+<dd><p>A host’s triage settings (YAML or JSON): <code class="docutils literal notranslate"><span class="pre">roots</span></code> (<code class="docutils literal notranslate"><span class="pre">[{path,</span> <span class="pre">layer}]</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;path:layer&quot;</span></code>),
+<code class="docutils literal notranslate"><span class="pre">approvers</span></code> (layer -&gt; who decides; <code class="docutils literal notranslate"><span class="pre">*</span></code> for the rest), <code class="docutils literal notranslate"><span class="pre">proposals</span></code> (the store’s path),
+<code class="docutils literal notranslate"><span class="pre">thresholds</span></code> (<code class="docutils literal notranslate"><span class="pre">owner</span></code>, <code class="docutils literal notranslate"><span class="pre">rule</span></code>), <code class="docutils literal notranslate"><span class="pre">notes</span></code> (feedback sources, for the host’s own use).</p>
+<p>Default file: <code class="docutils literal notranslate"><span class="pre">$OPSWARD_TRIAGE_SETTINGS</span></code>, else <code class="docutils literal notranslate"><span class="pre">~/.config/opsward/triage.yaml</span></code>; none is fine.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="opsward.triage.loaded_skills">
+<span class="sig-prename descclassname"><span class="pre">opsward.triage.</span></span><span class="sig-name descname"><span class="pre">loaded_skills</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">records</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/triage.html#loaded_skills"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.triage.loaded_skills" title="Link to this definition">#</a></dt>
+<dd><p>The skills a Claude Code transcript loaded: by the Skill tool, or by reading a SKILL.md.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">rec</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"assistant"</span><span class="p">,</span> <span class="s2">"message"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"content"</span><span class="p">:</span> <span class="p">[</span>
+</span><span data-line="2"><span class="gp">... </span>    <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"tool_use"</span><span class="p">,</span> <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"Skill"</span><span class="p">,</span> <span class="s2">"input"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"skill"</span><span class="p">:</span> <span class="s2">"plugin:dates"</span><span class="p">}},</span>
+</span><span data-line="3"><span class="gp">... </span>    <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"tool_use"</span><span class="p">,</span> <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"Read"</span><span class="p">,</span> <span class="s2">"input"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"file_path"</span><span class="p">:</span> <span class="s2">"/s/skills/maps/SKILL.md"</span><span class="p">}}]}}</span>
+</span><span data-line="4"><span class="gp">&gt;&gt;&gt; </span><span class="nb">sorted</span><span class="p">(</span><span class="n">loaded_skills</span><span class="p">([</span><span class="n">rec</span><span class="p">]))</span>
+</span><span data-line="5"><span class="go">['dates', 'maps', 'plugin:dates']</span>
+</span></pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#set" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">set</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="opsward.triage.overlap">
+<span class="sig-prename descclassname"><span class="pre">opsward.triage.</span></span><span class="sig-name descname"><span class="pre">overlap</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">roots</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">skills</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_share</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.5</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/triage.html#overlap"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.triage.overlap" title="Link to this definition">#</a></dt>
+<dd><p>Skill pairs whose descriptions share at least <code class="docutils literal notranslate"><span class="pre">min_share</span></code> of their subject words
+(IDF-weighted, the smaller description’s view): candidates for routing confusion.</p>
+<p>A specialisation and the core it declares are expected to overlap and are skipped.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a>]]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="opsward.triage.read_notes">
+<span class="sig-prename descclassname"><span class="pre">opsward.triage.</span></span><span class="sig-name descname"><span class="pre">read_notes</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">text_field</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'text'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">recursive</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/triage.html#read_notes"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.triage.read_notes" title="Link to this definition">#</a></dt>
+<dd><p>Notes from a JSON-lines file (one object per line, its text under <code class="docutils literal notranslate"><span class="pre">text_field</span></code>), a
+JSON file (one object, or a list of them), or a folder of such files (<code class="docutils literal notranslate"><span class="pre">*.jsonl</span></code>,
+<code class="docutils literal notranslate"><span class="pre">*.json</span></code>; <code class="docutils literal notranslate"><span class="pre">recursive</span></code> for subfolders). Each note keeps its fields; <code class="docutils literal notranslate"><span class="pre">id</span></code> defaults to
+the file and line. Lines that are not JSON objects with text are skipped.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Iterator</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="opsward.triage.read_transcript">
+<span class="sig-prename descclassname"><span class="pre">opsward.triage.</span></span><span class="sig-name descname"><span class="pre">read_transcript</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/triage.html#read_transcript"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.triage.read_transcript" title="Link to this definition">#</a></dt>
+<dd><p>The JSON records of a Claude Code transcript file (bad lines skipped).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="opsward.triage.roots_from_settings">
+<span class="sig-prename descclassname"><span class="pre">opsward.triage.</span></span><span class="sig-name descname"><span class="pre">roots_from_settings</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">settings</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/triage.html#roots_from_settings"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.triage.roots_from_settings" title="Link to this definition">#</a></dt>
+<dd><p>The settings’ <code class="docutils literal notranslate"><span class="pre">roots</span></code> as <a class="reference internal" href="#opsward.triage.Root" title="opsward.triage.Root"><code class="xref py py-class docutils literal notranslate"><span class="pre">Root</span></code></a> s (default roots when there are none).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference internal" href="#opsward.triage.Root" title="opsward.triage.Root"><code class="xref py py-class docutils literal notranslate"><span class="pre">Root</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="opsward.triage.roots_of">
+<span class="sig-prename descclassname"><span class="pre">opsward.triage.</span></span><span class="sig-name descname"><span class="pre">roots_of</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">specs</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">missing</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'raise'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/triage.html#roots_of"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.triage.roots_of" title="Link to this definition">#</a></dt>
+<dd><p>Parse root specs. A root that does not exist raises (<code class="docutils literal notranslate"><span class="pre">missing=&quot;raise&quot;</span></code>): a moved
+skills folder must not quietly turn every verdict into <code class="docutils literal notranslate"><span class="pre">coverage</span></code>. <code class="docutils literal notranslate"><span class="pre">&quot;drop&quot;</span></code> skips it.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference internal" href="#opsward.triage.Root" title="opsward.triage.Root"><code class="xref py py-class docutils literal notranslate"><span class="pre">Root</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="opsward.triage.rule_cards">
+<span class="sig-prename descclassname"><span class="pre">opsward.triage.</span></span><span class="sig-name descname"><span class="pre">rule_cards</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">roots</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/triage.html#rule_cards"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.triage.rule_cards" title="Link to this definition">#</a></dt>
+<dd><p>The rule cards of every root (<code class="docutils literal notranslate"><span class="pre">toolery.rules</span></code>), each tagged with its root’s layer.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="opsward.triage.share">
+<span class="sig-prename descclassname"><span class="pre">opsward.triage.</span></span><span class="sig-name descname"><span class="pre">share</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">weights</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">present</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/triage.html#share"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.triage.share" title="Link to this definition">#</a></dt>
+<dd><p>The weighted share of <code class="docutils literal notranslate"><span class="pre">weights</span></code>’ words found in <code class="docutils literal notranslate"><span class="pre">present</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="opsward.triage.skill_cards">
+<span class="sig-prename descclassname"><span class="pre">opsward.triage.</span></span><span class="sig-name descname"><span class="pre">skill_cards</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">roots</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/triage.html#skill_cards"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.triage.skill_cards" title="Link to this definition">#</a></dt>
+<dd><p>One description-level card per skill (folder roots) or per file (file roots), with layer.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="opsward.triage.triage">
+<span class="sig-prename descclassname"><span class="pre">opsward.triage.</span></span><span class="sig-name descname"><span class="pre">triage</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">note</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">roots</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rules</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">skills</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">loaded</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">owner_share</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.4</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rule_share</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.5</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">search</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">candidates</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">5</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/triage.html#triage"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.triage.triage" title="Link to this definition">#</a></dt>
+<dd><p>Place one noted problem on the verdict ladder (see the module docstring).</p>
+<p><code class="docutils literal notranslate"><span class="pre">loaded</span></code> is the set of skill names the session that made the mistake had loaded (from
+its transcript: <a class="reference internal" href="#opsward.triage.loaded_skills" title="opsward.triage.loaded_skills"><code class="xref py py-func docutils literal notranslate"><span class="pre">loaded_skills()</span></code></a>), or <code class="docutils literal notranslate"><span class="pre">None</span></code> when unknown; a file root (a
+<code class="docutils literal notranslate"><span class="pre">CLAUDE.md</span></code>) counts as loaded whenever <code class="docutils literal notranslate"><span class="pre">loaded</span></code> is given, since it is always in context. Owners are ranked by the
+matched share of the note’s words held by its description or by its best single rule;
+the rule is the best rule of the top owner by the same measure.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#opsward.triage.Verdict" title="opsward.triage.Verdict"><code class="xref py py-class docutils literal notranslate"><span class="pre">Verdict</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
+
+        </article><button class="back-to-top" type="button">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+  </svg>
+  <span>Back to top</span>
+</button><div class="navigation flex print:hidden"><div class="navigation-prev">
+    <a href="opsward.svgkit.html">
+      <i class="i-lucide chevron-left"></i>
+      <div class="page-info">
+        <span>Previous</span><div class="title">opsward.svgkit</div></div>
+    </a>
+  </div><div class="navigation-next">
+    <a href="opsward.util.html">
+      <div class="page-info">
+        <span>Next</span>
+        <div class="title">opsward.util</div>
+      </div>
+      <i class="i-lucide chevron-right"></i>
+    </a>
+  </div></div></div>
+    </div>
+  </main>
+</div>
+<footer class="sy-foot">
+  <div class="sy-foot-inner sy-container mx-auto">
+    <div class="sy-foot-reserved md:flex justify-between items-center">
+      <div class="sy-foot-copyright">
+  <p>
+    Made with
+    
+    <a href="https://shibuya.lepture.com">Shibuya theme</a>.
+  </p>
+</div>
+      <div class="sy-foot-socials">
+  <a href="https://github.com/addaix/opsward" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
+    </div>
+  </div>
+</footer>
+      <script src="../_static/documentation_options.js?v=cac962a1"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../_static/copybutton.js?v=fd10adb8"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script></body>
+</html>

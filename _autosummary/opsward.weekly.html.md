@@ -126,7 +126,7 @@ in nearly every session, so it is reported as context, not as the number.
 * **Type:**
   A local search
 
-### *class* opsward.weekly.Listed(iterable=(),)
+### *class* opsward.weekly.Listed(iterable=(), `/`)
 
 Bases: [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
 
@@ -203,7 +203,7 @@ through astern, an optional dependency imported only here.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)]
 
-### opsward.weekly.astern_counts(store=None, , lens='tooling')
+### opsward.weekly.astern_counts(store=None, `*`, lens='tooling')
 
 A counts provider that reads astern’s `tooling` findings instead of the transcripts.
 
@@ -225,7 +225,7 @@ opsward does not depend on it.
 * **Return type:**
   [`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`Iterable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterable)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)]]], [`SkillCounts`](#opsward.weekly.SkillCounts)]
 
-### opsward.weekly.claude_md_before_edit(sessions, , is_file=None, stop='~')
+### opsward.weekly.claude_md_before_edit(sessions, `*`, is_file=None, stop='~')
 
 Number 3: (session, package) pairs whose nearest `CLAUDE.md` was loaded before the first edit.
 
@@ -332,7 +332,7 @@ traceable component carries `days_since_close`.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### opsward.weekly.corrections(events, , days, now)
+### opsward.weekly.corrections(events, `*`, days, now)
 
 Number 5: corrections written back (`writeback-seen`) over the triggers a write-back
 can resolve ([`resolvable()`](#opsward.weekly.resolvable)), in the window. `weak` counts the prompts left out,
@@ -344,7 +344,7 @@ the hook rated strength: counted, which makes `basis` [`MIXED_BASIS`](#opsward.w
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### opsward.weekly.corrections_recurred(events, , days, now)
+### opsward.weekly.corrections_recurred(events, `*`, days, now)
 
 Guard of number 5: of the folders (`cwd`) whose first write-back in the window is at
 least [`RECURRENCE_AFTER_DAYS`](#opsward.weekly.RECURRENCE_AFTER_DAYS) old, the share where the user *prompted a correction*
@@ -366,7 +366,7 @@ A write-back that holds does not bring the same trigger back; padding the write-
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### opsward.weekly.gh_closed_components(, since, until, title='Component:', limit=100, run=None)
+### opsward.weekly.gh_closed_components(`*`, since, until, title='Component:', limit=100, run=None)
 
 The `gh` user’s `title` issues closed as completed between `since` and `until` (dates):
 `{url, closed_at, added}`, where `added` lists the files the closing pull request added, or is
@@ -378,7 +378,7 @@ what came back; `run` is injectable.
 * **Return type:**
   [`Listed`](#opsward.weekly.Listed)
 
-### opsward.weekly.gh_component_issues(, since, title='Component:', limit=500, state=None, until=None)
+### opsward.weekly.gh_component_issues(`*`, since, title='Component:', limit=500, state=None, until=None)
 
 How many issues the `gh` user filed since `since` (a date) whose title has `title`.
 
@@ -469,7 +469,7 @@ False
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-### opsward.weekly.search_before_write(sessions, , suffixes=('.py', '.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.rs', '.swift', '.go', '.kt', '.java', '.rb', '.sh', '.c', '.cc', '.cpp', '.h'))
+### opsward.weekly.search_before_write(sessions, `*`, suffixes=('.py', '.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.rs', '.swift', '.go', '.kt', '.java', '.rb', '.sh', '.c', '.cc', '.cpp', '.h'))
 
 Number 1: new source files written after a fleet search, over all new source files.
 
@@ -487,7 +487,7 @@ Number 1: new source files written after a fleet search, over all new source fil
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### opsward.weekly.skill_use(sessions, , installed, census_threshold=20, counts=None)
+### opsward.weekly.skill_use(sessions, `*`, installed, census_threshold=20, counts=None)
 
 Number 2: how each skill was loaded, and the installed skills no session loaded at all.
 
@@ -513,7 +513,7 @@ reads astern’s lens findings instead. The default is not switched (see #100).
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### opsward.weekly.subagent_transcripts(home=None, , days=30)
+### opsward.weekly.subagent_transcripts(home=None, `*`, days=30)
 
 The subagents’ transcripts under `home` (`projects/<project>/<session>/subagents/*.jsonl`) modified
 within `days`, each as `(parent session id, records)`; read apart from [`transcripts()`](#opsward.weekly.transcripts), so the
@@ -536,7 +536,7 @@ other numbers keep counting the main transcripts alone.
 * **Return type:**
   [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Mapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping)]]
 
-### opsward.weekly.transcript_counts(sessions, , census_threshold=20)
+### opsward.weekly.transcript_counts(sessions, `*`, census_threshold=20)
 
 The default counts provider: one pass over the transcripts’ tool calls.
 
@@ -551,7 +551,7 @@ The default counts provider: one pass over the transcripts’ tool calls.
 * **Return type:**
   [`SkillCounts`](#opsward.weekly.SkillCounts)
 
-### opsward.weekly.transcripts(home=None, , days=30)
+### opsward.weekly.transcripts(home=None, `*`, days=30)
 
 Top-level Claude Code transcripts under `home` (default `~/.claude`) modified within
 `days`, as `(session_id, records)`; a session found twice is read once.

@@ -15,6 +15,7 @@
    cards
    cli
    data
+   datarules
    decisions
    discover
    evals
@@ -34,5 +35,6 @@
    subagents
    svgcard
    svgkit
+   triage
    util
    weekly

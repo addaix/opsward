@@ -1,0 +1,47 @@
+opsward.triage
+==============
+
+.. automodule:: opsward.triage
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      DFLT_OWNER_SHARE
+      DFLT_RULE_SHARE
+      DFLT_UNSEEN
+      PROPOSAL_KINDS
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      coverage
+      default_roots
+      file_owner
+      find_rules
+      idf_table
+      layer_of
+      load_settings
+      loaded_skills
+      overlap
+      read_notes
+      read_transcript
+      roots_from_settings
+      roots_of
+      rule_cards
+      share
+      skill_cards
+      triage
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      Proposal
+      ProposalStore
+      Root
+      RuleHit
+      Verdict
+   
