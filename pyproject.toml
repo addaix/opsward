@@ -31,6 +31,7 @@ dependencies = [
     "skill",
     "pyyaml",  # map.yaml and agent front matter (already required by skill)
     "svgtype>=0.0.2",  # the SVG style block and text measuring (opsward#113)
+    "toolery>=0.0.12",  # triage: rules harvester and BM25 (its only dependency is cw, already ours)
 ]
 
 [project.scripts]
@@ -60,7 +61,7 @@ docs = [
     "sphinx-rtd-theme>=1.0",
 ]
 discovery = [
-    "toolery>=0.0.8",
+    "toolery>=0.0.12",  # now a core dependency; the extra stays for existing installs
 ]
 
 [tool.ruff]

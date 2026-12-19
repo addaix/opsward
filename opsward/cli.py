@@ -1011,6 +1011,266 @@ def cards_ack(*targets: str):
     sys.exit(2 if failed else 0)
 
 
+def _triage_setup(roots, settings):
+    from opsward.triage import load_settings, roots_from_settings, roots_of
+
+    conf = load_settings(settings or None)
+    try:
+        return conf, (roots_of(roots) if roots else roots_from_settings(conf))
+    except FileNotFoundError as e:
+        print(f"Error: {e}", file=sys.stderr)
+        sys.exit(2)
+
+
+def rules(
+    query: str,
+    *roots: str,
+    limit: int = 5,
+    min_share: float = -1.0,
+    settings: str = "",
+    format: str = "text",
+):
+    """Do we have a rule about QUERY? The rules inside the skills and CLAUDE.md files, with owner, layer and file:line.
+
+    :param query: the subject, in a few words
+    :param roots: skill folders or instruction files, each `path` or `path:layer` (default: the settings' roots, else the user's and the project's skills and CLAUDE.md)
+    :param limit: how many rules to show
+    :param min_share: the share of QUERY's words a line must hold to count as a rule about it (default: the settings' rule threshold, else 0.5); a weaker hit is not a rule
+    :param settings: a triage settings file (default: $OPSWARD_TRIAGE_SETTINGS, else ~/.config/opsward/triage.yaml)
+    :param format: text or json
+    """
+    from dataclasses import asdict
+
+    from opsward.triage import DFLT_RULE_SHARE, find_rules
+
+    conf, rts = _triage_setup(roots, settings)
+    if min_share < 0:
+        min_share = (conf.get("thresholds") or {}).get("rule", DFLT_RULE_SHARE)
+    hits = find_rules(query, roots=rts, limit=limit, min_share=min_share)
+    if format == "json":
+        print(json.dumps([asdict(h) for h in hits], indent=2))
+        return
+    if not hits:
+        print(f"No rule about {query!r} in {len(rts)} roots (none holds {min_share:.0%} of its words).")
+        return
+    for h in hits:
+        rid = f" {h.rule_id}" if h.rule_id else ""
+        print(f"{h.share:4.2f}  {h.owner}{rid} [{h.layer}]  {h.text[:110]}")
+        print(f"      {h.source}")
+        if h.overrides:
+            print(f"      overrides {h.core} {', '.join(h.overrides)}")
+        for o in h.overridden_by:
+            print(f"      overridden by {o}")
+
+
+def _triage_kwargs(conf, loaded, transcript):
+    from opsward.triage import loaded_skills, read_transcript
+
+    th = conf.get("thresholds") or {}
+    kw = {k: th[t] for k, t in (("owner_share", "owner"), ("rule_share", "rule")) if t in th}
+    seen = loaded_skills(read_transcript(transcript)) if transcript else None
+    if loaded:
+        seen = (seen or set()) | {s.strip() for s in loaded.split(",") if s.strip()}
+    return {**kw, "loaded": seen}
+
+
+def triage(
+    note: str,
+    *roots: str,
+    loaded: str = "",
+    transcript: str = "",
+    settings: str = "",
+    format: str = "text",
+):
+    """Which skill should have caught NOTE, was it loaded, does it hold the rule; and what to propose.
+
+    The verdict: coverage (no skill owns it), content (the owner has no rule), routing (the rule
+    exists, its skill was not loaded), adherence (loaded, not followed: a higher rung), or
+    unknown-routing (no evidence of what was loaded). Suggests only: record a proposal with
+    `opsward proposals add`, and a person decides.
+
+    :param note: the problem, as noted
+    :param roots: skill folders or instruction files, each `path` or `path:layer`
+    :param loaded: comma-separated skills the session had loaded (routing evidence)
+    :param transcript: a Claude Code transcript (.jsonl) to read the loaded skills from
+    :param settings: a triage settings file
+    :param format: text or json
+    """
+    from opsward.triage import triage as _triage
+
+    conf, rts = _triage_setup(roots, settings)
+    v = _triage(note, roots=rts, **_triage_kwargs(conf, loaded, transcript))
+    if format == "json":
+        print(json.dumps(v.to_dict(), indent=2, default=str))
+        return
+    print(f"verdict: {v.verdict}")
+    if v.owner:
+        print(f"owner:   {v.owner} [{v.layer}]  (share {v.owner_share})")
+    if v.rule:
+        print(f"rule:    {v.rule.text[:110]}")
+        print(f"         {v.rule.source}")
+        if v.rule.overrides:
+            print(f"         overrides {v.rule.core} {', '.join(v.rule.overrides)}")
+        for o in v.rule.overridden_by:
+            print(f"         overridden by {o}")
+    if v.loaded is not None:
+        print(f"loaded:  {'yes' if v.loaded else 'no'}")
+    print("next:    " + v.proposal)
+    print("candidates: " + ", ".join(f"{o} {s}" for o, s in v.candidates))
+
+
+def triage_notes(
+    notes: str,
+    *roots: str,
+    text_field: str = "text",
+    loaded: str = "",
+    settings: str = "",
+    format: str = "text",
+):
+    """Triage every note in NOTES (a JSON-lines file or a folder) and summarise: verdicts, owners hit, notes nothing covers.
+
+    Prints note ids, never note text (a note may quote a client).
+
+    :param notes: a JSON-lines file, or a folder of .jsonl / .json notes
+    :param roots: skill folders or instruction files, each `path` or `path:layer`
+    :param text_field: the field holding each note's text
+    :param loaded: comma-separated skills loaded in every session (rarely known; leave empty)
+    :param settings: a triage settings file
+    :param format: text or json
+    """
+    from opsward.triage import coverage, read_notes
+
+    conf, rts = _triage_setup(roots, settings)
+    report = coverage(
+        read_notes(notes, text_field=text_field), roots=rts, **_triage_kwargs(conf, loaded, "")
+    )
+    if format == "json":
+        print(json.dumps(report, indent=2, default=str))
+        return
+    print(f"{report['notes']} notes: " + ", ".join(f"{k} {v}" for k, v in report["verdicts"].items() if v))
+    for owner, n in list(report["owners"].items())[:10]:
+        print(f"  {n:3d}  {owner}")
+    if report["uncovered"]:
+        print("No skill owns: " + ", ".join(map(str, report["uncovered"])))
+
+
+def overlap(*roots: str, min_share: float = 0.35, settings: str = ""):
+    """Skill pairs whose descriptions share most of their subject words: candidates for routing confusion.
+
+    :param roots: skill folders, each `path` or `path:layer`
+    :param min_share: the smallest IDF-weighted share to report
+    :param settings: a triage settings file
+    """
+    from opsward.triage import overlap as _overlap
+
+    _, rts = _triage_setup(roots, settings)
+    pairs = _overlap(roots=rts, min_share=min_share)
+    if not pairs:
+        print(f"No skill pair shares {min_share:.0%} of its description words.")
+    for a, b, s in pairs:
+        print(f"{s:4.2f}  {a}  <->  {b}")
+
+
+def _store(settings, store):
+    from opsward.triage import ProposalStore, load_settings
+
+    conf = load_settings(settings or None)
+    path = store or conf.get("proposals") or "~/.local/share/opsward/proposals.jsonl"
+    return ProposalStore(
+        path, approvers=conf.get("approvers") or {}, overriders=conf.get("overriders") or ()
+    )
+
+
+def proposals_ls(*, all: bool = False, store: str = "", settings: str = "", format: str = "text"):
+    """The proposals waiting on a person's decision (--all: every proposal).
+
+    :param all: include decided ones
+    :param store: the proposals file (default: the settings' `proposals`, else ~/.local/share/opsward/proposals.jsonl)
+    :param settings: a triage settings file
+    :param format: text or json
+    """
+    from dataclasses import asdict
+
+    st = _store(settings, store)
+    items = list(st) if all else st.pending()
+    if format == "json":
+        print(json.dumps([asdict(p) for p in items], indent=2))
+        return
+    if not items:
+        print("No proposals waiting." if not all else "No proposals.")
+    for p in items:
+        print(f"{p.id}  {p.status:9}  {p.kind:9}  {p.target} [{p.layer}]  -> {p.approver or '?'}")
+        print(f"       {p.text[:110]}")
+
+
+def proposals_add(
+    kind: str,
+    target: str,
+    text: str,
+    *,
+    layer: str = "",
+    evidence: str = "",
+    store: str = "",
+    settings: str = "",
+):
+    """Record a proposed change (KIND: content, routing, new-skill, rung-up, pattern) to TARGET, for a person to decide.
+
+    :param kind: content, routing, new-skill, rung-up, or pattern (a rule kept as data)
+    :param target: the skill or file to change
+    :param text: the proposed rule or change (invented examples only)
+    :param layer: where it belongs: core when statable without naming the client, else the client's layer (default: the layer of the root holding TARGET, else core)
+    :param evidence: comma-separated note ids, transcript ids or links (never a note's text)
+    :param store: the proposals file
+    :param settings: a triage settings file
+    """
+    from opsward.triage import Proposal, layer_of
+
+    st = _store(settings, store)
+    if not layer:
+        _, rts = _triage_setup((), settings)
+        layer = layer_of(target, rts) or "core"
+    ev = [e.strip() for e in evidence.split(",") if e.strip()]
+    try:
+        p = st.add(Proposal(kind, target, layer, text, evidence=ev))
+    except ValueError as e:
+        print(f"Error: {e}", file=sys.stderr)
+        sys.exit(2)
+    print(f"{p.id} proposed, waiting on {p.approver or 'nobody: set an approver for this layer in the settings'}")
+
+
+def proposals_decide(
+    pid: str,
+    status: str,
+    *,
+    by: str = "",
+    reason: str = "",
+    applied_in: str = "",
+    override: bool = False,
+    store: str = "",
+    settings: str = "",
+):
+    """Record a person's decision on proposal PID: approved, rejected, withdrawn; or applied (with --applied-in).
+
+    Approving or rejecting is the recorded approver's: --by must name them, or --override with a --reason.
+
+    :param pid: the proposal's id
+    :param status: approved, rejected, withdrawn or applied
+    :param by: who decided (required)
+    :param reason: why, in a line
+    :param applied_in: where an approved change landed (a PR, a commit, a version)
+    :param override: decide in the approver's place (needs --reason; kept in the record)
+    :param store: the proposals file
+    :param settings: a triage settings file
+    """
+    st = _store(settings, store)
+    try:
+        p = st.decide(pid, status, by=by, reason=reason, applied_in=applied_in, override=override)
+    except (KeyError, ValueError) as e:
+        print(f"Error: {e}", file=sys.stderr)
+        sys.exit(2)
+    print(f"{p.id} {p.status} by {p.decided_by}")
+
+
 # The SSOT of the CLI surface: a name -> command mapping, with nested groups.
 _dispatch_funcs = {
     "diagnose": diagnose,
@@ -1026,6 +1286,15 @@ _dispatch_funcs = {
     "weekly": weekly,
     "memory-audit": memory_audit,
     "roster": roster,
+    "rules": rules,
+    "triage": triage,
+    "triage-notes": triage_notes,
+    "overlap": overlap,
+    "proposals": {
+        "ls": proposals_ls,
+        "add": proposals_add,
+        "decide": proposals_decide,
+    },
     "decision": [new, note],
     "cards": {
         "ls": cards_ls,
