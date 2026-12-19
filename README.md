@@ -132,6 +132,21 @@ opsward memory-audit --kinds feedback,user --format json
 
 The scope test is a heuristic (it looks for habit wording and for the project's own name). In Python, `opsward.memory_audit.audit(classify=...)` takes a judge instead, and `similarity=` takes another duplicate measure.
 
+### Skill triage: which skill should have caught it
+
+When someone notes a problem (a person's "that's wrong", a failed check, a review finding), `opsward triage` traces it to the instruction that should have prevented it, over any set of instruction roots (skill folders, `CLAUDE.md` / `AGENTS.md` files), each labelled with a layer (`core`, a client's name). It answers with a verdict: `coverage` (no skill owns the subject), `content` (the owner holds no rule about it), `routing` (the rule exists, its skill was not loaded), `adherence` (loaded, held the rule, not followed: move it up a rung, to a check or a hook, rather than repeat it), or `unknown-routing` (no evidence of what was loaded). It suggests only; a person decides, and the decision is recorded.
+
+```bash
+opsward rules "opening hours" ~/.claude/skills:core ./client-skills:acme   # do we have a rule about X?
+opsward triage "the plan put a museum visit at 2 a.m." --transcript session.jsonl
+opsward triage-notes notes.jsonl --format json      # verdicts over many notes: ids only, never their text
+opsward overlap ~/.claude/skills                    # descriptions that share most words: routing confusion
+opsward proposals add content temporal-reasoning "Opening hours bound every visit." --layer core
+opsward proposals decide P0001 approved --by <who>  # then ls, applied --applied-in <PR or version>
+```
+
+Rules are the list items, paragraphs and table rows inside the files (toolery's `rules` harvester), matched by BM25; scores are the IDF-weighted share of the note's subject words a rule or a skill holds. A client skill that declares `metadata: {specialises: <core>}` and says `Overrides TR-3: ...` is linked to the core rule it replaces. Settings (roots by layer, approvers by layer, the proposals file, thresholds) are read from `~/.config/opsward/triage.yaml` or `$OPSWARD_TRIAGE_SETTINGS`. In Python, `opsward.triage.triage(..., search=)` takes any toolery search backend (`toolery.IrBackend` for semantic search).
+
 ### Skills as subagents
 
 A skill that does bulky or read-heavy work can also run in its own context, through a thin twin agent file under `.claude/agents/` that preloads the skill. A skill opts in to a subagent twin with a `coact:` block (`tools`, `model`) in its frontmatter; the older `metadata: subagent: "true"` is a deprecated alias that `opsward maintain` reports for one more release. coact turns the skill into an agent definition and writes the file (`coact.complete`, `coact.emit_agent`); opsward decides which skills get a twin and checks that each stays in sync. `opsward generate --write` creates the twins (never overwriting), `opsward maintain` reports a missing, stale or hand-written one, and the shipped `opsward-subagents` skill applies the criterion to a repo.

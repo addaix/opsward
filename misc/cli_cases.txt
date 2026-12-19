@@ -113,3 +113,13 @@ cards ack
 # -- roster: the help surface, a check of a project with no roster file (read-only), a malformed declaration is not in the fixtures --
 roster --help
 roster tests/fixtures/roster_project --check
+# -- triage: the help surfaces, and the two refusals that print no path --
+rules --help
+triage --help
+triage-notes --help
+overlap --help
+proposals --help
+proposals ls --help
+proposals add --help
+proposals decide --help
+proposals add delete-everything x y --store tests/fixtures/no-such-config-dir/p.jsonl
