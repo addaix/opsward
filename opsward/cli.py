@@ -1051,7 +1051,9 @@ def rules(
         print(json.dumps([asdict(h) for h in hits], indent=2))
         return
     if not hits:
-        print(f"No rule about {query!r} in {len(rts)} roots (none holds {min_share:.0%} of its words).")
+        print(
+            f"No rule about {query!r} in {len(rts)} roots (none holds {min_share:.0%} of its words)."
+        )
         return
     for h in hits:
         rid = f" {h.rule_id}" if h.rule_id else ""
@@ -1067,7 +1069,11 @@ def _triage_kwargs(conf, loaded, transcript):
     from opsward.triage import loaded_skills, read_transcript
 
     th = conf.get("thresholds") or {}
-    kw = {k: th[t] for k, t in (("owner_share", "owner"), ("rule_share", "rule")) if t in th}
+    kw = {
+        k: th[t]
+        for k, t in (("owner_share", "owner"), ("rule_share", "rule"))
+        if t in th
+    }
     seen = loaded_skills(read_transcript(transcript)) if transcript else None
     if loaded:
         seen = (seen or set()) | {s.strip() for s in loaded.split(",") if s.strip()}
@@ -1142,12 +1148,17 @@ def triage_notes(
 
     conf, rts = _triage_setup(roots, settings)
     report = coverage(
-        read_notes(notes, text_field=text_field), roots=rts, **_triage_kwargs(conf, loaded, "")
+        read_notes(notes, text_field=text_field),
+        roots=rts,
+        **_triage_kwargs(conf, loaded, ""),
     )
     if format == "json":
         print(json.dumps(report, indent=2, default=str))
         return
-    print(f"{report['notes']} notes: " + ", ".join(f"{k} {v}" for k, v in report["verdicts"].items() if v))
+    print(
+        f"{report['notes']} notes: "
+        + ", ".join(f"{k} {v}" for k, v in report["verdicts"].items() if v)
+    )
     for owner, n in list(report["owners"].items())[:10]:
         print(f"  {n:3d}  {owner}")
     if report["uncovered"]:
@@ -1177,11 +1188,15 @@ def _store(settings, store):
     conf = load_settings(settings or None)
     path = store or conf.get("proposals") or "~/.local/share/opsward/proposals.jsonl"
     return ProposalStore(
-        path, approvers=conf.get("approvers") or {}, overriders=conf.get("overriders") or ()
+        path,
+        approvers=conf.get("approvers") or {},
+        overriders=conf.get("overriders") or (),
     )
 
 
-def proposals_ls(*, all: bool = False, store: str = "", settings: str = "", format: str = "text"):
+def proposals_ls(
+    *, all: bool = False, store: str = "", settings: str = "", format: str = "text"
+):
     """The proposals waiting on a person's decision (--all: every proposal).
 
     :param all: include decided ones
@@ -1199,7 +1214,9 @@ def proposals_ls(*, all: bool = False, store: str = "", settings: str = "", form
     if not items:
         print("No proposals waiting." if not all else "No proposals.")
     for p in items:
-        print(f"{p.id}  {p.status:9}  {p.kind:9}  {p.target} [{p.layer}]  -> {p.approver or '?'}")
+        print(
+            f"{p.id}  {p.status:9}  {p.kind:9}  {p.target} [{p.layer}]  -> {p.approver or '?'}"
+        )
         print(f"       {p.text[:110]}")
 
 
@@ -1235,7 +1252,9 @@ def proposals_add(
     except ValueError as e:
         print(f"Error: {e}", file=sys.stderr)
         sys.exit(2)
-    print(f"{p.id} proposed, waiting on {p.approver or 'nobody: set an approver for this layer in the settings'}")
+    print(
+        f"{p.id} proposed, waiting on {p.approver or 'nobody: set an approver for this layer in the settings'}"
+    )
 
 
 def proposals_decide(
@@ -1264,7 +1283,9 @@ def proposals_decide(
     """
     st = _store(settings, store)
     try:
-        p = st.decide(pid, status, by=by, reason=reason, applied_in=applied_in, override=override)
+        p = st.decide(
+            pid, status, by=by, reason=reason, applied_in=applied_in, override=override
+        )
     except (KeyError, ValueError) as e:
         print(f"Error: {e}", file=sys.stderr)
         sys.exit(2)

@@ -54,7 +54,9 @@ class PatternRule:
         try:
             self._compiled = re.compile(self.pattern) if self.pattern else None
         except re.error as e:
-            raise ValueError(f"rule {self.id!r}: its pattern does not compile ({e})") from e
+            raise ValueError(
+                f"rule {self.id!r}: its pattern does not compile ({e})"
+            ) from e
 
     def matches(self, line: str) -> bool:
         """Whether this rule reads ``line``."""
@@ -117,13 +119,20 @@ def plain(
     if rule.negative:
         lines.append("  but not: " + "; ".join(rule.negative[:examples]))
     if diff:
-        for key, label in (("now_read", "would now be read"), ("no_longer_read", "would no longer be read")):
+        for key, label in (
+            ("now_read", "would now be read"),
+            ("no_longer_read", "would no longer be read"),
+        ):
             got = list(diff.get(key) or ())
             if got:
-                more = f" (and {len(got) - examples} more)" if len(got) > examples else ""
+                more = (
+                    f" (and {len(got) - examples} more)" if len(got) > examples else ""
+                )
                 lines.append(f"  {label}: " + "; ".join(got[:examples]) + more)
         for line, before, after in list(diff.get("read_differently") or ())[:examples]:
-            lines.append(f"  now read as {', '.join(after)}, not {', '.join(before)}: {line}")
+            lines.append(
+                f"  now read as {', '.join(after)}, not {', '.join(before)}: {line}"
+            )
     return "\n".join(lines)
 
 
@@ -134,7 +143,10 @@ def load_rules(path: str | os.PathLike) -> list[PatternRule]:
     return [
         PatternRule(
             **{k: v for k, v in d.items() if k in known and k != "extra"},
-            extra={**d.get("extra", {}), **{k: v for k, v in d.items() if k not in known}},
+            extra={
+                **d.get("extra", {}),
+                **{k: v for k, v in d.items() if k not in known},
+            },
         )
         for d in json.loads(Path(path).read_text(encoding="utf-8-sig"))
     ]

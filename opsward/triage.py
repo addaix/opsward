@@ -119,7 +119,9 @@ class Root:
         return cls(Path(text).expanduser())
 
 
-def roots_of(specs: Iterable[str | os.PathLike | Root], *, missing: str = "raise") -> list[Root]:
+def roots_of(
+    specs: Iterable[str | os.PathLike | Root], *, missing: str = "raise"
+) -> list[Root]:
     """Parse root specs. A root that does not exist raises (``missing="raise"``): a moved
     skills folder must not quietly turn every verdict into ``coverage``. ``"drop"`` skips it."""
     roots = list(map(Root.parse, specs))
@@ -163,7 +165,10 @@ def skill_cards(roots: Iterable[Root]) -> list:
     for r in roots:
         if r.path.is_file():
             # named as toolery.rules names the file's rules (its frontmatter name, if any)
-            name = next((c.name for c in toolery.rules(r.path, layer=r.layer)), file_owner(r.path))
+            name = next(
+                (c.name for c in toolery.rules(r.path, layer=r.layer)),
+                file_owner(r.path),
+            )
             out.append(
                 toolery.Card(
                     id=f"{r.layer}/{name}",
@@ -310,7 +315,11 @@ def find_rules(
     ``link_cards`` (default ``cards``) to find the overrides among more cards than are searched.
     """
     toolery = _require_toolery()
-    cards = cards if cards is not None else rule_cards(default_roots() if roots is None else roots)
+    cards = (
+        cards
+        if cards is not None
+        else rule_cards(default_roots() if roots is None else roots)
+    )
     search = search or toolery.rule_search
     idf = idf or idf_table(cards)
     weights = {t: idf(t) for t in dict.fromkeys(_tokens(query))}
@@ -346,7 +355,9 @@ class Verdict:
         return asdict(self)
 
 
-def _owner_shares(note: str, rules: Sequence, skills: Sequence) -> list[tuple[str, str, float]]:
+def _owner_shares(
+    note: str, rules: Sequence, skills: Sequence
+) -> list[tuple[str, str, float]]:
     """``(owner, layer, share)`` per owner, best first.
 
     An owner's share is the larger of its description's share of the note's words and its
@@ -367,7 +378,12 @@ def _owner_shares(note: str, rules: Sequence, skills: Sequence) -> list[tuple[st
         k = (c.name, c.extra.get("layer", "core"))
         best[k] = max(best.get(k, 0.0), share(weights, _words(c)))
     ranked = [
-        (o, layer, max(desc.get(k, 0.0), best.get(k, 0.0)), desc.get(k, 0.0) + best.get(k, 0.0))
+        (
+            o,
+            layer,
+            max(desc.get(k, 0.0), best.get(k, 0.0)),
+            desc.get(k, 0.0) + best.get(k, 0.0),
+        )
         for k in set(desc) | set(best)
         for o, layer in [k]
     ]
@@ -404,12 +420,18 @@ def triage(
     top = ranked[:candidates]
     cands = [(o, s) for o, _, s in top]
     if not top or top[0][2] < owner_share:
-        return _verdict("coverage", None, None, top[0][2] if top else 0.0, None, None, cands)
+        return _verdict(
+            "coverage", None, None, top[0][2] if top else 0.0, None, None, cands
+        )
     owner, layer, oshare = top[0]
-    own_rules = [c for c in rules if c.name == owner and c.extra.get("layer", "core") == layer]
+    own_rules = [
+        c for c in rules if c.name == owner and c.extra.get("layer", "core") == layer
+    ]
     idf = idf_table(list(rules) + list(skills))
     hits = (
-        find_rules(note, cards=own_rules, limit=1, search=search, idf=idf, link_cards=rules)
+        find_rules(
+            note, cards=own_rules, limit=1, search=search, idf=idf, link_cards=rules
+        )
         if own_rules
         else []
     )
@@ -419,7 +441,9 @@ def triage(
     if loaded is None:
         return _verdict("unknown-routing", owner, layer, oshare, rule, None, cands)
     always = {c.name for c in skills if c.kind == "file"}
-    loaded = {str(n).rpartition(":")[2] for n in loaded}  # "plugin:skill" names the skill
+    loaded = {
+        str(n).rpartition(":")[2] for n in loaded
+    }  # "plugin:skill" names the skill
     was_loaded = owner in loaded or owner in always
     kind = "adherence" if was_loaded else "routing"
     return _verdict(kind, owner, layer, oshare, rule, was_loaded, cands)
@@ -477,7 +501,9 @@ def read_notes(
     p = Path(path).expanduser()
     if p.is_dir():
         files = sorted(
-            f for f in (p.rglob("*") if recursive else p.glob("*")) if f.suffix in (".jsonl", ".json")
+            f
+            for f in (p.rglob("*") if recursive else p.glob("*"))
+            if f.suffix in (".jsonl", ".json")
         )
     else:
         files = [p]
@@ -553,13 +579,21 @@ def overlap(
 
     A specialisation and the core it declares are expected to overlap and are skipped.
     """
-    skills = skills if skills is not None else skill_cards(default_roots() if roots is None else roots)
+    skills = (
+        skills
+        if skills is not None
+        else skill_cards(default_roots() if roots is None else roots)
+    )
     skills = [s for s in skills if s.description]
     idf = idf_table(skills)
-    twice = {n for n in (s.name for s in skills) if sum(t.name == n for t in skills) > 1}
+    twice = {
+        n for n in (s.name for s in skills) if sum(t.name == n for t in skills) > 1
+    }
 
     def label(s):
-        return f"{s.name} ({s.extra.get('layer', 'core')})" if s.name in twice else s.name
+        return (
+            f"{s.name} ({s.extra.get('layer', 'core')})" if s.name in twice else s.name
+        )
 
     bags = {label(s): set(_words(s)) for s in skills}
     spec = {label(s): _specialises(s) for s in skills}
@@ -623,7 +657,10 @@ class Proposal:
         """A proposal from a stored line; fields this version does not know go to ``extra``."""
         known = {f for f in cls.__dataclass_fields__}
         p = cls(**{k: v for k, v in d.items() if k in known})
-        p.extra = {**dict(d.get("extra") or {}), **{k: v for k, v in d.items() if k not in known}}
+        p.extra = {
+            **dict(d.get("extra") or {}),
+            **{k: v for k, v in d.items() if k not in known},
+        }
         return p
 
 
@@ -691,7 +728,9 @@ class ProposalStore:
                     import fcntl
 
                     fcntl.flock(fh, fcntl.LOCK_EX)
-                except ImportError:  # pragma: no cover - Windows: msvcrt locks a byte range
+                except (
+                    ImportError
+                ):  # pragma: no cover - Windows: msvcrt locks a byte range
                     import msvcrt
 
                     fh.seek(0)
@@ -702,7 +741,11 @@ class ProposalStore:
 
     def _append(self, p: Proposal) -> Proposal:
         line = json.dumps(asdict(p), ensure_ascii=False) + "\n"
-        torn = self.path.is_file() and self.path.stat().st_size > 0 and not self.path.read_bytes().endswith(b"\n")
+        torn = (
+            self.path.is_file()
+            and self.path.stat().st_size > 0
+            and not self.path.read_bytes().endswith(b"\n")
+        )
         with open(self.path, "a", encoding="utf-8") as fh:
             fh.write(("\n" if torn else "") + line)
         return p
@@ -745,7 +788,9 @@ class ProposalStore:
         import uuid
 
         if p.kind not in self.kinds:
-            raise ValueError(f"unknown proposal kind {p.kind!r} (known: {sorted(self.kinds)})")
+            raise ValueError(
+                f"unknown proposal kind {p.kind!r} (known: {sorted(self.kinds)})"
+            )
         with self._locked():
             existing = self._latest()
             p.id = p.id or f"P-{uuid.uuid4().hex[:8]}"
@@ -843,6 +888,8 @@ def roots_from_settings(settings: Mapping) -> list[Root]:
     if not specs:
         return default_roots()
     return roots_of(
-        Root(Path(s["path"]).expanduser(), s.get("layer", "core")) if isinstance(s, Mapping) else s
+        Root(Path(s["path"]).expanduser(), s.get("layer", "core"))
+        if isinstance(s, Mapping)
+        else s
         for s in specs
     )
