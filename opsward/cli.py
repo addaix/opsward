@@ -651,6 +651,7 @@ def eval_(
     format: str = "text",
     primitive: str = "",
     min_delta: float = 0.0,
+    exam_line: str = "",
 ):
     """Report-only evals of a project's agent setup: an LLM judge of CLAUDE.md, and golden tasks.
 
@@ -677,6 +678,11 @@ def eval_(
     :param format: output format — 'text' or 'json'
     :param primitive: one skill or agent to evaluate (NAME, skill:NAME or agent:NAME)
     :param min_delta: with --primitive, flag a with-minus-without pass-rate delta below this
+    :param exam_line: append one JSON line with the golden-task result to this file, for a
+        results registry (equerry's ExamLine fields: the primitive as its roster entry or
+        path, the exam, the model, pass and total of the cases or a rate over several
+        trials, the without arm as baseline); nothing is written when an arm completed no
+        run
     """
     from opsward import evals
 
@@ -770,7 +776,26 @@ def eval_(
             "golden": golden.to_dict() if golden else None,
         }
         print(json.dumps(out, indent=2))
-        return
+    else:
+        _print_eval_text(root, the_primitive, judged, golden)
+    if exam_line:  # after the report: a bad path never costs the run its report
+        _append_exam_line(
+            exam_line,
+            golden,
+            root=root,
+            primitive=the_primitive,
+            tasks_path=tasks_path,
+            model=evals.DFLT_JUDGE_MODEL if judge == "anthropic" else "none:echo-agent",
+            # what both arms read: the CLAUDE.md the scan found and the AGENTS.md it may import
+            config_files=[
+                p for p in (sr.claude_md_path, getattr(sr, "agents_md_path", None)) if p
+            ],
+        )
+
+
+def _print_eval_text(root, the_primitive, judged, golden) -> None:
+    from opsward import evals
+
     print(f"{root.name}: evals (report only)")
     if not the_primitive:
         print(judged if judged else "Judge: no CLAUDE.md to judge")
@@ -781,6 +806,101 @@ def eval_(
             f"Golden tasks: none (add {evals.DFLT_GOLDEN_TASKS_RELPATH} under the "
             "docs folder, or pass --tasks)"
         )
+
+
+def _append_exam_line(
+    path, golden, *, root, primitive, tasks_path, model, config_files=()
+) -> None:
+    """Append the run's result line (:func:`opsward.evals.exam_line`) to *path*, or say on
+    stderr why there is none (never an error: eval is a report).
+
+    A primitive that declares ``metadata.equerry`` is named as its roster entry
+    (``<team>/<name>``, its declared ``version``, its ``team``), so equerry links the line to
+    it; any other primitive by its path. ``subject_commit`` is the project's commit, with
+    ``-dirty`` when the primitive or the tasks file has uncommitted changes.
+    """
+    from opsward import evals, roster
+
+    if golden is None:
+        print("No result line: no golden tasks were run", file=sys.stderr)
+        return
+    subject, version, team = "CLAUDE.md", None, None
+    files = [Path(tasks_path), *map(Path, config_files)]  # the config is in both arms
+    if primitive:
+        where = _project_relative(primitive.path, root) if primitive.path else None
+        subject = where or f"{primitive.kind}:{primitive.name}"
+        if primitive.path:
+            files.append(Path(primitive.path))
+        for entry in roster.entries(root)[0]:  # the entry declared in this very file
+            if where and entry["where"] == where:
+                subject, version = entry["id"], entry["version"]
+                team = entry["id"].split("/", 1)[0]
+    line = evals.exam_line(
+        golden.golden if primitive else golden,
+        subject=subject,
+        exam=_project_relative(tasks_path, root) or Path(tasks_path).name,
+        model=model,
+        subject_version=version,
+        team=team,
+        subject_commit=_commit(root, files),
+    )
+    if line is None:
+        print("No result line: an arm completed no run (inconclusive)", file=sys.stderr)
+        return
+    try:
+        with open(path, "a", encoding="utf-8") as f:
+            f.write(json.dumps(line, ensure_ascii=False) + "\n")
+    except OSError as e:
+        print(f"No result line: cannot write {path}: {e}", file=sys.stderr)
+
+
+def _project_relative(path, root: Path) -> str | None:
+    """*path* relative to the project, as written (a symlink inside the project keeps its
+    own name), or ``None`` when it lies outside: a registry line never carries a local
+    absolute path."""
+    path = Path(path)
+    for p, base in ((path, root), (path.absolute(), root), (path.resolve(), root.resolve())):
+        try:
+            rel = p.relative_to(base)
+        except ValueError:
+            continue
+        if ".." not in rel.parts:
+            return rel.as_posix()
+    return None
+
+
+def _commit(root: Path, files) -> str | None:
+    """The project's short commit, ``-dirty`` when what was examined may differ from it:
+    one of *files* has uncommitted changes, is untracked or ignored, or lies outside the
+    checkout (a symlink out of it included). ``None`` outside a git checkout."""
+    import subprocess
+
+    def git(*args):
+        return subprocess.run(
+            ["git", "-C", str(root), *args], capture_output=True, text=True, timeout=10
+        )
+
+    try:
+        head = git("rev-parse", "--short", "HEAD")
+        top = git("rev-parse", "--show-toplevel").stdout.strip()
+        if head.returncode or not top:
+            return None
+        dirty = False
+        for f in (Path(f) for f in files):
+            if not f.exists():
+                continue
+            real = f.resolve()
+            if not real.is_relative_to(Path(top).resolve()):
+                dirty = True  # outside the checkout: the commit does not hold it
+            elif git("ls-files", "--error-unmatch", "--", str(real)).returncode:
+                dirty = True  # untracked or ignored
+            elif git("status", "--porcelain", "--", str(real)).stdout.strip():
+                dirty = True
+            elif git("status", "--porcelain", "--", str(f.absolute())).stdout.strip():
+                dirty = True  # a tracked symlink retargeted since the commit
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return head.stdout.strip() + ("-dirty" if dirty else "")
 
 
 def weekly(

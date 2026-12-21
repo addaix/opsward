@@ -204,3 +204,132 @@ def test_eval_reports_duplicate_task_names(tmp_path):
         'eval', str(FIXTURES / 'python_project'), '--tasks', str(dupes), expect_rc=2
     )
     assert 'must be unique' in stderr
+
+
+def test_eval_exam_line_appends_one_exam_line_per_run(tmp_path):
+    project = tmp_path / 'p'
+    project.mkdir()
+    _primitive_project(project, 'Always use uv: use uv.')
+    out = tmp_path / 'exams.jsonl'
+    for runs in ('1', '2'):
+        _run_cli('eval', str(project), '--primitive', 'py-env', '--runs', runs,
+                 '--exam-line', str(out), expect_rc=0)
+    one, two = [json.loads(l) for l in out.read_text().splitlines()]
+    assert one['subject'] == '.claude/skills/py-env/SKILL.md' and one['kind'] == 'value-added'
+    assert one['exam'] == 'misc/docs/evals/golden_tasks.json'
+    assert (one['pass'], one['total'], one['cases'], one['trials']) == (1, 1, 1, 1)
+    assert one['baseline'] == {'pass': 0, 'total': 1, 'arm': 'without'}
+    assert one['model'] == 'none:echo-agent' and one['graders'] == ['program']
+    assert one['status'] == 'run' and one['cost'] == {'agent_calls': 2}
+    assert 'subject_version' not in one and 'subject_commit' not in one  # no git, no roster
+    assert (two['rate'], two['baseline'], two['trials']) == (1.0, {'rate': 0.0, 'arm': 'without'}, 2)
+    assert 'pass' not in two
+
+
+def test_eval_exam_line_names_a_rostered_primitive_and_a_dirty_checkout(tmp_path):
+    project = tmp_path / 'p'
+    project.mkdir()
+    _primitive_project(project, 'Always use uv: use uv.')
+    skill = project / '.claude' / 'skills' / 'py-env' / 'SKILL.md'
+    skill.write_text(skill.read_text().replace(
+        'description: Python env.\n',
+        'description: Python env.\nmetadata:\n  equerry: "{team: dev, class: mechanic, '
+        'origin: human, version: 3, status: active}"\n'))
+    git = ['git', '-C', str(project), '-c', 'user.name=t', '-c', 'user.email=t@t']
+    subprocess.run([*git, 'init', '-q'], check=True)
+    subprocess.run([*git, 'add', '-A'], check=True)
+    subprocess.run([*git, 'commit', '-qm', 'x'], check=True)
+    out = tmp_path / 'exams.jsonl'
+    _run_cli('eval', str(project), '--primitive', 'py-env', '--exam-line', str(out), expect_rc=0)
+    skill.write_text(skill.read_text() + '\nMore.\n')
+    _run_cli('eval', str(project), '--primitive', 'py-env', '--exam-line', str(out), expect_rc=0)
+    clean, dirty = [json.loads(l) for l in out.read_text().splitlines()]
+    assert (clean['subject'], clean['subject_version'], clean['team']) == ('dev/py-env', '3', 'dev')
+    assert not clean['subject_commit'].endswith('-dirty')
+    assert dirty['subject_commit'] == clean['subject_commit'] + '-dirty'
+
+
+def test_eval_exam_line_to_a_bad_path_keeps_the_report_and_exit_0(tmp_path):
+    _primitive_project(tmp_path, 'Always use uv: use uv.')
+    stdout, stderr, _ = _run_cli('eval', str(tmp_path), '--primitive', 'py-env',
+                                 '--exam-line', str(tmp_path / 'no' / 'x.jsonl'), expect_rc=0)
+    assert 'Primitive skill' in stdout and 'No result line: cannot write' in stderr
+
+
+def test_eval_exam_line_without_golden_tasks_writes_nothing(tmp_path):
+    (tmp_path / 'CLAUDE.md').write_text('# P\n')
+    out = tmp_path / 'exams.jsonl'
+    _, stderr, _ = _run_cli('eval', str(tmp_path), '--exam-line', str(out), expect_rc=0)
+    assert not out.exists() and 'No result line' in stderr
+
+
+def _git_commit_all(project):
+    git = ['git', '-C', str(project), '-c', 'user.name=t', '-c', 'user.email=t@t']
+    subprocess.run([*git, 'init', '-q'], check=True)
+    subprocess.run([*git, 'add', '-A'], check=True)
+    subprocess.run([*git, 'commit', '-qm', 'x'], check=True)
+
+
+def test_eval_exam_line_matches_the_roster_by_file_not_by_name(tmp_path):
+    project = tmp_path / 'p'
+    project.mkdir()
+    _primitive_project(project, 'Always use uv: use uv.')
+    agents = project / '.claude' / 'agents'
+    agents.mkdir(parents=True)
+    (agents / 'a.md').write_text('---\nname: b\ndescription: A.\n---\nuse uv\n')
+    (agents / 'b.md').write_text(
+        '---\nname: c\ndescription: B.\nmetadata:\n  equerry: "{team: dev, class: mechanic, '
+        'origin: human, version: 9, status: active}"\n---\nuse pip\n')
+    out = tmp_path / 'exams.jsonl'
+    _run_cli('eval', str(project), '--primitive', 'agent:b', '--exam-line', str(out), expect_rc=0)
+    line = json.loads(out.read_text())
+    assert line['subject'] == '.claude/agents/a.md' and 'subject_version' not in line
+
+
+def test_eval_exam_line_untracked_or_outside_files_are_dirty(tmp_path):
+    project = tmp_path / 'p'
+    project.mkdir()
+    _primitive_project(project, 'Always use uv: use uv.')
+    _git_commit_all(project)
+    outside = tmp_path / 'tasks.json'
+    outside.write_text((project / 'misc' / 'docs' / 'evals' / 'golden_tasks.json').read_text())
+    out = tmp_path / 'exams.jsonl'
+    _run_cli('eval', str(project), '--primitive', 'py-env', '--tasks', str(outside),
+             '--exam-line', str(out), expect_rc=0)
+    line = json.loads(out.read_text())
+    assert line['exam'] == 'tasks.json' and line['subject_commit'].endswith('-dirty')
+    (project / 'CLAUDE.md').write_text('# P\n\nChanged.\n')
+    out.unlink()
+    _run_cli('eval', str(project), '--primitive', 'py-env', '--exam-line', str(out), expect_rc=0)
+    assert json.loads(out.read_text())['subject_commit'].endswith('-dirty')
+
+
+@pytest.mark.parametrize('layout', ['dot-claude', 'agents-import'])
+def test_eval_exam_line_an_edited_config_the_arms_read_is_dirty(tmp_path, layout):
+    project = tmp_path / 'p'
+    project.mkdir()
+    _primitive_project(project, 'Always use uv: use uv.')
+    if layout == 'dot-claude':
+        (project / 'CLAUDE.md').rename(project / '.claude' / 'CLAUDE.md')
+        edited = project / '.claude' / 'CLAUDE.md'
+    else:
+        (project / 'AGENTS.md').write_text('# Agents\n\nRun `pytest -x`.\n')
+        (project / 'CLAUDE.md').write_text('@AGENTS.md\n')
+        edited = project / 'AGENTS.md'
+    _git_commit_all(project)
+    edited.write_text(edited.read_text() + '\nChanged.\n')
+    out = tmp_path / 'exams.jsonl'
+    _run_cli('eval', str(project), '--primitive', 'py-env', '--exam-line', str(out), expect_rc=0)
+    assert json.loads(out.read_text())['subject_commit'].endswith('-dirty')
+
+
+def test_eval_exam_line_never_writes_a_dotdot_path(tmp_path):
+    project = tmp_path / 'p'
+    project.mkdir()
+    _primitive_project(project, 'Always use uv: use uv.')
+    outside = tmp_path / 'tasks.json'
+    outside.write_text((project / 'misc' / 'docs' / 'evals' / 'golden_tasks.json').read_text())
+    out = tmp_path / 'exams.jsonl'
+    _run_cli('eval', str(project), '--primitive', 'py-env', '--tasks',
+             str(project / '..' / 'tasks.json'), '--exam-line', str(out), expect_rc=0)
+    assert json.loads(out.read_text())['exam'] == 'tasks.json'
