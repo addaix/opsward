@@ -561,7 +561,12 @@ def find_primitive(scan_result, spec: str) -> Primitive:
     found = []
     if kind in ("", "skill"):
         found += [
-            Primitive("skill", s.name, read_text_safe(s.path / "SKILL.md"), s.path / "SKILL.md")
+            Primitive(
+                "skill",
+                s.name,
+                read_text_safe(s.path / "SKILL.md"),
+                s.path / "SKILL.md",
+            )
             for s in scan_result.skills
             if s.name == name
         ]

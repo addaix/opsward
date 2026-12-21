@@ -859,7 +859,11 @@ def _project_relative(path, root: Path) -> str | None:
     own name), or ``None`` when it lies outside: a registry line never carries a local
     absolute path."""
     path = Path(path)
-    for p, base in ((path, root), (path.absolute(), root), (path.resolve(), root.resolve())):
+    for p, base in (
+        (path, root),
+        (path.absolute(), root),
+        (path.resolve(), root.resolve()),
+    ):
         try:
             rel = p.relative_to(base)
         except ValueError:
