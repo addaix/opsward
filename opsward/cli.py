@@ -819,23 +819,20 @@ def _append_exam_line(path, golden, *, root, primitive, tasks_path, model) -> No
         print("No result line: no golden tasks were run", file=sys.stderr)
         return
     subject, version, team = "CLAUDE.md", None, None
-    files = [Path(tasks_path).resolve()]
+    files = [Path(tasks_path), root / "CLAUDE.md"]  # CLAUDE.md is in both arms
     if primitive:
-        where = _project_relative(primitive.path, root) if primitive.path else primitive.name
-        subject = where
+        where = _project_relative(primitive.path, root) if primitive.path else None
+        subject = where or f"{primitive.kind}:{primitive.name}"
         if primitive.path:
-            files.append(Path(primitive.path).resolve())
-        kind = "skill" if primitive.kind == "skill" else "subagent"
-        for entry in roster.entries(root)[0]:
-            if entry["kind"] == kind and entry["id"].split("/", 1)[1] == primitive.name:
+            files.append(Path(primitive.path))
+        for entry in roster.entries(root)[0]:  # the entry declared in this very file
+            if where and entry["where"] == where:
                 subject, version = entry["id"], entry["version"]
                 team = entry["id"].split("/", 1)[0]
-    else:
-        files.append(root / "CLAUDE.md")
     line = evals.exam_line(
         golden.golden if primitive else golden,
         subject=subject,
-        exam=_project_relative(tasks_path, root),
+        exam=_project_relative(tasks_path, root) or Path(tasks_path).name,
         model=model,
         subject_version=version,
         team=team,
@@ -851,16 +848,23 @@ def _append_exam_line(path, golden, *, root, primitive, tasks_path, model) -> No
         print(f"No result line: cannot write {path}: {e}", file=sys.stderr)
 
 
-def _project_relative(path, root: Path) -> str:
-    try:
-        return Path(path).resolve().relative_to(root).as_posix()
-    except ValueError:
-        return str(Path(path).resolve())
+def _project_relative(path, root: Path) -> str | None:
+    """*path* relative to the project, as written (a symlink inside the project keeps its
+    own name), or ``None`` when it lies outside: a registry line never carries a local
+    absolute path."""
+    path = Path(path)
+    for p in (path, path.absolute()):
+        try:
+            return p.relative_to(root).as_posix()
+        except ValueError:
+            pass
+    return None
 
 
 def _commit(root: Path, files) -> str | None:
-    """The project's short commit, ``-dirty`` when one of *files* has uncommitted changes;
-    ``None`` outside a git checkout."""
+    """The project's short commit, ``-dirty`` when what was examined may differ from it:
+    one of *files* has uncommitted changes, is untracked or ignored, or lies outside the
+    checkout (a symlink out of it included). ``None`` outside a git checkout."""
     import subprocess
 
     def git(*args):
@@ -870,12 +874,20 @@ def _commit(root: Path, files) -> str | None:
 
     try:
         head = git("rev-parse", "--short", "HEAD")
-        if head.returncode:
+        top = git("rev-parse", "--show-toplevel").stdout.strip()
+        if head.returncode or not top:
             return None
-        inside = [
-            str(f) for f in files if Path(f).exists() and Path(f).resolve().is_relative_to(root)
-        ]
-        dirty = git("status", "--porcelain", "--", *inside).stdout.strip() if inside else ""
+        dirty = False
+        for f in (Path(f) for f in files):
+            if not f.exists():
+                continue
+            real = f.resolve()
+            if not real.is_relative_to(Path(top).resolve()):
+                dirty = True  # outside the checkout: the commit does not hold it
+            elif git("ls-files", "--error-unmatch", "--", str(real)).returncode:
+                dirty = True  # untracked or ignored
+            elif git("status", "--porcelain", "--", str(real)).stdout.strip():
+                dirty = True
     except (OSError, subprocess.SubprocessError):
         return None
     return head.stdout.strip() + ("-dirty" if dirty else "")

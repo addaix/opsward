@@ -261,3 +261,44 @@ def test_eval_exam_line_without_golden_tasks_writes_nothing(tmp_path):
     out = tmp_path / 'exams.jsonl'
     _, stderr, _ = _run_cli('eval', str(tmp_path), '--exam-line', str(out), expect_rc=0)
     assert not out.exists() and 'No result line' in stderr
+
+
+def _git_commit_all(project):
+    git = ['git', '-C', str(project), '-c', 'user.name=t', '-c', 'user.email=t@t']
+    subprocess.run([*git, 'init', '-q'], check=True)
+    subprocess.run([*git, 'add', '-A'], check=True)
+    subprocess.run([*git, 'commit', '-qm', 'x'], check=True)
+
+
+def test_eval_exam_line_matches_the_roster_by_file_not_by_name(tmp_path):
+    project = tmp_path / 'p'
+    project.mkdir()
+    _primitive_project(project, 'Always use uv: use uv.')
+    agents = project / '.claude' / 'agents'
+    agents.mkdir(parents=True)
+    (agents / 'a.md').write_text('---\nname: b\ndescription: A.\n---\nuse uv\n')
+    (agents / 'b.md').write_text(
+        '---\nname: c\ndescription: B.\nmetadata:\n  equerry: "{team: dev, class: mechanic, '
+        'origin: human, version: 9, status: active}"\n---\nuse pip\n')
+    out = tmp_path / 'exams.jsonl'
+    _run_cli('eval', str(project), '--primitive', 'agent:b', '--exam-line', str(out), expect_rc=0)
+    line = json.loads(out.read_text())
+    assert line['subject'] == '.claude/agents/a.md' and 'subject_version' not in line
+
+
+def test_eval_exam_line_untracked_or_outside_files_are_dirty(tmp_path):
+    project = tmp_path / 'p'
+    project.mkdir()
+    _primitive_project(project, 'Always use uv: use uv.')
+    _git_commit_all(project)
+    outside = tmp_path / 'tasks.json'
+    outside.write_text((project / 'misc' / 'docs' / 'evals' / 'golden_tasks.json').read_text())
+    out = tmp_path / 'exams.jsonl'
+    _run_cli('eval', str(project), '--primitive', 'py-env', '--tasks', str(outside),
+             '--exam-line', str(out), expect_rc=0)
+    line = json.loads(out.read_text())
+    assert line['exam'] == 'tasks.json' and line['subject_commit'].endswith('-dirty')
+    (project / 'CLAUDE.md').write_text('# P\n\nChanged.\n')
+    out.unlink()
+    _run_cli('eval', str(project), '--primitive', 'py-env', '--exam-line', str(out), expect_rc=0)
+    assert json.loads(out.read_text())['subject_commit'].endswith('-dirty')
