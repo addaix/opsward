@@ -37,7 +37,7 @@
 - [opsward.util](_autosummary/opsward.util.html.md): Shared helpers for opsward.
 - [opsward.weekly](_autosummary/opsward.weekly.html.md): The weekly look: the agent setup’s five numbers, against last week, and one proposed change.
 - [For AI agents](ai-agents.html.md): opsward ships artifacts for coding agents alongside its code. This page lists
-- [About this build](about-this-build.html.md): This documentation was built on 2026-12-19 12:15 UTC from commit d91ecc8 on branch main, for opsward...
+- [About this build](about-this-build.html.md): This documentation was built on 2026-12-21 14:20 UTC from commit 4b831f5 on branch main, for opsward...
 
 ## Optional
 

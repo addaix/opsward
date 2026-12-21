@@ -1,32 +1,32 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-19T12:15:47Z",
+  "built_at": "2026-12-21T14:20:47Z",
   "package": {
     "name": "opsward",
-    "version": "0.0.69",
+    "version": "0.0.70",
     "display_name": "opsward",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "d91ecc8aa5d63095720c99b7e2266b669b298aaa",
-    "short_commit": "d91ecc8",
+    "commit": "4b831f53fc44a06e5868f6791e5fb12923f00cbb",
+    "short_commit": "4b831f5",
     "branch": "main",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/addaix/opsward",
-    "commit_url": "https://github.com/addaix/opsward/commit/d91ecc8aa5d63095720c99b7e2266b669b298aaa",
+    "commit_url": "https://github.com/addaix/opsward/commit/4b831f53fc44a06e5868f6791e5fb12923f00cbb",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "addaix/opsward",
-    "sha": "d91ecc8aa5d63095720c99b7e2266b669b298aaa",
+    "sha": "4b831f53fc44a06e5868f6791e5fb12923f00cbb",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "50485991507",
-    "run_url": "https://github.com/addaix/opsward/actions/runs/50485991507",
+    "run_id": "50820512391",
+    "run_url": "https://github.com/addaix/opsward/actions/runs/50820512391",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -60,14 +60,16 @@
   },
   "pypi": {
     "checked": true,
-    "latest": "0.0.69",
-    "relation": "same",
+    "latest": "0.0.71",
+    "relation": "behind",
     "error": null
   },
-  "reproduce": "git clone https://github.com/addaix/opsward && cd opsward\ngit checkout d91ecc8aa5d63095720c99b7e2266b669b298aaa\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/addaix/opsward && cd opsward\ngit checkout 4b831f53fc44a06e5868f6791e5fb12923f00cbb\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
-    "aligned": true,
-    "notes": []
+    "aligned": false,
+    "notes": [
+      "The documented version (0.0.70) is behind the latest release on PyPI (0.0.71): `pip install opsward` gives newer code than these docs describe."
+    ]
   }
 }
