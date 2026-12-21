@@ -31,6 +31,7 @@ any more.
 
 import json
 import platform
+import re
 import shutil
 import sys
 from pathlib import Path
@@ -76,22 +77,27 @@ def _console_script() -> str:
     )
 
 
-def _patch_release_hint(golden: Path) -> str:
-    """Why a replay may differ for a reason nobody caused: the golden was recorded on another
-    patch release of this CPython minor version (argparse rewords its usage and error text
-    between them, opsward#134); ``""`` when the releases match or the golden does not say."""
+def _patch_release_hint(golden: Path, failure: str) -> str:
+    """A note for a replay that failed on another patch release of the CPython minor version
+    the golden was recorded on (argparse rewords its usage and error text between them,
+    opsward#134); ``""`` when the releases match, the golden does not say, or a case changed
+    its exit code (that is never argparse's wording)."""
     try:
         recorded = json.loads(golden.read_text(encoding="utf-8"))["recorded_with"]["python"]
     except (OSError, ValueError, KeyError, TypeError):
         return ""
     running = platform.python_version()
-    if recorded == running:
+    if not isinstance(recorded, str) or recorded == running:
+        return ""
+    if recorded.split(".")[:2] != running.split(".")[:2]:
+        return ""
+    if re.search(r"^returncode:", failure, re.M):
         return ""
     return (
         f"\n\nNote: {golden.name} was recorded on Python {recorded} and this is {running}. "
-        f"argparse's usage and error wording changes between patch releases, so a case the "
-        f"change never touched can differ here. Record goldens on the patch release CI uses "
-        f"(misc/docs/cli_goldens.md), and read the diff before re-recording."
+        f"If every difference above is argparse's own usage or error wording, it comes from "
+        f"the patch release, not from the change: re-record on the patch release CI uses "
+        f"(misc/docs/cli_goldens.md), after reading the diff."
     )
 
 
@@ -102,7 +108,7 @@ def test_cli_surface_is_unchanged():
     try:
         _replay(cw_testing, golden)
     except AssertionError as failure:
-        hint = _patch_release_hint(golden)
+        hint = _patch_release_hint(golden, str(failure))
         if not hint:
             raise
         raise AssertionError(f"{failure}{hint}") from None
@@ -124,10 +130,20 @@ def _replay(cw_testing, golden: Path) -> None:
 
 def test_a_failure_on_another_patch_release_says_so(tmp_path):
     golden = tmp_path / "cli_golden_py312.json"
-    golden.write_text(json.dumps({"recorded_with": {"python": "3.0.0"}}))
-    hint = _patch_release_hint(golden)
-    assert "recorded on Python 3.0.0" in hint and platform.python_version() in hint
-    golden.write_text(json.dumps({"recorded_with": {"python": platform.python_version()}}))
-    assert _patch_release_hint(golden) == ""
+    running = platform.python_version()
+    other = ".".join(running.split(".")[:2] + ["0"])
+    if other == running:
+        other = ".".join(running.split(".")[:2] + ["99"])
+    wording = "$ opsward x\nstderr:\n  - usage: a\n  + usage: b"
+
+    def hint(recorded, failure=wording):
+        golden.write_text(json.dumps({"recorded_with": {"python": recorded}}))
+        return _patch_release_hint(golden, failure)
+
+    assert f"recorded on Python {other}" in hint(other) and running in hint(other)
+    assert hint(running) == ""  # the same release
+    assert hint("2.7.18") == ""  # another minor version is another golden
+    assert hint(None) == "" and hint(["3", "12"]) == ""
+    assert hint(other, wording + "\nreturncode:\n  - 2\n  + 1") == ""  # never wording
     golden.write_text("{}")
-    assert _patch_release_hint(golden) == ""
+    assert _patch_release_hint(golden, wording) == ""
