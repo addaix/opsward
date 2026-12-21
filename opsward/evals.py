@@ -642,6 +642,67 @@ class PrimitiveReport:
         return f"Primitive {p.kind} `{p.name}`: {text}\n{g}"
 
 
+#: What decides pass or fail in a golden task: its ``expect`` / ``forbid`` patterns.
+GOLDEN_GRADERS = ("program",)
+
+
+def exam_line(
+    golden: GoldenReport,
+    *,
+    subject: str,
+    exam: str,
+    model: str,
+    subject_version: str | None = None,
+    when: str | None = None,
+) -> dict | None:
+    """One machine-readable result of a golden-task run, for a results registry: the field
+    names of equerry's ``ExamLine`` (``equerry.schema.json``), so that registry takes it as
+    is and any other one can map it. The ``with`` arm is the result and ``without`` the
+    baseline; ``pass`` / ``total`` count completed runs (an errored run says nothing).
+
+    ``None`` when an arm completed no run: there is no result to record (the report says
+    INCONCLUSIVE).
+
+    >>> g = GoldenReport(runs=2, results={"t": {"with": 2, "without": 1, "with_errors": 0, "without_errors": 0}})
+    >>> line = exam_line(g, subject="skill:py", exam="docs/evals/golden_tasks.json", model="m", when="2026-12-21")
+    >>> line["pass"], line["total"], line["baseline"], line["cost"]
+    (2, 2, {'pass': 1, 'total': 2, 'arm': 'without'}, {'agent_calls': 4})
+    >>> g.results["t"]["without_errors"] = 2
+    >>> exam_line(g, subject="skill:py", exam="x", model="m") is None
+    True
+    """
+    if not (golden.completed("with") and golden.completed("without")):
+        return None
+    import datetime
+
+    def passed(arm: str) -> int:
+        return sum(r[arm] for r in golden.results.values())
+
+    line = {
+        "when": when
+        or datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
+        "subject": subject,
+        "exam": exam,
+        "kind": "value-added",
+        "status": "run",
+        "pass": passed("with"),
+        "total": golden.completed("with"),
+        "trials": golden.runs,
+        "model": model,
+        "baseline": {
+            "pass": passed("without"),
+            "total": golden.completed("without"),
+            "arm": "without",
+        },
+        "graders": list(GOLDEN_GRADERS),
+        "cost": {"agent_calls": 2 * golden.runs * len(golden.results)},
+        "run_by": "opsward eval",
+    }
+    if subject_version:
+        line["subject_version"] = subject_version
+    return line
+
+
 def run_primitive_eval(
     tasks: Iterable[GoldenTask],
     *,

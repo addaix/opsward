@@ -204,3 +204,30 @@ def test_eval_reports_duplicate_task_names(tmp_path):
         'eval', str(FIXTURES / 'python_project'), '--tasks', str(dupes), expect_rc=2
     )
     assert 'must be unique' in stderr
+
+
+def test_eval_exam_line_appends_one_exam_line_per_run(tmp_path):
+    project = tmp_path / 'p'
+    project.mkdir()
+    _primitive_project(project, 'Always use uv: use uv.')
+    out = tmp_path / 'exams.jsonl'
+    for _ in range(2):
+        _run_cli('eval', str(project), '--primitive', 'py-env', '--runs', '2',
+                 '--exam-line', str(out), expect_rc=0)
+    lines = [json.loads(l) for l in out.read_text().splitlines()]
+    assert len(lines) == 2
+    line = lines[0]
+    assert line['subject'] == 'skill:py-env' and line['kind'] == 'value-added'
+    assert line['exam'] == 'misc/docs/evals/golden_tasks.json'
+    assert (line['pass'], line['total'], line['trials']) == (2, 2, 2)
+    assert line['baseline'] == {'pass': 0, 'total': 2, 'arm': 'without'}
+    assert line['model'] == 'none:echo-agent' and line['graders'] == ['program']
+    assert line['status'] == 'run' and line['cost'] == {'agent_calls': 4}
+    assert 'subject_version' not in line  # not a git checkout
+
+
+def test_eval_exam_line_without_golden_tasks_writes_nothing(tmp_path):
+    (tmp_path / 'CLAUDE.md').write_text('# P\n')
+    out = tmp_path / 'exams.jsonl'
+    _, stderr, _ = _run_cli('eval', str(tmp_path), '--exam-line', str(out), expect_rc=0)
+    assert not out.exists() and 'No result line' in stderr

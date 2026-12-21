@@ -651,6 +651,7 @@ def eval_(
     format: str = "text",
     primitive: str = "",
     min_delta: float = 0.0,
+    exam_line: str = "",
 ):
     """Report-only evals of a project's agent setup: an LLM judge of CLAUDE.md, and golden tasks.
 
@@ -677,6 +678,10 @@ def eval_(
     :param format: output format — 'text' or 'json'
     :param primitive: one skill or agent to evaluate (NAME, skill:NAME or agent:NAME)
     :param min_delta: with --primitive, flag a with-minus-without pass-rate delta below this
+    :param exam_line: append one JSON line with the golden-task result to this file (the
+        field names of equerry's ExamLine: subject, subject_version, exam, model, pass and
+        total with the baseline arm, trials, graders), for a results registry; nothing is
+        written when an arm completed no run
     """
     from opsward import evals
 
@@ -763,6 +768,15 @@ def eval_(
     except ValueError as e:  # e.g. two tasks share a name
         print(f"Error: bad golden tasks: {e}", file=sys.stderr)
         sys.exit(2)
+    if exam_line:
+        _append_exam_line(
+            exam_line,
+            golden,
+            root=root,
+            primitive=the_primitive,
+            tasks_path=tasks_path,
+            model=evals.DFLT_JUDGE_MODEL if judge == "anthropic" else "none:echo-agent",
+        )
     if format == "json":
         out = {
             "project": root.name,
@@ -781,6 +795,42 @@ def eval_(
             f"Golden tasks: none (add {evals.DFLT_GOLDEN_TASKS_RELPATH} under the "
             "docs folder, or pass --tasks)"
         )
+
+
+def _append_exam_line(path, golden, *, root, primitive, tasks_path, model) -> None:
+    """Append the run's result line (:func:`opsward.evals.exam_line`) to *path*, or say on
+    stderr why there is none."""
+    import subprocess
+
+    from opsward import evals
+
+    if golden is None:
+        print("No result line: no golden tasks were run", file=sys.stderr)
+        return
+    subject = f"{primitive.kind}:{primitive.name}" if primitive else "CLAUDE.md"
+    try:
+        exam = str(Path(tasks_path).resolve().relative_to(root))
+    except ValueError:
+        exam = str(Path(tasks_path).resolve())
+    try:  # the project's commit: the version of the primitive that was examined
+        version = subprocess.run(
+            ["git", "-C", str(root), "rev-parse", "--short", "HEAD"],
+            capture_output=True, text=True, timeout=10,
+        ).stdout.strip() or None
+    except (OSError, subprocess.SubprocessError):
+        version = None
+    line = evals.exam_line(
+        golden.golden if primitive else golden,
+        subject=subject,
+        exam=exam,
+        model=model,
+        subject_version=version,
+    )
+    if line is None:
+        print("No result line: an arm completed no run (inconclusive)", file=sys.stderr)
+        return
+    with open(path, "a", encoding="utf-8") as f:
+        f.write(json.dumps(line, ensure_ascii=False) + "\n")
 
 
 def weekly(
