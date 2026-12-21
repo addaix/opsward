@@ -786,6 +786,10 @@ def eval_(
             primitive=the_primitive,
             tasks_path=tasks_path,
             model=evals.DFLT_JUDGE_MODEL if judge == "anthropic" else "none:echo-agent",
+            # what both arms read: the CLAUDE.md the scan found and the AGENTS.md it may import
+            config_files=[
+                p for p in (sr.claude_md_path, getattr(sr, "agents_md_path", None)) if p
+            ],
         )
 
 
@@ -804,7 +808,9 @@ def _print_eval_text(root, the_primitive, judged, golden) -> None:
         )
 
 
-def _append_exam_line(path, golden, *, root, primitive, tasks_path, model) -> None:
+def _append_exam_line(
+    path, golden, *, root, primitive, tasks_path, model, config_files=()
+) -> None:
     """Append the run's result line (:func:`opsward.evals.exam_line`) to *path*, or say on
     stderr why there is none (never an error: eval is a report).
 
@@ -819,7 +825,7 @@ def _append_exam_line(path, golden, *, root, primitive, tasks_path, model) -> No
         print("No result line: no golden tasks were run", file=sys.stderr)
         return
     subject, version, team = "CLAUDE.md", None, None
-    files = [Path(tasks_path), root / "CLAUDE.md"]  # CLAUDE.md is in both arms
+    files = [Path(tasks_path), *map(Path, config_files)]  # the config is in both arms
     if primitive:
         where = _project_relative(primitive.path, root) if primitive.path else None
         subject = where or f"{primitive.kind}:{primitive.name}"
@@ -853,11 +859,13 @@ def _project_relative(path, root: Path) -> str | None:
     own name), or ``None`` when it lies outside: a registry line never carries a local
     absolute path."""
     path = Path(path)
-    for p in (path, path.absolute()):
+    for p, base in ((path, root), (path.absolute(), root), (path.resolve(), root.resolve())):
         try:
-            return p.relative_to(root).as_posix()
+            rel = p.relative_to(base)
         except ValueError:
-            pass
+            continue
+        if ".." not in rel.parts:
+            return rel.as_posix()
     return None
 
 
@@ -888,6 +896,8 @@ def _commit(root: Path, files) -> str | None:
                 dirty = True  # untracked or ignored
             elif git("status", "--porcelain", "--", str(real)).stdout.strip():
                 dirty = True
+            elif git("status", "--porcelain", "--", str(f.absolute())).stdout.strip():
+                dirty = True  # a tracked symlink retargeted since the commit
     except (OSError, subprocess.SubprocessError):
         return None
     return head.stdout.strip() + ("-dirty" if dirty else "")

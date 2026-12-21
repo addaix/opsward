@@ -302,3 +302,34 @@ def test_eval_exam_line_untracked_or_outside_files_are_dirty(tmp_path):
     out.unlink()
     _run_cli('eval', str(project), '--primitive', 'py-env', '--exam-line', str(out), expect_rc=0)
     assert json.loads(out.read_text())['subject_commit'].endswith('-dirty')
+
+
+@pytest.mark.parametrize('layout', ['dot-claude', 'agents-import'])
+def test_eval_exam_line_an_edited_config_the_arms_read_is_dirty(tmp_path, layout):
+    project = tmp_path / 'p'
+    project.mkdir()
+    _primitive_project(project, 'Always use uv: use uv.')
+    if layout == 'dot-claude':
+        (project / 'CLAUDE.md').rename(project / '.claude' / 'CLAUDE.md')
+        edited = project / '.claude' / 'CLAUDE.md'
+    else:
+        (project / 'AGENTS.md').write_text('# Agents\n\nRun `pytest -x`.\n')
+        (project / 'CLAUDE.md').write_text('@AGENTS.md\n')
+        edited = project / 'AGENTS.md'
+    _git_commit_all(project)
+    edited.write_text(edited.read_text() + '\nChanged.\n')
+    out = tmp_path / 'exams.jsonl'
+    _run_cli('eval', str(project), '--primitive', 'py-env', '--exam-line', str(out), expect_rc=0)
+    assert json.loads(out.read_text())['subject_commit'].endswith('-dirty')
+
+
+def test_eval_exam_line_never_writes_a_dotdot_path(tmp_path):
+    project = tmp_path / 'p'
+    project.mkdir()
+    _primitive_project(project, 'Always use uv: use uv.')
+    outside = tmp_path / 'tasks.json'
+    outside.write_text((project / 'misc' / 'docs' / 'evals' / 'golden_tasks.json').read_text())
+    out = tmp_path / 'exams.jsonl'
+    _run_cli('eval', str(project), '--primitive', 'py-env', '--tasks',
+             str(project / '..' / 'tasks.json'), '--exam-line', str(out), expect_rc=0)
+    assert json.loads(out.read_text())['exam'] == 'tasks.json'
