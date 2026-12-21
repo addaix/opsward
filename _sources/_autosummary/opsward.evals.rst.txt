@@ -13,6 +13,7 @@ opsward.evals
       Judge
       Agent
       DFLT_GOLDEN_TASKS_RELPATH
+      GOLDEN_GRADERS
    
    .. rubric:: Functions
 
@@ -21,6 +22,7 @@ opsward.evals
       anthropic_agent
       anthropic_judge
       echo_agent
+      exam_line
       find_primitive
       golden_tasks_path
       judge_claude_md

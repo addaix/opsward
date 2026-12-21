@@ -38,21 +38,23 @@ the `anthropic` SDK (`pip install 'opsward[eval]'`) and are never used by defaul
 | [`Judge`](#opsward.evals.Judge)                     | the JSON object above).                                                                                                                     |
 | [`Agent`](#opsward.evals.Agent)                     | An agent does a task under a config (CLAUDE.md text; `""` = no config) and returns its output.                                              |
 | [`DFLT_GOLDEN_TASKS_RELPATH`](#opsward.evals.DFLT_GOLDEN_TASKS_RELPATH) | Where a repo keeps its golden tasks, relative to its docs folder (`opsward.scan.docs_dir_for()`: `misc/docs` for Python, `docs` for JS/TS). |
+| [`GOLDEN_GRADERS`](#opsward.evals.GOLDEN_GRADERS)            | its `expect` / `forbid` patterns.                                                                                                           |
 
 ### Functions
 
-| [`anthropic_agent`](#opsward.evals.anthropic_agent)(\*[, model, client, max_tokens])   | A paid single-call agent: the config is the system prompt, the task the user turn.                                              |
-|-----------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------|
-| [`anthropic_judge`](#opsward.evals.anthropic_judge)(\*[, model, client, max_tokens])   | A paid judge over the Messages API.                                                                                             |
-| [`echo_agent`](#opsward.evals.echo_agent)(task, config)                           | The free agent: "does" the task by quoting its config, so a config that states the convention passes and an empty one does not. |
-| [`find_primitive`](#opsward.evals.find_primitive)(scan_result, spec)                  | The skill or agent named `spec` (`name`, `skill:name` or `agent:name`).                                                         |
-| [`golden_tasks_path`](#opsward.evals.golden_tasks_path)(scan_result)                     | The default golden-tasks file of a scanned project (it may not exist).                                                          |
-| [`judge_claude_md`](#opsward.evals.judge_claude_md)(content, \*[, judge, ...])         | Score CLAUDE.md `content` on each subjective dimension, `samples` times each.                                                   |
-| [`load_golden_tasks`](#opsward.evals.load_golden_tasks)(path)                            | Tasks from a JSON list of `{"name", "prompt", "expect": [...], "forbid": [...]}`.                                               |
-| [`parse_verdict`](#opsward.evals.parse_verdict)(reply, \*, max_score)                | `(score, reasoning)` from a judge reply: the *last* JSON object in it with a `score`.                                           |
-| [`rubric_judge`](#opsward.evals.rubric_judge)(request)                              | The free, deterministic judge: answers with opsward's own rubric score.                                                         |
-| [`run_golden_tasks`](#opsward.evals.run_golden_tasks)(tasks, \*, agent, config[, ...])  | Run every task `runs` times under `config` and under `baseline`; count passes.                                                  |
-| [`run_primitive_eval`](#opsward.evals.run_primitive_eval)(tasks, \*, agent, config, ...)  | Run the golden tasks with `primitive` installed next to `config`, and without it.                                               |
+| [`anthropic_agent`](#opsward.evals.anthropic_agent)(\*[, model, client, max_tokens])   | A paid single-call agent: the config is the system prompt, the task the user turn.                                                                                                                       |
+|-----------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`anthropic_judge`](#opsward.evals.anthropic_judge)(\*[, model, client, max_tokens])   | A paid judge over the Messages API.                                                                                                                                                                      |
+| [`echo_agent`](#opsward.evals.echo_agent)(task, config)                           | The free agent: "does" the task by quoting its config, so a config that states the convention passes and an empty one does not.                                                                          |
+| [`exam_line`](#opsward.evals.exam_line)(golden, \*, subject, exam, model[, ...]) | One machine-readable result of a golden-task run, for a results registry: the field names of equerry's `ExamLine` (`equerry.schema.json`), so that registry takes it as is and any other one can map it. |
+| [`find_primitive`](#opsward.evals.find_primitive)(scan_result, spec)                  | The skill or agent named `spec` (`name`, `skill:name` or `agent:name`).                                                                                                                                  |
+| [`golden_tasks_path`](#opsward.evals.golden_tasks_path)(scan_result)                     | The default golden-tasks file of a scanned project (it may not exist).                                                                                                                                   |
+| [`judge_claude_md`](#opsward.evals.judge_claude_md)(content, \*[, judge, ...])         | Score CLAUDE.md `content` on each subjective dimension, `samples` times each.                                                                                                                            |
+| [`load_golden_tasks`](#opsward.evals.load_golden_tasks)(path)                            | Tasks from a JSON list of `{"name", "prompt", "expect": [...], "forbid": [...]}`.                                                                                                                        |
+| [`parse_verdict`](#opsward.evals.parse_verdict)(reply, \*, max_score)                | `(score, reasoning)` from a judge reply: the *last* JSON object in it with a `score`.                                                                                                                    |
+| [`rubric_judge`](#opsward.evals.rubric_judge)(request)                              | The free, deterministic judge: answers with opsward's own rubric score.                                                                                                                                  |
+| [`run_golden_tasks`](#opsward.evals.run_golden_tasks)(tasks, \*, agent, config[, ...])  | Run every task `runs` times under `config` and under `baseline`; count passes.                                                                                                                           |
+| [`run_primitive_eval`](#opsward.evals.run_primitive_eval)(tasks, \*, agent, config, ...)  | Run the golden tasks with `primitive` installed next to `config`, and without it.                                                                                                                        |
 
 ### Classes
 
@@ -62,7 +64,7 @@ the `anthropic` SDK (`pip install 'opsward[eval]'`) and are never used by defaul
 | [`GoldenTask`](#opsward.evals.GoldenTask)(name, prompt[, expect, forbid])         | A repo-specific task, passed when the output matches every `expect` regex and no `forbid`. |
 | [`JudgeReport`](#opsward.evals.JudgeReport)(judge[, scores])                       | Every judged dimension.                                                                    |
 | [`JudgeRequest`](#opsward.evals.JudgeRequest)(dimension, content)                   | One dimension to judge: the rubric, the content, and the rendered prompt.                  |
-| [`Primitive`](#opsward.evals.Primitive)(kind, name, text)                        | One skill or agent of a project, as the text a run would have installed.                   |
+| [`Primitive`](#opsward.evals.Primitive)(kind, name, text[, path])                | One skill or agent of a project, as the text a run would have installed.                   |
 | [`PrimitiveReport`](#opsward.evals.PrimitiveReport)(primitive, golden[, min_delta])    | The golden-task report of one primitive: with it installed vs without, and the bound.      |
 
 ### opsward.evals.Agent
@@ -85,6 +87,13 @@ Default model for the paid judge and agent; override with `model=`.
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 A dimension’s judged score (median of the samples) next to the rubric’s own.
+
+### opsward.evals.GOLDEN_GRADERS *= ('program',)*
+
+its `expect` / `forbid` patterns.
+
+* **Type:**
+  What decides pass or fail in a golden task
 
 ### *class* opsward.evals.GoldenReport(runs, results=dict(), errors=dict(), arm_label='the config')
 
@@ -150,7 +159,7 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 One dimension to judge: the rubric, the content, and the rendered prompt.
 
-### *class* opsward.evals.Primitive(kind, name, text)
+### *class* opsward.evals.Primitive(kind, name, text, path=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -204,6 +213,38 @@ convention passes and an empty one does not. It tests the harness, not a model.
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### opsward.evals.exam_line(golden, `*`, subject, exam, model, subject_version=None, when=None, \*\*extra)
+
+One machine-readable result of a golden-task run, for a results registry: the field
+names of equerry’s `ExamLine` (`equerry.schema.json`), so that registry takes it as
+is and any other one can map it. The `with` arm is the result and `without` the
+`baseline`. With one run per task, `pass` / `total` count the cases that
+completed; with several (`trials`), each arm is its `rate` over the completed runs,
+since a case’s runs can disagree. Runs whose agent raised are left out of both and
+counted in `errored`. *extra* keys (`team`, `subject_commit`) are added as given.
+
+`None` when an arm completed no run: there is no result to record (the report says
+INCONCLUSIVE).
+
+```pycon
+>>> g = GoldenReport(runs=1, results={"t": {"with": 1, "without": 0, "with_errors": 0, "without_errors": 0}})
+>>> line = exam_line(g, subject="team/py", exam="tasks.json", model="m", when="2026-12-21")
+>>> line["pass"], line["total"], line["baseline"], line["cost"], "errored" in line
+(1, 1, {'pass': 0, 'total': 1, 'arm': 'without'}, {'agent_calls': 2}, False)
+>>> g3 = GoldenReport(runs=3, results={
+...     "a": {"with": 3, "without": 1, "with_errors": 0, "without_errors": 0},
+...     "b": {"with": 0, "without": 0, "with_errors": 3, "without_errors": 0}})
+>>> line = exam_line(g3, subject="x", exam="y", model="m")
+>>> line["rate"], line["baseline"], line["errored"], line["cases"], "pass" in line
+(1.0, {'rate': 0.167, 'arm': 'without'}, {'with': 3, 'without': 0}, 2, False)
+>>> g.results["t"]["without_errors"] = 1
+>>> exam_line(g, subject="x", exam="y", model="m") is None
+True
+```
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
 ### opsward.evals.find_primitive(scan_result, spec)
 

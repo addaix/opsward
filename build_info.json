@@ -1,32 +1,32 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-21T14:20:47Z",
+  "built_at": "2026-12-21T20:37:05Z",
   "package": {
     "name": "opsward",
-    "version": "0.0.70",
+    "version": "0.0.71",
     "display_name": "opsward",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "4b831f53fc44a06e5868f6791e5fb12923f00cbb",
-    "short_commit": "4b831f5",
+    "commit": "906247ad50e72f0b1799e75f571caf3032316d1b",
+    "short_commit": "906247a",
     "branch": "main",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/addaix/opsward",
-    "commit_url": "https://github.com/addaix/opsward/commit/4b831f53fc44a06e5868f6791e5fb12923f00cbb",
+    "commit_url": "https://github.com/addaix/opsward/commit/906247ad50e72f0b1799e75f571caf3032316d1b",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "addaix/opsward",
-    "sha": "4b831f53fc44a06e5868f6791e5fb12923f00cbb",
+    "sha": "906247ad50e72f0b1799e75f571caf3032316d1b",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "50820512391",
-    "run_url": "https://github.com/addaix/opsward/actions/runs/50820512391",
+    "run_id": "50893102510",
+    "run_url": "https://github.com/addaix/opsward/actions/runs/50893102510",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -56,20 +56,20 @@
   },
   "site": {
     "modules_documented": 30,
-    "objects_documented": 329
+    "objects_documented": 331
   },
   "pypi": {
     "checked": true,
-    "latest": "0.0.71",
+    "latest": "0.0.72",
     "relation": "behind",
     "error": null
   },
-  "reproduce": "git clone https://github.com/addaix/opsward && cd opsward\ngit checkout 4b831f53fc44a06e5868f6791e5fb12923f00cbb\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/addaix/opsward && cd opsward\ngit checkout 906247ad50e72f0b1799e75f571caf3032316d1b\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
     "aligned": false,
     "notes": [
-      "The documented version (0.0.70) is behind the latest release on PyPI (0.0.71): `pip install opsward` gives newer code than these docs describe."
+      "The documented version (0.0.71) is behind the latest release on PyPI (0.0.72): `pip install opsward` gives newer code than these docs describe."
     ]
   }
 }
