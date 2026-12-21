@@ -29,6 +29,8 @@ in #21 (display paths now render via ``PurePath.as_posix()``; ``.gitattributes``
 any more.
 """
 
+import json
+import platform
 import shutil
 import sys
 from pathlib import Path
@@ -74,11 +76,41 @@ def _console_script() -> str:
     )
 
 
+def _patch_release_hint(golden: Path) -> str:
+    """Why a replay may differ for a reason nobody caused: the golden was recorded on another
+    patch release of this CPython minor version (argparse rewords its usage and error text
+    between them, opsward#134); ``""`` when the releases match or the golden does not say."""
+    try:
+        recorded = json.loads(golden.read_text(encoding="utf-8"))["recorded_with"]["python"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return ""
+    running = platform.python_version()
+    if recorded == running:
+        return ""
+    return (
+        f"\n\nNote: {golden.name} was recorded on Python {recorded} and this is {running}. "
+        f"argparse's usage and error wording changes between patch releases, so a case the "
+        f"change never touched can differ here. Record goldens on the patch release CI uses "
+        f"(misc/docs/cli_goldens.md), and read the diff before re-recording."
+    )
+
+
 def test_cli_surface_is_unchanged():
     """Every recorded argv still produces the same exit code, stdout and stderr."""
     cw_testing = pytest.importorskip("cw.testing")
+    golden = _golden_for_this_python()
+    try:
+        _replay(cw_testing, golden)
+    except AssertionError as failure:
+        hint = _patch_release_hint(golden)
+        if not hint:
+            raise
+        raise AssertionError(f"{failure}{hint}") from None
+
+
+def _replay(cw_testing, golden: Path) -> None:
     cw_testing.assert_replay(
-        _golden_for_this_python(),
+        golden,
         prog=[_console_script()],
         cwd=str(REPO_ROOT),
         # `diagnose` reads the user's global skill scope ($CLAUDE_CONFIG_DIR/skills) for
@@ -88,3 +120,14 @@ def test_cli_surface_is_unchanged():
         strict_help=True,
         expect_diff=WINDOWS_CONTENT_DIFFS if sys.platform == "win32" else (),
     )
+
+
+def test_a_failure_on_another_patch_release_says_so(tmp_path):
+    golden = tmp_path / "cli_golden_py312.json"
+    golden.write_text(json.dumps({"recorded_with": {"python": "3.0.0"}}))
+    hint = _patch_release_hint(golden)
+    assert "recorded on Python 3.0.0" in hint and platform.python_version() in hint
+    golden.write_text(json.dumps({"recorded_with": {"python": platform.python_version()}}))
+    assert _patch_release_hint(golden) == ""
+    golden.write_text("{}")
+    assert _patch_release_hint(golden) == ""
