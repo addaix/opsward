@@ -29,6 +29,9 @@ in #21 (display paths now render via ``PurePath.as_posix()``; ``.gitattributes``
 any more.
 """
 
+import json
+import platform
+import re
 import shutil
 import sys
 from pathlib import Path
@@ -74,11 +77,46 @@ def _console_script() -> str:
     )
 
 
+def _patch_release_hint(golden: Path, failure: str) -> str:
+    """A note for a replay that failed on another patch release of the CPython minor version
+    the golden was recorded on (argparse rewords its usage and error text between them,
+    opsward#134); ``""`` when the releases match, the golden does not say, or a case changed
+    its exit code (that is never argparse's wording)."""
+    try:
+        recorded = json.loads(golden.read_text(encoding="utf-8"))["recorded_with"]["python"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return ""
+    running = platform.python_version()
+    if not isinstance(recorded, str) or recorded == running:
+        return ""
+    if recorded.split(".")[:2] != running.split(".")[:2]:
+        return ""
+    if re.search(r"^returncode:", failure, re.M):
+        return ""
+    return (
+        f"\n\nNote: {golden.name} was recorded on Python {recorded} and this is {running}. "
+        f"If every difference above is argparse's own usage or error wording, it comes from "
+        f"the patch release, not from the change: re-record on the patch release CI uses "
+        f"(misc/docs/cli_goldens.md), after reading the diff."
+    )
+
+
 def test_cli_surface_is_unchanged():
     """Every recorded argv still produces the same exit code, stdout and stderr."""
     cw_testing = pytest.importorskip("cw.testing")
+    golden = _golden_for_this_python()
+    try:
+        _replay(cw_testing, golden)
+    except AssertionError as failure:
+        hint = _patch_release_hint(golden, str(failure))
+        if not hint:
+            raise
+        raise AssertionError(f"{failure}{hint}") from None
+
+
+def _replay(cw_testing, golden: Path) -> None:
     cw_testing.assert_replay(
-        _golden_for_this_python(),
+        golden,
         prog=[_console_script()],
         cwd=str(REPO_ROOT),
         # `diagnose` reads the user's global skill scope ($CLAUDE_CONFIG_DIR/skills) for
@@ -88,3 +126,24 @@ def test_cli_surface_is_unchanged():
         strict_help=True,
         expect_diff=WINDOWS_CONTENT_DIFFS if sys.platform == "win32" else (),
     )
+
+
+def test_a_failure_on_another_patch_release_says_so(tmp_path):
+    golden = tmp_path / "cli_golden_py312.json"
+    running = platform.python_version()
+    other = ".".join(running.split(".")[:2] + ["0"])
+    if other == running:
+        other = ".".join(running.split(".")[:2] + ["99"])
+    wording = "$ opsward x\nstderr:\n  - usage: a\n  + usage: b"
+
+    def hint(recorded, failure=wording):
+        golden.write_text(json.dumps({"recorded_with": {"python": recorded}}))
+        return _patch_release_hint(golden, failure)
+
+    assert f"recorded on Python {other}" in hint(other) and running in hint(other)
+    assert hint(running) == ""  # the same release
+    assert hint("2.7.18") == ""  # another minor version is another golden
+    assert hint(None) == "" and hint(["3", "12"]) == ""
+    assert hint(other, wording + "\nreturncode:\n  - 2\n  + 1") == ""  # never wording
+    golden.write_text("{}")
+    assert _patch_release_hint(golden, wording) == ""
