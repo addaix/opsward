@@ -678,10 +678,11 @@ def eval_(
     :param format: output format — 'text' or 'json'
     :param primitive: one skill or agent to evaluate (NAME, skill:NAME or agent:NAME)
     :param min_delta: with --primitive, flag a with-minus-without pass-rate delta below this
-    :param exam_line: append one JSON line with the golden-task result to this file (the
-        field names of equerry's ExamLine: subject, subject_version, exam, model, pass and
-        total with the baseline arm, trials, graders), for a results registry; nothing is
-        written when an arm completed no run
+    :param exam_line: append one JSON line with the golden-task result to this file, for a
+        results registry (equerry's ExamLine fields: the primitive as its roster entry or
+        path, the exam, the model, pass and total of the cases or a rate over several
+        trials, the without arm as baseline); nothing is written when an arm completed no
+        run
     """
     from opsward import evals
 
@@ -768,7 +769,16 @@ def eval_(
     except ValueError as e:  # e.g. two tasks share a name
         print(f"Error: bad golden tasks: {e}", file=sys.stderr)
         sys.exit(2)
-    if exam_line:
+    if format == "json":
+        out = {
+            "project": root.name,
+            "judge": judged.to_dict() if judged else None,
+            "golden": golden.to_dict() if golden else None,
+        }
+        print(json.dumps(out, indent=2))
+    else:
+        _print_eval_text(root, the_primitive, judged, golden)
+    if exam_line:  # after the report: a bad path never costs the run its report
         _append_exam_line(
             exam_line,
             golden,
@@ -777,14 +787,11 @@ def eval_(
             tasks_path=tasks_path,
             model=evals.DFLT_JUDGE_MODEL if judge == "anthropic" else "none:echo-agent",
         )
-    if format == "json":
-        out = {
-            "project": root.name,
-            "judge": judged.to_dict() if judged else None,
-            "golden": golden.to_dict() if golden else None,
-        }
-        print(json.dumps(out, indent=2))
-        return
+
+
+def _print_eval_text(root, the_primitive, judged, golden) -> None:
+    from opsward import evals
+
     print(f"{root.name}: evals (report only)")
     if not the_primitive:
         print(judged if judged else "Judge: no CLAUDE.md to judge")
@@ -799,38 +806,79 @@ def eval_(
 
 def _append_exam_line(path, golden, *, root, primitive, tasks_path, model) -> None:
     """Append the run's result line (:func:`opsward.evals.exam_line`) to *path*, or say on
-    stderr why there is none."""
-    import subprocess
+    stderr why there is none (never an error: eval is a report).
 
-    from opsward import evals
+    A primitive that declares ``metadata.equerry`` is named as its roster entry
+    (``<team>/<name>``, its declared ``version``, its ``team``), so equerry links the line to
+    it; any other primitive by its path. ``subject_commit`` is the project's commit, with
+    ``-dirty`` when the primitive or the tasks file has uncommitted changes.
+    """
+    from opsward import evals, roster
 
     if golden is None:
         print("No result line: no golden tasks were run", file=sys.stderr)
         return
-    subject = f"{primitive.kind}:{primitive.name}" if primitive else "CLAUDE.md"
-    try:
-        exam = str(Path(tasks_path).resolve().relative_to(root))
-    except ValueError:
-        exam = str(Path(tasks_path).resolve())
-    try:  # the project's commit: the version of the primitive that was examined
-        version = subprocess.run(
-            ["git", "-C", str(root), "rev-parse", "--short", "HEAD"],
-            capture_output=True, text=True, timeout=10,
-        ).stdout.strip() or None
-    except (OSError, subprocess.SubprocessError):
-        version = None
+    subject, version, team = "CLAUDE.md", None, None
+    files = [Path(tasks_path).resolve()]
+    if primitive:
+        where = _project_relative(primitive.path, root) if primitive.path else primitive.name
+        subject = where
+        if primitive.path:
+            files.append(Path(primitive.path).resolve())
+        kind = "skill" if primitive.kind == "skill" else "subagent"
+        for entry in roster.entries(root)[0]:
+            if entry["kind"] == kind and entry["id"].split("/", 1)[1] == primitive.name:
+                subject, version = entry["id"], entry["version"]
+                team = entry["id"].split("/", 1)[0]
+    else:
+        files.append(root / "CLAUDE.md")
     line = evals.exam_line(
         golden.golden if primitive else golden,
         subject=subject,
-        exam=exam,
+        exam=_project_relative(tasks_path, root),
         model=model,
         subject_version=version,
+        team=team,
+        subject_commit=_commit(root, files),
     )
     if line is None:
         print("No result line: an arm completed no run (inconclusive)", file=sys.stderr)
         return
-    with open(path, "a", encoding="utf-8") as f:
-        f.write(json.dumps(line, ensure_ascii=False) + "\n")
+    try:
+        with open(path, "a", encoding="utf-8") as f:
+            f.write(json.dumps(line, ensure_ascii=False) + "\n")
+    except OSError as e:
+        print(f"No result line: cannot write {path}: {e}", file=sys.stderr)
+
+
+def _project_relative(path, root: Path) -> str:
+    try:
+        return Path(path).resolve().relative_to(root).as_posix()
+    except ValueError:
+        return str(Path(path).resolve())
+
+
+def _commit(root: Path, files) -> str | None:
+    """The project's short commit, ``-dirty`` when one of *files* has uncommitted changes;
+    ``None`` outside a git checkout."""
+    import subprocess
+
+    def git(*args):
+        return subprocess.run(
+            ["git", "-C", str(root), *args], capture_output=True, text=True, timeout=10
+        )
+
+    try:
+        head = git("rev-parse", "--short", "HEAD")
+        if head.returncode:
+            return None
+        inside = [
+            str(f) for f in files if Path(f).exists() and Path(f).resolve().is_relative_to(root)
+        ]
+        dirty = git("status", "--porcelain", "--", *inside).stdout.strip() if inside else ""
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return head.stdout.strip() + ("-dirty" if dirty else "")
 
 
 def weekly(

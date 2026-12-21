@@ -211,19 +211,49 @@ def test_eval_exam_line_appends_one_exam_line_per_run(tmp_path):
     project.mkdir()
     _primitive_project(project, 'Always use uv: use uv.')
     out = tmp_path / 'exams.jsonl'
-    for _ in range(2):
-        _run_cli('eval', str(project), '--primitive', 'py-env', '--runs', '2',
+    for runs in ('1', '2'):
+        _run_cli('eval', str(project), '--primitive', 'py-env', '--runs', runs,
                  '--exam-line', str(out), expect_rc=0)
-    lines = [json.loads(l) for l in out.read_text().splitlines()]
-    assert len(lines) == 2
-    line = lines[0]
-    assert line['subject'] == 'skill:py-env' and line['kind'] == 'value-added'
-    assert line['exam'] == 'misc/docs/evals/golden_tasks.json'
-    assert (line['pass'], line['total'], line['trials']) == (2, 2, 2)
-    assert line['baseline'] == {'pass': 0, 'total': 2, 'arm': 'without'}
-    assert line['model'] == 'none:echo-agent' and line['graders'] == ['program']
-    assert line['status'] == 'run' and line['cost'] == {'agent_calls': 4}
-    assert 'subject_version' not in line  # not a git checkout
+    one, two = [json.loads(l) for l in out.read_text().splitlines()]
+    assert one['subject'] == '.claude/skills/py-env/SKILL.md' and one['kind'] == 'value-added'
+    assert one['exam'] == 'misc/docs/evals/golden_tasks.json'
+    assert (one['pass'], one['total'], one['cases'], one['trials']) == (1, 1, 1, 1)
+    assert one['baseline'] == {'pass': 0, 'total': 1, 'arm': 'without'}
+    assert one['model'] == 'none:echo-agent' and one['graders'] == ['program']
+    assert one['status'] == 'run' and one['cost'] == {'agent_calls': 2}
+    assert 'subject_version' not in one and 'subject_commit' not in one  # no git, no roster
+    assert (two['rate'], two['baseline'], two['trials']) == (1.0, {'rate': 0.0, 'arm': 'without'}, 2)
+    assert 'pass' not in two
+
+
+def test_eval_exam_line_names_a_rostered_primitive_and_a_dirty_checkout(tmp_path):
+    project = tmp_path / 'p'
+    project.mkdir()
+    _primitive_project(project, 'Always use uv: use uv.')
+    skill = project / '.claude' / 'skills' / 'py-env' / 'SKILL.md'
+    skill.write_text(skill.read_text().replace(
+        'description: Python env.\n',
+        'description: Python env.\nmetadata:\n  equerry: "{team: dev, class: mechanic, '
+        'origin: human, version: 3, status: active}"\n'))
+    git = ['git', '-C', str(project), '-c', 'user.name=t', '-c', 'user.email=t@t']
+    subprocess.run([*git, 'init', '-q'], check=True)
+    subprocess.run([*git, 'add', '-A'], check=True)
+    subprocess.run([*git, 'commit', '-qm', 'x'], check=True)
+    out = tmp_path / 'exams.jsonl'
+    _run_cli('eval', str(project), '--primitive', 'py-env', '--exam-line', str(out), expect_rc=0)
+    skill.write_text(skill.read_text() + '\nMore.\n')
+    _run_cli('eval', str(project), '--primitive', 'py-env', '--exam-line', str(out), expect_rc=0)
+    clean, dirty = [json.loads(l) for l in out.read_text().splitlines()]
+    assert (clean['subject'], clean['subject_version'], clean['team']) == ('dev/py-env', '3', 'dev')
+    assert not clean['subject_commit'].endswith('-dirty')
+    assert dirty['subject_commit'] == clean['subject_commit'] + '-dirty'
+
+
+def test_eval_exam_line_to_a_bad_path_keeps_the_report_and_exit_0(tmp_path):
+    _primitive_project(tmp_path, 'Always use uv: use uv.')
+    stdout, stderr, _ = _run_cli('eval', str(tmp_path), '--primitive', 'py-env',
+                                 '--exam-line', str(tmp_path / 'no' / 'x.jsonl'), expect_rc=0)
+    assert 'Primitive skill' in stdout and 'No result line: cannot write' in stderr
 
 
 def test_eval_exam_line_without_golden_tasks_writes_nothing(tmp_path):

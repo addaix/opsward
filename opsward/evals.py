@@ -532,6 +532,7 @@ class Primitive:
     kind: str  # 'skill' | 'agent'
     name: str
     text: str
+    path: Path | None = None  # the file the text was read from
 
 
 def find_primitive(scan_result, spec: str) -> Primitive:
@@ -560,13 +561,13 @@ def find_primitive(scan_result, spec: str) -> Primitive:
     found = []
     if kind in ("", "skill"):
         found += [
-            Primitive("skill", s.name, read_text_safe(s.path / "SKILL.md"))
+            Primitive("skill", s.name, read_text_safe(s.path / "SKILL.md"), s.path / "SKILL.md")
             for s in scan_result.skills
             if s.name == name
         ]
     if kind in ("", "agent"):
         found += [
-            Primitive("agent", a.name, read_text_safe(a.path))
+            Primitive("agent", a.name, read_text_safe(a.path), Path(a.path))
             for a in scan_result.agents
             if a.name == name
         ]
@@ -654,30 +655,49 @@ def exam_line(
     model: str,
     subject_version: str | None = None,
     when: str | None = None,
+    **extra,
 ) -> dict | None:
     """One machine-readable result of a golden-task run, for a results registry: the field
     names of equerry's ``ExamLine`` (``equerry.schema.json``), so that registry takes it as
     is and any other one can map it. The ``with`` arm is the result and ``without`` the
-    baseline; ``pass`` / ``total`` count completed runs (an errored run says nothing).
+    ``baseline``. With one run per task, ``pass`` / ``total`` count the cases that
+    completed; with several (``trials``), each arm is its ``rate`` over the completed runs,
+    since a case's runs can disagree. Runs whose agent raised are left out of both and
+    counted in ``errored``. *extra* keys (``team``, ``subject_commit``) are added as given.
 
     ``None`` when an arm completed no run: there is no result to record (the report says
     INCONCLUSIVE).
 
-    >>> g = GoldenReport(runs=2, results={"t": {"with": 2, "without": 1, "with_errors": 0, "without_errors": 0}})
-    >>> line = exam_line(g, subject="skill:py", exam="docs/evals/golden_tasks.json", model="m", when="2026-12-21")
-    >>> line["pass"], line["total"], line["baseline"], line["cost"]
-    (2, 2, {'pass': 1, 'total': 2, 'arm': 'without'}, {'agent_calls': 4})
-    >>> g.results["t"]["without_errors"] = 2
-    >>> exam_line(g, subject="skill:py", exam="x", model="m") is None
+    >>> g = GoldenReport(runs=1, results={"t": {"with": 1, "without": 0, "with_errors": 0, "without_errors": 0}})
+    >>> line = exam_line(g, subject="team/py", exam="tasks.json", model="m", when="2026-12-21")
+    >>> line["pass"], line["total"], line["baseline"], line["cost"], "errored" in line
+    (1, 1, {'pass': 0, 'total': 1, 'arm': 'without'}, {'agent_calls': 2}, False)
+    >>> g3 = GoldenReport(runs=3, results={
+    ...     "a": {"with": 3, "without": 1, "with_errors": 0, "without_errors": 0},
+    ...     "b": {"with": 0, "without": 0, "with_errors": 3, "without_errors": 0}})
+    >>> line = exam_line(g3, subject="x", exam="y", model="m")
+    >>> line["rate"], line["baseline"], line["errored"], line["cases"], "pass" in line
+    (1.0, {'rate': 0.167, 'arm': 'without'}, {'with': 3, 'without': 0}, 2, False)
+    >>> g.results["t"]["without_errors"] = 1
+    >>> exam_line(g, subject="x", exam="y", model="m") is None
     True
     """
     if not (golden.completed("with") and golden.completed("without")):
         return None
     import datetime
 
-    def passed(arm: str) -> int:
-        return sum(r[arm] for r in golden.results.values())
+    def result(arm: str) -> dict:
+        if golden.runs == 1:
+            return {
+                "pass": sum(r[arm] for r in golden.results.values()),
+                "total": golden.completed(arm),
+            }
+        return {"rate": round(golden.rate(arm), 3)}
 
+    errored = {
+        arm: sum(r[f"{arm}_errors"] for r in golden.results.values())
+        for arm in ("with", "without")
+    }
     line = {
         "when": when
         or datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
@@ -685,21 +705,20 @@ def exam_line(
         "exam": exam,
         "kind": "value-added",
         "status": "run",
-        "pass": passed("with"),
-        "total": golden.completed("with"),
+        **result("with"),
+        "cases": len(golden.results),
         "trials": golden.runs,
         "model": model,
-        "baseline": {
-            "pass": passed("without"),
-            "total": golden.completed("without"),
-            "arm": "without",
-        },
+        "baseline": {**result("without"), "arm": "without"},
         "graders": list(GOLDEN_GRADERS),
         "cost": {"agent_calls": 2 * golden.runs * len(golden.results)},
         "run_by": "opsward eval",
     }
+    if any(errored.values()):
+        line["errored"] = errored
     if subject_version:
         line["subject_version"] = subject_version
+    line.update({k: v for k, v in extra.items() if v is not None})
     return line
 
 
