@@ -6,6 +6,10 @@ The format is inspired by [Keep a Changelog](https://keepachangelog.com/);
 each section corresponds to a git version tag (which is also the release
 published to PyPI). Entries are commit subjects and PR titles, verbatim.
 
+## [0.0.71] - 2026-12-21
+
+- cli goldens: record on CI's patch release, and say so when a replay runs on another ([#135](https://github.com/addaix/opsward/pull/135))
+
 ## [0.0.70] - 2026-12-19
 
 - triage: which skill should have caught a noted problem, and what to propose ([#132](https://github.com/addaix/opsward/pull/132))
