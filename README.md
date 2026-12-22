@@ -135,7 +135,7 @@ A skill's name counts when it is written as a name: a path, a name of several wo
 
 ### Memory audit
 
-Claude Code's auto-memory is kept per working directory, so a correction that holds for every project, once saved as a `feedback` memory in one folder, loads only there. `opsward memory-audit` lists those memories and, for each one, says whether it reads as project-specific or fleet-wide (and why), which memories in other folders say nearly the same thing, which skill (or `~/.claude/CLAUDE.md`) should own a fleet-wide one and whether it already says it, and which memories are stubs that only point elsewhere. Report-only: it never moves or deletes a memory.
+Claude Code's auto-memory is kept per working directory, so a correction that holds for every project, once saved as a `feedback` memory in one folder, loads only there. `opsward memory-audit` lists those memories and, for each one, says whether it reads as project-specific or fleet-wide (and why), which memories in other folders say nearly the same thing, which skill (or `~/.claude/CLAUDE.md`) should own a fleet-wide one, found as `opsward triage` finds an owner, and the file and line where it already says it, and which memories are stubs that only point elsewhere. Report-only: it never moves or deletes a memory.
 
 ```bash
 opsward memory-audit                          # feedback memories, as a markdown table

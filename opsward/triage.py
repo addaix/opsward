@@ -355,10 +355,11 @@ class Verdict:
         return asdict(self)
 
 
-def _owner_shares(
-    note: str, rules: Sequence, skills: Sequence
-) -> list[tuple[str, str, float]]:
-    """``(owner, layer, share)`` per owner, best first.
+def owner_ranker(
+    rules: Sequence, skills: Sequence
+) -> Callable[[str], list[tuple[str, str, float]]]:
+    """A function of a note giving ``(owner, layer, share)`` per owner, best first, for many
+    notes over the same cards.
 
     An owner's share is the larger of its description's share of the note's words and its
     best single rule's share: never the share of its whole body, which a long file wins on
@@ -366,29 +367,35 @@ def _owner_shares(
     then to the core layer: a note that does not name the client is a core subject first.
     """
     idf = idf_table(list(rules) + list(skills))
-    weights = {t: idf(t) for t in dict.fromkeys(_tokens(note))}
-    if not weights:
-        return []
-    desc: dict[tuple[str, str], float] = {}
-    best: dict[tuple[str, str], float] = {}
-    for c in skills:
-        k = (c.name, c.extra.get("layer", "core"))  # one name may live in two layers
-        desc[k] = max(desc.get(k, 0.0), share(weights, _words(c)))
-    for c in rules:
-        k = (c.name, c.extra.get("layer", "core"))
-        best[k] = max(best.get(k, 0.0), share(weights, _words(c)))
-    ranked = [
-        (
-            o,
-            layer,
-            max(desc.get(k, 0.0), best.get(k, 0.0)),
-            desc.get(k, 0.0) + best.get(k, 0.0),
-        )
-        for k in set(desc) | set(best)
-        for o, layer in [k]
-    ]
-    ranked.sort(key=lambda x: (-x[2], -x[3], x[1] != "core", x[0]))
-    return [(o, layer, s) for o, layer, s, _ in ranked]
+
+    def said(cards):  # one name may live in two layers
+        return [((c.name, c.extra.get("layer", "core")), set(_words(c))) for c in cards]
+
+    described, ruled = said(skills), said(rules)
+
+    def rank(note: str) -> list[tuple[str, str, float]]:
+        weights = {t: idf(t) for t in dict.fromkeys(_tokens(note))}
+        if not weights:
+            return []
+        desc: dict[tuple[str, str], float] = {}
+        best: dict[tuple[str, str], float] = {}
+        for shares, cards in ((desc, described), (best, ruled)):
+            for k, words in cards:
+                shares[k] = max(shares.get(k, 0.0), share(weights, words))
+        ranked = [
+            (
+                o,
+                layer,
+                max(desc.get(k, 0.0), best.get(k, 0.0)),
+                desc.get(k, 0.0) + best.get(k, 0.0),
+            )
+            for k in set(desc) | set(best)
+            for o, layer in [k]
+        ]
+        ranked.sort(key=lambda x: (-x[2], -x[3], x[1] != "core", x[0]))
+        return [(o, layer, s) for o, layer, s, _ in ranked]
+
+    return rank
 
 
 def triage(
@@ -416,7 +423,7 @@ def triage(
         roots = roots if roots is not None else default_roots()
         rules = rule_cards(roots) if rules is None else rules
         skills = skill_cards(roots) if skills is None else skills
-    ranked = _owner_shares(note, rules, skills)
+    ranked = owner_ranker(rules, skills)(note)
     top = ranked[:candidates]
     cands = [(o, s) for o, _, s in top]
     if not top or top[0][2] < owner_share:

@@ -76,3 +76,56 @@ def test_without_transcripts_the_slug_name_still_matches_inside_an_underscored_n
     m = ma.Memory("p", "-w-tt-tw-platform", "feedback", "n", "", "The tw_platform golden is re-recorded.", "")
     assert ma.project_dir(tmp_path / "missing") == ""
     assert ma.classify(m) == ("project", "names its own project (platform)")
+
+
+def _skill(home, name, description, body, *, called=None):
+    folder = home / "skills" / name
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "SKILL.md").write_text(f"---\nname: {called or name}\ndescription: {description}\n---\n\n{body}\n")
+
+
+def _fleet(tmp_path, rule, *, claude_md="# Global\n"):
+    """A home with two skills beside the one rule, and the audit's row for that rule."""
+    home = tmp_path / ".claude"
+    _mem(home, "-w-t-priv", "the-rule", rule)
+    _skill(home, "storage", "Read before touching files, blobs or databases.", "# Storage\n\n- Go through dol stores.\n- Keep exported ledgers under the user data folder, never beside the code.\n")
+    _skill(home, "releases", "Publish packages to the index.", "# Releases\n\n- Tag after the build is green.\n\nLong notes on ledgers, folders, code and users, each word apart.\n")
+    (home / "CLAUDE.md").write_text(claude_md)
+    return home, lambda **kw: ma.audit(home=home, **kw)["memories"][0]
+
+
+def test_a_rule_held_by_one_line_of_a_skill_finds_its_owner_and_the_line(tmp_path):
+    """The description shares no word with the rule: only triage's rule lookup finds it (addaix/opsward#133)."""
+    home, row = _fleet(tmp_path, "Always keep exported ledgers under the user data folder.\n\n**Why:** a deploy once wiped a build output that held receipts.")
+    m = row()
+    assert (m["owner"], m["covered"]) == ("skill:storage", True)
+    assert m["said_at"].endswith("SKILL.md:9") and "exported ledgers" in Path(m["said_at"][:-2]).read_text().splitlines()[8]
+    page = ma.render(ma.audit(home=home), home=home)
+    assert "yes, skills/storage/SKILL.md:9" in page and str(home) not in page
+
+
+def test_the_global_file_can_be_the_owner_that_says_it(tmp_path):
+    _, row = _fleet(tmp_path, "Never delete anything with rm: use the trash command.", claude_md="# Global\n\n- Never delete with rm, use the trash command for anything.\n")
+    m = row()
+    assert (m["owner"], m["covered"]) == ("CLAUDE.md", True) and m["said_at"].endswith("CLAUDE.md:3")
+
+
+def test_a_rule_nothing_holds_goes_to_the_global_file_and_is_not_covered(tmp_path):
+    _, row = _fleet(tmp_path, "Always answer invoices from violin makers within two weekdays.")
+    m = row()
+    assert (m["owner"], m["covered"], m["said_at"]) == ("CLAUDE.md", False, "")
+
+
+def test_words_scattered_over_a_long_owner_do_not_cover_a_rule(tmp_path):
+    scattered = "# Global\n\n" + "\n\n".join(f"- The {w} is elsewhere." for w in "violin makers invoices answer weekdays".split())
+    _, row = _fleet(tmp_path, "Always answer invoices from violin makers within weekdays.", claude_md=scattered + "\n")
+    assert not row()["covered"]
+    assert not row(read_owner=lambda owner: scattered)["covered"]
+
+
+def test_a_skill_is_named_by_its_folder_and_a_machine_without_instructions_still_audits(tmp_path):
+    home, row = _fleet(tmp_path, "Always calibrate telescopes before observing comets.")
+    _skill(home, "sky", "Calibrate telescopes before observing comets.", "# Sky\n", called="Night sky")
+    assert row()["owner"] == "skill:sky" and row()["said_at"].endswith("sky/SKILL.md")
+    empty = ma.audit(home=tmp_path / "none", found=ma.memories(home))["memories"][0]
+    assert (empty["owner"], empty["covered"]) == ("CLAUDE.md", False)
