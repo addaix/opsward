@@ -50,6 +50,7 @@ PARENT_SESSION_VARS = (
     "CLAUDE_EFFORT",
     "CLAUDE_PID",
     "CLAUDE_CODE_BRIDGE_SESSION_ID",
+    "CLAUDE_CODE_CHILD_NOTES_DIR",
     "CLAUDE_CODE_CHILD_SESSION",
     "CLAUDE_CODE_ENTRYPOINT",
     "CLAUDE_CODE_MESSAGING_SOCKET",
@@ -57,6 +58,7 @@ PARENT_SESSION_VARS = (
     "CLAUDE_CODE_SESSION_ATTENDED",
     "CLAUDE_CODE_SESSION_ID",
     "CLAUDE_CODE_SSE_PORT",
+    "CLAUDE_CODE_STARTER_READS_FOLDER_SETTINGS",
 )
 
 #: How long a session's output may stay silent after the session itself has ended (something
@@ -138,8 +140,8 @@ def _check(cases: Sequence[TriggerCase]) -> None:
 def _own_names(names: Sequence[str], listed: Sequence[str]) -> set[str]:
     """The names under which a session that listed its skills calls the skill *names* (one
     skill, every name it answers to, its own first): the first of them that is listed, since
-    a later one may then be another skill's; else ``scope:name``, as a plugin's or a folder's
-    skill is listed. Empty when the session was not offered it.
+    a later one may then be another skill's; else, in the same order, ``scope:name``, as a
+    plugin's or a folder's skill is listed. Empty when the session was not offered it.
 
     >>> sorted(_own_names(["naming"], ["x", "tools:naming"]))
     ['tools:naming']
@@ -151,7 +153,10 @@ def _own_names(names: Sequence[str], listed: Sequence[str]) -> set[str]:
     for name in names:
         if name in listed:
             return {name}
-    return {n for n in listed if n.rpartition(":")[2] in names}
+    for name in names:
+        if scoped := {n for n in listed if n.rpartition(":")[2] == name}:
+            return scoped
+    return set()
 
 
 def skill_loaded(event: dict, names: Iterable[str], *, any_scope: bool = False) -> str:
@@ -219,7 +224,12 @@ def observe(lines: Iterable[str], names: Sequence[str]) -> Observed:
         if event.get("type") == "result":
             if not started or not _took_its_turns(event):
                 keys = ("result", "terminal_reason", "subtype")
-                said = "; ".join(str(event[k])[:200] for k in keys if event.get(k))
+                fine = ("success", "completed")  # the session's end, not what went wrong
+                said = "; ".join(
+                    str(event[k])[:200]
+                    for k in keys
+                    if event.get(k) and event[k] not in fine
+                )
                 raise RuntimeError(f"the session failed: {said or 'no reason given'}")
             return Observed(False, "", listed, model)
     raise RuntimeError("the session ended without a result")

@@ -389,6 +389,8 @@ def test_a_session_that_dies_is_an_error_with_its_last_words(stand_in):
 def test_an_interrupted_command_leaves_no_session_running(stand_in, project, signum):
     code = (
         "import signal; signal.signal(signal.SIGINT, signal.default_int_handler)\n"
+        # not as inherited: pytest may run under nohup
+        "[signal.signal(s, signal.SIG_DFL) for s in (signal.SIGTERM, signal.SIGHUP)]\n"
         "import sys; from functools import partial; from opsward import cli, triggers\n"
         "real = triggers.claude_runner\n"
         f"triggers.claude_runner = partial(real, command=(sys.executable, {str(stand_in)!r}))\n"
@@ -533,11 +535,22 @@ def test_a_declared_name_that_is_another_folder_is_that_skill(project):
     assert cli._skill_names(sr, "naming") == ("naming", (), True)
 
 
-def test_the_signal_handlers_are_given_back():
-    before = signal.getsignal(signal.SIGTERM)
-    with cli._terminated_as_exit():
-        assert signal.getsignal(signal.SIGTERM) is not before
-    assert signal.getsignal(signal.SIGTERM) is before
+@pytest.mark.skipif(os.name != "posix", reason="SIGHUP")
+@pytest.mark.parametrize("name", ["SIGTERM", "SIGHUP"])
+def test_the_signal_handlers_are_given_back(name):
+    signum = getattr(signal, name)
+    outer = signal.signal(signum, signal.SIG_DFL)
+    try:
+        with cli._terminated_as_exit():
+            assert signal.getsignal(signum) is not signal.SIG_DFL
+        assert signal.getsignal(signum) is signal.SIG_DFL
+    finally:
+        signal.signal(signum, outer)
+
+
+def test_a_scoped_name_is_the_first_names_own():
+    listed = ["b:deploy", "a:deploy-staging"]
+    assert triggers._own_names(["deploy-staging", "deploy"], listed) == {"a:deploy-staging"}
 
 
 def test_a_skill_the_project_does_not_have_is_said_before_any_session(
