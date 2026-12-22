@@ -957,6 +957,36 @@ def weekly(
     print(json.dumps(result, indent=2) if format == "json" else render(result), end="")
 
 
+def reach(
+    *projects: str,
+    home: str = "~/.claude",
+    days: float = 0,
+    format: str = "text",
+):
+    """Report which user-level skills a session can get to, and which nothing names.
+
+    A skill is within reach when it is listed with its description, or named by the home's
+    CLAUDE.md, an agent, or a skill within reach. Report-only.
+
+    :param projects: project folders whose own CLAUDE.md counts too, each reported apart
+    :param home: the Claude home whose skills folder is read
+    :param days: also say which skills no session loaded in that many days (0: not read)
+    :param format: output format — 'text' (a markdown page) or 'json'
+    """
+    from opsward.reach import reach as look
+    from opsward.reach import render
+
+    if format not in ("text", "json"):
+        print("Error: format must be 'text' or 'json'", file=sys.stderr)
+        sys.exit(2)
+    try:
+        result = look(*projects, home=home, days=float(days) or None)
+    except FileNotFoundError as e:
+        print(f"Error: {e}", file=sys.stderr)
+        sys.exit(2)
+    print(json.dumps(result, indent=2) if format == "json" else render(result), end="")
+
+
 def roster(
     project: str,
     check: bool = False,
@@ -1452,6 +1482,7 @@ _dispatch_funcs = {
     "portability": portability,
     "eval": eval_,
     "weekly": weekly,
+    "reach": reach,
     "memory-audit": memory_audit,
     "roster": roster,
     "rules": rules,

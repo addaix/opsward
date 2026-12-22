@@ -123,3 +123,6 @@ proposals ls --help
 proposals add --help
 proposals decide --help
 proposals add delete-everything x y --store tests/fixtures/no-such-config-dir/p.jsonl
+reach --help
+reach --home tests/fixtures/no-such-config-dir
+reach --format yaml
