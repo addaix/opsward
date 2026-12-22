@@ -6,6 +6,10 @@ The format is inspired by [Keep a Changelog](https://keepachangelog.com/);
 each section corresponds to a git version tag (which is also the release
 published to PyPI). Entries are commit subjects and PR titles, verbatim.
 
+## [0.0.73] - 2026-12-22
+
+- eval: --owner-team for the exam line, equerry's team pattern, AGENTS.md only when it is read ([#138](https://github.com/addaix/opsward/pull/138))
+
 ## [0.0.72] - 2026-12-21
 
 - eval --exam-line: one machine-readable result line per run ([#136](https://github.com/addaix/opsward/pull/136))
