@@ -49,6 +49,7 @@ class Candidate:
     name: str
     owner: str
     description: str
+    hint: str = ""  # what a person should look at first
 
     @property
     def slug(self) -> str:
@@ -75,7 +76,7 @@ class Candidate:
         return (
             f"# {self.kind}: {inert(self.name)}\n\n"
             f"A rule that reads as fleet-wide sits in one folder's auto-memory, and its proposed owner "
-            f"({inert(self.owner)}) does not say it yet.\n\n"
+            f"({inert(self.owner)}) may not say it yet{f' ({self.hint})' if self.hint else ''}.\n\n"
             f"Description: {inert(self.description) if self.description else '(none)'}\n\n"
             "To decide: move the rule into the owner and delete the memory, keep it where it is, or close "
             "this PR. Nothing was changed anywhere else.\n"
@@ -108,6 +109,7 @@ def stranded_candidates(memories: Iterable[Mapping]) -> list[Candidate]:
             str(m.get("name") or ""),
             str(m.get("owner") or "CLAUDE.md"),
             " ".join(str(m.get("description") or "").split())[:300],
+            hint=str(m.get("hint") or ""),
         )
         if c.slug not in seen:
             seen.add(c.slug)
@@ -253,4 +255,7 @@ def open_candidates(
 
 def candidate_names(candidates: Iterable[Candidate]) -> list[str]:
     """``name -> owner`` lines for the standing issue, each inert (code spans)."""
-    return [f"{inert(c.name)} → {inert(c.owner)}" for c in candidates]
+    return [
+        f"{inert(c.name)} → {inert(c.owner)}{f' ({c.hint})' if c.hint else ''}"
+        for c in candidates
+    ]
