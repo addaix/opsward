@@ -719,7 +719,8 @@ def component_issues(
 
 def resolvable(event: Mapping) -> bool:
     """Whether a fix-at-source event is a trigger a write-back can resolve: a fix commit, or a
-    prompt the hook rated :data:`STRONG`.
+    prompt that armed the hook's Stop check. The event says so itself (``armed``); one logged
+    before the hook wrote that is judged by its ``strength``: :data:`STRONG` arms it.
 
     A prompt logged before the hook rated strength (no ``strength`` key) counts, as all
     prompts did, and makes the window's basis :data:`MIXED_BASIS` (:func:`corrections`). Any
@@ -733,14 +734,18 @@ def resolvable(event: Mapping) -> bool:
     (True, True)
     >>> resolvable({"event": "stop-block"})
     False
+    >>> resolvable({"event": "trigger-prompt", "strength": "firm", "armed": True})
+    True
     """
     kind = event.get("event")
+    if kind == "trigger-prompt" and "armed" in event:
+        return event["armed"] is True
     if kind == "trigger-prompt":
         return "strength" not in event or event["strength"] == STRONG
     return kind in TRIGGERS
 
 
-def _basis(result: Mapping | None) -> str | None:
+def corrections_basis(result: Mapping | None) -> str | None:
     """The basis ``result``'s corrections were counted on; a window with unrated prompts is
     :data:`MIXED_BASIS` whatever its label says (#121's records said ``resolvable`` for it)."""
     stored = (result or {}).get("corrections")
@@ -784,8 +789,8 @@ def comparable(
     """
     if not previous:
         return previous
-    before = _basis(previous)
-    now = CORRECTIONS_BASIS if current is None else _basis(current)
+    before = corrections_basis(previous)
+    now = CORRECTIONS_BASIS if current is None else corrections_basis(current)
     drop = []
     if not (before == now == CORRECTIONS_BASIS):
         drop += [("numbers", "corrections"), ("guards", "corrections_recurred")]
@@ -804,7 +809,8 @@ def corrections(events: Iterable[Mapping], *, days: float, now: datetime) -> dic
     """Number 5: corrections written back (``writeback-seen``) over the triggers a write-back
     can resolve (:func:`resolvable`), in the window. ``weak`` counts the prompts left out,
     ``unknown_strength`` those left out for a strength the hook does not write (neither
-    ``strong`` nor ``weak``), ``unrated`` the prompts with no strength at all (logged before
+    ``strong`` nor ``weak``, and no ``armed`` to say it), ``unrated`` the prompts with
+    neither a strength nor ``armed`` (logged before
     the hook rated strength: counted, which makes ``basis`` :data:`MIXED_BASIS`), and
     ``surplus`` the write-backs beyond the triggers, which the ratio leaves out."""
     since = (
@@ -814,11 +820,11 @@ def corrections(events: Iterable[Mapping], *, days: float, now: datetime) -> dic
     kinds = Counter(str(e.get("event")) for e in window)
     prompts = [e for e in window if e.get("event") == "trigger-prompt"]
     triggers = sum(map(resolvable, window))
-    unrated = sum("strength" not in e for e in prompts)
+    unrated = sum("strength" not in e and "armed" not in e for e in prompts)
     return {
         "triggers": triggers, "writebacks": kinds["writeback-seen"], "stop_blocks": kinds["stop-block"],
-        "weak": sum(e.get("strength") == WEAK for e in prompts),
-        "unknown_strength": sum("strength" in e and e["strength"] not in (STRONG, WEAK) for e in prompts),
+        "weak": sum(e.get("strength") == WEAK and not resolvable(e) for e in prompts),
+        "unknown_strength": sum("strength" in e and "armed" not in e and e["strength"] not in (STRONG, WEAK) for e in prompts),
         "unrated": unrated,
         "surplus": max(0, kinds["writeback-seen"] - triggers),
         "basis": MIXED_BASIS if unrated else CORRECTIONS_BASIS,
@@ -1712,43 +1718,60 @@ def _previous(history: Path, today: str) -> dict | None:
 
 
 def propose(result: Mapping, previous: Mapping | None) -> dict:
-    """One target condition: the number that got worse the most since last time; with no
-    history, the weakest of the shares (a share's distance from its best value).
+    """One target condition: the number that got worse the most since last time. When none did,
+    the weakest of the shares ``previous`` holds no value of (one counted on another basis,
+    :func:`comparable`, or new), and with no history the weakest of all the shares: a share's
+    weakness is its distance from its best value.
 
     >>> r = {"search_before_write": {"ratio": 0.9}, "corrections": {"ratio": 0.4}}
     >>> propose(r, None)["key"]
     'corrections'
     >>> propose(r, {"numbers": {"search_before_write": 1.0, "corrections": 0.4}})["key"]
     'search_before_write'
+    >>> out = propose(r, {"numbers": {"search_before_write": 0.9}})
+    >>> out["key"], out["text"].startswith("No number that can be compared got worse.")
+    ('corrections', True)
     """
-    scored = []
+    scored, uncompared = [], []
     for num in NUMBERS:
         value = _value(result, num)
         if value is None:
             continue
         sign = 1 if num.better == "higher" else -1
+        distance = (1 - value) if sign > 0 else value
         if previous:
             before = (previous.get("numbers") or {}).get(num.key)
             if before is None:
+                if num.field != "per_week":
+                    uncompared.append((distance, num, value))
                 continue
             worse = sign * (before - value)
             scale = max(abs(before), 1e-9) if num.field == "per_week" else 1.0
             scored.append((worse / scale, num, value))
         elif num.field != "per_week":
-            scored.append(((1 - value) if sign > 0 else value, num, value))
-    if not scored:
+            scored.append((distance, num, value))
+    if not scored and not uncompared:
         return {"key": None, "text": "Nothing to compare yet: no number has a value."}
-    score, num, value = max(scored, key=lambda t: t[0])
+    score, num, value = max(scored, key=lambda t: t[0], default=(0, None, None))
+    lead = ""
     if previous and score <= 0:
-        return {
-            "key": None,
-            "text": "No number got worse since the last look: keep last week's change, or pick one yourself.",
-        }
+        score, num, value = max(
+            uncompared, key=lambda t: t[0], default=(0, None, None)
+        )
+        if score <= 0:
+            return {
+                "key": None,
+                "text": "No number got worse since the last look: keep last week's change, or pick one yourself.",
+            }
+        lead = (
+            "No number that can be compared got worse. The last look has no value to "
+            "compare this one with, and it is the furthest from its best: "
+        )
     return {
         "key": num.key,
         "label": num.label,
         "value": value,
-        "text": num.target.format(value=value),
+        "text": lead + num.target.format(value=value),
     }
 
 
@@ -1985,13 +2008,20 @@ def render(result: Mapping) -> str:
         f"Corrections: {c['triggers']} triggers, {c['writebacks']} written back, {c['stop_blocks']} stop blocks"
         + (f" ({'; '.join(notes)})." if notes else ".")
         + (
-            " Unrated prompts may include weak ones, so this ratio is compared with no other week's."
+            " Unrated prompts may include weak ones, so this ratio is approximate (it can only read low)"
+            " and is compared with no other week's."
             if c.get("basis") == MIXED_BASIS
             else (
                 " Last week's ratio was counted on another basis, so it is not compared with this one."
                 if c.get("compared") is False
                 else ""
             )
+        )
+        + (
+            " The log holds no trigger in this window: check that the fix-at-source hook is"
+            " installed and writes the log this page reads."
+            if not any(c.get(k) for k in ("triggers", "weak", "unknown_strength"))
+            else ""
         ),
     ]
     lines += ["", "## One proposed target condition", "", result["proposal"]["text"], "",

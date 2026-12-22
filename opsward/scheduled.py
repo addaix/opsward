@@ -324,7 +324,11 @@ def run(
     """One scheduled run: ``{"spoke": bool, "news": [keys], "issue": url or None}``.
 
     The run is saved to the history only after its report went out (or when there was
-    nothing to report), with ``reported``: what the standing issue currently says.
+    nothing to report), with ``reported``: what the standing issue currently says, and
+    ``reported_basis``: the basis a reported corrections ratio was counted on. A
+    :data:`~opsward.weekly.MIXED_BASIS` ratio counts prompts that may be weak, so it reads
+    low: below a reported resolvable one it is not news, and once the window turns
+    resolvable the reported mixed ratio gives way to the current one, news or not.
 
     The stranded rules are listed by name in the standing issue only when its repository is
     private (``is_private(repo)``, default :func:`opsward.candidates.repo_is_private`). When a
@@ -333,7 +337,14 @@ def run(
     :func:`opsward.candidates.open_candidates`), after the issue is updated and whatever it
     does: the PR URLs are under ``"candidates"``, any failure under ``"candidates_errors"``.
     """
-    from opsward.weekly import _previous, comparable, weekly
+    from opsward.weekly import (
+        CORRECTIONS_BASIS,
+        MIXED_BASIS,
+        _previous,
+        comparable,
+        corrections_basis,
+        weekly,
+    )
 
     config = load_config() if config is None else _validate(config, "config")
     thresholds = {**DFLT_THRESHOLDS, **(config.get("thresholds") or {})}
@@ -356,6 +367,13 @@ def run(
     reported = dict(last.get("reported") or {})
     found = news(result, reported, thresholds)
     still = {t.key: t.value for t in trips(result, thresholds)}
+    basis = corrections_basis(result)
+    if "corrections" in reported:
+        held = last.get("reported_basis") or corrections_basis(stored)
+        if (held, basis) == (CORRECTIONS_BASIS, MIXED_BASIS):
+            found, basis = [t for t in found if t.key != "corrections"], held
+        elif (held, basis) == (MIXED_BASIS, CORRECTIONS_BASIS):
+            reported["corrections"] = still.get("corrections", reported["corrections"])
     out: dict = {"spoke": bool(found), "news": [t.key for t in found], "issue": None}
     repo = config.get("repo")
     if found:
@@ -385,6 +403,8 @@ def run(
     else:
         reported = {k: v for k, v in reported.items() if k in still}
     result["reported"] = reported
+    if "corrections" in reported:
+        result["reported_basis"] = basis
     _save(result, folder)
     return out
 
