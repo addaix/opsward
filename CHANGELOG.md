@@ -6,6 +6,10 @@ The format is inspired by [Keep a Changelog](https://keepachangelog.com/);
 each section corresponds to a git version tag (which is also the release
 published to PyPI). Entries are commit subjects and PR titles, verbatim.
 
+## [0.0.77] - 2026-12-22
+
+- memory-audit finds a rule's owner, and the line that perhaps says it, as triage does ([#133](https://github.com/addaix/opsward/issues/133)) ([#142](https://github.com/addaix/opsward/pull/142))
+
 ## [0.0.76] - 2026-12-22
 
 - eval --trigger: does a skill load when it should, and stay unloaded when it should not ([#130](https://github.com/addaix/opsward/issues/130)) ([#141](https://github.com/addaix/opsward/pull/141))
