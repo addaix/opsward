@@ -190,7 +190,7 @@ def test_the_page_quotes_the_line_and_names_no_path_outside_the_home(tmp_path):
     elsewhere.parent.mkdir()
     elsewhere.write_text("- Polish brass telescopes with linen cloth.\n")
     page = ma.render(ma.audit(home=home, global_claude_md=elsewhere), home=home)
-    assert "yes, elsewhere/CLAUDE.md:1: Polish brass telescopes with linen cloth." in page
+    assert "perhaps, elsewhere/CLAUDE.md:1: Polish brass telescopes with linen cloth." in page
     assert str(tmp_path) not in page
 
 
@@ -215,22 +215,17 @@ def test_a_lead_in_that_forbids_is_part_of_the_rule(tmp_path):
     assert not row()["covered"]
 
 
-SAME = "Squash the commits of a feature branch before merging."
+def test_a_rule_that_is_perhaps_said_stays_among_the_stranded_ones(tmp_path):
+    """Words cannot tell a rule from its reverse, so even an equal line hides nothing (addaix/opsward#133)."""
+    from opsward import scheduled
+    from opsward.candidates import candidate_names
 
-
-@pytest.mark.parametrize("claude_md, body, verbatim", [
-    (f"# Global\n\n- **{SAME}**\n", f"# Rule\nAlways squash the commits of a feature branch before merging.{WHY}", True),
-    ("# Global\n\n- Merge a feature branch before the squash of commits.\n", SAME, False),
-    (f"# Global\n\n- Never {SAME.lower()}\n", SAME, False),
-    (f"# Global\n\nNever do these:\n\n- {SAME}\n", SAME, False),
-    (f"# Global\n\n## What you never do\n\n- {SAME}\n", SAME, False),
-    (f"# Global\n\n- {SAME}\n", f"{SAME}\n\nOn release branches keep them apart.{WHY}", False),
-])  # fmt: skip
-def test_only_the_same_words_take_a_rule_off_the_stranded_ones(tmp_path, claude_md, body, verbatim):
-    from opsward.candidates import is_stranded, stranded_candidates
-
-    _, row = _fleet(tmp_path, body, claude_md=claude_md)
-    m = {**row(), "scope": "fleet"}
-    assert m["verbatim"] is verbatim and is_stranded(m) is not verbatim
-    if m["covered"] and not verbatim:
-        assert "perhaps already said" in stranded_candidates([m])[0].description
+    rule = "Always run the slow customer tests before every nightly release."
+    home, row = _fleet(tmp_path, rule + WHY, claude_md="# Global\n\n- Always run every nightly release before the slow customer tests.\n")
+    assert row()["scope"] == "fleet" and row()["covered"]
+    count, (only,) = scheduled.stranded([home])
+    assert count == 1 and only.hint == scheduled.PERHAPS_SAID and only.hint in only.body()
+    assert candidate_names([only]) == [f"`the-rule` → `CLAUDE.md` ({scheduled.PERHAPS_SAID})"]
+    (home / "CLAUDE.md").write_text("# Global\n")
+    count, (only,) = scheduled.stranded([home])
+    assert count == 1 and not only.hint and "compare first" not in only.body()

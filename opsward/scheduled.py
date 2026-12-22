@@ -7,7 +7,7 @@
    or the ``homes`` of the config;
 2. runs :func:`opsward.weekly.weekly` over them, **saving the run to the history** (the
    default here, not a flag), and counts the memory audit's *stranded rules* (fleet-wide
-   rules that sit in one folder's auto-memory and are not covered by their owner);
+   rules that sit in one folder's auto-memory, until each is moved to its owner or deleted);
 3. compares each number with its threshold and with what was last *reported*: a number is
    *news* when it is on the wrong side of its bound and was not reported, or was reported
    at a better value (so a value hovering past its bound is not news every other week);
@@ -147,20 +147,31 @@ def _audit_memories(homes: Iterable[Path]) -> list[dict]:
     )["memories"]
 
 
+#: Said beside a stranded rule that a line of its owner matches by its words.
+PERHAPS_SAID = "perhaps said there already: compare first"
+
+
 def stranded(homes: Iterable[Path]) -> tuple[int, list]:
     """``(count, candidates)`` of the stranded rules over ``homes``, from one audit.
 
-    The count is every fleet-wide, non-stub auto-memory their owner does not surely hold; the
+    The count is every fleet-wide, non-stub auto-memory. One that its owner perhaps says already
+    is in it, with a hint: the audit only matches words, so leaving it out could lose a rule. The
     candidates are one :class:`opsward.candidates.Candidate` per name.
     """
-    from opsward.candidates import is_stranded, stranded_candidates
+    from opsward.candidates import stranded_candidates
 
-    rows = _audit_memories(homes)
-    return sum(map(is_stranded, rows)), stranded_candidates(rows)
+    rows = [
+        {**m, "covered": False, "hint": PERHAPS_SAID if m["covered"] else ""}
+        for m in _audit_memories(homes)
+    ]
+    count = sum(
+        1 for m in rows if m["scope"] == "fleet" and not m["stub"] and not m["covered"]
+    )
+    return count, stranded_candidates(rows)
 
 
 def stranded_rules(homes: Iterable[Path]) -> int:
-    """Fleet-wide, non-stub auto-memories their owner does not yet cover, over ``homes``."""
+    """Fleet-wide, non-stub auto-memories over ``homes``, until each is moved or deleted."""
     return stranded(homes)[0]
 
 
