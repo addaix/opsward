@@ -105,7 +105,7 @@ def test_a_project_can_put_skills_out_of_reach(home, tmp_path):
 
 def test_what_else_a_project_brings(home, tmp_path):
     _write(tmp_path / "AGENTS.md", "Read `nobody`.\n")
-    _write(tmp_path / ".claude" / "agents" / "a.md", "Use in-project.\n")
+    _write(tmp_path / ".claude" / "agents" / "a.md", "---\nname: a\n---\nUse in-project.\n")
     nearer = {"in-project": 1, "nobody": 1}
     assert reach(tmp_path, home=home)["by_project"][str(tmp_path)]["nearer"] == nearer
     _write(tmp_path / "CLAUDE.md", "AGENTS.md is not read now.\n")
@@ -149,6 +149,10 @@ def test_the_text_around_comments_and_code_is_read(home):
         "<!-- begin -->The told skill.\nMore.\n<!-- end -->",
         "```\n<!--\n```\nThe told skill.\n<!-- x -->",
         "```a``` in a line\nThe told skill.\n",
+        "- ```bash\n  x\n  ```\nThe told skill.",
+        "1. ~~~\n   x\n   ~~~\nThe told skill.",
+        "\t```\n\tx\n\t```\nThe told skill.",
+        "a page break\f``` in a line\nThe told skill.",
     ):
         _write(home / "CLAUDE.md", text + "\n@a\\ b/also.md\n")
         hops = reach(home=home)["hops"]
@@ -167,6 +171,8 @@ def test_imports_go_four_hops_by_the_shortest_way(home):
 
 def test_a_large_file_of_comments_and_code_takes_no_time(tmp_path):
     _write(tmp_path / "skills" / "a" / "SKILL.md", "Body\n")
+    _write(tmp_path / "CLAUDE.md", "- ```rst and\n" + "  ``x`` and ``y``\n" * 5000)
+    reach(home=tmp_path)  # an unclosed run: it took for ever
     for line in ("<!--\n", "<!-- a --> x\n", "<!-- a -->", "` `` ", "```\n", "@a "):
         _write(tmp_path / "CLAUDE.md", line * (300_000 // len(line)))
         started = time.perf_counter()
@@ -189,6 +195,20 @@ def test_a_linked_folder_of_rules_and_an_import_in_a_rule_are_read(home, tmp_pat
 
 def test_an_agent_does_not_name_a_skill_by_its_own_name(home):
     _write(home / "agents" / "nobody.md", "---\nname: nobody\n---\nHelp.\n")
+    assert "nobody" in reach(home=home)["unnamed"]
+
+
+def test_an_agent_whose_yaml_does_not_parse_is_read_as_text(home):
+    front = "---\nname: nobody\ndescription: Its way: read island.\nskills: [in-project]\n---\n"
+    _write(home / "agents" / "x.md", front.replace("island", "the island skill"))
+    found = reach(home=home)
+    assert found["hops"]["island"] == found["hops"]["in-project"] == 1
+    assert "nobody" in found["unnamed"]
+
+
+def test_a_file_beside_the_agents_and_a_rule_s_front_matter_are_not_read(home):
+    _write(home / "agents" / "README.md", "Agents that use `nobody`.\n")
+    _write(home / "rules" / "d.md", "---\ndescription: replaces nobody, the nobody skill\n---\nX\n")
     assert "nobody" in reach(home=home)["unnamed"]
 
 
@@ -219,6 +239,8 @@ def test_a_skill_only_the_user_can_call_leads_nowhere(home):
         ("---\ndescription: a: b: c\n---\nBody\n", "listed"),
         ("---\nupdated: 2025-02-30\n---\nBody\n", "listed"),
         ("---\nx: !!timestamp foo\n---\nBody\n", "listed"),
+        ("---\nx: !!bool foo\n---\nBody\n", "listed"),
+        ("---\nx: !!int ''\n---\nBody\n", "listed"),
         ("---\nx: " + "[" * 3000 + "\n---\nBody\n", "listed"),
     ],
 )

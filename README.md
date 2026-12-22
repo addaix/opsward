@@ -127,7 +127,7 @@ A large library does not fit in the skill listing, so many skills are listed by 
 
 ```bash
 opsward reach                   # a markdown page
-opsward reach my-project        # and what that project's own files bring nearer
+opsward reach my-project        # and what that project's instructions, agents and settings bring nearer, or put out of reach
 opsward reach --days 30         # and which skills no session loaded, counted as `opsward weekly` counts them
 ```
 

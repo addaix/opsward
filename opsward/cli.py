@@ -968,7 +968,7 @@ def reach(
     A skill is within reach when it is listed with its description, or named by the home's
     CLAUDE.md, an agent, or a skill within reach. Report-only.
 
-    :param projects: project folders whose own CLAUDE.md counts too, each reported apart
+    :param projects: project folders whose own instructions, agents and settings count too
     :param home: the Claude home whose skills folder is read
     :param days: also say which skills no session loaded in that many days (0: not read)
     :param format: output format — 'text' (a markdown page) or 'json'

@@ -56,12 +56,18 @@ OVERRIDES = {
 HOME_SETTINGS = ("settings.json",)
 PROJECT_SETTINGS = (".claude/settings.json", ".claude/settings.local.json")
 PROJECT_INSTRUCTIONS = ("CLAUDE.md", ".claude/CLAUDE.md", "CLAUDE.local.md")
+#: What stands in for them in a project that has none.
+AGENTS_INSTRUCTIONS = ("AGENTS.md", ".claude/AGENTS.md")
 #: How deep Claude Code follows ``@path`` imports.
 IMPORT_DEPTH = 4
 #: ``@path``, up to a blank that no backslash stands before; none in a code span.
 _IMPORT = re.compile(r"(?:^|(?<=\s))@((?:\\ |[^\s`\\])+)")
-_CODE_SPAN = re.compile(r"(?<!`)(`+)(?!`)(?:[^`\n]|\n(?!\s*\n)|(?!\1(?!`))`+)+?\1(?!`)")
-_FENCE = re.compile(r"[ >]*(`{3,}(?=[^`]*$)|~{3,})")
+#: Each run of backticks is taken whole, so that an unclosed one costs one scan.
+_CODE_SPAN = re.compile(
+    r"(?<!`)(`+)(?!`)(?:[^`\n]|\n(?!\s*\n)|(?<!`)(?!\1(?!`))`+(?!`))+?(?<!`)\1(?!`)"
+)
+#: A fence opens at any depth of quotes and list items.
+_FENCE = re.compile(r"[ \t>]*(?:(?:[-*+]|\d+[.)])[ \t]+)*(`{3,}(?=[^`]*$)|~{3,})")
 
 
 # ------------------------------------------------------------------------- mentions
@@ -148,7 +154,7 @@ def _front_matter(text: str) -> tuple[dict, str]:
         return {}, text
     try:
         fields = yaml.safe_load(found.group(1))
-    except (yaml.YAMLError, ValueError, AttributeError, TypeError, RecursionError):
+    except Exception:  # YAML's constructors raise what they like on odd values
         fields = None
     return fields if isinstance(fields, dict) else {}, text[found.end() :]
 
@@ -210,7 +216,7 @@ def _as_loaded(text: str) -> tuple[str, str]:
     kept: list[str] = []
     prose: list[str] = []
     fence, comment = "", False
-    for line in text.splitlines(keepends=True):
+    for line in re.findall(r"[^\n]*\n|[^\n]+", text):
         if fence:
             kept.append(line)
             mark = line.strip(" >\t\r\n")
@@ -238,46 +244,64 @@ def _as_loaded(text: str) -> tuple[str, str]:
     return "".join(kept), _CODE_SPAN.sub(" ", "".join(prose))
 
 
-def _with_imports(path: Path, *, depth: int = IMPORT_DEPTH) -> Iterator[str]:
-    """The text of an instruction file and of the files it imports, nearest first, as a
-    session gets them."""
-    seen: set[Path] = set()
-    level = [path]
-    for left in range(depth, -1, -1):
-        found: list[Path] = []
-        for file in level:
-            try:
-                file = file.expanduser()
-                real = file.resolve()
-                if real in seen or not file.is_file():
-                    continue
-            except (OSError, RuntimeError, ValueError):
-                continue  # an "@word" that is no path at all
-            seen.add(real)
-            text, prose = _as_loaded(read_text_safe(file) or "")
-            yield text
-            if left:
-                refs = (ref.replace("\\ ", " ") for ref in set(_IMPORT.findall(prose)))
-                found += [Path(r) if r[0] == "~" else file.parent / r for r in refs]
+def _with_imports(text: str, folder: Path, *, seen: set[Path]) -> Iterator[str]:
+    """*text*, an instruction file of *folder*, and the texts it imports, nearest first, as
+    a session gets them. A file in *seen* is not read again."""
+    level = [(text, folder)]
+    for left in range(IMPORT_DEPTH, -1, -1):
+        found: list[tuple[str, Path]] = []
+        for text, folder in level:
+            loaded, prose = _as_loaded(text)
+            yield loaded
+            for ref in sorted(set(_IMPORT.findall(prose))) if left else ():
+                ref = ref.replace("\\ ", " ")
+                path = Path(ref) if ref[0] == "~" else folder / ref
+                if (text := _read_new(path, seen)) is not None:
+                    found.append((text, path.expanduser().parent))
         level = found
+
+
+def _read_new(path: Path, seen: set[Path]) -> str | None:
+    """The text of a file not in *seen*, which it joins; ``None`` for any other path."""
+    try:
+        real = path.expanduser().resolve()
+        if real in seen or not real.is_file():
+            return None
+    except (OSError, RuntimeError, ValueError):
+        return None  # an "@word" that is no path at all
+    seen.add(real)
+    return read_text_safe(real) or ""
 
 
 def _instructions(folder: Path, names: Iterable[str], rules: Path) -> str:
     """What a session always sees of one place: its instruction files, and the rules that are
-    not bound to some paths."""
-    files = [folder / name for name in names]
-    files += [
-        rule
-        for rule in _markdown_files(rules)
-        if not _front_matter(read_text_safe(rule) or "")[0].get("paths")
-    ]
-    return "\n\n".join(text for file in files for text in _with_imports(file))
+    not bound to some paths, without their front matter."""
+    seen: set[Path] = set()
+    texts: list[str] = []
+    for name in names:
+        if (text := _read_new(folder / name, seen)) is not None:
+            texts += _with_imports(text, (folder / name).parent, seen=seen)
+    for rule in _markdown_files(rules):
+        fields, body = _front_matter(read_text_safe(rule) or "")
+        if not fields.get("paths"):
+            texts += _with_imports(body, rule.parent, seen=seen)
+    return "\n\n".join(texts)
 
 
 def _agent_text(path: Path) -> str:
     """What an agent's definition says, but for its own name, with the skills it preloads
-    written as names."""
-    fields, body = _front_matter(read_text_safe(path) or "")
+    written as names. Nothing for a file that names no agent."""
+    text = read_text_safe(path) or ""
+    fields, body = _front_matter(text)
+    if not fields:  # Claude Code still lists an agent whose YAML does not parse
+        named = re.compile(r"^name:.*\n?", re.MULTILINE)
+        return (
+            named.sub("", text, count=1)
+            if named.search(text[: -len(body) or None])
+            else ""
+        )
+    if not fields.get("name"):
+        return ""
     skills = fields.get("skills") or ()
     if isinstance(skills, str):
         skills = re.split(r"[,\s]+", skills)
@@ -311,8 +335,8 @@ def reach(
 ) -> dict:
     """How far each skill of ``<home>/skills`` is from what every session sees.
 
-    ``projects``: folders whose own ``CLAUDE.md``, rules and settings a session started there
-    gets too;
+    ``projects``: folders whose own ``CLAUDE.md`` (else ``AGENTS.md``), rules, agents and
+    settings a session started there gets too;
     ``by_project`` lists what each of them makes ``nearer``, or ``farther`` (``None``:
     unreachable there). ``days`` also reads this
     home's transcripts of that many days, for ``never_loaded`` (the definition of
@@ -368,7 +392,7 @@ def reach(
     for project, folder in zip(projects, folders):
         own = PROJECT_INSTRUCTIONS
         if not any((folder / name).is_file() for name in own):
-            own = ("AGENTS.md",)
+            own = AGENTS_INSTRUCTIONS
         theirs = named(_instructions(folder, own, folder / ".claude" / "rules"))
         there = walk(
             always | theirs | in_agents(folder / ".claude" / "agents"),
