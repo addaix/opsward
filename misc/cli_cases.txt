@@ -56,6 +56,11 @@ eval tests/fixtures/python_project --tasks tests/fixtures/golden_tasks.json --pr
 eval tests/fixtures/python_project --primitive nope
 eval tests/fixtures/python_project --min-delta 2
 eval tests/fixtures/python_project --judge nope
+# `--trigger` without `--judge anthropic` starts no session.
+eval tests/fixtures/python_project --primitive my-skill --trigger tests/fixtures/trigger_cases.json --runs 3
+eval tests/fixtures/python_project --trigger tests/fixtures/trigger_cases.json
+eval tests/fixtures/python_project --primitive my-skill --trigger tests/fixtures/golden_tasks.json
+eval tests/fixtures/python_project --primitive my-skill --trigger tests/fixtures/trigger_cases.json --min-delta 0.5
 # `decision` dry runs print only repo-relative paths and the text; the dated entry itself
 # is not printed, so the note case stays portable across days and machines.
 decision new "Pin the thing" --project-root tests/fixtures/python_project

@@ -1,0 +1,6 @@
+{
+  "triggers": [
+    {"id": "asks-for-it", "prompt": "Do the thing my skill does", "should_load": true},
+    {"id": "near-miss", "prompt": "Do another thing", "should_load": false, "why": "a neighbour owns it"}
+  ]
+}
