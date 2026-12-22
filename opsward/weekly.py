@@ -768,7 +768,7 @@ def comparable(
     or mixed), so the same ratio is not posted again each week a window stays mixed, nor when
     it turns resolvable (for the same events, unrated prompts only add to the denominator,
     so a mixed ratio is never above the resolvable one); a basis that flips back and forth
-    is posted again only at a new low. It is left out only for a record from before the
+    is posted again only below what the last run held it to. It is left out only for a record from before the
     basis was recorded. ``current`` ``None`` stands for a
     run on :data:`CORRECTIONS_BASIS`.
 

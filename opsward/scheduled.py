@@ -423,9 +423,16 @@ def _may_reach(corrections: Mapping, ratio: float) -> bool:
     True
     >>> _may_reach({"writebacks": 1, "triggers": 20, "unrated": 1}, 0.4)
     False
+    >>> _may_reach({"writebacks": 1, "triggers": 7, "unrated": 1}, 0.167)  # 1 of 6, rounded
+    True
     """
+    from opsward.weekly import _ratio
+
     sure = corrections["triggers"] - corrections["unrated"]
-    return sure <= 0 or corrections["writebacks"] / sure >= ratio
+    done = corrections["writebacks"]
+    if not done:
+        return False  # nothing was written back, whatever is counted
+    return sure <= 0 or _ratio(min(done, sure), sure) >= ratio
 
 
 def _private(repo: str, is_private: Callable[[str], bool] | None) -> bool:

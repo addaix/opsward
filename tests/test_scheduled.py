@@ -455,3 +455,20 @@ def test_a_report_kept_through_a_mixed_run_of_an_earlier_version(tmp_path, monke
         tmp_path, monkeypatch, _events(100, 42, rated=True), _events(100, 41, rated=True)
     )
     assert spoke == [False, False] and last["reported"] == {"corrections": 0.4}
+
+
+def test_a_mixed_ratio_is_compared_as_it_was_reported(tmp_path, monkeypatch):
+    # 1 of 6 is reported as 0.167; the same six and one unrated prompt are no drop
+    rated, unrated = _events(6, 1, rated=True), _events(1, 0, rated=False)
+    spoke, _ = _weeks(tmp_path, monkeypatch, rated, rated + unrated)
+    assert spoke == [True, False]
+    mixed = rated + unrated * 4
+    spoke, _ = _weeks(tmp_path / "b", monkeypatch, mixed, rated, mixed)
+    assert spoke == [True, False, False]
+
+
+def test_no_write_back_at_all_is_news_in_a_mixed_window(tmp_path, monkeypatch):
+    spoke, _ = _weeks(
+        tmp_path, monkeypatch, _events(10, 4, rated=True), _events(10, 0, rated=False)
+    )
+    assert spoke == [True, True]
