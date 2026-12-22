@@ -44,10 +44,17 @@ DFLT_WORKERS = 2
 READ_ONLY_TOOLS = ("Skill", "Read", "Glob", "Grep")
 
 #: Variables a session sets for its children: with them a session started from inside another
-#: one would take itself for part of it.
+#: one would take itself for part of it, or take over its effort.
 PARENT_SESSION_VARS = (
     "CLAUDECODE",
+    "CLAUDE_EFFORT",
+    "CLAUDE_PID",
+    "CLAUDE_CODE_BRIDGE_SESSION_ID",
+    "CLAUDE_CODE_CHILD_SESSION",
     "CLAUDE_CODE_ENTRYPOINT",
+    "CLAUDE_CODE_MESSAGING_SOCKET",
+    "CLAUDE_CODE_MESSAGING_TOKEN",
+    "CLAUDE_CODE_SESSION_ATTENDED",
     "CLAUDE_CODE_SESSION_ID",
     "CLAUDE_CODE_SSE_PORT",
 )
@@ -128,20 +135,23 @@ def _check(cases: Sequence[TriggerCase]) -> None:
         )
 
 
-def _own_names(names: Sequence[str], listed: Sequence[str] | None) -> set[str]:
-    """The names under which a session calls the skill *names* (one skill, every name it
-    answers to). A plugin's or a folder's skill is listed as ``scope:name``: an unscoped name
-    means it only when no skill is listed under the name itself.
+def _own_names(names: Sequence[str], listed: Sequence[str]) -> set[str]:
+    """The names under which a session that listed its skills calls the skill *names* (one
+    skill, every name it answers to, its own first): the first of them that is listed, since
+    a later one may then be another skill's; else ``scope:name``, as a plugin's or a folder's
+    skill is listed. Empty when the session was not offered it.
 
     >>> sorted(_own_names(["naming"], ["x", "tools:naming"]))
-    ['naming', 'tools:naming']
+    ['tools:naming']
     >>> sorted(_own_names(["naming"], ["naming", "other:naming"]))
     ['naming']
+    >>> sorted(_own_names(["deploy-staging", "deploy"], ["deploy", "deploy-staging"]))
+    ['deploy-staging']
     """
-    names = set(names)
-    if names & set(listed or ()):
-        return names
-    return names | {n for n in listed or () if n.rpartition(":")[2] in names}
+    for name in names:
+        if name in listed:
+            return {name}
+    return {n for n in listed if n.rpartition(":")[2] in names}
 
 
 def skill_loaded(event: dict, names: Iterable[str], *, any_scope: bool = False) -> str:
@@ -182,10 +192,11 @@ def observe(lines: Iterable[str], names: Sequence[str]) -> Observed:
     """What a session did with the skill called one of *names*, from its ``stream-json``
     *lines*, read no further than the first load.
 
-    "Not loaded" is an answer only from a session that started, was offered the skill, and
-    then finished or ran out of turns.
+    "Not loaded" is an answer only from a session that started and then finished or ran out
+    of turns.
 
-    :raises NotOffered: the session listed its skills, and this one is not among them.
+    :raises NotOffered: the session listed its skills, and this one is not among them. Said
+        as soon as it is known: the session need not go on.
     :raises RuntimeError: the session ended in any other way, or its lines stop before it did.
     """
     started, listed, model, own = False, None, "", set(names)
@@ -201,14 +212,15 @@ def observe(lines: Iterable[str], names: Sequence[str]) -> Observed:
             if isinstance(event.get("skills"), list):
                 listed = tuple(str(s) for s in event["skills"])
                 own = _own_names(names, listed)
+                if not own:
+                    raise NotOffered(names, listed, model)
         if by := skill_loaded(event, own, any_scope=listed is None):
             return Observed(True, by, listed, model)
         if event.get("type") == "result":
             if not started or not _took_its_turns(event):
-                said = event.get("result") or event.get("subtype") or "no reason given"
-                raise RuntimeError(f"the session failed: {str(said)[:200]}")
-            if listed is not None and not own & set(listed):
-                raise NotOffered(names, listed, model)
+                keys = ("result", "terminal_reason", "subtype")
+                said = "; ".join(str(event[k])[:200] for k in keys if event.get(k))
+                raise RuntimeError(f"the session failed: {said or 'no reason given'}")
             return Observed(False, "", listed, model)
     raise RuntimeError("the session ended without a result")
 
@@ -284,10 +296,10 @@ def claude_runner(
                     live.discard(proc)
 
     def stop() -> None:
+        stopped.set()
         with lock:
-            stopped.set()
-            for proc in live:
-                _end(proc)
+            for proc in live:  # all of them first, then wait: this may be interrupted
+                _kill(proc)
 
     run.stop = stop  # type: ignore[attr-defined]
     return run
@@ -342,8 +354,8 @@ def _lines(proc: subprocess.Popen, *, timeout: float) -> Iterator[str]:
             yield line
 
 
-def _end(proc: subprocess.Popen) -> None:
-    """End *proc* and what it started, also when *proc* itself has ended already."""
+def _kill(proc: subprocess.Popen) -> None:
+    """Kill *proc* and what it started, also when *proc* itself has ended already."""
     try:
         if hasattr(os, "killpg"):
             os.killpg(proc.pid, signal.SIGKILL)
@@ -351,6 +363,10 @@ def _end(proc: subprocess.Popen) -> None:
             proc.kill()
     except (ProcessLookupError, PermissionError):
         pass
+
+
+def _end(proc: subprocess.Popen) -> None:
+    _kill(proc)
     proc.wait()
 
 
@@ -507,13 +523,17 @@ def run_triggers(
         except Exception as error:
             return error
 
+    stop = getattr(runner, "stop", lambda: None)
     with ThreadPoolExecutor(max_workers=workers) as pool:
-        futures = [pool.submit(attempt, c) for c in cases for _ in range(runs)]
         try:
+            futures = [pool.submit(attempt, c) for c in cases for _ in range(runs)]
             outcomes = [f.result() for f in futures]
         except BaseException:
+            try:
+                stop()
+            except BaseException:  # a second interrupt: no session is left behind
+                stop()
             pool.shutdown(wait=False, cancel_futures=True)
-            getattr(runner, "stop", lambda: None)()
             raise
     report = TriggerReport(skill, runs)
     for i, case in enumerate(cases):

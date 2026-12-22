@@ -4,6 +4,7 @@ import json
 import shutil
 import signal
 import sys
+import threading
 from contextlib import contextmanager
 from dataclasses import asdict
 from functools import partial
@@ -933,20 +934,23 @@ def _skill_names(sr, skill: str) -> tuple[str, tuple[str, ...], bool]:
 
 @contextmanager
 def _terminated_as_exit():
-    """SIGTERM raises ``SystemExit`` here, so that what runs is ended on the way out."""
+    """SIGTERM and SIGHUP (the terminal closed) raise ``SystemExit`` here, so that what runs
+    is ended on the way out; one that is ignored (``nohup``) stays ignored."""
 
     def leave(signum, frame):
         sys.exit(128 + signum)
 
-    try:
-        before = signal.signal(signal.SIGTERM, leave)
-    except ValueError:  # not the main thread: signals are its caller's
-        yield
-        return
+    before = {}
+    if threading.current_thread() is threading.main_thread():  # else the caller's business
+        for name in ("SIGTERM", "SIGHUP"):  # Windows has no SIGHUP
+            signum = getattr(signal, name, None)
+            if signum is not None and signal.getsignal(signum) is not signal.SIG_IGN:
+                before[signum] = signal.signal(signum, leave)
     try:
         yield
     finally:
-        signal.signal(signal.SIGTERM, before)
+        for signum, handler in before.items():
+            signal.signal(signum, handler or signal.SIG_DFL)
 
 
 def _print_trigger_plan(root, skill, cases, *, runs, format, in_project) -> None:

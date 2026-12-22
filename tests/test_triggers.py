@@ -114,7 +114,30 @@ def test_a_session_that_was_not_offered_the_skill_says_nothing():
     without = {**INIT, "skills": ["x"]}
     with pytest.raises(triggers.NotOffered):
         observe(_lines(without, DONE), ["naming"])
-    assert observe(_lines(without, _call("Skill", skill="naming")), ["naming"]).loaded
+    # known from the first event: a session that then fails or hangs says it all the same
+    with pytest.raises(triggers.NotOffered):
+        observe(_lines(without), ["naming"])
+
+
+def test_a_name_that_another_listed_skill_has_is_that_skill():
+    names = ["deploy-staging", "deploy"]
+    both = {**INIT, "skills": ["deploy", "deploy-staging"]}
+    for call in (
+        _call("Skill", skill="deploy"),
+        _call("Read", file_path="/h/.claude/skills/deploy/SKILL.md"),
+    ):
+        assert not observe(_lines(both, call, DONE), names).loaded
+    assert observe(_lines(both, _call("Skill", skill="deploy-staging")), names).loaded
+
+
+def test_a_failure_says_its_reason():
+    with pytest.raises(RuntimeError, match="aborted_streaming"):
+        observe(_lines(INIT, {**DONE, "terminal_reason": "aborted_streaming"}), ["naming"])
+
+
+def test_a_session_out_of_turns_was_given_its_chance():
+    for reason in ("completed", "max_turns"):
+        assert not observe(_lines(INIT, {**DONE, "terminal_reason": reason}), ["naming"]).loaded
 
 
 def test_each_direction_is_counted_on_its_own():
@@ -231,8 +254,14 @@ def test_bad_counts_are_refused():
 
 STAND_IN = """
 import json, os, subprocess, sys, time
-prompt = sys.stdin.read()
 def say(e): print(json.dumps(e), flush=True)
+prompt = sys.stdin.read(4)
+if prompt == "TALK":  # and does not read the rest of a long request
+    say({"type": "system", "subtype": "init", "skills": ["naming"]})
+    for _ in range(600):
+        say({"type": "assistant", "message": None})
+        time.sleep(0.1)
+prompt += sys.stdin.read()
 say({"type": "system", "subtype": "init", "model": "m-1", "skills": ["naming"],
      "seen": sorted(os.environ)})
 with open(os.environ["SEEN"], "w") as f:
@@ -310,24 +339,44 @@ def _gone(pid_file):
 
 @pytest.mark.skipif(os.name != "posix", reason="process groups")
 @pytest.mark.parametrize(
-    "prompt, error",
+    "prompt, error, timeout",
     [
-        ("HANG", "stopped after 3 s"),
-        ("LEAVE", "without a result"),  # the session ends, what it started does not
-        ("LEAVE it APART", "without a result"),  # nor is that in its process group
+        ("HANG", "stopped after 8 s", 8),
+        ("LEAVE", "without a result", 50),  # the session ends, what it started does not
+        ("LEAVE it APART", "without a result", 50),  # nor is that in its process group
     ],
 )
-def test_a_session_ends_in_time_with_what_it_started(stand_in, prompt, error):
+def test_a_session_ends_in_time_with_what_it_started(stand_in, prompt, error, timeout):
     started, pid_file = time.monotonic(), stand_in.parent / "seen.json.pid"
     try:
         with pytest.raises(RuntimeError, match=error):
-            _runner(stand_in, timeout=3)(TriggerCase("t", prompt, True), ["naming"])
-        assert time.monotonic() - started < 15
+            _runner(stand_in, timeout=timeout)(TriggerCase("t", prompt, True), ["naming"])
+        assert time.monotonic() - started < 40  # what it started sleeps for 60 s
         if "APART" not in prompt:
             assert _gone(pid_file)
     finally:
         if "APART" in prompt:
             os.kill(int(pid_file.read_text()), signal.SIGKILL)
+
+
+def test_a_talkative_session_ends_in_time_too(stand_in):
+    started = time.monotonic()
+    with pytest.raises(RuntimeError, match="stopped after 5 s"):
+        _runner(stand_in, timeout=5)(TriggerCase("t", "TALK", True), ["naming"])
+    assert time.monotonic() - started < 30
+
+
+def test_a_long_request_does_not_block(stand_in):
+    case = TriggerCase("t", "TALK first" + "x" * 2_000_000, True)
+    with pytest.raises(RuntimeError, match="stopped after 5 s"):
+        _runner(stand_in, timeout=5)(case, ["naming"])
+
+
+def test_the_runner_says_when_the_skill_was_not_offered(stand_in):
+    report = run_triggers(
+        CASES, skill="other", runner=_runner(stand_in), runs=2, workers=1
+    )
+    assert "3 run(s) not started" in str(report)
 
 
 def test_a_session_that_dies_is_an_error_with_its_last_words(stand_in):
@@ -336,9 +385,10 @@ def test_a_session_that_dies_is_an_error_with_its_last_words(stand_in):
 
 
 @pytest.mark.skipif(os.name != "posix", reason="process groups")
-@pytest.mark.parametrize("signum", [signal.SIGINT, signal.SIGTERM])
+@pytest.mark.parametrize("signum", ["SIGINT", "SIGTERM", "SIGHUP"])
 def test_an_interrupted_command_leaves_no_session_running(stand_in, project, signum):
     code = (
+        "import signal; signal.signal(signal.SIGINT, signal.default_int_handler)\n"
         "import sys; from functools import partial; from opsward import cli, triggers\n"
         "real = triggers.claude_runner\n"
         f"triggers.claude_runner = partial(real, command=(sys.executable, {str(stand_in)!r}))\n"
@@ -357,7 +407,7 @@ def test_an_interrupted_command_leaves_no_session_running(stand_in, project, sig
             if pid_file.exists() and pid_file.read_text():
                 break
             time.sleep(0.1)
-        command.send_signal(signum)
+        command.send_signal(getattr(signal, signum))
         assert command.wait(15) != 0
         assert _gone(pid_file)
     finally:
@@ -472,6 +522,22 @@ def test_a_skill_goes_by_its_folder_and_by_its_declared_name(
             judge="anthropic", runs=2,
         )  # fmt: skip
     assert asked == [("deploy-staging", "deploy")] * 8
+
+
+def test_a_declared_name_that_is_another_folder_is_that_skill(project):
+    folder = project / ".claude" / "skills" / "copy-of-naming"
+    folder.mkdir()
+    (folder / "SKILL.md").write_text("---\nname: naming\ndescription: D.\n---\nDo.\n")
+    sr = cli.scan(project, claude_config_dir=None)
+    assert cli._skill_names(sr, "copy-of-naming") == ("copy-of-naming", (), True)
+    assert cli._skill_names(sr, "naming") == ("naming", (), True)
+
+
+def test_the_signal_handlers_are_given_back():
+    before = signal.getsignal(signal.SIGTERM)
+    with cli._terminated_as_exit():
+        assert signal.getsignal(signal.SIGTERM) is not before
+    assert signal.getsignal(signal.SIGTERM) is before
 
 
 def test_a_skill_the_project_does_not_have_is_said_before_any_session(
