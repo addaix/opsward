@@ -6,6 +6,10 @@ The format is inspired by [Keep a Changelog](https://keepachangelog.com/);
 each section corresponds to a git version tag (which is also the release
 published to PyPI). Entries are commit subjects and PR titles, verbatim.
 
+## [0.0.75] - 2026-12-22
+
+- reach: which user-level skills a session can get to ([#131](https://github.com/addaix/opsward/issues/131)) ([#140](https://github.com/addaix/opsward/pull/140))
+
 ## [0.0.74] - 2026-12-22
 
 - weekly corrections: reported basis, a fallback for propose(), armed triggers ([#127](https://github.com/addaix/opsward/issues/127)) ([#139](https://github.com/addaix/opsward/pull/139))
