@@ -324,7 +324,12 @@ def run(
     """One scheduled run: ``{"spoke": bool, "news": [keys], "issue": url or None}``.
 
     The run is saved to the history only after its report went out (or when there was
-    nothing to report), with ``reported``: what the standing issue currently says.
+    nothing to report), with ``reported``: what the standing issue currently says, and
+    ``reported_basis``: the basis a reported corrections ratio was counted on. A
+    :data:`~opsward.weekly.MIXED_BASIS` ratio counts prompts that may be weak, so it reads
+    low: below a reported resolvable one it is news only when it would be with every such
+    prompt left out (:func:`_may_reach`), and once the window turns
+    resolvable the reported mixed ratio gives way to the current one, news or not.
 
     The stranded rules are listed by name in the standing issue only when its repository is
     private (``is_private(repo)``, default :func:`opsward.candidates.repo_is_private`). When a
@@ -333,7 +338,14 @@ def run(
     :func:`opsward.candidates.open_candidates`), after the issue is updated and whatever it
     does: the PR URLs are under ``"candidates"``, any failure under ``"candidates_errors"``.
     """
-    from opsward.weekly import _previous, comparable, weekly
+    from opsward.weekly import (
+        CORRECTIONS_BASIS,
+        MIXED_BASIS,
+        _previous,
+        comparable,
+        corrections_basis,
+        weekly,
+    )
 
     config = load_config() if config is None else _validate(config, "config")
     thresholds = {**DFLT_THRESHOLDS, **(config.get("thresholds") or {})}
@@ -356,6 +368,18 @@ def run(
     reported = dict(last.get("reported") or {})
     found = news(result, reported, thresholds)
     still = {t.key: t.value for t in trips(result, thresholds)}
+    basis = corrections_basis(result)
+    if "corrections" in reported:
+        held = last.get("reported_basis")
+        ratio = (stored.get("numbers") or {}).get("corrections")
+        if not held and reported["corrections"] == ratio:  # that run's own number
+            held = corrections_basis(stored)
+        if (held, basis) == (CORRECTIONS_BASIS, MIXED_BASIS) and _may_reach(
+            result["corrections"], reported["corrections"]
+        ):
+            found, basis = [t for t in found if t.key != "corrections"], held
+        elif (held, basis) == (MIXED_BASIS, CORRECTIONS_BASIS):
+            reported["corrections"] = still.get("corrections", reported["corrections"])
     out: dict = {"spoke": bool(found), "news": [t.key for t in found], "issue": None}
     repo = config.get("repo")
     if found:
@@ -385,8 +409,30 @@ def run(
     else:
         reported = {k: v for k, v in reported.items() if k in still}
     result["reported"] = reported
+    if "corrections" in reported:
+        result["reported_basis"] = basis
     _save(result, folder)
     return out
+
+
+def _may_reach(corrections: Mapping, ratio: float) -> bool:
+    """Whether a mixed window's corrections could be at ``ratio`` or above, were every unrated
+    prompt weak (and so not counted): below it even then, the ratio did fall.
+
+    >>> _may_reach({"writebacks": 1, "triggers": 5, "unrated": 3}, 0.4)
+    True
+    >>> _may_reach({"writebacks": 1, "triggers": 20, "unrated": 1}, 0.4)
+    False
+    >>> _may_reach({"writebacks": 1, "triggers": 7, "unrated": 1}, 0.167)  # 1 of 6, rounded
+    True
+    """
+    from opsward.weekly import _ratio
+
+    sure = corrections["triggers"] - corrections["unrated"]
+    done = corrections["writebacks"]
+    if not done:
+        return ratio <= 0  # nothing was written back, whatever is counted
+    return sure <= 0 or _ratio(min(done, sure), sure) >= ratio
 
 
 def _private(repo: str, is_private: Callable[[str], bool] | None) -> bool:

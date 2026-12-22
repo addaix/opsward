@@ -370,3 +370,112 @@ def test_a_window_turning_resolvable_does_not_post_the_same_ratio_again(tmp_path
               weekly_kwargs={"search": lambda **_: 2, "events": events,
                              "now": NOW + timedelta(days=week)})  # fmt: skip
     assert len(fake.calls) == 1  # 0.2 throughout: said once, whatever the basis
+
+
+def _events(prompts, writebacks, *, rated):
+    prompt = {"ts": "2026-11-20T10:00:00", "event": "trigger-prompt"}
+    prompt |= {"strength": "strong"} if rated else {}
+    done = {"ts": "2026-11-20T11:00:00", "event": "writeback-seen"}
+    return [prompt] * prompts + [done] * writebacks
+
+
+def _weeks(tmp_path, monkeypatch, *weeks):
+    """Whether each weekly run spoke, and what the last one stored."""
+    monkeypatch.setenv("OPSWARD_WEEKLY_DIR", str(tmp_path / "history"))
+    monkeypatch.setattr(s, "stranded", lambda h: (0, []))
+    config = {"repo": "o/r", "thresholds": {**QUIET, "corrections": {"min": 0.5}}}
+    home, spoke = _home(tmp_path, "h", "s1"), []
+    for i, events in enumerate(weeks):
+        out = s.run(config=config, homes=[home], update_issue=Fake(), is_private=lambda r: False,
+                    weekly_kwargs={"search": lambda **_: 2, "events": events,
+                                   "now": NOW + timedelta(days=7 * i)})  # fmt: skip
+        spoke.append(out["spoke"])
+    last = sorted((tmp_path / "history" / "scheduled").glob("*.json"))[-1]
+    return spoke, json.loads(last.read_text())
+
+
+def test_a_mixed_ratio_below_a_reported_resolvable_one_is_not_news(tmp_path, monkeypatch):
+    # unrated prompts may be weak ones, which only lower the ratio: no drop is shown (#127)
+    spoke, last = _weeks(
+        tmp_path, monkeypatch,
+        _events(10, 4, rated=True),
+        _events(10, 3, rated=False),
+        _events(10, 4, rated=True),
+        _events(10, 3, rated=True),  # a real drop is still news
+    )  # fmt: skip
+    assert spoke == [True, False, False, True]
+    assert (last["reported"], last["reported_basis"]) == ({"corrections": 0.3}, "resolvable")
+
+
+def test_a_diluted_mixed_report_is_not_the_floor_once_resolvable(tmp_path, monkeypatch):
+    spoke, last = _weeks(
+        tmp_path, monkeypatch,
+        _events(20, 1, rated=False),  # 0.05, mixed
+        _events(10, 2, rated=True),  # 0.2, resolvable: the new floor, not posted
+        _events(10, 1, rated=True),  # 0.1: worse than 0.2, though not than 0.05
+    )  # fmt: skip
+    assert spoke == [True, False, True]
+    assert last["reported"] == {"corrections": 0.1}
+
+
+def test_a_lower_mixed_ratio_after_a_mixed_report_is_still_news(tmp_path, monkeypatch):
+    spoke, last = _weeks(
+        tmp_path, monkeypatch, _events(10, 4, rated=False), _events(10, 3, rated=False)
+    )
+    assert spoke == [True, True] and last["reported_basis"] == "mixed"
+
+
+def test_a_mixed_ratio_that_no_weak_prompt_explains_is_news(tmp_path, monkeypatch):
+    # with every unrated prompt left out, 1 of 19 and 0 of 5 are still below 0.4
+    strong, unrated = _events(1, 0, rated=True), _events(1, 0, rated=False)
+    done = _events(0, 1, rated=True)
+    spoke, last = _weeks(
+        tmp_path, monkeypatch, _events(10, 4, rated=True), strong * 19 + unrated + done
+    )
+    assert spoke == [True, True] and last["reported"] == {"corrections": 0.05}
+    spoke, _ = _weeks(
+        tmp_path / "b", monkeypatch, _events(10, 4, rated=True), strong * 5 + unrated * 5
+    )
+    assert spoke == [True, True]
+
+
+def test_a_report_kept_through_a_mixed_run_of_an_earlier_version(tmp_path, monkeypatch):
+    # that version said no reported_basis: 0.4 was reported before its 0.45 (mixed), and is
+    # not raised to a later 0.42, below which 0.41 would be news
+    history = tmp_path / "history" / "scheduled"
+    history.mkdir(parents=True)
+    stored = {
+        "at": "2026-11-15T12:00:00",
+        "numbers": {"corrections": 0.45},
+        "corrections": {"basis": "mixed", "unrated": 3},
+        "reported": {"corrections": 0.4},
+    }
+    (history / "2026-11-15.json").write_text(json.dumps(stored))
+    spoke, last = _weeks(
+        tmp_path, monkeypatch, _events(100, 42, rated=True), _events(100, 41, rated=True)
+    )
+    assert spoke == [False, False] and last["reported"] == {"corrections": 0.4}
+
+
+def test_a_mixed_ratio_is_compared_as_it_was_reported(tmp_path, monkeypatch):
+    # 1 of 6 is reported as 0.167; the same six and one unrated prompt are no drop
+    rated, unrated = _events(6, 1, rated=True), _events(1, 0, rated=False)
+    spoke, _ = _weeks(tmp_path, monkeypatch, rated, rated + unrated)
+    assert spoke == [True, False]
+    mixed = rated + unrated * 4
+    spoke, _ = _weeks(tmp_path / "b", monkeypatch, mixed, rated, mixed)
+    assert spoke == [True, False, False]
+
+
+def test_no_write_back_at_all_is_news_in_a_mixed_window(tmp_path, monkeypatch):
+    spoke, _ = _weeks(
+        tmp_path, monkeypatch, _events(10, 4, rated=True), _events(10, 0, rated=False)
+    )
+    assert spoke == [True, True]
+
+
+def test_a_zero_is_said_once_across_a_mixed_week(tmp_path, monkeypatch):
+    none, some = _events(10, 0, rated=True), _events(10, 1, rated=True)
+    mixed = none + _events(1, 0, rated=False)
+    spoke, _ = _weeks(tmp_path, monkeypatch, none, mixed, some, none)
+    assert spoke == [True, False, False, False]
