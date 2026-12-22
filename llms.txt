@@ -35,10 +35,11 @@
 - [opsward.svgcard](_autosummary/opsward.svgcard.html.md): Draw a primitive card as one self-contained SVG, with opsward.svgkit.
 - [opsward.svgkit](_autosummary/opsward.svgkit.html.md): A small kit for self-contained, phone-first SVG infographics, in light and dark.
 - [opsward.triage](_autosummary/opsward.triage.html.md): Skill triage: which skill should have caught a noted problem, and what to propose.
+- [opsward.triggers](_autosummary/opsward.triggers.html.md): Trigger eval (opsward#130): does a skill load when it should, and stay unloaded otherwise?
 - [opsward.util](_autosummary/opsward.util.html.md): Shared helpers for opsward.
 - [opsward.weekly](_autosummary/opsward.weekly.html.md): The weekly look: the agent setup’s five numbers, against last week, and one proposed change.
 - [For AI agents](ai-agents.html.md): opsward ships artifacts for coding agents alongside its code. This page lists
-- [About this build](about-this-build.html.md): This documentation was built on 2026-12-22 06:17 UTC from commit d7a38f2 on branch main, for opsward...
+- [About this build](about-this-build.html.md): This documentation was built on 2026-12-22 07:18 UTC from commit cd4087e on branch main, for opsward...
 
 ## Optional
 

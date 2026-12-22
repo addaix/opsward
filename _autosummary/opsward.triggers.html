@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="en" data-accent-color="crimson" data-content_root="../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>opsward.triggers - opsward</title><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="opsward.util" href="opsward.util.html" /><link rel="prev" title="opsward.triage" href="opsward.triage.html" /><script>
+    function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
+    setColorMode(localStorage._theme||"auto");
+  </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=d88b86f9" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx_autodoc_typehints.css?v=057ac668" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+}
+</style>
+    
+  <meta property="og:type" content="website"/><meta property="og:title" content="opsward.triggers"/>
+    <meta name="twitter:card" content="summary"/>
+  
+<link rel="alternate" type="text/markdown" href="opsward.triggers.html.md">
+<link rel="describedby" href="../llms.txt" type="text/markdown">
+</head>
+<body><div class="sy-head">
+  <div class="sy-head-blur"></div>
+  <div class="sy-head-inner sy-container mx-auto">
+    <a class="sy-head-brand" href="../index.html">
+      
+      
+      <strong>opsward</strong>
+    </a>
+    <div class="sy-head-nav" id="head-nav">
+      <nav class="sy-head-links"></nav>
+      <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../search.html" method="get">
+  <input type="text" name="q" placeholder="Search" />
+  <kbd>/</kbd>
+</form><div class="sy-head-socials">
+  <a href="https://github.com/addaix/opsward" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div></div>
+    </div>
+    <div class="sy-head-actions flex items-center shrink-0 print:hidden"><button class="js-theme theme-switch flex items-center"
+data-aria-auto="Switch to light color mode"
+data-aria-light="Switch to dark color mode"
+data-aria-dark="Switch to auto color mode">
+<i class="i-lucide theme-icon"></i>
+</button><button class="md:hidden flex items-center js-menu" aria-label="Menu" type="button" aria-controls="head-nav" aria-expanded="false">
+        <div class="hamburger">
+          <span class="hamburger_1"></span>
+          <span class="hamburger_2"></span>
+          <span class="hamburger_3"></span>
+        </div>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="sy-page sy-container flex mx-auto">
+  <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
+    <div class="sy-lside-inner md:sticky">
+      <div class="sy-scrollbar p-6">
+        <div class="globaltoc" data-expand-depth="0"><ul class="current">
+<li class="toctree-l1 current"><a class="reference internal" href="../api.html">API reference</a><ul class="current">
+<li class="toctree-l2 current"><a class="reference internal" href="opsward.html">opsward</a><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="opsward.base.html">opsward.base</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.candidates.html">opsward.candidates</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.cards.html">opsward.cards</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.cli.html">opsward.cli</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.data.html">opsward.data</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="opsward.data.templates.html">opsward.data.templates</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.datarules.html">opsward.datarules</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.decisions.html">opsward.decisions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.discover.html">opsward.discover</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.evals.html">opsward.evals</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.fleet.html">opsward.fleet</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.generate.html">opsward.generate</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.lint.html">opsward.lint</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.maintain.html">opsward.maintain</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.memory_audit.html">opsward.memory_audit</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.portability.html">opsward.portability</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.publication.html">opsward.publication</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.reach.html">opsward.reach</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.recommend.html">opsward.recommend</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.roster.html">opsward.roster</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.scan.html">opsward.scan</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.scheduled.html">opsward.scheduled</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.score.html">opsward.score</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.security.html">opsward.security</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.subagents.html">opsward.subagents</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.svgcard.html">opsward.svgcard</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.svgkit.html">opsward.svgkit</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.triage.html">opsward.triage</a></li>
+<li class="toctree-l3 current"><a class="current reference internal" href="#">opsward.triggers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.util.html">opsward.util</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.weekly.html">opsward.weekly</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../ai-agents.html">For AI agents</a></li>
+</ul>
+
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="lside-overlay js-menu" role="button" aria-label="Close left sidebar" aria-controls="lside" aria-expanded="false"></div>
+  <aside id="rside" class="sy-rside pb-3 w-64 shrink-0 order-last">
+    <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
+      <i class="i-lucide close"></i>
+    </button>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#opsward.triggers.CaseResult"><code class="docutils literal notranslate"><span class="pre">CaseResult</span></code></a><ul>
+<li><a class="reference internal" href="#opsward.triggers.CaseResult.passed"><code class="docutils literal notranslate"><span class="pre">CaseResult.passed</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#opsward.triggers.NotOffered"><code class="docutils literal notranslate"><span class="pre">NotOffered</span></code></a></li>
+<li><a class="reference internal" href="#opsward.triggers.Observed"><code class="docutils literal notranslate"><span class="pre">Observed</span></code></a></li>
+<li><a class="reference internal" href="#opsward.triggers.PARENT_SESSION_VARS"><code class="docutils literal notranslate"><span class="pre">PARENT_SESSION_VARS</span></code></a></li>
+<li><a class="reference internal" href="#opsward.triggers.READ_ONLY_TOOLS"><code class="docutils literal notranslate"><span class="pre">READ_ONLY_TOOLS</span></code></a></li>
+<li><a class="reference internal" href="#opsward.triggers.Runner"><code class="docutils literal notranslate"><span class="pre">Runner</span></code></a></li>
+<li><a class="reference internal" href="#opsward.triggers.TriggerCase"><code class="docutils literal notranslate"><span class="pre">TriggerCase</span></code></a></li>
+<li><a class="reference internal" href="#opsward.triggers.TriggerReport"><code class="docutils literal notranslate"><span class="pre">TriggerReport</span></code></a><ul>
+<li><a class="reference internal" href="#opsward.triggers.TriggerReport.rate"><code class="docutils literal notranslate"><span class="pre">TriggerReport.rate()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.triggers.TriggerReport.skills_listed"><code class="docutils literal notranslate"><span class="pre">TriggerReport.skills_listed</span></code></a></li>
+<li><a class="reference internal" href="#opsward.triggers.TriggerReport.stopped"><code class="docutils literal notranslate"><span class="pre">TriggerReport.stopped</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#opsward.triggers.claude_runner"><code class="docutils literal notranslate"><span class="pre">claude_runner()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.triggers.exam_line"><code class="docutils literal notranslate"><span class="pre">exam_line()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.triggers.load_trigger_cases"><code class="docutils literal notranslate"><span class="pre">load_trigger_cases()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.triggers.observe"><code class="docutils literal notranslate"><span class="pre">observe()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.triggers.run_triggers"><code class="docutils literal notranslate"><span class="pre">run_triggers()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.triggers.skill_loaded"><code class="docutils literal notranslate"><span class="pre">skill_loaded()</span></code></a></li>
+</ul>
+</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+  </aside>
+  <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
+  <main class="sy-main w-full max-sm:max-w-full print:pt-6">
+<div class="sy-breadcrumbs" role="navigation">
+  <div class="sy-breadcrumbs-inner flex items-center">
+    <div class="md:hidden mr-3">
+      <button class="js-menu" aria-label="Menu" type="button" aria-controls="lside" aria-expanded="false">
+        <i class="i-lucide menu"></i>
+      </button>
+    </div>
+    <ol class="flex-1" itemscope itemtype="https://schema.org/BreadcrumbList"><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../index.html"><span itemprop="name">opsward</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="1" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../api.html"><span itemprop="name">API reference</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="2" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="opsward.html"><span itemprop="name">opsward</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="3" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <strong itemprop="name">opsward.triggers</strong>
+        <meta itemprop="position" content="4" />
+      </li></ol>
+    <div class="xl:hidden ml-1">
+      <button class="js-menu" aria-label="Show table of contents" type="button" aria-controls="rside"
+        aria-expanded="false">
+        <i class="i-lucide outdent"></i>
+      </button>
+    </div>
+  </div>
+</div><div class="flex flex-col break-words justify-between">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue dark-code" role="main">
+          <section id="module-opsward.triggers">
+<span id="opsward-triggers"></span><h1>opsward.triggers<a class="headerlink" href="#module-opsward.triggers" title="Link to this heading">#</a></h1>
+<p>Trigger eval (opsward#130): does a skill load when it should, and stay unloaded otherwise?</p>
+<p>The golden tasks of <a class="reference internal" href="opsward.evals.html#module-opsward.evals" title="opsward.evals"><code class="xref py py-mod docutils literal notranslate"><span class="pre">opsward.evals</span></code></a> ask whether work is better <em>with</em> a skill than
+without it. This asks the question before that one: when a session gets a request the skill
+was written for, does it load the skill at all? Each <a class="reference internal" href="#opsward.triggers.TriggerCase" title="opsward.triggers.TriggerCase"><code class="xref py py-class docutils literal notranslate"><span class="pre">TriggerCase</span></code></a> is a request and
+whether the skill should load; <a class="reference internal" href="#opsward.triggers.run_triggers" title="opsward.triggers.run_triggers"><code class="xref py py-func docutils literal notranslate"><span class="pre">run_triggers()</span></code></a> gives it to a <em>runner</em>, once per run, and
+counts each direction on its own, since a description that fires on everything passes every
+“should load” case.</p>
+<p>The runner is injected. <a class="reference internal" href="#opsward.triggers.claude_runner" title="opsward.triggers.claude_runner"><code class="xref py py-func docutils literal notranslate"><span class="pre">claude_runner()</span></code></a> starts one fresh headless Claude Code session
+per run in the directory where the skill is installed (each is a paid model session) and reads
+the answer from the session’s own events: a program decides, not a model
+(<a class="reference internal" href="#opsward.triggers.skill_loaded" title="opsward.triggers.skill_loaded"><code class="xref py py-func docutils literal notranslate"><span class="pre">skill_loaded()</span></code></a>). A loaded skill ends the session there and then, so a case costs only
+what it takes to decide it.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">cases</span> <span class="o">=</span> <span class="p">[</span><span class="n">TriggerCase</span><span class="p">(</span><span class="s2">"t1"</span><span class="p">,</span> <span class="s2">"Name my package"</span><span class="p">,</span> <span class="kc">True</span><span class="p">),</span> <span class="n">TriggerCase</span><span class="p">(</span><span class="s2">"t2"</span><span class="p">,</span> <span class="s2">"Fix a typo"</span><span class="p">,</span> <span class="kc">False</span><span class="p">)]</span>
+</span><span data-line="2"><span class="gp">&gt;&gt;&gt; </span><span class="n">eager</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">case</span><span class="p">,</span> <span class="n">names</span><span class="p">:</span> <span class="n">Observed</span><span class="p">(</span><span class="n">loaded</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span data-line="3"><span class="gp">&gt;&gt;&gt; </span><span class="n">report</span> <span class="o">=</span> <span class="n">run_triggers</span><span class="p">(</span><span class="n">cases</span><span class="p">,</span> <span class="n">skill</span><span class="o">=</span><span class="s2">"naming"</span><span class="p">,</span> <span class="n">runner</span><span class="o">=</span><span class="n">eager</span><span class="p">)</span>
+</span><span data-line="4"><span class="gp">&gt;&gt;&gt; </span><span class="n">report</span><span class="o">.</span><span class="n">rate</span><span class="p">(</span><span class="kc">True</span><span class="p">),</span> <span class="n">report</span><span class="o">.</span><span class="n">rate</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span>
+</span><span data-line="5"><span class="go">(1.0, 0.0)</span>
+</span></pre></div>
+</div>
+<p class="rubric">Module Attributes</p>
+<div class="table-wrapper autosummary longtable docutils container">
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.triggers.READ_ONLY_TOOLS" title="opsward.triggers.READ_ONLY_TOOLS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">READ_ONLY_TOOLS</span></code></a></p></td>
+<td><p>it has to pick a skill, not do the work.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.triggers.PARENT_SESSION_VARS" title="opsward.triggers.PARENT_SESSION_VARS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PARENT_SESSION_VARS</span></code></a></p></td>
+<td><p>with them a session started from inside another one would take itself for part of it, or take over its effort.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.triggers.Runner" title="opsward.triggers.Runner"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Runner</span></code></a></p></td>
+<td><p>A runner gives one case to a fresh session and says what it did with the skill, given every name it answers to; it raises when the session says nothing about the skill (it failed, was stopped, or was not offered it: <a class="reference internal" href="#opsward.triggers.NotOffered" title="opsward.triggers.NotOffered"><code class="xref py py-class docutils literal notranslate"><span class="pre">NotOffered</span></code></a>).</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p class="rubric">Functions</p>
+<div class="table-wrapper autosummary longtable docutils container">
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.triggers.claude_runner" title="opsward.triggers.claude_runner"><code class="xref py py-obj docutils literal notranslate"><span class="pre">claude_runner</span></code></a>([cwd, command, max_turns, ...])</p></td>
+<td><p>A runner that starts a fresh headless Claude Code session in <em>cwd</em> for every run.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.triggers.exam_line" title="opsward.triggers.exam_line"><code class="xref py py-obj docutils literal notranslate"><span class="pre">exam_line</span></code></a>(report, *, subject, exam[, model, ...])</p></td>
+<td><p>One machine-readable result of a trigger run, in the fields of equerry's <code class="docutils literal notranslate"><span class="pre">ExamLine</span></code> (as <a class="reference internal" href="opsward.evals.html#opsward.evals.exam_line" title="opsward.evals.exam_line"><code class="xref py py-func docutils literal notranslate"><span class="pre">opsward.evals.exam_line()</span></code></a>): both directions together as the result, each on its own under <code class="docutils literal notranslate"><span class="pre">directions</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.triggers.load_trigger_cases" title="opsward.triggers.load_trigger_cases"><code class="xref py py-obj docutils literal notranslate"><span class="pre">load_trigger_cases</span></code></a>(path)</p></td>
+<td><p>Cases from <code class="docutils literal notranslate"><span class="pre">{&quot;triggers&quot;:</span> <span class="pre">[{&quot;id&quot;,</span> <span class="pre">&quot;prompt&quot;,</span> <span class="pre">&quot;should_load&quot;,</span> <span class="pre">&quot;why&quot;}]}</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.triggers.observe" title="opsward.triggers.observe"><code class="xref py py-obj docutils literal notranslate"><span class="pre">observe</span></code></a>(lines, names)</p></td>
+<td><p>What a session did with the skill called one of <em>names</em>, from its <code class="docutils literal notranslate"><span class="pre">stream-json</span></code> <em>lines</em>, read no further than the first load.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.triggers.run_triggers" title="opsward.triggers.run_triggers"><code class="xref py py-obj docutils literal notranslate"><span class="pre">run_triggers</span></code></a>(cases, *, skill, runner[, ...])</p></td>
+<td><p>Give every case to <em>runner</em> <code class="docutils literal notranslate"><span class="pre">runs</span></code> times (at most <em>workers</em> at once) and count.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.triggers.skill_loaded" title="opsward.triggers.skill_loaded"><code class="xref py py-obj docutils literal notranslate"><span class="pre">skill_loaded</span></code></a>(event, names, *[, any_scope])</p></td>
+<td><p>How a stream-json <em>event</em> loads the skill called one of <em>names</em>: <code class="docutils literal notranslate"><span class="pre">'Skill'</span></code> (a call to the skill tool), <code class="docutils literal notranslate"><span class="pre">'Read'</span></code> (a read of the <code class="docutils literal notranslate"><span class="pre">SKILL.md</span></code> in its folder), or <code class="docutils literal notranslate"><span class="pre">''</span></code>.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p class="rubric">Classes</p>
+<div class="table-wrapper autosummary longtable docutils container">
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.triggers.CaseResult" title="opsward.triggers.CaseResult"><code class="xref py py-obj docutils literal notranslate"><span class="pre">CaseResult</span></code></a>(case[, loaded, not_loaded, errors])</p></td>
+<td><p>The runs of one case: how many loaded the skill, how many did not, and the errors.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.triggers.Observed" title="opsward.triggers.Observed"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Observed</span></code></a>(loaded[, by, listed, model])</p></td>
+<td><p>What one session did.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.triggers.TriggerCase" title="opsward.triggers.TriggerCase"><code class="xref py py-obj docutils literal notranslate"><span class="pre">TriggerCase</span></code></a>(id, prompt, should_load[, why])</p></td>
+<td><p>A request, and whether the skill should load for it (<code class="docutils literal notranslate"><span class="pre">why</span></code>: which neighbour has it).</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.triggers.TriggerReport" title="opsward.triggers.TriggerReport"><code class="xref py py-obj docutils literal notranslate"><span class="pre">TriggerReport</span></code></a>(skill, runs[, results, ...])</p></td>
+<td><p>Every case's runs, counted per direction.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p class="rubric">Exceptions</p>
+<div class="table-wrapper autosummary longtable docutils container">
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.triggers.NotOffered" title="opsward.triggers.NotOffered"><code class="xref py py-obj docutils literal notranslate"><span class="pre">NotOffered</span></code></a>(names, listed[, model])</p></td>
+<td><p>The session was never offered the skill, so that it did not load says nothing.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<dl class="py class">
+<dt class="sig sig-object py" id="opsward.triggers.CaseResult">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">opsward.triggers.</span></span><span class="sig-name descname"><span class="pre">CaseResult</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">case</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">loaded</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">not_loaded</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">errors</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">list()</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/triggers.html#CaseResult"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.triggers.CaseResult" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
+<p>The runs of one case: how many loaded the skill, how many did not, and the errors.</p>
+<dl class="field-list simple">
+</dl>
+<dl class="py property">
+<dt class="sig sig-object py" id="opsward.triggers.CaseResult.passed">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">passed</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span><a class="headerlink" href="#opsward.triggers.CaseResult.passed" title="Link to this definition">#</a></dt>
+<dd><p>The runs that did what the case asks for.</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py exception">
+<dt class="sig sig-object py" id="opsward.triggers.NotOffered">
+<span class="property"><span class="k"><span class="pre">exception</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">opsward.triggers.</span></span><span class="sig-name descname"><span class="pre">NotOffered</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">names</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">listed</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">model</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/triggers.html#NotOffered"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.triggers.NotOffered" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#RuntimeError" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">RuntimeError</span></code></a></p>
+<p>The session was never offered the skill, so that it did not load says nothing.</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="opsward.triggers.Observed">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">opsward.triggers.</span></span><span class="sig-name descname"><span class="pre">Observed</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">loaded</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">by</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">listed</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">model</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/triggers.html#Observed"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.triggers.Observed" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
+<p>What one session did. <code class="docutils literal notranslate"><span class="pre">listed</span></code> is the skill names it was offered, when it said.</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="opsward.triggers.PARENT_SESSION_VARS">
+<span class="sig-prename descclassname"><span class="pre">opsward.triggers.</span></span><span class="sig-name descname"><span class="pre">PARENT_SESSION_VARS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">('CLAUDECODE',</span> <span class="pre">'CLAUDE_EFFORT',</span> <span class="pre">'CLAUDE_PID',</span> <span class="pre">'CLAUDE_CODE_BRIDGE_SESSION_ID',</span> <span class="pre">'CLAUDE_CODE_CHILD_NOTES_DIR',</span> <span class="pre">'CLAUDE_CODE_CHILD_SESSION',</span> <span class="pre">'CLAUDE_CODE_ENTRYPOINT',</span> <span class="pre">'CLAUDE_CODE_MESSAGING_SOCKET',</span> <span class="pre">'CLAUDE_CODE_MESSAGING_TOKEN',</span> <span class="pre">'CLAUDE_CODE_SESSION_ATTENDED',</span> <span class="pre">'CLAUDE_CODE_SESSION_ID',</span> <span class="pre">'CLAUDE_CODE_SSE_PORT',</span> <span class="pre">'CLAUDE_CODE_STARTER_READS_FOLDER_SETTINGS')</span></span><a class="headerlink" href="#opsward.triggers.PARENT_SESSION_VARS" title="Link to this definition">#</a></dt>
+<dd><p>with them a session started from inside another
+one would take itself for part of it, or take over its effort.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Variables a session sets for its children</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="opsward.triggers.READ_ONLY_TOOLS">
+<span class="sig-prename descclassname"><span class="pre">opsward.triggers.</span></span><span class="sig-name descname"><span class="pre">READ_ONLY_TOOLS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">('Skill',</span> <span class="pre">'Read',</span> <span class="pre">'Glob',</span> <span class="pre">'Grep')</span></span><a class="headerlink" href="#opsward.triggers.READ_ONLY_TOOLS" title="Link to this definition">#</a></dt>
+<dd><p>it has to pick a skill, not do the work.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>The only built-in tools a trigger session gets</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="opsward.triggers.Runner">
+<span class="sig-prename descclassname"><span class="pre">opsward.triggers.</span></span><span class="sig-name descname"><span class="pre">Runner</span></span><a class="headerlink" href="#opsward.triggers.Runner" title="Link to this definition">#</a></dt>
+<dd><p>A runner gives one case to a fresh session and says what it did with the skill, given every
+name it answers to; it raises when the session says nothing about the skill (it failed, was
+stopped, or was not offered it: <a class="reference internal" href="#opsward.triggers.NotOffered" title="opsward.triggers.NotOffered"><code class="xref py py-class docutils literal notranslate"><span class="pre">NotOffered</span></code></a>). One that has a <code class="docutils literal notranslate"><span class="pre">stop()</span></code> is told to
+end its sessions when the run is interrupted.</p>
+<p>alias of <a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Callable</span></code></a>[[<a class="reference internal" href="#opsward.triggers.TriggerCase" title="opsward.triggers.TriggerCase"><code class="xref py py-class docutils literal notranslate"><span class="pre">TriggerCase</span></code></a>, <a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Sequence" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Sequence</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]], <a class="reference internal" href="#opsward.triggers.Observed" title="opsward.triggers.Observed"><code class="xref py py-class docutils literal notranslate"><span class="pre">Observed</span></code></a>]</p>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="opsward.triggers.TriggerCase">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">opsward.triggers.</span></span><span class="sig-name descname"><span class="pre">TriggerCase</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">id</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">prompt</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">should_load</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">why</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/triggers.html#TriggerCase"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.triggers.TriggerCase" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
+<p>A request, and whether the skill should load for it (<code class="docutils literal notranslate"><span class="pre">why</span></code>: which neighbour has it).</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="opsward.triggers.TriggerReport">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">opsward.triggers.</span></span><span class="sig-name descname"><span class="pre">TriggerReport</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">skill</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">runs</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">results</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">list()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">models</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">skills_listed</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">was_listed</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">stopped</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/triggers.html#TriggerReport"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.triggers.TriggerReport" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
+<p>Every case’s runs, counted per direction. A run whose session failed is left out of
+the rates and listed: it says nothing about the skill’s description.</p>
+<dl class="field-list simple">
+</dl>
+<dl class="py method">
+<dt class="sig sig-object py" id="opsward.triggers.TriggerReport.rate">
+<span class="sig-name descname"><span class="pre">rate</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">should_load</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/triggers.html#TriggerReport.rate"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.triggers.TriggerReport.rate" title="Link to this definition">#</a></dt>
+<dd><p>Passed over completed runs of one direction (<code class="docutils literal notranslate"><span class="pre">None</span></code>: both), or <code class="docutils literal notranslate"><span class="pre">None</span></code> when no
+run of it completed.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="opsward.triggers.TriggerReport.skills_listed">
+<span class="sig-name descname"><span class="pre">skills_listed</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#opsward.triggers.TriggerReport.skills_listed" title="Link to this definition">#</a></dt>
+<dd><p>how many skills the sessions were offered (the result depends on the neighbours), and
+whether each was offered this one; <code class="docutils literal notranslate"><span class="pre">None</span></code> when no session said</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="opsward.triggers.TriggerReport.stopped">
+<span class="sig-name descname"><span class="pre">stopped</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">''</span></span><a class="headerlink" href="#opsward.triggers.TriggerReport.stopped" title="Link to this definition">#</a></dt>
+<dd><p>why the run ended before every case had its runs, if it did</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="opsward.triggers.claude_runner">
+<span class="sig-prename descclassname"><span class="pre">opsward.triggers.</span></span><span class="sig-name descname"><span class="pre">claude_runner</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">cwd</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'.'</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">command</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">('claude',)</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_turns</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">10</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">timeout</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">300.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tools</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">('Skill',</span> <span class="pre">'Read',</span> <span class="pre">'Glob',</span> <span class="pre">'Grep')</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">extra_args</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/triggers.html#claude_runner"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.triggers.claude_runner" title="Link to this definition">#</a></dt>
+<dd><p>A runner that starts a fresh headless Claude Code session in <em>cwd</em> for every run.</p>
+<p>Each run is a paid model session, billed as <code class="docutils literal notranslate"><span class="pre">claude</span> <span class="pre">-p</span></code> is in this environment (an
+<code class="docutils literal notranslate"><span class="pre">ANTHROPIC_API_KEY</span></code> that is set is used). The prompt is the case’s request and nothing
+else. The session gets only the built-in <em>tools</em> and no MCP server; the user’s and the
+project’s hooks run in it as in any session. It is ended, with what it started, as soon as
+the skill loads or after <em>timeout</em> seconds, and by the runner’s <code class="docutils literal notranslate"><span class="pre">stop()</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Callable</span></code></a>[[<a class="reference internal" href="#opsward.triggers.TriggerCase" title="opsward.triggers.TriggerCase"><code class="xref py py-class docutils literal notranslate"><span class="pre">TriggerCase</span></code></a>, <a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Sequence" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Sequence</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]], <a class="reference internal" href="#opsward.triggers.Observed" title="opsward.triggers.Observed"><code class="xref py py-class docutils literal notranslate"><span class="pre">Observed</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="opsward.triggers.exam_line">
+<span class="sig-prename descclassname"><span class="pre">opsward.triggers.</span></span><span class="sig-name descname"><span class="pre">exam_line</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">report</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">subject</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">exam</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">model</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">subject_version</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">when</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">extra</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/triggers.html#exam_line"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.triggers.exam_line" title="Link to this definition">#</a></dt>
+<dd><p>One machine-readable result of a trigger run, in the fields of equerry’s <code class="docutils literal notranslate"><span class="pre">ExamLine</span></code>
+(as <a class="reference internal" href="opsward.evals.html#opsward.evals.exam_line" title="opsward.evals.exam_line"><code class="xref py py-func docutils literal notranslate"><span class="pre">opsward.evals.exam_line()</span></code></a>): both directions together as the result, each on its
+own under <code class="docutils literal notranslate"><span class="pre">directions</span></code>. <code class="docutils literal notranslate"><span class="pre">None</span></code> when the run says nothing about the skill: a direction
+that has cases completed no run, or a session was not offered the skill.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">cases</span> <span class="o">=</span> <span class="p">[</span><span class="n">TriggerCase</span><span class="p">(</span><span class="s2">"t1"</span><span class="p">,</span> <span class="s2">"a"</span><span class="p">,</span> <span class="kc">True</span><span class="p">),</span> <span class="n">TriggerCase</span><span class="p">(</span><span class="s2">"t2"</span><span class="p">,</span> <span class="s2">"b"</span><span class="p">,</span> <span class="kc">False</span><span class="p">)]</span>
+</span><span data-line="2"><span class="gp">&gt;&gt;&gt; </span><span class="n">r</span> <span class="o">=</span> <span class="n">run_triggers</span><span class="p">(</span><span class="n">cases</span><span class="p">,</span> <span class="n">skill</span><span class="o">=</span><span class="s2">"x"</span><span class="p">,</span> <span class="n">runner</span><span class="o">=</span><span class="k">lambda</span> <span class="n">c</span><span class="p">,</span> <span class="n">s</span><span class="p">:</span> <span class="n">Observed</span><span class="p">(</span><span class="kc">True</span><span class="p">,</span> <span class="n">model</span><span class="o">=</span><span class="s2">"m"</span><span class="p">))</span>
+</span><span data-line="3"><span class="gp">&gt;&gt;&gt; </span><span class="n">line</span> <span class="o">=</span> <span class="n">exam_line</span><span class="p">(</span><span class="n">r</span><span class="p">,</span> <span class="n">subject</span><span class="o">=</span><span class="s2">"skill:x"</span><span class="p">,</span> <span class="n">exam</span><span class="o">=</span><span class="s2">"cases.json"</span><span class="p">,</span> <span class="n">when</span><span class="o">=</span><span class="s2">"2026-12-22"</span><span class="p">)</span>
+</span><span data-line="4"><span class="gp">&gt;&gt;&gt; </span><span class="n">line</span><span class="p">[</span><span class="s2">"kind"</span><span class="p">],</span> <span class="n">line</span><span class="p">[</span><span class="s2">"pass"</span><span class="p">],</span> <span class="n">line</span><span class="p">[</span><span class="s2">"total"</span><span class="p">],</span> <span class="n">line</span><span class="p">[</span><span class="s2">"model"</span><span class="p">]</span>
+</span><span data-line="5"><span class="go">('trigger', 1, 2, 'm')</span>
+</span><span data-line="6"><span class="gp">&gt;&gt;&gt; </span><span class="n">line</span><span class="p">[</span><span class="s2">"directions"</span><span class="p">]</span>
+</span><span data-line="7"><span class="go">{'should_load': {'pass': 1, 'total': 1}, 'should_not_load': {'pass': 0, 'total': 1}}</span>
+</span></pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="opsward.triggers.load_trigger_cases">
+<span class="sig-prename descclassname"><span class="pre">opsward.triggers.</span></span><span class="sig-name descname"><span class="pre">load_trigger_cases</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/triggers.html#load_trigger_cases"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.triggers.load_trigger_cases" title="Link to this definition">#</a></dt>
+<dd><p>Cases from <code class="docutils literal notranslate"><span class="pre">{&quot;triggers&quot;:</span> <span class="pre">[{&quot;id&quot;,</span> <span class="pre">&quot;prompt&quot;,</span> <span class="pre">&quot;should_load&quot;,</span> <span class="pre">&quot;why&quot;}]}</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – when the file is not that, naming the file and the case.</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference internal" href="#opsward.triggers.TriggerCase" title="opsward.triggers.TriggerCase"><code class="xref py py-class docutils literal notranslate"><span class="pre">TriggerCase</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="opsward.triggers.observe">
+<span class="sig-prename descclassname"><span class="pre">opsward.triggers.</span></span><span class="sig-name descname"><span class="pre">observe</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">lines</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">names</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/triggers.html#observe"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.triggers.observe" title="Link to this definition">#</a></dt>
+<dd><p>What a session did with the skill called one of <em>names</em>, from its <code class="docutils literal notranslate"><span class="pre">stream-json</span></code>
+<em>lines</em>, read no further than the first load.</p>
+<p>“Not loaded” is an answer only from a session that started and then finished or ran out
+of turns.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><a class="reference internal" href="#opsward.triggers.NotOffered" title="opsward.triggers.NotOffered"><strong>NotOffered</strong></a> – the session listed its skills, and this one is not among them. Said
+as soon as it is known: the session need not go on.</p></li>
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#RuntimeError" title="(in Python v3.15)"><strong>RuntimeError</strong></a> – the session ended in any other way, or its lines stop before it did.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#opsward.triggers.Observed" title="opsward.triggers.Observed"><code class="xref py py-class docutils literal notranslate"><span class="pre">Observed</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="opsward.triggers.run_triggers">
+<span class="sig-prename descclassname"><span class="pre">opsward.triggers.</span></span><span class="sig-name descname"><span class="pre">run_triggers</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">cases</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">skill</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">runner</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">aliases</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">runs</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">workers</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">2</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/triggers.html#run_triggers"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.triggers.run_triggers" title="Link to this definition">#</a></dt>
+<dd><p>Give every case to <em>runner</em> <code class="docutils literal notranslate"><span class="pre">runs</span></code> times (at most <em>workers</em> at once) and count.</p>
+<p><em>aliases</em> are the other names the skill answers to (its folder’s, when its frontmatter
+names it otherwise). A run that raises is recorded, never raised. A session that is not
+offered the skill stops the run: the others would say as little and cost as much. An
+interrupt ends the sessions under way (the runner’s <code class="docutils literal notranslate"><span class="pre">stop()</span></code>) before it is raised.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – no case, a case <a class="reference internal" href="#opsward.triggers.load_trigger_cases" title="opsward.triggers.load_trigger_cases"><code class="xref py py-func docutils literal notranslate"><span class="pre">load_trigger_cases()</span></code></a> would refuse, or a count
+below 1.</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#opsward.triggers.TriggerReport" title="opsward.triggers.TriggerReport"><code class="xref py py-class docutils literal notranslate"><span class="pre">TriggerReport</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="opsward.triggers.skill_loaded">
+<span class="sig-prename descclassname"><span class="pre">opsward.triggers.</span></span><span class="sig-name descname"><span class="pre">skill_loaded</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">event</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">names</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">any_scope</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/triggers.html#skill_loaded"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.triggers.skill_loaded" title="Link to this definition">#</a></dt>
+<dd><p>How a stream-json <em>event</em> loads the skill called one of <em>names</em>: <code class="docutils literal notranslate"><span class="pre">'Skill'</span></code> (a call to
+the skill tool), <code class="docutils literal notranslate"><span class="pre">'Read'</span></code> (a read of the <code class="docutils literal notranslate"><span class="pre">SKILL.md</span></code> in its folder), or <code class="docutils literal notranslate"><span class="pre">''</span></code>.
+<em>any_scope</em> takes <code class="docutils literal notranslate"><span class="pre">scope:name</span></code> for <code class="docutils literal notranslate"><span class="pre">name</span></code> (a session that did not list its skills).</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">call</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">name</span><span class="p">,</span> <span class="o">**</span><span class="n">given</span><span class="p">:</span> <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"assistant"</span><span class="p">,</span> <span class="s2">"message"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"content"</span><span class="p">:</span> <span class="p">[</span>
+</span><span data-line="2"><span class="gp">... </span>    <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"tool_use"</span><span class="p">,</span> <span class="s2">"name"</span><span class="p">:</span> <span class="n">name</span><span class="p">,</span> <span class="s2">"input"</span><span class="p">:</span> <span class="n">given</span><span class="p">}]}}</span>
+</span><span data-line="3"><span class="gp">&gt;&gt;&gt; </span><span class="n">skill_loaded</span><span class="p">(</span><span class="n">call</span><span class="p">(</span><span class="s2">"Skill"</span><span class="p">,</span> <span class="n">skill</span><span class="o">=</span><span class="s2">"naming"</span><span class="p">),</span> <span class="p">[</span><span class="s2">"naming"</span><span class="p">])</span>
+</span><span data-line="4"><span class="go">'Skill'</span>
+</span><span data-line="5"><span class="gp">&gt;&gt;&gt; </span><span class="n">skill_loaded</span><span class="p">(</span><span class="n">call</span><span class="p">(</span><span class="s2">"Read"</span><span class="p">,</span> <span class="n">file_path</span><span class="o">=</span><span class="s2">"/x/naming/SKILL.md"</span><span class="p">),</span> <span class="p">[</span><span class="s2">"naming"</span><span class="p">])</span>
+</span><span data-line="6"><span class="go">'Read'</span>
+</span><span data-line="7"><span class="gp">&gt;&gt;&gt; </span><span class="n">skill_loaded</span><span class="p">(</span><span class="n">call</span><span class="p">(</span><span class="s2">"Skill"</span><span class="p">,</span> <span class="n">skill</span><span class="o">=</span><span class="s2">"renaming"</span><span class="p">),</span> <span class="p">[</span><span class="s2">"naming"</span><span class="p">])</span>
+</span><span data-line="8"><span class="go">''</span>
+</span></pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
+
+        </article><button class="back-to-top" type="button">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+  </svg>
+  <span>Back to top</span>
+</button><div class="navigation flex print:hidden"><div class="navigation-prev">
+    <a href="opsward.triage.html">
+      <i class="i-lucide chevron-left"></i>
+      <div class="page-info">
+        <span>Previous</span><div class="title">opsward.triage</div></div>
+    </a>
+  </div><div class="navigation-next">
+    <a href="opsward.util.html">
+      <div class="page-info">
+        <span>Next</span>
+        <div class="title">opsward.util</div>
+      </div>
+      <i class="i-lucide chevron-right"></i>
+    </a>
+  </div></div></div>
+    </div>
+  </main>
+</div>
+<footer class="sy-foot">
+  <div class="sy-foot-inner sy-container mx-auto">
+    <div class="sy-foot-reserved md:flex justify-between items-center">
+      <div class="sy-foot-copyright">
+  <p>
+    Made with
+    
+    <a href="https://shibuya.lepture.com">Shibuya theme</a>.
+  </p>
+</div>
+      <div class="sy-foot-socials">
+  <a href="https://github.com/addaix/opsward" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
+    </div>
+  </div>
+</footer>
+      <script src="../_static/documentation_options.js?v=71e49b4d"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../_static/copybutton.js?v=fd10adb8"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script></body>
+</html>

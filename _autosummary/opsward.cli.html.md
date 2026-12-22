@@ -87,7 +87,7 @@ Diagnose the AI agent setup of one or more projects.
   * **verbose** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – show additional detail in text output
   * **min_score** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – minimum overall score to pass (exit 0); below this exits 1
 
-### opsward.cli.eval_(project_root, `*`, judge='rubric', samples=1, tasks='', runs=1, format='text', primitive='', min_delta=0.0, exam_line='', owner_team='')
+### opsward.cli.eval_(project_root, `*`, judge='rubric', samples=1, tasks='', runs=1, format='text', primitive='', min_delta=0.0, exam_line='', owner_team='', trigger='')
 
 Report-only evals of a project’s agent setup: an LLM judge of CLAUDE.md, and golden tasks.
 
@@ -106,6 +106,14 @@ is skipped; a run in which no call completed is INCONCLUSIVE, not a flag). The a
 measure the primitive’s text as always-on context next to CLAUDE.md, not how Claude Code
 loads it. Name a skill and its twin agent as skill:NAME or agent:NAME.
 
+–trigger CASES –primitive NAME asks instead whether a session loads the skill when it
+should, and leaves it when it should not: each case ({“triggers”: [{id, prompt,
+should_load, why}]}) goes to a fresh headless Claude Code session in PROJECT_ROOT, and a
+program reads from its events whether it loaded the skill. With –judge rubric it starts
+no session: it checks the cases and says what a run would start. With –judge anthropic
+it runs them (one paid session per case and run, through the claude command). The
+counts are given per direction.
+
 * **Parameters:**
   * **project_root** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – the project directory
   * **judge** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – ‘rubric’ (free) or ‘anthropic’ (paid model calls)
@@ -122,6 +130,8 @@ loads it. Name a skill and its twin agent as skill:NAME or agent:NAME.
     run
   * **owner_team** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – with –exam-line, the team the line belongs to (equerry requires one),
     for CLAUDE.md or a primitive that declares none; a declared team is kept
+  * **trigger** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – with –primitive, a JSON file of trigger cases to run instead of the
+    golden tasks
 
 ### opsward.cli.find(query, \*project_roots, kinds='skill,agent', semantic=False, limit=10)
 

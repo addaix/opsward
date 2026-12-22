@@ -1,0 +1,1207 @@
+<!DOCTYPE html>
+<html lang="en" data-accent-color="crimson" data-content_root="../../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>opsward.triggers - opsward</title><link rel="index" title="Index" href="../../genindex.html" /><link rel="search" title="Search" href="../../search.html" /><script>
+    function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
+    setColorMode(localStorage._theme||"auto");
+  </script><link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=d88b86f9" />
+    <link rel="stylesheet" type="text/css" href="../../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx_autodoc_typehints.css?v=057ac668" />
+    <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
+    <link media="print" rel="stylesheet" type="text/css" href="../../_static/print.css?v=20ff2c19" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+}
+</style>
+    
+  <meta property="og:type" content="website"/><meta property="og:title" content="opsward.triggers"/>
+    <meta name="twitter:card" content="summary"/>
+  </head>
+<body><div class="sy-head">
+  <div class="sy-head-blur"></div>
+  <div class="sy-head-inner sy-container mx-auto">
+    <a class="sy-head-brand" href="../../index.html">
+      
+      
+      <strong>opsward</strong>
+    </a>
+    <div class="sy-head-nav" id="head-nav">
+      <nav class="sy-head-links"></nav>
+      <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../../search.html" method="get">
+  <input type="text" name="q" placeholder="Search" />
+  <kbd>/</kbd>
+</form><div class="sy-head-socials">
+  <a href="https://github.com/addaix/opsward" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div></div>
+    </div>
+    <div class="sy-head-actions flex items-center shrink-0 print:hidden"><button class="js-theme theme-switch flex items-center"
+data-aria-auto="Switch to light color mode"
+data-aria-light="Switch to dark color mode"
+data-aria-dark="Switch to auto color mode">
+<i class="i-lucide theme-icon"></i>
+</button><button class="md:hidden flex items-center js-menu" aria-label="Menu" type="button" aria-controls="head-nav" aria-expanded="false">
+        <div class="hamburger">
+          <span class="hamburger_1"></span>
+          <span class="hamburger_2"></span>
+          <span class="hamburger_3"></span>
+        </div>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="sy-page sy-container flex mx-auto">
+  <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
+    <div class="sy-lside-inner md:sticky">
+      <div class="sy-scrollbar p-6">
+        <div class="globaltoc" data-expand-depth="0"><ul>
+<li class="toctree-l1"><a class="reference internal" href="../../api.html">API reference</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../_autosummary/opsward.html">opsward</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../_autosummary/opsward.base.html">opsward.base</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../_autosummary/opsward.candidates.html">opsward.candidates</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../_autosummary/opsward.cards.html">opsward.cards</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../_autosummary/opsward.cli.html">opsward.cli</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../_autosummary/opsward.data.html">opsward.data</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../../_autosummary/opsward.data.templates.html">opsward.data.templates</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../../_autosummary/opsward.datarules.html">opsward.datarules</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../_autosummary/opsward.decisions.html">opsward.decisions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../_autosummary/opsward.discover.html">opsward.discover</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../_autosummary/opsward.evals.html">opsward.evals</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../_autosummary/opsward.fleet.html">opsward.fleet</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../_autosummary/opsward.generate.html">opsward.generate</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../_autosummary/opsward.lint.html">opsward.lint</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../_autosummary/opsward.maintain.html">opsward.maintain</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../_autosummary/opsward.memory_audit.html">opsward.memory_audit</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../_autosummary/opsward.portability.html">opsward.portability</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../_autosummary/opsward.publication.html">opsward.publication</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../_autosummary/opsward.reach.html">opsward.reach</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../_autosummary/opsward.recommend.html">opsward.recommend</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../_autosummary/opsward.roster.html">opsward.roster</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../_autosummary/opsward.scan.html">opsward.scan</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../_autosummary/opsward.scheduled.html">opsward.scheduled</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../_autosummary/opsward.score.html">opsward.score</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../_autosummary/opsward.security.html">opsward.security</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../_autosummary/opsward.subagents.html">opsward.subagents</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../_autosummary/opsward.svgcard.html">opsward.svgcard</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../_autosummary/opsward.svgkit.html">opsward.svgkit</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../_autosummary/opsward.triage.html">opsward.triage</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../_autosummary/opsward.triggers.html">opsward.triggers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../_autosummary/opsward.util.html">opsward.util</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../_autosummary/opsward.weekly.html">opsward.weekly</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../ai-agents.html">For AI agents</a></li>
+</ul>
+
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="lside-overlay js-menu" role="button" aria-label="Close left sidebar" aria-controls="lside" aria-expanded="false"></div>
+  <aside id="rside" class="sy-rside pb-3 w-64 shrink-0 order-last">
+    <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
+      <i class="i-lucide close"></i>
+    </button>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+  </aside>
+  <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
+  <main class="sy-main w-full max-sm:max-w-full print:pt-6">
+<div class="sy-breadcrumbs" role="navigation">
+  <div class="sy-breadcrumbs-inner flex items-center">
+    <div class="md:hidden mr-3">
+      <button class="js-menu" aria-label="Menu" type="button" aria-controls="lside" aria-expanded="false">
+        <i class="i-lucide menu"></i>
+      </button>
+    </div>
+    <ol class="flex-1" itemscope itemtype="https://schema.org/BreadcrumbList"><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../../index.html"><span itemprop="name">opsward</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="1" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../index.html"><span itemprop="name">Module code</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="2" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <strong itemprop="name">opsward.triggers</strong>
+        <meta itemprop="position" content="3" />
+      </li></ol>
+    <div class="xl:hidden ml-1">
+      <button class="js-menu" aria-label="Show table of contents" type="button" aria-controls="rside"
+        aria-expanded="false">
+        <i class="i-lucide outdent"></i>
+      </button>
+    </div>
+  </div>
+</div><div class="flex flex-col break-words justify-between">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue dark-code" role="main">
+          <h1>Source code for opsward.triggers</h1><div class="highlight"><pre>
+<span></span><span data-line="1"><span class="sd">"""Trigger eval (opsward#130): does a skill load when it should, and stay unloaded otherwise?</span>
+</span><span data-line="2">
+</span><span data-line="3"><span class="sd">The golden tasks of :mod:`opsward.evals` ask whether work is better *with* a skill than</span>
+</span><span data-line="4"><span class="sd">without it. This asks the question before that one: when a session gets a request the skill</span>
+</span><span data-line="5"><span class="sd">was written for, does it load the skill at all? Each :class:`TriggerCase` is a request and</span>
+</span><span data-line="6"><span class="sd">whether the skill should load; :func:`run_triggers` gives it to a *runner*, once per run, and</span>
+</span><span data-line="7"><span class="sd">counts each direction on its own, since a description that fires on everything passes every</span>
+</span><span data-line="8"><span class="sd">"should load" case.</span>
+</span><span data-line="9">
+</span><span data-line="10"><span class="sd">The runner is injected. :func:`claude_runner` starts one fresh headless Claude Code session</span>
+</span><span data-line="11"><span class="sd">per run in the directory where the skill is installed (each is a paid model session) and reads</span>
+</span><span data-line="12"><span class="sd">the answer from the session's own events: a program decides, not a model</span>
+</span><span data-line="13"><span class="sd">(:func:`skill_loaded`). A loaded skill ends the session there and then, so a case costs only</span>
+</span><span data-line="14"><span class="sd">what it takes to decide it.</span>
+</span><span data-line="15">
+</span><span data-line="16"><span class="sd">&gt;&gt;&gt; cases = [TriggerCase("t1", "Name my package", True), TriggerCase("t2", "Fix a typo", False)]</span>
+</span><span data-line="17"><span class="sd">&gt;&gt;&gt; eager = lambda case, names: Observed(loaded=True)</span>
+</span><span data-line="18"><span class="sd">&gt;&gt;&gt; report = run_triggers(cases, skill="naming", runner=eager)</span>
+</span><span data-line="19"><span class="sd">&gt;&gt;&gt; report.rate(True), report.rate(False)</span>
+</span><span data-line="20"><span class="sd">(1.0, 0.0)</span>
+</span><span data-line="21"><span class="sd">"""</span>
+</span><span data-line="22">
+</span><span data-line="23"><span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
+</span><span data-line="24">
+</span><span data-line="25"><span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+</span><span data-line="26"><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+</span><span data-line="27"><span class="kn">import</span><span class="w"> </span><span class="nn">queue</span>
+</span><span data-line="28"><span class="kn">import</span><span class="w"> </span><span class="nn">shutil</span>
+</span><span data-line="29"><span class="kn">import</span><span class="w"> </span><span class="nn">signal</span>
+</span><span data-line="30"><span class="kn">import</span><span class="w"> </span><span class="nn">subprocess</span>
+</span><span data-line="31"><span class="kn">import</span><span class="w"> </span><span class="nn">tempfile</span>
+</span><span data-line="32"><span class="kn">import</span><span class="w"> </span><span class="nn">threading</span>
+</span><span data-line="33"><span class="kn">import</span><span class="w"> </span><span class="nn">time</span>
+</span><span data-line="34"><span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">Iterable</span><span class="p">,</span> <span class="n">Iterator</span><span class="p">,</span> <span class="n">Sequence</span>
+</span><span data-line="35"><span class="kn">from</span><span class="w"> </span><span class="nn">concurrent.futures</span><span class="w"> </span><span class="kn">import</span> <span class="n">ThreadPoolExecutor</span>
+</span><span data-line="36"><span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">asdict</span><span class="p">,</span> <span class="n">dataclass</span><span class="p">,</span> <span class="n">field</span>
+</span><span data-line="37"><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+</span><span data-line="38">
+</span><span data-line="39"><span class="n">DFLT_TIMEOUT</span> <span class="o">=</span> <span class="mf">300.0</span>
+</span><span data-line="40"><span class="n">DFLT_MAX_TURNS</span> <span class="o">=</span> <span class="mi">10</span>
+</span><span data-line="41"><span class="n">DFLT_WORKERS</span> <span class="o">=</span> <span class="mi">2</span>
+</span><span data-line="42">
+</span><span data-line="43"><span class="c1">#: The only built-in tools a trigger session gets: it has to pick a skill, not do the work.</span>
+</span><span data-line="44"><span class="n">READ_ONLY_TOOLS</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"Skill"</span><span class="p">,</span> <span class="s2">"Read"</span><span class="p">,</span> <span class="s2">"Glob"</span><span class="p">,</span> <span class="s2">"Grep"</span><span class="p">)</span>
+</span><span data-line="45">
+</span><span data-line="46"><span class="c1">#: Variables a session sets for its children: with them a session started from inside another</span>
+</span><span data-line="47"><span class="c1">#: one would take itself for part of it, or take over its effort.</span>
+</span><span data-line="48"><span class="n">PARENT_SESSION_VARS</span> <span class="o">=</span> <span class="p">(</span>
+</span><span data-line="49">    <span class="s2">"CLAUDECODE"</span><span class="p">,</span>
+</span><span data-line="50">    <span class="s2">"CLAUDE_EFFORT"</span><span class="p">,</span>
+</span><span data-line="51">    <span class="s2">"CLAUDE_PID"</span><span class="p">,</span>
+</span><span data-line="52">    <span class="s2">"CLAUDE_CODE_BRIDGE_SESSION_ID"</span><span class="p">,</span>
+</span><span data-line="53">    <span class="s2">"CLAUDE_CODE_CHILD_NOTES_DIR"</span><span class="p">,</span>
+</span><span data-line="54">    <span class="s2">"CLAUDE_CODE_CHILD_SESSION"</span><span class="p">,</span>
+</span><span data-line="55">    <span class="s2">"CLAUDE_CODE_ENTRYPOINT"</span><span class="p">,</span>
+</span><span data-line="56">    <span class="s2">"CLAUDE_CODE_MESSAGING_SOCKET"</span><span class="p">,</span>
+</span><span data-line="57">    <span class="s2">"CLAUDE_CODE_MESSAGING_TOKEN"</span><span class="p">,</span>
+</span><span data-line="58">    <span class="s2">"CLAUDE_CODE_SESSION_ATTENDED"</span><span class="p">,</span>
+</span><span data-line="59">    <span class="s2">"CLAUDE_CODE_SESSION_ID"</span><span class="p">,</span>
+</span><span data-line="60">    <span class="s2">"CLAUDE_CODE_SSE_PORT"</span><span class="p">,</span>
+</span><span data-line="61">    <span class="s2">"CLAUDE_CODE_STARTER_READS_FOLDER_SETTINGS"</span><span class="p">,</span>
+</span><span data-line="62"><span class="p">)</span>
+</span><span data-line="63">
+</span><span data-line="64"><span class="c1">#: How long a session's output may stay silent after the session itself has ended (something</span>
+</span><span data-line="65"><span class="c1">#: it started still holds the pipe).</span>
+</span><span data-line="66"><span class="n">_GRACE</span> <span class="o">=</span> <span class="mf">1.0</span>
+</span><span data-line="67">
+</span><span data-line="68">
+<div class="viewcode-block" id="TriggerCase">
+<a class="viewcode-back" href="../../_autosummary/opsward.triggers.html#opsward.triggers.TriggerCase">[docs]</a>
+</span><span data-line="69"><span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span data-line="70"><span class="k">class</span><span class="w"> </span><span class="nc">TriggerCase</span><span class="p">:</span>
+</span><span data-line="71"><span class="w">    </span><span class="sd">"""A request, and whether the skill should load for it (``why``: which neighbour has it)."""</span>
+</span><span data-line="72">
+</span><span data-line="73">    <span class="nb">id</span><span class="p">:</span> <span class="nb">str</span>
+</span><span data-line="74">    <span class="n">prompt</span><span class="p">:</span> <span class="nb">str</span>
+</span><span data-line="75">    <span class="n">should_load</span><span class="p">:</span> <span class="nb">bool</span>
+</span><span data-line="76">    <span class="n">why</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span></div>
+
+</span><span data-line="77">
+</span><span data-line="78">
+<div class="viewcode-block" id="Observed">
+<a class="viewcode-back" href="../../_autosummary/opsward.triggers.html#opsward.triggers.Observed">[docs]</a>
+</span><span data-line="79"><span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span data-line="80"><span class="k">class</span><span class="w"> </span><span class="nc">Observed</span><span class="p">:</span>
+</span><span data-line="81"><span class="w">    </span><span class="sd">"""What one session did. ``listed`` is the skill names it was offered, when it said."""</span>
+</span><span data-line="82">
+</span><span data-line="83">    <span class="n">loaded</span><span class="p">:</span> <span class="nb">bool</span>
+</span><span data-line="84">    <span class="n">by</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span>  <span class="c1"># 'Skill' (the tool) or 'Read' (its SKILL.md)</span>
+</span><span data-line="85">    <span class="n">listed</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span data-line="86">    <span class="n">model</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span></div>
+
+</span><span data-line="87">
+</span><span data-line="88">
+<div class="viewcode-block" id="NotOffered">
+<a class="viewcode-back" href="../../_autosummary/opsward.triggers.html#opsward.triggers.NotOffered">[docs]</a>
+</span><span data-line="89"><span class="k">class</span><span class="w"> </span><span class="nc">NotOffered</span><span class="p">(</span><span class="ne">RuntimeError</span><span class="p">):</span>
+</span><span data-line="90"><span class="w">    </span><span class="sd">"""The session was never offered the skill, so that it did not load says nothing."""</span>
+</span><span data-line="91">
+</span><span data-line="92">    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">names</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span> <span class="n">listed</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="n">model</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">):</span>
+</span><span data-line="93">        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="sa">f</span><span class="s2">"the session was not offered </span><span class="si">{</span><span class="n">names</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">!r}</span><span class="s2"> (</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">listed</span><span class="p">)</span><span class="si">}</span><span class="s2"> skills listed)"</span><span class="p">)</span>
+</span><span data-line="94">        <span class="bp">self</span><span class="o">.</span><span class="n">listed</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">model</span> <span class="o">=</span> <span class="n">listed</span><span class="p">,</span> <span class="n">model</span></div>
+
+</span><span data-line="95">
+</span><span data-line="96">
+</span><span data-line="97"><span class="c1">#: A runner gives one case to a fresh session and says what it did with the skill, given every</span>
+</span><span data-line="98"><span class="c1">#: name it answers to; it raises when the session says nothing about the skill (it failed, was</span>
+</span><span data-line="99"><span class="c1">#: stopped, or was not offered it: :class:`NotOffered`). One that has a ``stop()`` is told to</span>
+</span><span data-line="100"><span class="c1">#: end its sessions when the run is interrupted.</span>
+</span><span data-line="101"><span class="n">Runner</span> <span class="o">=</span> <span class="n">Callable</span><span class="p">[[</span><span class="n">TriggerCase</span><span class="p">,</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">]],</span> <span class="n">Observed</span><span class="p">]</span>
+</span><span data-line="102">
+</span><span data-line="103">
+<div class="viewcode-block" id="load_trigger_cases">
+<a class="viewcode-back" href="../../_autosummary/opsward.triggers.html#opsward.triggers.load_trigger_cases">[docs]</a>
+</span><span data-line="104"><span class="k">def</span><span class="w"> </span><span class="nf">load_trigger_cases</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">TriggerCase</span><span class="p">]:</span>
+</span><span data-line="105"><span class="w">    </span><span class="sd">"""Cases from ``{"triggers": [{"id", "prompt", "should_load", "why"}]}``.</span>
+</span><span data-line="106">
+</span><span data-line="107"><span class="sd">    :raises ValueError: when the file is not that, naming the file and the case.</span>
+</span><span data-line="108"><span class="sd">    """</span>
+</span><span data-line="109">    <span class="n">name</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">path</span><span class="p">)</span><span class="o">.</span><span class="n">name</span>
+</span><span data-line="110">    <span class="n">data</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">path</span><span class="p">)</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">))</span>
+</span><span data-line="111">    <span class="n">rows</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"triggers"</span><span class="p">)</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="k">else</span> <span class="kc">None</span>
+</span><span data-line="112">    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">rows</span><span class="p">,</span> <span class="nb">list</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">rows</span><span class="p">:</span>
+</span><span data-line="113">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s1">: expected </span><span class="se">{{</span><span class="s1">"triggers": [...]</span><span class="se">}}</span><span class="s1"> with at least one case'</span><span class="p">)</span>
+</span><span data-line="114">    <span class="n">cases</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span data-line="115">    <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">row</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">rows</span><span class="p">):</span>
+</span><span data-line="116">        <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span>
+</span><span data-line="117">            <span class="nb">isinstance</span><span class="p">(</span><span class="n">row</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span>
+</span><span data-line="118">            <span class="ow">and</span> <span class="nb">all</span><span class="p">(</span><span class="nb">isinstance</span><span class="p">(</span><span class="n">row</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">k</span><span class="p">),</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">and</span> <span class="n">row</span><span class="p">[</span><span class="n">k</span><span class="p">]</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"id"</span><span class="p">,</span> <span class="s2">"prompt"</span><span class="p">))</span>
+</span><span data-line="119">            <span class="ow">and</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">row</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"should_load"</span><span class="p">),</span> <span class="nb">bool</span><span class="p">)</span>
+</span><span data-line="120">        <span class="p">):</span>
+</span><span data-line="121">            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+</span><span data-line="122">                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">, case </span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">: needs a string `id` and `prompt`, and a true or false `should_load`"</span>
+</span><span data-line="123">            <span class="p">)</span>
+</span><span data-line="124">        <span class="n">why</span> <span class="o">=</span> <span class="n">row</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"why"</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">""</span>
+</span><span data-line="125">        <span class="n">cases</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">TriggerCase</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="s2">"id"</span><span class="p">],</span> <span class="n">row</span><span class="p">[</span><span class="s2">"prompt"</span><span class="p">],</span> <span class="n">row</span><span class="p">[</span><span class="s2">"should_load"</span><span class="p">],</span> <span class="nb">str</span><span class="p">(</span><span class="n">why</span><span class="p">)))</span>
+</span><span data-line="126">    <span class="n">_check</span><span class="p">(</span><span class="n">cases</span><span class="p">)</span>
+</span><span data-line="127">    <span class="k">return</span> <span class="n">cases</span></div>
+
+</span><span data-line="128">
+</span><span data-line="129">
+</span><span data-line="130"><span class="k">def</span><span class="w"> </span><span class="nf">_check</span><span class="p">(</span><span class="n">cases</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">TriggerCase</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="131">    <span class="n">ids</span> <span class="o">=</span> <span class="p">[</span><span class="n">c</span><span class="o">.</span><span class="n">id</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">cases</span><span class="p">]</span>
+</span><span data-line="132">    <span class="k">if</span> <span class="n">repeated</span> <span class="o">:=</span> <span class="nb">sorted</span><span class="p">({</span><span class="n">i</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">ids</span> <span class="k">if</span> <span class="n">ids</span><span class="o">.</span><span class="n">count</span><span class="p">(</span><span class="n">i</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">}):</span>
+</span><span data-line="133">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"case ids must be unique, repeated: </span><span class="si">{</span><span class="n">repeated</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span data-line="134">    <span class="k">if</span> <span class="n">slash</span> <span class="o">:=</span> <span class="p">[</span><span class="n">c</span><span class="o">.</span><span class="n">id</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">cases</span> <span class="k">if</span> <span class="n">c</span><span class="o">.</span><span class="n">prompt</span><span class="o">.</span><span class="n">lstrip</span><span class="p">()</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)]:</span>
+</span><span data-line="135">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+</span><span data-line="136">            <span class="sa">f</span><span class="s2">"a prompt that starts with `/` is a command, not a request (it loads a skill by name): </span><span class="si">{</span><span class="n">slash</span><span class="si">}</span><span class="s2">"</span>
+</span><span data-line="137">        <span class="p">)</span>
+</span><span data-line="138">
+</span><span data-line="139">
+</span><span data-line="140"><span class="k">def</span><span class="w"> </span><span class="nf">_own_names</span><span class="p">(</span><span class="n">names</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span> <span class="n">listed</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">set</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+</span><span data-line="141"><span class="w">    </span><span class="sd">"""The names under which a session that listed its skills calls the skill *names* (one</span>
+</span><span data-line="142"><span class="sd">    skill, every name it answers to, its own first): the first of them that is listed, since</span>
+</span><span data-line="143"><span class="sd">    a later one may then be another skill's; else, in the same order, ``scope:name``, as a</span>
+</span><span data-line="144"><span class="sd">    plugin's or a folder's skill is listed. Empty when the session was not offered it.</span>
+</span><span data-line="145">
+</span><span data-line="146"><span class="sd">    &gt;&gt;&gt; sorted(_own_names(["naming"], ["x", "tools:naming"]))</span>
+</span><span data-line="147"><span class="sd">    ['tools:naming']</span>
+</span><span data-line="148"><span class="sd">    &gt;&gt;&gt; sorted(_own_names(["naming"], ["naming", "other:naming"]))</span>
+</span><span data-line="149"><span class="sd">    ['naming']</span>
+</span><span data-line="150"><span class="sd">    &gt;&gt;&gt; sorted(_own_names(["deploy-staging", "deploy"], ["deploy", "deploy-staging"]))</span>
+</span><span data-line="151"><span class="sd">    ['deploy-staging']</span>
+</span><span data-line="152"><span class="sd">    """</span>
+</span><span data-line="153">    <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">names</span><span class="p">:</span>
+</span><span data-line="154">        <span class="k">if</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">listed</span><span class="p">:</span>
+</span><span data-line="155">            <span class="k">return</span> <span class="p">{</span><span class="n">name</span><span class="p">}</span>
+</span><span data-line="156">    <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">names</span><span class="p">:</span>
+</span><span data-line="157">        <span class="k">if</span> <span class="n">scoped</span> <span class="o">:=</span> <span class="p">{</span><span class="n">n</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">listed</span> <span class="k">if</span> <span class="n">n</span><span class="o">.</span><span class="n">rpartition</span><span class="p">(</span><span class="s2">":"</span><span class="p">)[</span><span class="mi">2</span><span class="p">]</span> <span class="o">==</span> <span class="n">name</span><span class="p">}:</span>
+</span><span data-line="158">            <span class="k">return</span> <span class="n">scoped</span>
+</span><span data-line="159">    <span class="k">return</span> <span class="nb">set</span><span class="p">()</span>
+</span><span data-line="160">
+</span><span data-line="161">
+<div class="viewcode-block" id="skill_loaded">
+<a class="viewcode-back" href="../../_autosummary/opsward.triggers.html#opsward.triggers.skill_loaded">[docs]</a>
+</span><span data-line="162"><span class="k">def</span><span class="w"> </span><span class="nf">skill_loaded</span><span class="p">(</span><span class="n">event</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">names</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span> <span class="o">*</span><span class="p">,</span> <span class="n">any_scope</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span data-line="163"><span class="w">    </span><span class="sd">"""How a stream-json *event* loads the skill called one of *names*: ``'Skill'`` (a call to</span>
+</span><span data-line="164"><span class="sd">    the skill tool), ``'Read'`` (a read of the ``SKILL.md`` in its folder), or ``''``.</span>
+</span><span data-line="165"><span class="sd">    *any_scope* takes ``scope:name`` for ``name`` (a session that did not list its skills).</span>
+</span><span data-line="166">
+</span><span data-line="167"><span class="sd">    &gt;&gt;&gt; call = lambda name, **given: {"type": "assistant", "message": {"content": [</span>
+</span><span data-line="168"><span class="sd">    ...     {"type": "tool_use", "name": name, "input": given}]}}</span>
+</span><span data-line="169"><span class="sd">    &gt;&gt;&gt; skill_loaded(call("Skill", skill="naming"), ["naming"])</span>
+</span><span data-line="170"><span class="sd">    'Skill'</span>
+</span><span data-line="171"><span class="sd">    &gt;&gt;&gt; skill_loaded(call("Read", file_path="/x/naming/SKILL.md"), ["naming"])</span>
+</span><span data-line="172"><span class="sd">    'Read'</span>
+</span><span data-line="173"><span class="sd">    &gt;&gt;&gt; skill_loaded(call("Skill", skill="renaming"), ["naming"])</span>
+</span><span data-line="174"><span class="sd">    ''</span>
+</span><span data-line="175"><span class="sd">    """</span>
+</span><span data-line="176">    <span class="k">if</span> <span class="n">event</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"type"</span><span class="p">)</span> <span class="o">!=</span> <span class="s2">"assistant"</span><span class="p">:</span>
+</span><span data-line="177">        <span class="k">return</span> <span class="s2">""</span>
+</span><span data-line="178">    <span class="n">names</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">names</span><span class="p">)</span>
+</span><span data-line="179">    <span class="n">content</span> <span class="o">=</span> <span class="p">(</span><span class="n">event</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"message"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"content"</span><span class="p">)</span>
+</span><span data-line="180">    <span class="k">for</span> <span class="n">block</span> <span class="ow">in</span> <span class="n">content</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">content</span><span class="p">,</span> <span class="nb">list</span><span class="p">)</span> <span class="k">else</span> <span class="p">():</span>
+</span><span data-line="181">        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">block</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="ow">or</span> <span class="n">block</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"type"</span><span class="p">)</span> <span class="o">!=</span> <span class="s2">"tool_use"</span><span class="p">:</span>
+</span><span data-line="182">            <span class="k">continue</span>
+</span><span data-line="183">        <span class="n">given</span> <span class="o">=</span> <span class="n">block</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"input"</span><span class="p">)</span>
+</span><span data-line="184">        <span class="n">given</span> <span class="o">=</span> <span class="n">given</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">given</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="k">else</span> <span class="p">{}</span>
+</span><span data-line="185">        <span class="k">if</span> <span class="n">block</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"name"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"Skill"</span><span class="p">:</span>
+</span><span data-line="186">            <span class="n">called</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">given</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"skill"</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">lstrip</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span>
+</span><span data-line="187">            <span class="k">if</span> <span class="n">called</span> <span class="ow">in</span> <span class="n">names</span> <span class="ow">or</span> <span class="p">(</span><span class="n">any_scope</span> <span class="ow">and</span> <span class="n">called</span><span class="o">.</span><span class="n">rpartition</span><span class="p">(</span><span class="s2">":"</span><span class="p">)[</span><span class="mi">2</span><span class="p">]</span> <span class="ow">in</span> <span class="n">names</span><span class="p">):</span>
+</span><span data-line="188">                <span class="k">return</span> <span class="s2">"Skill"</span>
+</span><span data-line="189">        <span class="k">if</span> <span class="n">block</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"name"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"Read"</span><span class="p">:</span>
+</span><span data-line="190">            <span class="n">parts</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">given</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"file_path"</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"</span><span class="se">\\</span><span class="s2">"</span><span class="p">,</span> <span class="s2">"/"</span><span class="p">)</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span>
+</span><span data-line="191">            <span class="k">if</span> <span class="n">parts</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"SKILL.md"</span> <span class="ow">and</span> <span class="n">parts</span><span class="p">[</span><span class="o">-</span><span class="mi">2</span><span class="p">:</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="ow">and</span> <span class="n">parts</span><span class="p">[</span><span class="o">-</span><span class="mi">2</span><span class="p">]</span> <span class="ow">in</span> <span class="p">{</span><span class="n">n</span><span class="o">.</span><span class="n">rpartition</span><span class="p">(</span><span class="s2">":"</span><span class="p">)[</span><span class="mi">2</span><span class="p">]</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">names</span><span class="p">}:</span>
+</span><span data-line="192">                <span class="k">return</span> <span class="s2">"Read"</span>
+</span><span data-line="193">    <span class="k">return</span> <span class="s2">""</span></div>
+
+</span><span data-line="194">
+</span><span data-line="195">
+<div class="viewcode-block" id="observe">
+<a class="viewcode-back" href="../../_autosummary/opsward.triggers.html#opsward.triggers.observe">[docs]</a>
+</span><span data-line="196"><span class="k">def</span><span class="w"> </span><span class="nf">observe</span><span class="p">(</span><span class="n">lines</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span> <span class="n">names</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Observed</span><span class="p">:</span>
+</span><span data-line="197"><span class="w">    </span><span class="sd">"""What a session did with the skill called one of *names*, from its ``stream-json``</span>
+</span><span data-line="198"><span class="sd">    *lines*, read no further than the first load.</span>
+</span><span data-line="199">
+</span><span data-line="200"><span class="sd">    "Not loaded" is an answer only from a session that started and then finished or ran out</span>
+</span><span data-line="201"><span class="sd">    of turns.</span>
+</span><span data-line="202">
+</span><span data-line="203"><span class="sd">    :raises NotOffered: the session listed its skills, and this one is not among them. Said</span>
+</span><span data-line="204"><span class="sd">        as soon as it is known: the session need not go on.</span>
+</span><span data-line="205"><span class="sd">    :raises RuntimeError: the session ended in any other way, or its lines stop before it did.</span>
+</span><span data-line="206"><span class="sd">    """</span>
+</span><span data-line="207">    <span class="n">started</span><span class="p">,</span> <span class="n">listed</span><span class="p">,</span> <span class="n">model</span><span class="p">,</span> <span class="n">own</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="s2">""</span><span class="p">,</span> <span class="nb">set</span><span class="p">(</span><span class="n">names</span><span class="p">)</span>
+</span><span data-line="208">    <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">lines</span><span class="p">:</span>
+</span><span data-line="209">        <span class="k">try</span><span class="p">:</span>
+</span><span data-line="210">            <span class="n">event</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">line</span><span class="p">)</span>
+</span><span data-line="211">        <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
+</span><span data-line="212">            <span class="k">continue</span>
+</span><span data-line="213">        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">event</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+</span><span data-line="214">            <span class="k">continue</span>
+</span><span data-line="215">        <span class="k">if</span> <span class="n">event</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"type"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"system"</span> <span class="ow">and</span> <span class="n">event</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"subtype"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"init"</span><span class="p">:</span>
+</span><span data-line="216">            <span class="n">started</span><span class="p">,</span> <span class="n">model</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="n">event</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"model"</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span>
+</span><span data-line="217">            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">event</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"skills"</span><span class="p">),</span> <span class="nb">list</span><span class="p">):</span>
+</span><span data-line="218">                <span class="n">listed</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">s</span><span class="p">)</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">event</span><span class="p">[</span><span class="s2">"skills"</span><span class="p">])</span>
+</span><span data-line="219">                <span class="n">own</span> <span class="o">=</span> <span class="n">_own_names</span><span class="p">(</span><span class="n">names</span><span class="p">,</span> <span class="n">listed</span><span class="p">)</span>
+</span><span data-line="220">                <span class="k">if</span> <span class="ow">not</span> <span class="n">own</span><span class="p">:</span>
+</span><span data-line="221">                    <span class="k">raise</span> <span class="n">NotOffered</span><span class="p">(</span><span class="n">names</span><span class="p">,</span> <span class="n">listed</span><span class="p">,</span> <span class="n">model</span><span class="p">)</span>
+</span><span data-line="222">        <span class="k">if</span> <span class="n">by</span> <span class="o">:=</span> <span class="n">skill_loaded</span><span class="p">(</span><span class="n">event</span><span class="p">,</span> <span class="n">own</span><span class="p">,</span> <span class="n">any_scope</span><span class="o">=</span><span class="n">listed</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">):</span>
+</span><span data-line="223">            <span class="k">return</span> <span class="n">Observed</span><span class="p">(</span><span class="kc">True</span><span class="p">,</span> <span class="n">by</span><span class="p">,</span> <span class="n">listed</span><span class="p">,</span> <span class="n">model</span><span class="p">)</span>
+</span><span data-line="224">        <span class="k">if</span> <span class="n">event</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"type"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"result"</span><span class="p">:</span>
+</span><span data-line="225">            <span class="k">if</span> <span class="ow">not</span> <span class="n">started</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">_took_its_turns</span><span class="p">(</span><span class="n">event</span><span class="p">):</span>
+</span><span data-line="226">                <span class="n">keys</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"result"</span><span class="p">,</span> <span class="s2">"terminal_reason"</span><span class="p">,</span> <span class="s2">"subtype"</span><span class="p">)</span>
+</span><span data-line="227">                <span class="n">fine</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"success"</span><span class="p">,</span> <span class="s2">"completed"</span><span class="p">)</span>  <span class="c1"># the session's end, not what went wrong</span>
+</span><span data-line="228">                <span class="n">said</span> <span class="o">=</span> <span class="s2">"; "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span>
+</span><span data-line="229">                    <span class="nb">str</span><span class="p">(</span><span class="n">event</span><span class="p">[</span><span class="n">k</span><span class="p">])[:</span><span class="mi">200</span><span class="p">]</span>
+</span><span data-line="230">                    <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">keys</span>
+</span><span data-line="231">                    <span class="k">if</span> <span class="n">event</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">k</span><span class="p">)</span> <span class="ow">and</span> <span class="n">event</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">fine</span>
+</span><span data-line="232">                <span class="p">)</span>
+</span><span data-line="233">                <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"the session failed: </span><span class="si">{</span><span class="n">said</span><span class="w"> </span><span class="ow">or</span><span class="w"> </span><span class="s1">'no reason given'</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span data-line="234">            <span class="k">return</span> <span class="n">Observed</span><span class="p">(</span><span class="kc">False</span><span class="p">,</span> <span class="s2">""</span><span class="p">,</span> <span class="n">listed</span><span class="p">,</span> <span class="n">model</span><span class="p">)</span>
+</span><span data-line="235">    <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="s2">"the session ended without a result"</span><span class="p">)</span></div>
+
+</span><span data-line="236">
+</span><span data-line="237">
+</span><span data-line="238"><span class="k">def</span><span class="w"> </span><span class="nf">_took_its_turns</span><span class="p">(</span><span class="n">result</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+</span><span data-line="239"><span class="w">    </span><span class="sd">"""Whether a ``result`` event ends a session that had its chances: it finished, or it ran</span>
+</span><span data-line="240"><span class="sd">    out of turns (which the event may call an error)."""</span>
+</span><span data-line="241">    <span class="k">if</span> <span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"num_turns"</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+</span><span data-line="242">        <span class="k">return</span> <span class="kc">False</span>  <span class="c1"># answered without the model: a local command</span>
+</span><span data-line="243">    <span class="n">subtype</span><span class="p">,</span> <span class="n">reason</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"subtype"</span><span class="p">),</span> <span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"terminal_reason"</span><span class="p">)</span>
+</span><span data-line="244">    <span class="k">if</span> <span class="n">subtype</span> <span class="o">==</span> <span class="s2">"error_max_turns"</span><span class="p">:</span>
+</span><span data-line="245">        <span class="k">return</span> <span class="kc">True</span>
+</span><span data-line="246">    <span class="n">finished</span> <span class="o">=</span> <span class="n">subtype</span> <span class="o">==</span> <span class="s2">"success"</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"is_error"</span><span class="p">)</span>
+</span><span data-line="247">    <span class="k">return</span> <span class="n">finished</span> <span class="ow">and</span> <span class="n">reason</span> <span class="ow">in</span> <span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="s2">"completed"</span><span class="p">,</span> <span class="s2">"max_turns"</span><span class="p">)</span>
+</span><span data-line="248">
+</span><span data-line="249">
+<div class="viewcode-block" id="claude_runner">
+<a class="viewcode-back" href="../../_autosummary/opsward.triggers.html#opsward.triggers.claude_runner">[docs]</a>
+</span><span data-line="250"><span class="k">def</span><span class="w"> </span><span class="nf">claude_runner</span><span class="p">(</span>
+</span><span data-line="251">    <span class="n">cwd</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span> <span class="o">=</span> <span class="s2">"."</span><span class="p">,</span>
+</span><span data-line="252">    <span class="o">*</span><span class="p">,</span>
+</span><span data-line="253">    <span class="n">command</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"claude"</span><span class="p">,),</span>
+</span><span data-line="254">    <span class="n">max_turns</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">DFLT_MAX_TURNS</span><span class="p">,</span>
+</span><span data-line="255">    <span class="n">timeout</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">DFLT_TIMEOUT</span><span class="p">,</span>
+</span><span data-line="256">    <span class="n">tools</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="n">READ_ONLY_TOOLS</span><span class="p">,</span>
+</span><span data-line="257">    <span class="n">extra_args</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">(),</span>
+</span><span data-line="258"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Runner</span><span class="p">:</span>
+</span><span data-line="259"><span class="w">    </span><span class="sd">"""A runner that starts a fresh headless Claude Code session in *cwd* for every run.</span>
+</span><span data-line="260">
+</span><span data-line="261"><span class="sd">    Each run is a paid model session, billed as ``claude -p`` is in this environment (an</span>
+</span><span data-line="262"><span class="sd">    ``ANTHROPIC_API_KEY`` that is set is used). The prompt is the case's request and nothing</span>
+</span><span data-line="263"><span class="sd">    else. The session gets only the built-in *tools* and no MCP server; the user's and the</span>
+</span><span data-line="264"><span class="sd">    project's hooks run in it as in any session. It is ended, with what it started, as soon as</span>
+</span><span data-line="265"><span class="sd">    the skill loads or after *timeout* seconds, and by the runner's ``stop()``.</span>
+</span><span data-line="266"><span class="sd">    """</span>
+</span><span data-line="267">    <span class="n">live</span><span class="p">:</span> <span class="nb">set</span><span class="p">[</span><span class="n">subprocess</span><span class="o">.</span><span class="n">Popen</span><span class="p">]</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
+</span><span data-line="268">    <span class="n">lock</span><span class="p">,</span> <span class="n">stopped</span> <span class="o">=</span> <span class="n">threading</span><span class="o">.</span><span class="n">Lock</span><span class="p">(),</span> <span class="n">threading</span><span class="o">.</span><span class="n">Event</span><span class="p">()</span>
+</span><span data-line="269">
+</span><span data-line="270">    <span class="k">def</span><span class="w"> </span><span class="nf">start</span><span class="p">(</span><span class="n">errors</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">subprocess</span><span class="o">.</span><span class="n">Popen</span><span class="p">:</span>
+</span><span data-line="271">        <span class="n">program</span> <span class="o">=</span> <span class="n">shutil</span><span class="o">.</span><span class="n">which</span><span class="p">(</span><span class="n">command</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span> <span class="ow">or</span> <span class="n">command</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>  <span class="c1"># Windows: `claude` is claude.cmd</span>
+</span><span data-line="272">        <span class="n">argv</span> <span class="o">=</span> <span class="p">[</span>
+</span><span data-line="273">            <span class="n">program</span><span class="p">,</span> <span class="o">*</span><span class="n">command</span><span class="p">[</span><span class="mi">1</span><span class="p">:],</span> <span class="s2">"-p"</span><span class="p">,</span> <span class="s2">"--output-format"</span><span class="p">,</span> <span class="s2">"stream-json"</span><span class="p">,</span> <span class="s2">"--verbose"</span><span class="p">,</span>
+</span><span data-line="274">            <span class="s2">"--max-turns"</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="n">max_turns</span><span class="p">),</span> <span class="s2">"--permission-mode"</span><span class="p">,</span> <span class="s2">"default"</span><span class="p">,</span>
+</span><span data-line="275">            <span class="s2">"--strict-mcp-config"</span><span class="p">,</span> <span class="s2">"--no-session-persistence"</span><span class="p">,</span>
+</span><span data-line="276">            <span class="sa">f</span><span class="s2">"--tools=</span><span class="si">{</span><span class="s1">','</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">tools</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="o">*</span><span class="n">extra_args</span><span class="p">,</span>
+</span><span data-line="277">        <span class="p">]</span>  <span class="c1"># fmt: skip</span>
+</span><span data-line="278">        <span class="n">env</span> <span class="o">=</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">v</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">k</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">PARENT_SESSION_VARS</span><span class="p">}</span>
+</span><span data-line="279">        <span class="k">with</span> <span class="n">lock</span><span class="p">:</span>  <span class="c1"># a session started while stop() runs would be missed by it</span>
+</span><span data-line="280">            <span class="k">if</span> <span class="n">stopped</span><span class="o">.</span><span class="n">is_set</span><span class="p">():</span>
+</span><span data-line="281">                <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="s2">"the run was stopped"</span><span class="p">)</span>
+</span><span data-line="282">            <span class="n">proc</span> <span class="o">=</span> <span class="n">subprocess</span><span class="o">.</span><span class="n">Popen</span><span class="p">(</span>
+</span><span data-line="283">                <span class="n">argv</span><span class="p">,</span> <span class="n">cwd</span><span class="o">=</span><span class="n">cwd</span><span class="p">,</span> <span class="n">env</span><span class="o">=</span><span class="n">env</span><span class="p">,</span> <span class="n">text</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">,</span> <span class="n">errors</span><span class="o">=</span><span class="s2">"replace"</span><span class="p">,</span>
+</span><span data-line="284">                <span class="n">stdin</span><span class="o">=</span><span class="n">subprocess</span><span class="o">.</span><span class="n">PIPE</span><span class="p">,</span> <span class="n">stdout</span><span class="o">=</span><span class="n">subprocess</span><span class="o">.</span><span class="n">PIPE</span><span class="p">,</span> <span class="n">stderr</span><span class="o">=</span><span class="n">errors</span><span class="p">,</span>
+</span><span data-line="285">                <span class="n">start_new_session</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+</span><span data-line="286">            <span class="p">)</span>  <span class="c1"># fmt: skip</span>
+</span><span data-line="287">            <span class="n">live</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">proc</span><span class="p">)</span>
+</span><span data-line="288">        <span class="k">return</span> <span class="n">proc</span>
+</span><span data-line="289">
+</span><span data-line="290">    <span class="k">def</span><span class="w"> </span><span class="nf">run</span><span class="p">(</span><span class="n">case</span><span class="p">:</span> <span class="n">TriggerCase</span><span class="p">,</span> <span class="n">names</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Observed</span><span class="p">:</span>
+</span><span data-line="291">        <span class="k">with</span> <span class="n">tempfile</span><span class="o">.</span><span class="n">TemporaryFile</span><span class="p">()</span> <span class="k">as</span> <span class="n">errors</span><span class="p">:</span>
+</span><span data-line="292">            <span class="n">proc</span> <span class="o">=</span> <span class="n">start</span><span class="p">(</span><span class="n">errors</span><span class="p">)</span>
+</span><span data-line="293">            <span class="k">try</span><span class="p">:</span>
+</span><span data-line="294">                <span class="c1"># the request goes in on stdin: one that starts with "-" is no option</span>
+</span><span data-line="295">                <span class="n">_in_background</span><span class="p">(</span><span class="n">_send</span><span class="p">,</span> <span class="n">proc</span><span class="o">.</span><span class="n">stdin</span><span class="p">,</span> <span class="n">case</span><span class="o">.</span><span class="n">prompt</span><span class="p">)</span>
+</span><span data-line="296">                <span class="k">return</span> <span class="n">observe</span><span class="p">(</span><span class="n">_lines</span><span class="p">(</span><span class="n">proc</span><span class="p">,</span> <span class="n">timeout</span><span class="o">=</span><span class="n">timeout</span><span class="p">),</span> <span class="n">names</span><span class="p">)</span>
+</span><span data-line="297">            <span class="k">except</span> <span class="n">NotOffered</span><span class="p">:</span>
+</span><span data-line="298">                <span class="k">raise</span>
+</span><span data-line="299">            <span class="k">except</span> <span class="ne">RuntimeError</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
+</span><span data-line="300">                <span class="n">errors</span><span class="o">.</span><span class="n">seek</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+</span><span data-line="301">                <span class="n">said</span> <span class="o">=</span> <span class="n">errors</span><span class="o">.</span><span class="n">read</span><span class="p">()</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="s2">"utf-8"</span><span class="p">,</span> <span class="s2">"replace"</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()[</span><span class="o">-</span><span class="mi">300</span><span class="p">:]</span>
+</span><span data-line="302">                <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">error</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">said</span><span class="si">}</span><span class="s2">"</span> <span class="k">if</span> <span class="n">said</span> <span class="k">else</span> <span class="nb">str</span><span class="p">(</span><span class="n">error</span><span class="p">))</span> <span class="kn">from</span><span class="w"> </span><span class="nn">error</span>
+</span><span data-line="303">            <span class="k">finally</span><span class="p">:</span>
+</span><span data-line="304">                <span class="n">_end</span><span class="p">(</span><span class="n">proc</span><span class="p">)</span>
+</span><span data-line="305">                <span class="k">with</span> <span class="n">lock</span><span class="p">:</span>
+</span><span data-line="306">                    <span class="n">live</span><span class="o">.</span><span class="n">discard</span><span class="p">(</span><span class="n">proc</span><span class="p">)</span>
+</span><span data-line="307">
+</span><span data-line="308">    <span class="k">def</span><span class="w"> </span><span class="nf">stop</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="309">        <span class="n">stopped</span><span class="o">.</span><span class="n">set</span><span class="p">()</span>
+</span><span data-line="310">        <span class="k">with</span> <span class="n">lock</span><span class="p">:</span>
+</span><span data-line="311">            <span class="k">for</span> <span class="n">proc</span> <span class="ow">in</span> <span class="n">live</span><span class="p">:</span>  <span class="c1"># all of them first, then wait: this may be interrupted</span>
+</span><span data-line="312">                <span class="n">_kill</span><span class="p">(</span><span class="n">proc</span><span class="p">)</span>
+</span><span data-line="313">
+</span><span data-line="314">    <span class="n">run</span><span class="o">.</span><span class="n">stop</span> <span class="o">=</span> <span class="n">stop</span>  <span class="c1"># type: ignore[attr-defined]</span>
+</span><span data-line="315">    <span class="k">return</span> <span class="n">run</span></div>
+
+</span><span data-line="316">
+</span><span data-line="317">
+</span><span data-line="318"><span class="k">def</span><span class="w"> </span><span class="nf">_in_background</span><span class="p">(</span><span class="n">function</span><span class="p">:</span> <span class="n">Callable</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="319">    <span class="n">threading</span><span class="o">.</span><span class="n">Thread</span><span class="p">(</span><span class="n">target</span><span class="o">=</span><span class="n">function</span><span class="p">,</span> <span class="n">args</span><span class="o">=</span><span class="n">args</span><span class="p">,</span> <span class="n">daemon</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span><span class="o">.</span><span class="n">start</span><span class="p">()</span>
+</span><span data-line="320">
+</span><span data-line="321">
+</span><span data-line="322"><span class="k">def</span><span class="w"> </span><span class="nf">_send</span><span class="p">(</span><span class="n">stream</span><span class="p">,</span> <span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="323">    <span class="k">try</span><span class="p">:</span>
+</span><span data-line="324">        <span class="n">stream</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>
+</span><span data-line="325">        <span class="n">stream</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+</span><span data-line="326">    <span class="k">except</span> <span class="p">(</span><span class="ne">OSError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">):</span>
+</span><span data-line="327">        <span class="k">pass</span>  <span class="c1"># the session ended before reading it: its output says so</span>
+</span><span data-line="328">
+</span><span data-line="329">
+</span><span data-line="330"><span class="k">def</span><span class="w"> </span><span class="nf">_lines</span><span class="p">(</span><span class="n">proc</span><span class="p">:</span> <span class="n">subprocess</span><span class="o">.</span><span class="n">Popen</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">timeout</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+</span><span data-line="331"><span class="w">    </span><span class="sd">"""The lines *proc* writes, until it ends or for *timeout* seconds, whoever else holds its</span>
+</span><span data-line="332"><span class="sd">    output open.</span>
+</span><span data-line="333">
+</span><span data-line="334"><span class="sd">    :raises RuntimeError: the time is up.</span>
+</span><span data-line="335"><span class="sd">    """</span>
+</span><span data-line="336">    <span class="n">lines</span><span class="p">:</span> <span class="n">queue</span><span class="o">.</span><span class="n">SimpleQueue</span> <span class="o">=</span> <span class="n">queue</span><span class="o">.</span><span class="n">SimpleQueue</span><span class="p">()</span>
+</span><span data-line="337">
+</span><span data-line="338">    <span class="k">def</span><span class="w"> </span><span class="nf">read</span><span class="p">():</span>
+</span><span data-line="339">        <span class="k">try</span><span class="p">:</span>
+</span><span data-line="340">            <span class="k">with</span> <span class="n">proc</span><span class="o">.</span><span class="n">stdout</span> <span class="k">as</span> <span class="n">out</span><span class="p">:</span>
+</span><span data-line="341">                <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">out</span><span class="p">:</span>
+</span><span data-line="342">                    <span class="n">lines</span><span class="o">.</span><span class="n">put</span><span class="p">(</span><span class="n">line</span><span class="p">)</span>
+</span><span data-line="343">        <span class="k">except</span> <span class="p">(</span><span class="ne">OSError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">):</span>
+</span><span data-line="344">            <span class="k">pass</span>
+</span><span data-line="345">        <span class="n">lines</span><span class="o">.</span><span class="n">put</span><span class="p">(</span><span class="kc">None</span><span class="p">)</span>
+</span><span data-line="346">
+</span><span data-line="347">    <span class="n">_in_background</span><span class="p">(</span><span class="n">read</span><span class="p">)</span>
+</span><span data-line="348">    <span class="n">deadline</span><span class="p">,</span> <span class="n">ended_at</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">monotonic</span><span class="p">()</span> <span class="o">+</span> <span class="n">timeout</span><span class="p">,</span> <span class="kc">None</span>
+</span><span data-line="349">    <span class="k">while</span> <span class="kc">True</span><span class="p">:</span>
+</span><span data-line="350">        <span class="k">try</span><span class="p">:</span>
+</span><span data-line="351">            <span class="n">line</span> <span class="o">=</span> <span class="n">lines</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">timeout</span><span class="o">=</span><span class="mf">0.2</span><span class="p">)</span>
+</span><span data-line="352">        <span class="k">except</span> <span class="n">queue</span><span class="o">.</span><span class="n">Empty</span><span class="p">:</span>
+</span><span data-line="353">            <span class="n">now</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">monotonic</span><span class="p">()</span>
+</span><span data-line="354">            <span class="k">if</span> <span class="n">ended_at</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">proc</span><span class="o">.</span><span class="n">poll</span><span class="p">()</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="355">                <span class="n">ended_at</span> <span class="o">=</span> <span class="n">now</span>
+</span><span data-line="356">            <span class="k">if</span> <span class="n">ended_at</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">now</span> <span class="o">-</span> <span class="n">ended_at</span> <span class="o">&gt;</span> <span class="n">_GRACE</span><span class="p">:</span>
+</span><span data-line="357">                <span class="k">return</span>
+</span><span data-line="358">            <span class="n">line</span> <span class="o">=</span> <span class="s2">""</span>
+</span><span data-line="359">        <span class="k">if</span> <span class="n">line</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="360">            <span class="k">return</span>
+</span><span data-line="361">        <span class="k">if</span> <span class="n">time</span><span class="o">.</span><span class="n">monotonic</span><span class="p">()</span> <span class="o">&gt;</span> <span class="n">deadline</span><span class="p">:</span>
+</span><span data-line="362">            <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"stopped after </span><span class="si">{</span><span class="n">timeout</span><span class="si">:</span><span class="s2">g</span><span class="si">}</span><span class="s2"> s"</span><span class="p">)</span>
+</span><span data-line="363">        <span class="k">if</span> <span class="n">line</span><span class="p">:</span>
+</span><span data-line="364">            <span class="k">yield</span> <span class="n">line</span>
+</span><span data-line="365">
+</span><span data-line="366">
+</span><span data-line="367"><span class="k">def</span><span class="w"> </span><span class="nf">_kill</span><span class="p">(</span><span class="n">proc</span><span class="p">:</span> <span class="n">subprocess</span><span class="o">.</span><span class="n">Popen</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="368"><span class="w">    </span><span class="sd">"""Kill *proc* and what it started, also when *proc* itself has ended already."""</span>
+</span><span data-line="369">    <span class="k">try</span><span class="p">:</span>
+</span><span data-line="370">        <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">os</span><span class="p">,</span> <span class="s2">"killpg"</span><span class="p">):</span>
+</span><span data-line="371">            <span class="n">os</span><span class="o">.</span><span class="n">killpg</span><span class="p">(</span><span class="n">proc</span><span class="o">.</span><span class="n">pid</span><span class="p">,</span> <span class="n">signal</span><span class="o">.</span><span class="n">SIGKILL</span><span class="p">)</span>
+</span><span data-line="372">        <span class="k">else</span><span class="p">:</span>  <span class="c1"># pragma: no cover - Windows</span>
+</span><span data-line="373">            <span class="n">proc</span><span class="o">.</span><span class="n">kill</span><span class="p">()</span>
+</span><span data-line="374">    <span class="k">except</span> <span class="p">(</span><span class="ne">ProcessLookupError</span><span class="p">,</span> <span class="ne">PermissionError</span><span class="p">):</span>
+</span><span data-line="375">        <span class="k">pass</span>
+</span><span data-line="376">
+</span><span data-line="377">
+</span><span data-line="378"><span class="k">def</span><span class="w"> </span><span class="nf">_end</span><span class="p">(</span><span class="n">proc</span><span class="p">:</span> <span class="n">subprocess</span><span class="o">.</span><span class="n">Popen</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="379">    <span class="n">_kill</span><span class="p">(</span><span class="n">proc</span><span class="p">)</span>
+</span><span data-line="380">    <span class="n">proc</span><span class="o">.</span><span class="n">wait</span><span class="p">()</span>
+</span><span data-line="381">
+</span><span data-line="382">
+<div class="viewcode-block" id="CaseResult">
+<a class="viewcode-back" href="../../_autosummary/opsward.triggers.html#opsward.triggers.CaseResult">[docs]</a>
+</span><span data-line="383"><span class="nd">@dataclass</span>
+</span><span data-line="384"><span class="k">class</span><span class="w"> </span><span class="nc">CaseResult</span><span class="p">:</span>
+</span><span data-line="385"><span class="w">    </span><span class="sd">"""The runs of one case: how many loaded the skill, how many did not, and the errors."""</span>
+</span><span data-line="386">
+</span><span data-line="387">    <span class="n">case</span><span class="p">:</span> <span class="n">TriggerCase</span>
+</span><span data-line="388">    <span class="n">loaded</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>
+</span><span data-line="389">    <span class="n">not_loaded</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>
+</span><span data-line="390">    <span class="n">errors</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">list</span><span class="p">)</span>
+</span><span data-line="391">
+</span><span data-line="392">    <span class="nd">@property</span>
+</span><span data-line="393">    <span class="k">def</span><span class="w"> </span><span class="nf">completed</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+</span><span data-line="394">        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">loaded</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">not_loaded</span>
+</span><span data-line="395">
+</span><span data-line="396">    <span class="nd">@property</span>
+</span><span data-line="397">    <span class="k">def</span><span class="w"> </span><span class="nf">passed</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+</span><span data-line="398"><span class="w">        </span><span class="sd">"""The runs that did what the case asks for."""</span>
+</span><span data-line="399">        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">loaded</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">case</span><span class="o">.</span><span class="n">should_load</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">not_loaded</span></div>
+
+</span><span data-line="400">
+</span><span data-line="401">
+<div class="viewcode-block" id="TriggerReport">
+<a class="viewcode-back" href="../../_autosummary/opsward.triggers.html#opsward.triggers.TriggerReport">[docs]</a>
+</span><span data-line="402"><span class="nd">@dataclass</span>
+</span><span data-line="403"><span class="k">class</span><span class="w"> </span><span class="nc">TriggerReport</span><span class="p">:</span>
+</span><span data-line="404"><span class="w">    </span><span class="sd">"""Every case's runs, counted per direction. A run whose session failed is left out of</span>
+</span><span data-line="405"><span class="sd">    the rates and listed: it says nothing about the skill's description."""</span>
+</span><span data-line="406">
+</span><span data-line="407">    <span class="n">skill</span><span class="p">:</span> <span class="nb">str</span>
+</span><span data-line="408">    <span class="n">runs</span><span class="p">:</span> <span class="nb">int</span>
+</span><span data-line="409">    <span class="n">results</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">CaseResult</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">list</span><span class="p">)</span>
+</span><span data-line="410">    <span class="n">models</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">()</span>
+</span><span data-line="411">    <span class="c1">#: how many skills the sessions were offered (the result depends on the neighbours), and</span>
+</span><span data-line="412">    <span class="c1">#: whether each was offered this one; ``None`` when no session said</span>
+</span><span data-line="413">    <span class="n">skills_listed</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span data-line="414">    <span class="n">was_listed</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span data-line="415">    <span class="c1">#: why the run ended before every case had its runs, if it did</span>
+</span><span data-line="416">    <span class="n">stopped</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span>
+</span><span data-line="417">
+</span><span data-line="418">    <span class="k">def</span><span class="w"> </span><span class="nf">_side</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">should_load</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">CaseResult</span><span class="p">]:</span>
+</span><span data-line="419">        <span class="k">return</span> <span class="p">[</span>
+</span><span data-line="420">            <span class="n">r</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">results</span> <span class="k">if</span> <span class="n">should_load</span> <span class="ow">in</span> <span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="n">r</span><span class="o">.</span><span class="n">case</span><span class="o">.</span><span class="n">should_load</span><span class="p">)</span>
+</span><span data-line="421">        <span class="p">]</span>
+</span><span data-line="422">
+</span><span data-line="423">    <span class="k">def</span><span class="w"> </span><span class="nf">passed</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">should_load</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+</span><span data-line="424">        <span class="k">return</span> <span class="nb">sum</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">passed</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_side</span><span class="p">(</span><span class="n">should_load</span><span class="p">))</span>
+</span><span data-line="425">
+</span><span data-line="426">    <span class="k">def</span><span class="w"> </span><span class="nf">completed</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">should_load</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+</span><span data-line="427">        <span class="k">return</span> <span class="nb">sum</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">completed</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_side</span><span class="p">(</span><span class="n">should_load</span><span class="p">))</span>
+</span><span data-line="428">
+</span><span data-line="429">    <span class="k">def</span><span class="w"> </span><span class="nf">errored</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+</span><span data-line="430">        <span class="k">return</span> <span class="nb">sum</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">errors</span><span class="p">)</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="p">)</span>
+</span><span data-line="431">
+<div class="viewcode-block" id="TriggerReport.rate">
+<a class="viewcode-back" href="../../_autosummary/opsward.triggers.html#opsward.triggers.TriggerReport.rate">[docs]</a>
+</span><span data-line="432">    <span class="k">def</span><span class="w"> </span><span class="nf">rate</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">should_load</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="433"><span class="w">        </span><span class="sd">"""Passed over completed runs of one direction (``None``: both), or ``None`` when no</span>
+</span><span data-line="434"><span class="sd">        run of it completed."""</span>
+</span><span data-line="435">        <span class="n">done</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">completed</span><span class="p">(</span><span class="n">should_load</span><span class="p">)</span>
+</span><span data-line="436">        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">passed</span><span class="p">(</span><span class="n">should_load</span><span class="p">)</span> <span class="o">/</span> <span class="n">done</span> <span class="k">if</span> <span class="n">done</span> <span class="k">else</span> <span class="kc">None</span></div>
+
+</span><span data-line="437">
+</span><span data-line="438">    <span class="k">def</span><span class="w"> </span><span class="nf">to_dict</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+</span><span data-line="439">        <span class="k">def</span><span class="w"> </span><span class="nf">side</span><span class="p">(</span><span class="n">should_load</span><span class="p">):</span>
+</span><span data-line="440">            <span class="k">return</span> <span class="p">{</span>
+</span><span data-line="441">                <span class="s2">"passed"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">passed</span><span class="p">(</span><span class="n">should_load</span><span class="p">),</span>
+</span><span data-line="442">                <span class="s2">"completed"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">completed</span><span class="p">(</span><span class="n">should_load</span><span class="p">),</span>
+</span><span data-line="443">                <span class="s2">"rate"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">rate</span><span class="p">(</span><span class="n">should_load</span><span class="p">),</span>
+</span><span data-line="444">            <span class="p">}</span>
+</span><span data-line="445">
+</span><span data-line="446">        <span class="k">return</span> <span class="p">{</span>
+</span><span data-line="447">            <span class="s2">"skill"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">skill</span><span class="p">,</span>
+</span><span data-line="448">            <span class="s2">"runs"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">runs</span><span class="p">,</span>
+</span><span data-line="449">            <span class="s2">"should_load"</span><span class="p">:</span> <span class="n">side</span><span class="p">(</span><span class="kc">True</span><span class="p">),</span>
+</span><span data-line="450">            <span class="s2">"should_not_load"</span><span class="p">:</span> <span class="n">side</span><span class="p">(</span><span class="kc">False</span><span class="p">),</span>
+</span><span data-line="451">            <span class="s2">"errored"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">errored</span><span class="p">(),</span>
+</span><span data-line="452">            <span class="s2">"stopped"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">stopped</span><span class="p">,</span>
+</span><span data-line="453">            <span class="s2">"models"</span><span class="p">:</span> <span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">models</span><span class="p">),</span>
+</span><span data-line="454">            <span class="s2">"skills_listed"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">skills_listed</span><span class="p">,</span>
+</span><span data-line="455">            <span class="s2">"was_listed"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">was_listed</span><span class="p">,</span>
+</span><span data-line="456">            <span class="s2">"cases"</span><span class="p">:</span> <span class="p">[</span>
+</span><span data-line="457">                <span class="p">{</span>
+</span><span data-line="458">                    <span class="o">**</span><span class="n">asdict</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">case</span><span class="p">),</span>
+</span><span data-line="459">                    <span class="s2">"loaded"</span><span class="p">:</span> <span class="n">r</span><span class="o">.</span><span class="n">loaded</span><span class="p">,</span>
+</span><span data-line="460">                    <span class="s2">"not_loaded"</span><span class="p">:</span> <span class="n">r</span><span class="o">.</span><span class="n">not_loaded</span><span class="p">,</span>
+</span><span data-line="461">                    <span class="s2">"passed"</span><span class="p">:</span> <span class="n">r</span><span class="o">.</span><span class="n">passed</span><span class="p">,</span>
+</span><span data-line="462">                    <span class="s2">"errors"</span><span class="p">:</span> <span class="n">r</span><span class="o">.</span><span class="n">errors</span><span class="p">,</span>
+</span><span data-line="463">                <span class="p">}</span>
+</span><span data-line="464">                <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">results</span>
+</span><span data-line="465">            <span class="p">],</span>
+</span><span data-line="466">        <span class="p">}</span>
+</span><span data-line="467">
+</span><span data-line="468">    <span class="k">def</span><span class="w"> </span><span class="fm">__str__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span data-line="469">        <span class="k">def</span><span class="w"> </span><span class="nf">side</span><span class="p">(</span><span class="n">should_load</span><span class="p">,</span> <span class="n">label</span><span class="p">):</span>
+</span><span data-line="470">            <span class="n">done</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">completed</span><span class="p">(</span><span class="n">should_load</span><span class="p">)</span>
+</span><span data-line="471">            <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_side</span><span class="p">(</span><span class="n">should_load</span><span class="p">):</span>
+</span><span data-line="472">                <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">label</span><span class="si">}</span><span class="s2">: no case"</span>
+</span><span data-line="473">            <span class="k">if</span> <span class="ow">not</span> <span class="n">done</span><span class="p">:</span>
+</span><span data-line="474">                <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">label</span><span class="si">}</span><span class="s2">: no run completed"</span>
+</span><span data-line="475">            <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">label</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">passed</span><span class="p">(</span><span class="n">should_load</span><span class="p">)</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">done</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">rate</span><span class="p">(</span><span class="n">should_load</span><span class="p">)</span><span class="si">:</span><span class="s2">.0%</span><span class="si">}</span><span class="s2">)"</span>
+</span><span data-line="476">
+</span><span data-line="477">        <span class="n">lines</span> <span class="o">=</span> <span class="p">[</span>
+</span><span data-line="478">            <span class="sa">f</span><span class="s2">"Trigger `</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">skill</span><span class="si">}</span><span class="s2">`: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="p">)</span><span class="si">}</span><span class="s2"> case(s) x </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">runs</span><span class="si">}</span><span class="s2"> run(s)"</span><span class="p">,</span>
+</span><span data-line="479">            <span class="sa">f</span><span class="s2">"  </span><span class="si">{</span><span class="n">side</span><span class="p">(</span><span class="kc">True</span><span class="p">,</span><span class="w"> </span><span class="s1">'loads when it should'</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+</span><span data-line="480">            <span class="sa">f</span><span class="s2">"  </span><span class="si">{</span><span class="n">side</span><span class="p">(</span><span class="kc">False</span><span class="p">,</span><span class="w"> </span><span class="s1">'stays unloaded when it should'</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+</span><span data-line="481">        <span class="p">]</span>
+</span><span data-line="482">        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">stopped</span><span class="p">:</span>
+</span><span data-line="483">            <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  STOPPED: </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">stopped</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span data-line="484">        <span class="k">elif</span> <span class="bp">self</span><span class="o">.</span><span class="n">was_listed</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">completed</span><span class="p">():</span>
+</span><span data-line="485">            <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  not known whether the sessions were offered `</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">skill</span><span class="si">}</span><span class="s2">`"</span><span class="p">)</span>
+</span><span data-line="486">        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">skills_listed</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="487">            <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  skills listed in the session: </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">skills_listed</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span data-line="488">        <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="p">:</span>
+</span><span data-line="489">            <span class="n">want</span> <span class="o">=</span> <span class="s2">"should load"</span> <span class="k">if</span> <span class="n">r</span><span class="o">.</span><span class="n">case</span><span class="o">.</span><span class="n">should_load</span> <span class="k">else</span> <span class="s2">"should not load"</span>
+</span><span data-line="490">            <span class="n">why</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"; </span><span class="si">{</span><span class="n">r</span><span class="o">.</span><span class="n">case</span><span class="o">.</span><span class="n">why</span><span class="si">}</span><span class="s2">"</span> <span class="k">if</span> <span class="n">r</span><span class="o">.</span><span class="n">case</span><span class="o">.</span><span class="n">why</span> <span class="k">else</span> <span class="s2">""</span>
+</span><span data-line="491">            <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+</span><span data-line="492">                <span class="sa">f</span><span class="s2">"  </span><span class="si">{</span><span class="n">r</span><span class="o">.</span><span class="n">case</span><span class="o">.</span><span class="n">id</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="n">want</span><span class="si">}{</span><span class="n">why</span><span class="si">}</span><span class="s2">): </span><span class="si">{</span><span class="n">r</span><span class="o">.</span><span class="n">passed</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">r</span><span class="o">.</span><span class="n">completed</span><span class="si">}</span><span class="s2"> as it should"</span>
+</span><span data-line="493">            <span class="p">)</span>
+</span><span data-line="494">            <span class="n">lines</span> <span class="o">+=</span> <span class="p">[</span><span class="sa">f</span><span class="s2">"    error: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">e</span> <span class="ow">in</span> <span class="n">r</span><span class="o">.</span><span class="n">errors</span><span class="p">]</span>
+</span><span data-line="495">        <span class="k">return</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">lines</span><span class="p">)</span></div>
+
+</span><span data-line="496">
+</span><span data-line="497">
+<div class="viewcode-block" id="run_triggers">
+<a class="viewcode-back" href="../../_autosummary/opsward.triggers.html#opsward.triggers.run_triggers">[docs]</a>
+</span><span data-line="498"><span class="k">def</span><span class="w"> </span><span class="nf">run_triggers</span><span class="p">(</span>
+</span><span data-line="499">    <span class="n">cases</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="n">TriggerCase</span><span class="p">],</span>
+</span><span data-line="500">    <span class="o">*</span><span class="p">,</span>
+</span><span data-line="501">    <span class="n">skill</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+</span><span data-line="502">    <span class="n">runner</span><span class="p">:</span> <span class="n">Runner</span><span class="p">,</span>
+</span><span data-line="503">    <span class="n">aliases</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">(),</span>
+</span><span data-line="504">    <span class="n">runs</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span><span class="p">,</span>
+</span><span data-line="505">    <span class="n">workers</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">DFLT_WORKERS</span><span class="p">,</span>
+</span><span data-line="506"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">TriggerReport</span><span class="p">:</span>
+</span><span data-line="507"><span class="w">    </span><span class="sd">"""Give every case to *runner* ``runs`` times (at most *workers* at once) and count.</span>
+</span><span data-line="508">
+</span><span data-line="509"><span class="sd">    *aliases* are the other names the skill answers to (its folder's, when its frontmatter</span>
+</span><span data-line="510"><span class="sd">    names it otherwise). A run that raises is recorded, never raised. A session that is not</span>
+</span><span data-line="511"><span class="sd">    offered the skill stops the run: the others would say as little and cost as much. An</span>
+</span><span data-line="512"><span class="sd">    interrupt ends the sessions under way (the runner's ``stop()``) before it is raised.</span>
+</span><span data-line="513">
+</span><span data-line="514"><span class="sd">    :raises ValueError: no case, a case :func:`load_trigger_cases` would refuse, or a count</span>
+</span><span data-line="515"><span class="sd">        below 1.</span>
+</span><span data-line="516"><span class="sd">    """</span>
+</span><span data-line="517">    <span class="n">cases</span><span class="p">,</span> <span class="n">names</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">cases</span><span class="p">),</span> <span class="p">[</span><span class="n">skill</span><span class="p">,</span> <span class="o">*</span><span class="n">aliases</span><span class="p">]</span>
+</span><span data-line="518">    <span class="k">if</span> <span class="ow">not</span> <span class="n">cases</span><span class="p">:</span>
+</span><span data-line="519">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"there is no trigger case to run"</span><span class="p">)</span>
+</span><span data-line="520">    <span class="k">if</span> <span class="n">runs</span> <span class="o">&lt;</span> <span class="mi">1</span> <span class="ow">or</span> <span class="n">workers</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">:</span>
+</span><span data-line="521">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"runs and workers must be at least 1"</span><span class="p">)</span>
+</span><span data-line="522">    <span class="n">_check</span><span class="p">(</span><span class="n">cases</span><span class="p">)</span>
+</span><span data-line="523">    <span class="n">absent</span> <span class="o">=</span> <span class="n">threading</span><span class="o">.</span><span class="n">Event</span><span class="p">()</span>
+</span><span data-line="524">
+</span><span data-line="525">    <span class="k">def</span><span class="w"> </span><span class="nf">attempt</span><span class="p">(</span><span class="n">case</span><span class="p">:</span> <span class="n">TriggerCase</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Observed</span> <span class="o">|</span> <span class="ne">Exception</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="526">        <span class="k">if</span> <span class="n">absent</span><span class="o">.</span><span class="n">is_set</span><span class="p">():</span>
+</span><span data-line="527">            <span class="k">return</span> <span class="kc">None</span>  <span class="c1"># not started</span>
+</span><span data-line="528">        <span class="k">try</span><span class="p">:</span>
+</span><span data-line="529">            <span class="k">return</span> <span class="n">runner</span><span class="p">(</span><span class="n">case</span><span class="p">,</span> <span class="n">names</span><span class="p">)</span>
+</span><span data-line="530">        <span class="k">except</span> <span class="n">NotOffered</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
+</span><span data-line="531">            <span class="n">absent</span><span class="o">.</span><span class="n">set</span><span class="p">()</span>
+</span><span data-line="532">            <span class="k">return</span> <span class="n">error</span>
+</span><span data-line="533">        <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
+</span><span data-line="534">            <span class="k">return</span> <span class="n">error</span>
+</span><span data-line="535">
+</span><span data-line="536">    <span class="n">stop</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">runner</span><span class="p">,</span> <span class="s2">"stop"</span><span class="p">,</span> <span class="k">lambda</span><span class="p">:</span> <span class="kc">None</span><span class="p">)</span>
+</span><span data-line="537">    <span class="k">with</span> <span class="n">ThreadPoolExecutor</span><span class="p">(</span><span class="n">max_workers</span><span class="o">=</span><span class="n">workers</span><span class="p">)</span> <span class="k">as</span> <span class="n">pool</span><span class="p">:</span>
+</span><span data-line="538">        <span class="k">try</span><span class="p">:</span>
+</span><span data-line="539">            <span class="n">futures</span> <span class="o">=</span> <span class="p">[</span><span class="n">pool</span><span class="o">.</span><span class="n">submit</span><span class="p">(</span><span class="n">attempt</span><span class="p">,</span> <span class="n">c</span><span class="p">)</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">cases</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">runs</span><span class="p">)]</span>
+</span><span data-line="540">            <span class="n">outcomes</span> <span class="o">=</span> <span class="p">[</span><span class="n">f</span><span class="o">.</span><span class="n">result</span><span class="p">()</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">futures</span><span class="p">]</span>
+</span><span data-line="541">        <span class="k">except</span> <span class="ne">BaseException</span><span class="p">:</span>
+</span><span data-line="542">            <span class="k">try</span><span class="p">:</span>
+</span><span data-line="543">                <span class="n">stop</span><span class="p">()</span>
+</span><span data-line="544">            <span class="k">except</span> <span class="ne">BaseException</span><span class="p">:</span>  <span class="c1"># a second interrupt: no session is left behind</span>
+</span><span data-line="545">                <span class="n">stop</span><span class="p">()</span>
+</span><span data-line="546">            <span class="n">pool</span><span class="o">.</span><span class="n">shutdown</span><span class="p">(</span><span class="n">wait</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">cancel_futures</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span data-line="547">            <span class="k">raise</span>
+</span><span data-line="548">    <span class="n">report</span> <span class="o">=</span> <span class="n">TriggerReport</span><span class="p">(</span><span class="n">skill</span><span class="p">,</span> <span class="n">runs</span><span class="p">)</span>
+</span><span data-line="549">    <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">case</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">cases</span><span class="p">):</span>
+</span><span data-line="550">        <span class="n">result</span> <span class="o">=</span> <span class="n">CaseResult</span><span class="p">(</span><span class="n">case</span><span class="p">)</span>
+</span><span data-line="551">        <span class="k">for</span> <span class="n">outcome</span> <span class="ow">in</span> <span class="n">outcomes</span><span class="p">[</span><span class="n">i</span> <span class="o">*</span> <span class="n">runs</span> <span class="p">:</span> <span class="p">(</span><span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span> <span class="o">*</span> <span class="n">runs</span><span class="p">]:</span>
+</span><span data-line="552">            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">outcome</span><span class="p">,</span> <span class="ne">Exception</span><span class="p">):</span>
+</span><span data-line="553">                <span class="n">result</span><span class="o">.</span><span class="n">errors</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">outcome</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">outcome</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span data-line="554">            <span class="k">elif</span> <span class="n">outcome</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">outcome</span><span class="o">.</span><span class="n">loaded</span><span class="p">:</span>
+</span><span data-line="555">                <span class="n">result</span><span class="o">.</span><span class="n">loaded</span> <span class="o">+=</span> <span class="mi">1</span>
+</span><span data-line="556">            <span class="k">elif</span> <span class="n">outcome</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="557">                <span class="n">result</span><span class="o">.</span><span class="n">not_loaded</span> <span class="o">+=</span> <span class="mi">1</span>
+</span><span data-line="558">        <span class="n">report</span><span class="o">.</span><span class="n">results</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">result</span><span class="p">)</span>
+</span><span data-line="559">    <span class="n">seen</span> <span class="o">=</span> <span class="p">[</span><span class="n">o</span> <span class="k">for</span> <span class="n">o</span> <span class="ow">in</span> <span class="n">outcomes</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">o</span><span class="p">,</span> <span class="p">(</span><span class="n">Observed</span><span class="p">,</span> <span class="n">NotOffered</span><span class="p">))]</span>
+</span><span data-line="560">    <span class="n">report</span><span class="o">.</span><span class="n">models</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="nb">sorted</span><span class="p">({</span><span class="n">o</span><span class="o">.</span><span class="n">model</span> <span class="k">for</span> <span class="n">o</span> <span class="ow">in</span> <span class="n">seen</span> <span class="k">if</span> <span class="n">o</span><span class="o">.</span><span class="n">model</span><span class="p">}))</span>
+</span><span data-line="561">    <span class="n">listings</span> <span class="o">=</span> <span class="p">[</span><span class="n">o</span><span class="o">.</span><span class="n">listed</span> <span class="k">for</span> <span class="n">o</span> <span class="ow">in</span> <span class="n">seen</span> <span class="k">if</span> <span class="n">o</span><span class="o">.</span><span class="n">listed</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">]</span>
+</span><span data-line="562">    <span class="k">if</span> <span class="n">listings</span><span class="p">:</span>
+</span><span data-line="563">        <span class="n">report</span><span class="o">.</span><span class="n">skills_listed</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="nb">map</span><span class="p">(</span><span class="nb">len</span><span class="p">,</span> <span class="n">listings</span><span class="p">))</span>
+</span><span data-line="564">        <span class="n">report</span><span class="o">.</span><span class="n">was_listed</span> <span class="o">=</span> <span class="ow">not</span> <span class="n">absent</span><span class="o">.</span><span class="n">is_set</span><span class="p">()</span>
+</span><span data-line="565">    <span class="k">if</span> <span class="n">absent</span><span class="o">.</span><span class="n">is_set</span><span class="p">():</span>
+</span><span data-line="566">        <span class="n">report</span><span class="o">.</span><span class="n">stopped</span> <span class="o">=</span> <span class="p">(</span>
+</span><span data-line="567">            <span class="sa">f</span><span class="s2">"a session was not offered `</span><span class="si">{</span><span class="n">skill</span><span class="si">}</span><span class="s2">` (not installed there, or switched off); "</span>
+</span><span data-line="568">            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">outcomes</span><span class="o">.</span><span class="n">count</span><span class="p">(</span><span class="kc">None</span><span class="p">)</span><span class="si">}</span><span class="s2"> run(s) not started"</span>
+</span><span data-line="569">        <span class="p">)</span>
+</span><span data-line="570">    <span class="k">return</span> <span class="n">report</span></div>
+
+</span><span data-line="571">
+</span><span data-line="572">
+<div class="viewcode-block" id="exam_line">
+<a class="viewcode-back" href="../../_autosummary/opsward.triggers.html#opsward.triggers.exam_line">[docs]</a>
+</span><span data-line="573"><span class="k">def</span><span class="w"> </span><span class="nf">exam_line</span><span class="p">(</span>
+</span><span data-line="574">    <span class="n">report</span><span class="p">:</span> <span class="n">TriggerReport</span><span class="p">,</span>
+</span><span data-line="575">    <span class="o">*</span><span class="p">,</span>
+</span><span data-line="576">    <span class="n">subject</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+</span><span data-line="577">    <span class="n">exam</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+</span><span data-line="578">    <span class="n">model</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+</span><span data-line="579">    <span class="n">subject_version</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="580">    <span class="n">when</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="581">    <span class="o">**</span><span class="n">extra</span><span class="p">,</span>
+</span><span data-line="582"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="583"><span class="w">    </span><span class="sd">"""One machine-readable result of a trigger run, in the fields of equerry's ``ExamLine``</span>
+</span><span data-line="584"><span class="sd">    (as :func:`opsward.evals.exam_line`): both directions together as the result, each on its</span>
+</span><span data-line="585"><span class="sd">    own under ``directions``. ``None`` when the run says nothing about the skill: a direction</span>
+</span><span data-line="586"><span class="sd">    that has cases completed no run, or a session was not offered the skill.</span>
+</span><span data-line="587">
+</span><span data-line="588"><span class="sd">    &gt;&gt;&gt; cases = [TriggerCase("t1", "a", True), TriggerCase("t2", "b", False)]</span>
+</span><span data-line="589"><span class="sd">    &gt;&gt;&gt; r = run_triggers(cases, skill="x", runner=lambda c, s: Observed(True, model="m"))</span>
+</span><span data-line="590"><span class="sd">    &gt;&gt;&gt; line = exam_line(r, subject="skill:x", exam="cases.json", when="2026-12-22")</span>
+</span><span data-line="591"><span class="sd">    &gt;&gt;&gt; line["kind"], line["pass"], line["total"], line["model"]</span>
+</span><span data-line="592"><span class="sd">    ('trigger', 1, 2, 'm')</span>
+</span><span data-line="593"><span class="sd">    &gt;&gt;&gt; line["directions"]</span>
+</span><span data-line="594"><span class="sd">    {'should_load': {'pass': 1, 'total': 1}, 'should_not_load': {'pass': 0, 'total': 1}}</span>
+</span><span data-line="595"><span class="sd">    """</span>
+</span><span data-line="596">    <span class="n">sides</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"should_load"</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span> <span class="s2">"should_not_load"</span><span class="p">:</span> <span class="kc">False</span><span class="p">}</span>
+</span><span data-line="597">    <span class="n">asked</span> <span class="o">=</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">v</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">sides</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">report</span><span class="o">.</span><span class="n">_side</span><span class="p">(</span><span class="n">v</span><span class="p">)}</span>
+</span><span data-line="598">    <span class="k">if</span> <span class="n">report</span><span class="o">.</span><span class="n">was_listed</span> <span class="ow">is</span> <span class="kc">False</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">all</span><span class="p">(</span>
+</span><span data-line="599">        <span class="n">report</span><span class="o">.</span><span class="n">completed</span><span class="p">(</span><span class="n">side</span><span class="p">)</span> <span class="k">for</span> <span class="n">side</span> <span class="ow">in</span> <span class="n">asked</span><span class="o">.</span><span class="n">values</span><span class="p">()</span>
+</span><span data-line="600">    <span class="p">):</span>
+</span><span data-line="601">        <span class="k">return</span> <span class="kc">None</span>
+</span><span data-line="602">    <span class="kn">import</span><span class="w"> </span><span class="nn">datetime</span>
+</span><span data-line="603">
+</span><span data-line="604">    <span class="n">line</span> <span class="o">=</span> <span class="p">{</span>
+</span><span data-line="605">        <span class="s2">"when"</span><span class="p">:</span> <span class="n">when</span>
+</span><span data-line="606">        <span class="ow">or</span> <span class="n">datetime</span><span class="o">.</span><span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">(</span><span class="n">datetime</span><span class="o">.</span><span class="n">timezone</span><span class="o">.</span><span class="n">utc</span><span class="p">)</span><span class="o">.</span><span class="n">isoformat</span><span class="p">(</span><span class="n">timespec</span><span class="o">=</span><span class="s2">"seconds"</span><span class="p">),</span>
+</span><span data-line="607">        <span class="s2">"subject"</span><span class="p">:</span> <span class="n">subject</span><span class="p">,</span>
+</span><span data-line="608">        <span class="s2">"exam"</span><span class="p">:</span> <span class="n">exam</span><span class="p">,</span>
+</span><span data-line="609">        <span class="s2">"kind"</span><span class="p">:</span> <span class="s2">"trigger"</span><span class="p">,</span>
+</span><span data-line="610">        <span class="s2">"status"</span><span class="p">:</span> <span class="s2">"run"</span><span class="p">,</span>
+</span><span data-line="611">        <span class="s2">"pass"</span><span class="p">:</span> <span class="n">report</span><span class="o">.</span><span class="n">passed</span><span class="p">(),</span>
+</span><span data-line="612">        <span class="s2">"total"</span><span class="p">:</span> <span class="n">report</span><span class="o">.</span><span class="n">completed</span><span class="p">(),</span>
+</span><span data-line="613">        <span class="s2">"cases"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">report</span><span class="o">.</span><span class="n">results</span><span class="p">),</span>
+</span><span data-line="614">        <span class="s2">"trials"</span><span class="p">:</span> <span class="n">report</span><span class="o">.</span><span class="n">runs</span><span class="p">,</span>
+</span><span data-line="615">        <span class="s2">"model"</span><span class="p">:</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">report</span><span class="o">.</span><span class="n">models</span><span class="p">)</span> <span class="ow">or</span> <span class="n">model</span> <span class="ow">or</span> <span class="s2">"unknown"</span><span class="p">,</span>
+</span><span data-line="616">        <span class="s2">"directions"</span><span class="p">:</span> <span class="p">{</span>
+</span><span data-line="617">            <span class="n">k</span><span class="p">:</span> <span class="p">{</span><span class="s2">"pass"</span><span class="p">:</span> <span class="n">report</span><span class="o">.</span><span class="n">passed</span><span class="p">(</span><span class="n">v</span><span class="p">),</span> <span class="s2">"total"</span><span class="p">:</span> <span class="n">report</span><span class="o">.</span><span class="n">completed</span><span class="p">(</span><span class="n">v</span><span class="p">)}</span>
+</span><span data-line="618">            <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">asked</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+</span><span data-line="619">        <span class="p">},</span>
+</span><span data-line="620">        <span class="s2">"graders"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"program"</span><span class="p">],</span>
+</span><span data-line="621">        <span class="s2">"cost"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"sessions"</span><span class="p">:</span> <span class="n">report</span><span class="o">.</span><span class="n">runs</span> <span class="o">*</span> <span class="nb">len</span><span class="p">(</span><span class="n">report</span><span class="o">.</span><span class="n">results</span><span class="p">)},</span>
+</span><span data-line="622">        <span class="s2">"run_by"</span><span class="p">:</span> <span class="s2">"opsward eval --trigger"</span><span class="p">,</span>
+</span><span data-line="623">    <span class="p">}</span>
+</span><span data-line="624">    <span class="k">if</span> <span class="n">report</span><span class="o">.</span><span class="n">skills_listed</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="625">        <span class="n">line</span><span class="p">[</span><span class="s2">"skills_listed"</span><span class="p">]</span> <span class="o">=</span> <span class="n">report</span><span class="o">.</span><span class="n">skills_listed</span>
+</span><span data-line="626">    <span class="k">if</span> <span class="n">report</span><span class="o">.</span><span class="n">errored</span><span class="p">():</span>
+</span><span data-line="627">        <span class="n">line</span><span class="p">[</span><span class="s2">"errored"</span><span class="p">]</span> <span class="o">=</span> <span class="n">report</span><span class="o">.</span><span class="n">errored</span><span class="p">()</span>
+</span><span data-line="628">    <span class="k">if</span> <span class="n">subject_version</span><span class="p">:</span>
+</span><span data-line="629">        <span class="n">line</span><span class="p">[</span><span class="s2">"subject_version"</span><span class="p">]</span> <span class="o">=</span> <span class="n">subject_version</span>
+</span><span data-line="630">    <span class="n">line</span><span class="o">.</span><span class="n">update</span><span class="p">({</span><span class="n">k</span><span class="p">:</span> <span class="n">v</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">extra</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">v</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">})</span>
+</span><span data-line="631">    <span class="k">return</span> <span class="n">line</span></div>
+
+</span></pre></div>
+        </article><button class="back-to-top" type="button">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+  </svg>
+  <span>Back to top</span>
+</button><div class="navigation flex print:hidden"></div></div>
+    </div>
+  </main>
+</div>
+<footer class="sy-foot">
+  <div class="sy-foot-inner sy-container mx-auto">
+    <div class="sy-foot-reserved md:flex justify-between items-center">
+      <div class="sy-foot-copyright">
+  <p>
+    Made with
+    
+    <a href="https://shibuya.lepture.com">Shibuya theme</a>.
+  </p>
+</div>
+      <div class="sy-foot-socials">
+  <a href="https://github.com/addaix/opsward" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
+    </div>
+  </div>
+</footer>
+      <script src="../../_static/documentation_options.js?v=71e49b4d"></script>
+      <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../../_static/copybutton.js?v=fd10adb8"></script>
+      <script src="../../_static/shibuya.js?v=50760d75"></script>
+      <script type="module">import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11.12.1/dist/mermaid.esm.min.mjs";
+
+
+
+
+
+const initStyles = () => {
+    const defaultStyle = document.createElement('style');
+    defaultStyle.textContent = "pre.mermaid {\n    /* Same as .mermaid-container > pre */\n    display: block;\n    width: 100%;\n}\n\npre.mermaid > svg {\n    /* Same as .mermaid-container > pre > svg */\n    height: 500px;\n    width: 100%;\n    max-width: 100% !important;\n}";
+    document.head.appendChild(defaultStyle);
+
+    const fullscreenStyle = document.createElement('style');
+    fullscreenStyle.textContent = ".mermaid-container {\n    position: relative;\n    display: flex;\n    flex-direction: row;\n    width: 100%;\n}\n\n.mermaid-container > pre {\n    display: block;\n    width: 100%;\n}\n\n.mermaid-container > pre > svg {\n    height: 500px;\n    width: 100%;\n    max-width: 100% !important;\n}\n\n.mermaid-fullscreen-btn {\n    position: absolute;\n    width: 28px;\n    height: 28px;\n    background: rgba(255, 255, 255, 0.95);\n    border: 1px solid rgba(0, 0, 0, 0.3);\n    border-radius: 4px;\n    cursor: pointer;\n    display: flex;\n    align-items: center;\n    justify-content: center;\n    transition: all 0.2s;\n    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);\n    font-size: 14px;\n    line-height: 1;\n    padding: 0;\n    color: #333;\n}\n\n.mermaid-fullscreen-btn:hover {\n    opacity: 100% !important;\n    background: rgba(255, 255, 255, 1);\n    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);\n    transform: scale(1.1);\n}\n\n.mermaid-fullscreen-btn.dark-theme {\n    background: rgba(50, 50, 50, 0.95);\n    border: 1px solid rgba(255, 255, 255, 0.3);\n    color: #e0e0e0;\n}\n\n.mermaid-fullscreen-btn.dark-theme:hover {\n    background: rgba(60, 60, 60, 1);\n    box-shadow: 0 3px 10px rgba(255, 255, 255, 0.2);\n}\n\n.mermaid-fullscreen-modal {\n    display: none;\n    position: fixed !important;\n    top: 0 !important;\n    left: 0 !important;\n    width: 95vw;\n    height: 100vh;\n    background: rgba(255, 255, 255, 0.98);\n    z-index: 9999;\n    padding: 20px;\n    overflow: auto;\n}\n\n.mermaid-fullscreen-modal.dark-theme {\n    background: rgba(0, 0, 0, 0.98);\n}\n\n.mermaid-fullscreen-modal.active {\n    display: flex;\n    align-items: center;\n    justify-content: center;\n}\n\n.mermaid-container-fullscreen {\n    position: relative;\n    width: 95vw;\n    height: 90vh;\n    max-width: 95vw;\n    max-height: 90vh;\n    background: white;\n    border-radius: 8px;\n    padding: 20px;\n    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);\n    overflow: auto;\n    display: flex;\n    align-items: center;\n    justify-content: center;\n}\n\n.mermaid-container-fullscreen.dark-theme {\n    background: #1a1a1a;\n    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.8);\n}\n\n.mermaid-container-fullscreen pre.mermaid {\n    width: 100%;\n    height: 100%;\n    display: flex;\n    align-items: center;\n    justify-content: center;\n}\n\n.mermaid-container-fullscreen .mermaid svg {\n    height: 100% !important;\n    width: 100% !important;\n    cursor: grab;\n}\n\n.mermaid-fullscreen-close {\n    position: fixed !important;\n    top: 20px !important;\n    right: 20px !important;\n    width: 40px;\n    height: 40px;\n    background: rgba(255, 255, 255, 0.95);\n    border: 1px solid rgba(0, 0, 0, 0.2);\n    border-radius: 50%;\n    cursor: pointer;\n    z-index: 10000;\n    display: flex;\n    align-items: center;\n    justify-content: center;\n    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);\n    transition: all 0.2s;\n    font-size: 24px;\n    line-height: 1;\n    color: #333;\n}\n\n.mermaid-fullscreen-close:hover {\n    background: white;\n    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);\n    transform: scale(1.1);\n}\n\n.mermaid-fullscreen-close.dark-theme {\n    background: rgba(50, 50, 50, 0.95);\n    border: 1px solid rgba(255, 255, 255, 0.2);\n    color: #e0e0e0;\n}\n\n.mermaid-fullscreen-close.dark-theme:hover {\n    background: rgba(60, 60, 60, 1);\n    box-shadow: 0 6px 16px rgba(255, 255, 255, 0.2);\n}\n\n.mermaid-fullscreen-modal .mermaid-fullscreen-btn {\n    display: none !important;\n}";
+    document.head.appendChild(fullscreenStyle);
+}
+
+// Detect if page has dark background
+const isDarkTheme = () => {
+    // We use a set of heuristics:
+    // 1. Check for common dark mode classes or attributes
+    // 2. Check computed background color brightness
+    if (document.documentElement.classList.contains('dark') ||
+        document.documentElement.getAttribute('data-theme') === 'dark' ||
+        document.body.classList.contains('dark') ||
+        document.body.getAttribute('data-theme') === 'dark') {
+        // console.log("Dark theme detected via class/attribute");
+        return true;
+    }
+    if (document.documentElement.classList.contains('light') ||
+        document.documentElement.getAttribute('data-theme') === 'light' ||
+        document.body.classList.contains('light') ||
+        document.body.getAttribute('data-theme') === 'light') {
+        // console.log("Light theme detected via class/attribute");
+        return false;
+    }
+    if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+        // console.log("Dark theme detected via prefers-color-scheme");
+        return true;
+    }
+    const bgColor = window.getComputedStyle(document.body).backgroundColor;
+    const match = bgColor.match(/rgb\((\d+),\s*(\d+),\s*(\d+)/);
+    if (match) {
+        const r = parseInt(match[1]);
+        const g = parseInt(match[2]);
+        const b = parseInt(match[3]);
+        const brightness = (r * 299 + g * 587 + b * 114) / 1000;
+        // console.log("Background color brightness:", brightness);
+        return brightness < 128;
+    }
+    // console.log("No dark or light theme detected, defaulting to light theme");
+    return false;
+};
+
+let darkTheme = isDarkTheme();
+let modal = null;
+let modalContent = null;
+let previousScrollOffset = [window.scrollX, window.scrollY];
+let _lazyObserver = null;
+let _renderQueue = Promise.resolve();
+let closeModal = () => {};
+
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && modal?.classList.contains('active')) {
+        closeModal();
+    }
+});
+
+// Apply d3 zoom to each SVG. Idempotent: an SVG already wrapped is skipped,
+// so this is safe to call both for the initial batch and for diagrams that
+// render lazily once they become visible.
+const addZoomToSvgs = (svgs) => {
+    svgs.each(function() {
+        if (this.getAttribute('data-zoom-applied') === 'true') return;
+        var svg = d3.select(this);
+        svg.html("<g class='wrapper'>" + svg.html() + "</g>");
+        var inner = svg.select("g");
+        var zoom = d3.zoom().on("zoom", function(event) {
+            inner.attr("transform", event.transform);
+        });
+        svg.call(zoom);
+        this.setAttribute('data-zoom-applied', 'true');
+    });
+};
+
+const runMermaid = async (rerun) => {
+    console.log("Running mermaid diagrams, rerun =", rerun);
+    // clear all existing mermaid charts
+    let all_mermaids = document.querySelectorAll(".mermaid");
+
+    if (rerun) {
+        // Disconnect any previous lazy rendering observer
+        if (_lazyObserver) {
+            _lazyObserver.disconnect();
+            _lazyObserver = null;
+        }
+
+        all_mermaids.forEach((el) => {
+            el.removeAttribute('data-mermaid-deferred');
+            el.removeAttribute('data-mermaid-render-failed');
+            if(!el.hasAttribute("data-original-code")) {
+                // store original code
+                // console.log(`Storing original code for first run: `, el.innerHTML);
+                el.setAttribute('data-original-code', el.innerHTML);
+            }
+            if(el.getAttribute("data-processed") === "true") {
+                // remove and restore original
+                el.removeAttribute("data-processed");
+                // console.log(`Restoring original code for re-run: `, el.getAttribute('data-original-code'));
+                el.innerHTML = el.getAttribute('data-original-code');
+            } else {
+                // store original code
+                // console.log(`Storing original code for re-run: `, el.innerHTML);
+                el.setAttribute('data-original-code', el.innerHTML);
+            }
+        });
+
+        // Separate visible and hidden elements. Mermaid's layout engine measures
+        // text dimensions via the DOM, which fails for elements hidden by a parent
+        // (e.g., Reveal.js non-active slides, sphinx-design unopened tabs),
+        // producing broken SVGs. Render visible elements now, defer hidden ones.
+        const visible = [];
+        const hidden = [];
+        all_mermaids.forEach((el) => {
+            // offsetParent is null for display:none ancestors.
+            // getClientRects().length > 0 catches position:fixed elements
+            // (which also have null offsetParent but are still visible).
+            if (el.offsetParent !== null || el.getClientRects().length > 0) {
+                visible.push(el);
+            } else {
+                hidden.push(el);
+                el.setAttribute('data-mermaid-deferred', 'true');
+            }
+        });
+
+        if (visible.length > 0) {
+            try {
+                await mermaid.run({ nodes: visible });
+            } catch (e) {
+                console.error("Mermaid rendering failed:", e);
+            }
+        }
+
+        // Lazily render hidden elements when they become visible.
+        // Uses a promise chain (_renderQueue) to serialize rendering,
+        // since IntersectionObserver may report multiple entries at once
+        // and mermaid.run() is not safe to call concurrently.
+        if (hidden.length > 0) {
+            if (typeof IntersectionObserver === 'undefined') {
+                console.warn("IntersectionObserver not available; hidden mermaid diagrams will not render.");
+            } else {
+                _renderQueue = Promise.resolve();
+                _lazyObserver = new IntersectionObserver((entries) => {
+                    for (const entry of entries) {
+                        if (entry.isIntersecting && entry.target.getAttribute("data-processed") !== "true") {
+                            _lazyObserver.unobserve(entry.target);
+                            const el = entry.target;
+                            _renderQueue = _renderQueue.then(async () => {
+                                try {
+                                    await mermaid.run({ nodes: [el] });
+                                    el.removeAttribute('data-mermaid-deferred');
+                                    // Apply zoom to the now-rendered diagram, matching
+                                    // the decoration visible diagrams receive.
+                                    if (false) {
+                                        addZoomToSvgs(d3.selectAll("").select(function() {
+                                            return this.querySelector("svg");
+                                        }));
+                                    }
+                                } catch (e) {
+                                    console.error("Mermaid deferred rendering failed:", e);
+                                    el.removeAttribute('data-mermaid-deferred');
+                                    el.setAttribute('data-mermaid-render-failed', 'true');
+                                }
+                            });
+                        }
+                    }
+                });
+                hidden.forEach((el) => _lazyObserver.observe(el));
+            }
+        }
+    }
+
+    all_mermaids = document.querySelectorAll(".mermaid");
+    // Exclude deferred (hidden) and render-failed elements from completion checks
+    const mermaids_active = document.querySelectorAll(".mermaid:not([data-mermaid-deferred]):not([data-mermaid-render-failed])");
+    const mermaids_processed = document.querySelectorAll(".mermaid:not([data-mermaid-deferred]):not([data-mermaid-render-failed])[data-processed='true']");
+
+    if (false) {
+        const mermaids_to_add_zoom = 0 === -1 ? mermaids_active.length : 0;
+        if(mermaids_to_add_zoom > 0) {
+            var svgs = d3.selectAll("").select(function() {
+                return this.querySelector("svg");
+            });
+            // Wait until every active (visible) diagram has rendered. Deferred
+            // diagrams are excluded, so a fixed d3_node_count that counts a
+            // hidden diagram no longer loops forever waiting for its SVG.
+            if(mermaids_active.length !== mermaids_processed.length) {
+                setTimeout(() => runMermaid(false), 200);
+                return;
+            }
+            addZoomToSvgs(svgs);
+        }
+    } else if(mermaids_active.length !== mermaids_processed.length) {
+        // Wait for mermaid to process all diagrams
+        setTimeout(() => runMermaid(false), 200);
+        return;
+    }
+
+    // Stop here if not adding fullscreen capability
+    if (!true) return;
+
+    if (modal !== null ) {
+        // Destroy existing modal
+        modal.remove();
+        modal = null;
+        modalContent = null;
+    }
+
+    modal = document.createElement('div');
+    modal.className = 'mermaid-fullscreen-modal' + (darkTheme ? ' dark-theme' : '');
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-modal', 'true');
+    modal.setAttribute('aria-label', 'Fullscreen diagram viewer');
+    modal.innerHTML = `
+        <button class="mermaid-fullscreen-close${darkTheme ? ' dark-theme' : ''}" aria-label="Close fullscreen">✕</button>
+        <div class="mermaid-container-fullscreen${darkTheme ? ' dark-theme' : ''}"></div>
+    `;
+    document.body.appendChild(modal);
+
+    modalContent = modal.querySelector('.mermaid-container-fullscreen');
+    const closeBtn = modal.querySelector('.mermaid-fullscreen-close');
+
+    closeModal = () => {
+        modal.classList.remove('active');
+        modalContent.innerHTML = '';
+        document.body.style.overflow = ''
+        window.scrollTo({left: previousScrollOffset[0], top: previousScrollOffset[1], behavior: 'instant'});
+    };
+
+    closeBtn.addEventListener('click', closeModal);
+    modal.addEventListener('click', (e) => {
+        if (e.target === modal) closeModal();
+    });
+    document.querySelectorAll('.mermaid').forEach((mermaidDiv) => {
+        if (mermaidDiv.parentNode.classList.contains('mermaid-container') ||
+            mermaidDiv.closest('.mermaid-fullscreen-modal')) {
+            // Already processed, adjust button class if needed
+            const existingBtn = mermaidDiv.parentNode.querySelector('.mermaid-fullscreen-btn');
+            if (existingBtn) {
+                existingBtn.className = 'mermaid-fullscreen-btn' + (darkTheme ? ' dark-theme' : '');
+            }
+            return;
+        }
+
+        const container = document.createElement('div');
+        container.className = 'mermaid-container';
+        mermaidDiv.parentNode.insertBefore(container, mermaidDiv);
+        container.appendChild(mermaidDiv);
+
+        const fullscreenBtn = document.createElement('button');
+        fullscreenBtn.className = 'mermaid-fullscreen-btn' + (darkTheme ? ' dark-theme' : '');
+        fullscreenBtn.setAttribute('aria-label', 'View diagram in fullscreen');
+        fullscreenBtn.textContent = "\u26f6";
+        fullscreenBtn.style.opacity = "50%";
+
+        // Calculate dynamic position based on diagram's margin and padding
+        const diagramStyle = window.getComputedStyle(mermaidDiv);
+        const marginTop = parseFloat(diagramStyle.marginTop) || 0;
+        const marginRight = parseFloat(diagramStyle.marginRight) || 0;
+        const paddingTop = parseFloat(diagramStyle.paddingTop) || 0;
+        const paddingRight = parseFloat(diagramStyle.paddingRight) || 0;
+        fullscreenBtn.style.top = `${marginTop + paddingTop + 4}px`;
+        fullscreenBtn.style.right = `${marginRight + paddingRight + 4}px`;
+
+        fullscreenBtn.addEventListener('click', () => {
+            previousScrollOffset = [window.scrollX, window.scrollY];
+            const clone = mermaidDiv.cloneNode(true);
+            modalContent.innerHTML = '';
+            modalContent.appendChild(clone);
+
+            const svg = clone.querySelector('svg');
+            if (svg) {
+                svg.removeAttribute('width');
+                svg.removeAttribute('height');
+                svg.style.width = '100%';
+                svg.style.height = 'auto';
+                svg.style.maxWidth = '100%';
+                svg.style.display = 'block';
+
+                if (false) {
+                    setTimeout(() => {
+                        const g = svg.querySelector('g');
+                        if (g) {
+                            var svgD3 = d3.select(svg);
+                            svgD3.html("<g class='wrapper'>" + svgD3.html() + "</g>");
+                            var inner = svgD3.select("g");
+                            var zoom = d3.zoom().on("zoom", function(event) {
+                                inner.attr("transform", event.transform);
+                            });
+                            svgD3.call(zoom);
+                        }
+                    }, 100);
+                }
+            }
+
+            modal.classList.add('active');
+            document.body.style.overflow = 'hidden';
+        });
+        container.appendChild(fullscreenBtn);
+    });
+};
+
+
+
+const load = async () => {
+    initStyles();
+
+
+    await runMermaid(true);
+
+    const reRunIfThemeChanges = async () => {
+        const newDarkTheme = isDarkTheme();
+        if (newDarkTheme !== darkTheme) {
+            darkTheme = newDarkTheme;
+            console.log("Theme change detected, re-running mermaid with", darkTheme ? "dark" : "default", "theme");
+            await mermaid.initialize(
+                {...{"startOnLoad": false},
+                ...{ darkMode: darkTheme, theme: darkTheme ? "dark" : "default" },
+                }
+            );
+            await runMermaid(true);
+        }
+    };
+
+    // Update theme classes when theme changes
+    const themeObserver = new MutationObserver(reRunIfThemeChanges);
+    themeObserver.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['class', 'style', 'data-theme']
+    });
+    themeObserver.observe(document.body, {
+        attributes: true,
+        attributeFilter: ['class', 'style', 'data-theme']
+    });
+};
+
+
+
+
+
+console.log("Initializing mermaid with", darkTheme ? "dark" : "default", "theme");
+mermaid.initialize(
+    {...{"startOnLoad": false},
+    ...{ darkMode: darkTheme, theme: darkTheme ? "dark" : "default" },
+    }
+);
+
+window.addEventListener("load", load);
+window.runMermaid = runMermaid;</script></body>
+</html>

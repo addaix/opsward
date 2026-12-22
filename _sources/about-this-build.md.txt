@@ -5,19 +5,17 @@ orphan: true
 
 # About this build
 
-This documentation was built on **2026-12-22 06:17 UTC** from commit <a href="https://github.com/addaix/opsward/commit/d7a38f2ed3bbeb663ccffc81d50b1187601878e6"><code>d7a38f2</code></a> on branch <code>main</code>, for **opsward 0.0.74** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-22 07:18 UTC** from commit <a href="https://github.com/addaix/opsward/commit/cd4087eec298c0d55d85587eed9c51b883714f90"><code>cd4087e</code></a> on branch <code>main</code>, for **opsward 0.0.75** (from <code>pyproject.toml</code>).
 
-:::{warning}
-The documentation and the package may be misaligned:
-
-- The documented version (0.0.74) is behind the latest release on PyPI (0.0.75): `pip install opsward` gives newer code than these docs describe.
+:::{note}
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 :::
 
 ## Source
 
 | | |
 |---|---|
-| Commit | <a href="https://github.com/addaix/opsward/commit/d7a38f2ed3bbeb663ccffc81d50b1187601878e6"><code>d7a38f2ed3bbeb663ccffc81d50b1187601878e6</code></a> |
+| Commit | <a href="https://github.com/addaix/opsward/commit/cd4087eec298c0d55d85587eed9c51b883714f90"><code>cd4087eec298c0d55d85587eed9c51b883714f90</code></a> |
 | Branch | <code>main</code> |
 | Tags at this commit | none |
 | Working tree | clean |
@@ -28,9 +26,9 @@ The documentation and the package may be misaligned:
 | | |
 |---|---|
 | Repository | <code>addaix/opsward</code> |
-| Run | <a href="https://github.com/addaix/opsward/actions/runs/50988385994">50988385994</a> |
+| Run | <a href="https://github.com/addaix/opsward/actions/runs/50998270461">50998270461</a> |
 | Ref | <code>refs/heads/main</code> |
-| Event commit | <code>d7a38f2ed3bbeb663ccffc81d50b1187601878e6</code> (in the history of the built commit) |
+| Event commit | <code>cd4087eec298c0d55d85587eed9c51b883714f90</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -55,13 +53,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/opsward/0.0.75/">0.0.75</a>, newer than the documented version (0.0.74).
+Latest release: <a href="https://pypi.org/project/opsward/0.0.75/">0.0.75</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/opsward && cd opsward
-git checkout d7a38f2ed3bbeb663ccffc81d50b1187601878e6
+git checkout cd4087eec298c0d55d85587eed9c51b883714f90
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

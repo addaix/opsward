@@ -1,0 +1,40 @@
+opsward.triggers
+================
+
+.. automodule:: opsward.triggers
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      READ_ONLY_TOOLS
+      PARENT_SESSION_VARS
+      Runner
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      claude_runner
+      exam_line
+      load_trigger_cases
+      observe
+      run_triggers
+      skill_loaded
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      CaseResult
+      Observed
+      TriggerCase
+      TriggerReport
+   
+   .. rubric:: Exceptions
+
+   .. autosummary::
+   
+      NotOffered
+   
