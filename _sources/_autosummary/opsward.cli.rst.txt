@@ -28,6 +28,7 @@ opsward.cli
       proposals_add
       proposals_decide
       proposals_ls
+      reach
       recommend
       roster
       rules

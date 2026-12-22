@@ -1,32 +1,32 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-22T05:51:32Z",
+  "built_at": "2026-12-22T06:17:09Z",
   "package": {
     "name": "opsward",
-    "version": "0.0.73",
+    "version": "0.0.74",
     "display_name": "opsward",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "758802444e84696283e0a28600bb26f8f4f56a74",
-    "short_commit": "7588024",
+    "commit": "d7a38f2ed3bbeb663ccffc81d50b1187601878e6",
+    "short_commit": "d7a38f2",
     "branch": "main",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/addaix/opsward",
-    "commit_url": "https://github.com/addaix/opsward/commit/758802444e84696283e0a28600bb26f8f4f56a74",
+    "commit_url": "https://github.com/addaix/opsward/commit/d7a38f2ed3bbeb663ccffc81d50b1187601878e6",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "addaix/opsward",
-    "sha": "758802444e84696283e0a28600bb26f8f4f56a74",
+    "sha": "d7a38f2ed3bbeb663ccffc81d50b1187601878e6",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "50984378523",
-    "run_url": "https://github.com/addaix/opsward/actions/runs/50984378523",
+    "run_id": "50988385994",
+    "run_url": "https://github.com/addaix/opsward/actions/runs/50988385994",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -55,19 +55,21 @@
     "docs_dir": "docsrc"
   },
   "site": {
-    "modules_documented": 30,
-    "objects_documented": 333
+    "modules_documented": 31,
+    "objects_documented": 346
   },
   "pypi": {
     "checked": true,
-    "latest": "0.0.73",
-    "relation": "same",
+    "latest": "0.0.75",
+    "relation": "behind",
     "error": null
   },
-  "reproduce": "git clone https://github.com/addaix/opsward && cd opsward\ngit checkout 758802444e84696283e0a28600bb26f8f4f56a74\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/addaix/opsward && cd opsward\ngit checkout d7a38f2ed3bbeb663ccffc81d50b1187601878e6\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
-    "aligned": true,
-    "notes": []
+    "aligned": false,
+    "notes": [
+      "The documented version (0.0.74) is behind the latest release on PyPI (0.0.75): `pip install opsward` gives newer code than these docs describe."
+    ]
   }
 }

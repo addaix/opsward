@@ -85,6 +85,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l3"><a class="reference internal" href="opsward.memory_audit.html">opsward.memory_audit</a></li>
 <li class="toctree-l3"><a class="reference internal" href="opsward.portability.html">opsward.portability</a></li>
 <li class="toctree-l3"><a class="reference internal" href="opsward.publication.html">opsward.publication</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.reach.html">opsward.reach</a></li>
 <li class="toctree-l3"><a class="reference internal" href="opsward.recommend.html">opsward.recommend</a></li>
 <li class="toctree-l3"><a class="reference internal" href="opsward.roster.html">opsward.roster</a></li>
 <li class="toctree-l3"><a class="reference internal" href="opsward.scan.html">opsward.scan</a></li>
@@ -134,6 +135,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#opsward.cli.proposals_add"><code class="docutils literal notranslate"><span class="pre">proposals_add()</span></code></a></li>
 <li><a class="reference internal" href="#opsward.cli.proposals_decide"><code class="docutils literal notranslate"><span class="pre">proposals_decide()</span></code></a></li>
 <li><a class="reference internal" href="#opsward.cli.proposals_ls"><code class="docutils literal notranslate"><span class="pre">proposals_ls()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.cli.reach"><code class="docutils literal notranslate"><span class="pre">reach()</span></code></a></li>
 <li><a class="reference internal" href="#opsward.cli.recommend"><code class="docutils literal notranslate"><span class="pre">recommend()</span></code></a></li>
 <li><a class="reference internal" href="#opsward.cli.roster"><code class="docutils literal notranslate"><span class="pre">roster()</span></code></a></li>
 <li><a class="reference internal" href="#opsward.cli.rules"><code class="docutils literal notranslate"><span class="pre">rules()</span></code></a></li>
@@ -245,22 +247,25 @@ data-aria-dark="Switch to auto color mode">
 <tr class="row-even"><td><p><a class="reference internal" href="#opsward.cli.proposals_ls" title="opsward.cli.proposals_ls"><code class="xref py py-obj docutils literal notranslate"><span class="pre">proposals_ls</span></code></a>(*[, all, store, settings, format])</p></td>
 <td><p>The proposals waiting on a person's decision (--all: every proposal).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.cli.recommend" title="opsward.cli.recommend"><code class="xref py py-obj docutils literal notranslate"><span class="pre">recommend</span></code></a>(*project_roots[, format])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.cli.reach" title="opsward.cli.reach"><code class="xref py py-obj docutils literal notranslate"><span class="pre">reach</span></code></a>(*projects[, home, days, format])</p></td>
+<td><p>Report which user-level skills a session can get to, and which nothing names.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.cli.recommend" title="opsward.cli.recommend"><code class="xref py py-obj docutils literal notranslate"><span class="pre">recommend</span></code></a>(*project_roots[, format])</p></td>
 <td><p>Recommend ecosystem skills based on the project's tech stack.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#opsward.cli.roster" title="opsward.cli.roster"><code class="xref py py-obj docutils literal notranslate"><span class="pre">roster</span></code></a>(project[, check, out])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.cli.roster" title="opsward.cli.roster"><code class="xref py py-obj docutils literal notranslate"><span class="pre">roster</span></code></a>(project[, check, out])</p></td>
 <td><p>Write (or check) roster.yaml from the metadata.equerry of skills and agents.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.cli.rules" title="opsward.cli.rules"><code class="xref py py-obj docutils literal notranslate"><span class="pre">rules</span></code></a>(query, *roots[, limit, min_share, ...])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.cli.rules" title="opsward.cli.rules"><code class="xref py py-obj docutils literal notranslate"><span class="pre">rules</span></code></a>(query, *roots[, limit, min_share, ...])</p></td>
 <td><p>Do we have a rule about QUERY? The rules inside the skills and CLAUDE.md files, with owner, layer and <a class="reference external" href="file:line">file:line</a>.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#opsward.cli.triage" title="opsward.cli.triage"><code class="xref py py-obj docutils literal notranslate"><span class="pre">triage</span></code></a>(note, *roots[, loaded, transcript, ...])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.cli.triage" title="opsward.cli.triage"><code class="xref py py-obj docutils literal notranslate"><span class="pre">triage</span></code></a>(note, *roots[, loaded, transcript, ...])</p></td>
 <td><p>Which skill should have caught NOTE, was it loaded, does it hold the rule; and what to propose.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.cli.triage_notes" title="opsward.cli.triage_notes"><code class="xref py py-obj docutils literal notranslate"><span class="pre">triage_notes</span></code></a>(notes, *roots[, text_field, ...])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.cli.triage_notes" title="opsward.cli.triage_notes"><code class="xref py py-obj docutils literal notranslate"><span class="pre">triage_notes</span></code></a>(notes, *roots[, text_field, ...])</p></td>
 <td><p>Triage every note in NOTES (a JSON-lines file or a folder) and summarise: verdicts, owners hit, notes nothing covers.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#opsward.cli.weekly" title="opsward.cli.weekly"><code class="xref py py-obj docutils literal notranslate"><span class="pre">weekly</span></code></a>([days, format, no_save])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.cli.weekly" title="opsward.cli.weekly"><code class="xref py py-obj docutils literal notranslate"><span class="pre">weekly</span></code></a>([days, format, no_save])</p></td>
 <td><p>Print the agent setup's five numbers over the last DAYS, and one proposed change.</p></td>
 </tr>
 </tbody>
@@ -637,6 +642,24 @@ opsward[lint]) every project skill whose render drops fields. Report-only.</p>
 </dd></dl>
 
 <dl class="py function">
+<dt class="sig sig-object py" id="opsward.cli.reach">
+<span class="sig-prename descclassname"><span class="pre">opsward.cli.</span></span><span class="sig-name descname"><span class="pre">reach</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">projects</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">home</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'~/.claude'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">days</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">format</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'text'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/cli.html#reach"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.cli.reach" title="Link to this definition">#</a></dt>
+<dd><p>Report which user-level skills a session can get to, and which nothing names.</p>
+<p>A skill is within reach when it is listed with its description, or named by the home’s
+CLAUDE.md, an agent, or a skill within reach. Report-only.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>projects</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – project folders whose own instructions, agents and settings count too</p></li>
+<li><p><strong>home</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – the Claude home whose skills folder is read</p></li>
+<li><p><strong>days</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a></span>) – also say which skills no session loaded in that many days (0: not read)</p></li>
+<li><p><strong>format</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – output format — ‘text’ (a markdown page) or ‘json’</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
 <dt class="sig sig-object py" id="opsward.cli.recommend">
 <span class="sig-prename descclassname"><span class="pre">opsward.cli.</span></span><span class="sig-name descname"><span class="pre">recommend</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">project_roots</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">format</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'text'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/cli.html#recommend"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.cli.recommend" title="Link to this definition">#</a></dt>
 <dd><p>Recommend ecosystem skills based on the project’s tech stack.</p>
@@ -792,7 +815,7 @@ yours to pick.</p>
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=1e158f99"></script>
+      <script src="../_static/documentation_options.js?v=d59c1f54"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

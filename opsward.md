@@ -1,4 +1,4 @@
-> built 2026-12-22 05:51 UTC from 7588024 (main) · opsward 0.0.73. Details: build_info.json
+> built 2026-12-22 06:17 UTC from d7a38f2 (main) · opsward 0.0.74. Details: build_info.json
 
 # index.html.md
 
@@ -124,6 +124,18 @@ Only metadata is read (tool names, paths, skill names, times), never prompt or f
 ```
 
 In Python, `opsward.scheduled.run(update_issue=...)` takes the issue update as a seam, so a test or another tracker can stand in for `gh`.
+
+### Reach: which skills a session can get to
+
+A large library does not fit in the skill listing, so many skills are listed by name only, and one that nothing names is installed but in practice never used. `opsward reach` reads the user-level skills (`~/.claude/skills`) and says how many hops each is from what every session sees: 0 when it is listed with its description, 1 when the home’s `CLAUDE.md`, its rules or an agent names it, one more for each skill on the way. It then lists the skills nothing leads to. Report-only.
+
+```bash
+opsward reach                   # a markdown page
+opsward reach my-project        # and what that project's instructions, agents and settings bring nearer, or put out of reach
+opsward reach --days 30         # and which skills no session loaded, counted as `opsward weekly` counts them
+```
+
+A skill’s name counts when it is written as a name: a path, a name of several words, or a one-word name in backticks or bold, or beside the word “skill”. What hooks, plugins or the person typing tell a session is not seen.
 
 ### Memory audit
 
@@ -434,6 +446,7 @@ Diagnose, generate, and maintain the AI agent setup of your projects.
 | [`memory_audit`](_autosummary/opsward.memory_audit.html.md#module-opsward.memory_audit)                           | Memory audit: fleet-wide rules stranded in project-local auto-memory, and who should own them.                                               |
 | [`portability`](_autosummary/opsward.portability.html.md#module-opsward.portability)                             | Multi-host portability: which agent hosts a repo satisfies, and canonical↔render drift.                                                      |
 | [`publication`](_autosummary/opsward.publication.html.md#module-opsward.publication)                             | Publication projects: a book or report repository run by agents (opsward#114).                                                               |
+| [`reach`](_autosummary/opsward.reach.html.md#module-opsward.reach)                                         | Which user-level skills a session can get to from what it always sees, and which nothing names.                                              |
 | [`recommend`](_autosummary/opsward.recommend.html.md#module-opsward.recommend)                                 | Recommend skills from the ecosystem based on project tech stack.                                                                             |
 | [`roster`](_autosummary/opsward.roster.html.md#module-opsward.roster)                                       | A team roster generated from `metadata.equerry` (opsward#82, part 1).                                                                        |
 | [`scan`](_autosummary/opsward.scan.html.md#opsward.scan)(project_root, \*[, claude_config_dir, ...])      | Scan *project_root* and return a ScanResult.                                                                                                 |
@@ -921,6 +934,7 @@ CLI dispatch for opsward.
 | [`proposals_add`](_autosummary/opsward.cli.html.md#opsward.cli.proposals_add)(kind, target, text, \*[, ...])      | Record a proposed change (KIND: content, routing, new-skill, rung-up, pattern) to TARGET, for a person to decide.             |
 | [`proposals_decide`](_autosummary/opsward.cli.html.md#opsward.cli.proposals_decide)(pid, status, \*[, by, ...])      | Record a person's decision on proposal PID: approved, rejected, withdrawn; or applied (with --applied-in).                    |
 | [`proposals_ls`](_autosummary/opsward.cli.html.md#opsward.cli.proposals_ls)(\*[, all, store, settings, format])  | The proposals waiting on a person's decision (--all: every proposal).                                                         |
+| [`reach`](_autosummary/opsward.cli.html.md#opsward.cli.reach)(\*projects[, home, days, format])           | Report which user-level skills a session can get to, and which nothing names.                                                 |
 | [`recommend`](_autosummary/opsward.cli.html.md#opsward.cli.recommend)(\*project_roots[, format])              | Recommend ecosystem skills based on the project's tech stack.                                                                 |
 | [`roster`](_autosummary/opsward.cli.html.md#opsward.cli.roster)(project[, check, out])                     | Write (or check) roster.yaml from the metadata.equerry of skills and agents.                                                  |
 | [`rules`](_autosummary/opsward.cli.html.md#opsward.cli.rules)(query, \*roots[, limit, min_share, ...])    | Do we have a rule about QUERY? The rules inside the skills and CLAUDE.md files, with owner, layer and [file:line](file:line). |
@@ -1195,6 +1209,19 @@ The proposals waiting on a person’s decision (–all: every proposal).
   * **store** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – the proposals file (default: the settings’ `proposals`, else ~/.local/share/opsward/proposals.jsonl)
   * **settings** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – a triage settings file
   * **format** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – text or json
+
+### opsward.cli.reach(\*projects, home='~/.claude', days=0, format='text')
+
+Report which user-level skills a session can get to, and which nothing names.
+
+A skill is within reach when it is listed with its description, or named by the home’s
+CLAUDE.md, an agent, or a skill within reach. Report-only.
+
+* **Parameters:**
+  * **projects** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – project folders whose own instructions, agents and settings count too
+  * **home** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – the Claude home whose skills folder is read
+  * **days** ([`float`](https://docs.python.org/3/builtins/functions.html#float)) – also say which skills no session loaded in that many days (0: not read)
+  * **format** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – output format — ‘text’ (a markdown page) or ‘json’
 
 ### opsward.cli.recommend(\*project_roots, format='text')
 
@@ -2809,6 +2836,144 @@ True
 
 * **Return type:**
   [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+
+# _autosummary/opsward.reach.html.md
+
+# opsward.reach
+
+Which user-level skills a session can get to from what it always sees, and which nothing names.
+
+Claude Code lists the installed skills to every session, but a large library does not fit: many
+are listed by name only (`skillOverrides` in `settings.json`). Such a skill is used when
+something the session reads names it: the user’s `CLAUDE.md`, an agent’s description, or a skill
+loaded on the way (a router). One that nothing names is installed and, in practice, unreachable.
+[`reach()`](_autosummary/opsward.reach.html.md#opsward.reach.reach) follows the mentions and says how far each skill is; [`render()`](_autosummary/opsward.reach.html.md#opsward.reach.render) prints it.
+
+- **0 hops**: listed with its description, so a session can choose it by itself.
+- **1 hop**: named in what every session sees (the home’s `CLAUDE.md` with its `@imports`,
+  its `rules/` that are not bound to some paths), in the definition of an agent, or in the files of a skill at 0 hops.
+- **n + 1 hops**: named in the files of a skill at n hops (its `SKILL.md` and other `.md`).
+- **Unreachable**: none of these. `unnamed` are the skills that none of the files above
+  name, whoever can load them.
+
+What counts as naming a skill is [`mentions()`](_autosummary/opsward.reach.html.md#opsward.reach.mentions). A skill that is bound to some `paths` is
+counted as any other, though it is listed only once a session works on such a file. What a session is told by hooks, plugins or the
+person typing is not seen. **Never loaded** has one definition in opsward,
+[`opsward.weekly.skill_use()`](_autosummary/opsward.weekly.html.md#opsward.weekly.skill_use): neither the Skill tool nor a read of its `SKILL.md` loaded it,
+in the sessions of the last `days` of this home. `reach(days=30)` and `opsward weekly` give
+the same list for the same home and days.
+
+Report-only: nothing is written.
+
+### Module Attributes
+
+| [`LISTED`](_autosummary/opsward.reach.html.md#opsward.reach.LISTED)              | How a skill stands in the listing every session gets.                      |
+|----------------------------------------------------------------------|----------------------------------------------------------------------------|
+| [`NAME_ONLY`](_autosummary/opsward.reach.html.md#opsward.reach.NAME_ONLY)           | How a skill stands in the listing every session gets.                      |
+| [`HIDDEN`](_autosummary/opsward.reach.html.md#opsward.reach.HIDDEN)              | How a skill stands in the listing every session gets.                      |
+| [`OFF`](_autosummary/opsward.reach.html.md#opsward.reach.OFF)                 | How a skill stands in the listing every session gets.                      |
+| [`OVERRIDES`](_autosummary/opsward.reach.html.md#opsward.reach.OVERRIDES)           | What a `skillOverrides` value makes of it (Claude Code's own four values). |
+| [`HOME_SETTINGS`](_autosummary/opsward.reach.html.md#opsward.reach.HOME_SETTINGS)       | Where a home, and a project, set `skillOverrides`; the last one wins.      |
+| [`AGENTS_INSTRUCTIONS`](_autosummary/opsward.reach.html.md#opsward.reach.AGENTS_INSTRUCTIONS) | What stands in for them in a project that has none.                        |
+| [`IMPORT_DEPTH`](_autosummary/opsward.reach.html.md#opsward.reach.IMPORT_DEPTH)        | How deep Claude Code follows `@path` imports.                              |
+
+### Functions
+
+| [`mentions`](_autosummary/opsward.reach.html.md#opsward.reach.mentions)(names)                           | A function from a text to the skills of *names* it names.                                       |
+|--------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------|
+| [`reach`](_autosummary/opsward.reach.html.md#opsward.reach.reach)(\*projects[, home, days, sessions]) | How far each skill of `<home>/skills` is from what every session sees.                          |
+| [`render`](_autosummary/opsward.reach.html.md#opsward.reach.render)(result)                            | The report as a short markdown page.                                                            |
+| [`skill_overrides`](_autosummary/opsward.reach.html.md#opsward.reach.skill_overrides)(folder, \*[, files])      | `{skill: value}` of `skillOverrides` in the settings *files* of a folder, the last one winning. |
+
+### opsward.reach.AGENTS_INSTRUCTIONS *= ('AGENTS.md', '.claude/AGENTS.md')*
+
+What stands in for them in a project that has none.
+
+### opsward.reach.HIDDEN *= 'hidden'*
+
+How a skill stands in the listing every session gets.
+
+### opsward.reach.HOME_SETTINGS *= ('settings.json',)*
+
+Where a home, and a project, set `skillOverrides`; the last one wins.
+
+### opsward.reach.IMPORT_DEPTH *= 4*
+
+How deep Claude Code follows `@path` imports.
+
+### opsward.reach.LISTED *= 'listed'*
+
+How a skill stands in the listing every session gets.
+
+### opsward.reach.NAME_ONLY *= 'name-only'*
+
+How a skill stands in the listing every session gets.
+
+### opsward.reach.OFF *= 'off'*
+
+How a skill stands in the listing every session gets.
+
+### opsward.reach.OVERRIDES *= {'name-only': 'name-only', 'off': 'off', 'on': 'listed', 'user-invocable-only': 'hidden'}*
+
+What a `skillOverrides` value makes of it (Claude Code’s own four values).
+
+### opsward.reach.mentions(names)
+
+A function from a text to the skills of *names* it names.
+
+Always counted: a path (`skills/<name>`, `<name>/SKILL.md`). A name of several words
+(`landing-a-branch`) counts wherever it stands alone. A one-word name is often an ordinary
+word (`audio`, `run`), so it counts only when written as a name: in backticks, bold or
+double brackets, as a command (`/audio`), or beside the word “skill”.
+
+Never counted: a plugin’s skill (`plugin:audio`), and a word of a file name, a URL’s
+query or a longer path.
+
+```pycon
+>>> named = mentions(["audio", "do-research", "run"])
+>>> sorted(named("Read `audio` first, then do-research; the run took an hour."))
+['audio', 'do-research']
+>>> sorted(named("The run skill; see ~/.claude/skills/audio/SKILL.md."))
+['audio', 'run']
+>>> sorted(named("my-do-research-notes, src/audio/x.py, /runs, p:audio, do-research.py"))
+[]
+```
+
+* **Return type:**
+  [`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)], [`set`](https://docs.python.org/3/builtins/stdtypes.html#set)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]
+
+### opsward.reach.reach(\*projects, home=None, days=None, sessions=None)
+
+How far each skill of `<home>/skills` is from what every session sees.
+
+`projects`: folders whose own `CLAUDE.md` (else `AGENTS.md`), rules, agents and
+settings a session started there gets too;
+`by_project` lists what each of them makes `nearer`, or `farther` (`None`:
+unreachable there). `days` also reads this
+home’s transcripts of that many days, for `never_loaded` (the definition of
+[`opsward.weekly.skill_use()`](_autosummary/opsward.weekly.html.md#opsward.weekly.skill_use)); `sessions` gives them instead.
+
+A skill that is off, or only for the user to call (`hidden`), is counted by itself: a
+session cannot load it, whoever names it.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### opsward.reach.render(result)
+
+The report as a short markdown page.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### opsward.reach.skill_overrides(folder, `*`, files=('settings.json',))
+
+`{skill: value}` of `skillOverrides` in the settings *files* of a folder, the last
+one winning.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
 
 # _autosummary/opsward.recommend.html.md
@@ -5138,16 +5303,18 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-22 05:51 UTC** from commit 7588024 on branch main, for **opsward 0.0.73** (from pyproject.toml).
+This documentation was built on **2026-12-22 06:17 UTC** from commit d7a38f2 on branch main, for **opsward 0.0.74** (from pyproject.toml).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.0.74) is behind the latest release on PyPI (0.0.75): `pip install opsward` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 758802444e84696283e0a28600bb26f8f4f56a74 |
+| Commit              | d7a38f2ed3bbeb663ccffc81d50b1187601878e6 |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -5158,9 +5325,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/opsward                                                                |
-| Run          | 50984378523                                                                   |
+| Run          | 50988385994                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 758802444e84696283e0a28600bb26f8f4f56a74 (in the history of the built commit) |
+| Event commit | d7a38f2ed3bbeb663ccffc81d50b1187601878e6 (in the history of the built commit) |
 
 ## Tools
 
@@ -5185,13 +5352,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.73, the same as the documented version.
+Latest release: 0.0.75, newer than the documented version (0.0.74).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/opsward && cd opsward
-git checkout 758802444e84696283e0a28600bb26f8f4f56a74
+git checkout d7a38f2ed3bbeb663ccffc81d50b1187601878e6
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

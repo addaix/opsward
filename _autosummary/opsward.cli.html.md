@@ -25,6 +25,7 @@ CLI dispatch for opsward.
 | [`proposals_add`](#opsward.cli.proposals_add)(kind, target, text, \*[, ...])      | Record a proposed change (KIND: content, routing, new-skill, rung-up, pattern) to TARGET, for a person to decide.             |
 | [`proposals_decide`](#opsward.cli.proposals_decide)(pid, status, \*[, by, ...])      | Record a person's decision on proposal PID: approved, rejected, withdrawn; or applied (with --applied-in).                    |
 | [`proposals_ls`](#opsward.cli.proposals_ls)(\*[, all, store, settings, format])  | The proposals waiting on a person's decision (--all: every proposal).                                                         |
+| [`reach`](#opsward.cli.reach)(\*projects[, home, days, format])           | Report which user-level skills a session can get to, and which nothing names.                                                 |
 | [`recommend`](#opsward.cli.recommend)(\*project_roots[, format])              | Recommend ecosystem skills based on the project's tech stack.                                                                 |
 | [`roster`](#opsward.cli.roster)(project[, check, out])                     | Write (or check) roster.yaml from the metadata.equerry of skills and agents.                                                  |
 | [`rules`](#opsward.cli.rules)(query, \*roots[, limit, min_share, ...])    | Do we have a rule about QUERY? The rules inside the skills and CLAUDE.md files, with owner, layer and [file:line](file:line). |
@@ -299,6 +300,19 @@ The proposals waiting on a person’s decision (–all: every proposal).
   * **store** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – the proposals file (default: the settings’ `proposals`, else ~/.local/share/opsward/proposals.jsonl)
   * **settings** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – a triage settings file
   * **format** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – text or json
+
+### opsward.cli.reach(\*projects, home='~/.claude', days=0, format='text')
+
+Report which user-level skills a session can get to, and which nothing names.
+
+A skill is within reach when it is listed with its description, or named by the home’s
+CLAUDE.md, an agent, or a skill within reach. Report-only.
+
+* **Parameters:**
+  * **projects** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – project folders whose own instructions, agents and settings count too
+  * **home** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – the Claude home whose skills folder is read
+  * **days** ([`float`](https://docs.python.org/3/builtins/functions.html#float)) – also say which skills no session loaded in that many days (0: not read)
+  * **format** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – output format — ‘text’ (a markdown page) or ‘json’
 
 ### opsward.cli.recommend(\*project_roots, format='text')
 

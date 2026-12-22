@@ -85,6 +85,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/opsward.memory_audit.html">opsward.memory_audit</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/opsward.portability.html">opsward.portability</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/opsward.publication.html">opsward.publication</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/opsward.reach.html">opsward.reach</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/opsward.recommend.html">opsward.recommend</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/opsward.roster.html">opsward.roster</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/opsward.scan.html">opsward.scan</a></li>
@@ -121,6 +122,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#maintain">Maintain</a></li>
 <li><a class="reference internal" href="#fleet">Fleet</a></li>
 <li><a class="reference internal" href="#weekly-look">Weekly look</a></li>
+<li><a class="reference internal" href="#reach-which-skills-a-session-can-get-to">Reach: which skills a session can get to</a></li>
 <li><a class="reference internal" href="#memory-audit">Memory audit</a></li>
 <li><a class="reference internal" href="#skill-triage-which-skill-should-have-caught-it">Skill triage: which skill should have caught it</a></li>
 <li><a class="reference internal" href="#skills-as-subagents">Skills as subagents</a></li>
@@ -271,6 +273,16 @@ skill templates, and agents — only what’s missing, never overwrites existing
 </span></pre></div>
 </div>
 <p>In Python, <code class="docutils literal notranslate"><span class="pre">opsward.scheduled.run(update_issue=...)</span></code> takes the issue update as a seam, so a test or another tracker can stand in for <code class="docutils literal notranslate"><span class="pre">gh</span></code>.</p>
+</section>
+<section id="reach-which-skills-a-session-can-get-to">
+<h3>Reach: which skills a session can get to<a class="headerlink" href="#reach-which-skills-a-session-can-get-to" title="Link to this heading">#</a></h3>
+<p>A large library does not fit in the skill listing, so many skills are listed by name only, and one that nothing names is installed but in practice never used. <code class="docutils literal notranslate"><span class="pre">opsward</span> <span class="pre">reach</span></code> reads the user-level skills (<code class="docutils literal notranslate"><span class="pre">~/.claude/skills</span></code>) and says how many hops each is from what every session sees: 0 when it is listed with its description, 1 when the home’s <code class="docutils literal notranslate"><span class="pre">CLAUDE.md</span></code>, its rules or an agent names it, one more for each skill on the way. It then lists the skills nothing leads to. Report-only.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">opsward<span class="w"> </span>reach<span class="w">                   </span><span class="c1"># a markdown page</span>
+</span><span data-line="2">opsward<span class="w"> </span>reach<span class="w"> </span>my-project<span class="w">        </span><span class="c1"># and what that project's instructions, agents and settings bring nearer, or put out of reach</span>
+</span><span data-line="3">opsward<span class="w"> </span>reach<span class="w"> </span>--days<span class="w"> </span><span class="m">30</span><span class="w">         </span><span class="c1"># and which skills no session loaded, counted as `opsward weekly` counts them</span>
+</span></pre></div>
+</div>
+<p>A skill’s name counts when it is written as a name: a path, a name of several words, or a one-word name in backticks or bold, or beside the word “skill”. What hooks, plugins or the person typing tell a session is not seen.</p>
 </section>
 <section id="memory-audit">
 <h3>Memory audit<a class="headerlink" href="#memory-audit" title="Link to this heading">#</a></h3>
@@ -572,7 +584,7 @@ known_issues.md, and content quality.</p>
 </section>
 </section>
 
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-22 05:51 UTC from <a href="https://github.com/addaix/opsward/commit/758802444e84696283e0a28600bb26f8f4f56a74">7588024</a> (main) · opsward 0.0.73 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-22 06:17 UTC from <a href="https://github.com/addaix/opsward/commit/d7a38f2ed3bbeb663ccffc81d50b1187601878e6">d7a38f2</a> (main) · opsward 0.0.74 · <a href="about-this-build.html">about this build</a></p>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
     <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
@@ -607,7 +619,7 @@ known_issues.md, and content quality.</p>
     </div>
   </div>
 </footer>
-      <script src="_static/documentation_options.js?v=1e158f99"></script>
+      <script src="_static/documentation_options.js?v=d59c1f54"></script>
       <script src="_static/doctools.js?v=fd6eb6e6"></script>
       <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="_static/clipboard.min.js?v=a7894cd8"></script>
