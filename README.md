@@ -321,6 +321,17 @@ From the shell, `opsward eval` runs both and exits 0 whenever it ran (a report, 
 
 **One skill or agent.** `opsward eval PROJECT --primitive NAME` runs the same golden tasks with that primitive's text installed next to CLAUDE.md and without it, and reports both pass rates, the delta, and a `FLAG` when the delta is below `--min-delta` (default 0: the primitive does worse than none). Name a skill and its twin agent as `skill:NAME` or `agent:NAME`. Still a report (exit 0); the free default runs only the harness, and a real model run is `--judge anthropic`, which costs money. In Python: `run_primitive_eval(tasks, agent=..., config=..., primitive=find_primitive(scan_result, name))`.
 
+**Does the skill load at all?** `opsward eval PROJECT --primitive NAME --trigger cases.json` checks a skill's description rather than its text. Each case is a request and whether the skill should load for it, near-misses included:
+
+```json
+{"triggers": [
+  {"id": "t1", "prompt": "What should I call this package?", "should_load": true},
+  {"id": "t2", "prompt": "Rename this variable", "should_load": false, "why": "plain editing"}
+]}
+```
+
+By default no session starts: the cases are checked and the number of sessions is given. With `--judge anthropic` every case runs `--runs` times as a fresh headless Claude Code session in PROJECT (paid, and billed to `ANTHROPIC_API_KEY` when that is set; needs the `claude` command), and a program reads from the session's events whether it called the skill or read its `SKILL.md`. Passes are counted per direction, because a description that fires on everything passes every "should load" case. The report also says how many skills the session was offered, since a neighbour can take the request; a session that was not offered the skill stops the run. A session has four tools (`Skill`, `Read`, `Glob`, `Grep`) and no MCP server, but your hooks and the project's run in it as in any session. In Python: `opsward.triggers.run_triggers(cases, skill=..., runner=claude_runner(project))`, where the runner is yours to replace.
+
 ```bash
 opsward eval .                                   # free: the rubric judge and the echo agent
 opsward eval . --judge anthropic --samples 3     # paid model calls (pip install 'opsward[eval]')

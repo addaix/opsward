@@ -1,8 +1,13 @@
 """CLI dispatch for opsward."""
 
 import json
+import shutil
+import signal
 import sys
+import threading
+from contextlib import contextmanager
 from dataclasses import asdict
+from functools import partial
 from pathlib import Path
 
 from opsward.base import DiagnosisReport
@@ -653,6 +658,7 @@ def eval_(
     min_delta: float = 0.0,
     exam_line: str = "",
     owner_team: str = "",
+    trigger: str = "",
 ):
     """Report-only evals of a project's agent setup: an LLM judge of CLAUDE.md, and golden tasks.
 
@@ -671,6 +677,14 @@ def eval_(
     measure the primitive's text as always-on context next to CLAUDE.md, not how Claude Code
     loads it. Name a skill and its twin agent as skill:NAME or agent:NAME.
 
+    --trigger CASES --primitive NAME asks instead whether a session loads the skill when it
+    should, and leaves it when it should not: each case ({"triggers": [{id, prompt,
+    should_load, why}]}) goes to a fresh headless Claude Code session in PROJECT_ROOT, and a
+    program reads from its events whether it loaded the skill. With --judge rubric it starts
+    no session: it checks the cases and says what a run would start. With --judge anthropic
+    it runs them (one paid session per case and run, through the claude command). The
+    counts are given per direction.
+
     :param project_root: the project directory
     :param judge: 'rubric' (free) or 'anthropic' (paid model calls)
     :param samples: judge samples per dimension (the median is reported)
@@ -686,6 +700,8 @@ def eval_(
         run
     :param owner_team: with --exam-line, the team the line belongs to (equerry requires one),
         for CLAUDE.md or a primitive that declares none; a declared team is kept
+    :param trigger: with --primitive, a JSON file of trigger cases to run instead of the
+        golden tasks
     """
     from opsward import evals, roster
 
@@ -714,6 +730,24 @@ def eval_(
     if not root.is_dir():
         print(f"Error: {project_root} is not a directory", file=sys.stderr)
         sys.exit(2)
+    if trigger:
+        if tasks or min_delta:
+            print(
+                "Error: --trigger goes with neither --tasks nor --min-delta",
+                file=sys.stderr,
+            )
+            sys.exit(2)
+        _eval_trigger(
+            root,
+            trigger,
+            primitive=primitive,
+            paid=judge == "anthropic",
+            runs=runs,
+            format=format,
+            exam_line=exam_line,
+            team=owner_team or None,
+        )
+        return
     sr = scan(root, claude_config_dir=None)
     tasks_path = Path(tasks) if tasks else evals.golden_tasks_path(sr)
     if tasks and not tasks_path.is_file():
@@ -788,16 +822,162 @@ def eval_(
     else:
         _print_eval_text(root, the_primitive, judged, golden)
     if exam_line:  # after the report: a bad path never costs the run its report
+        if golden is None:
+            print("No result line: no golden tasks were run", file=sys.stderr)
+            return
         _append_exam_line(
             exam_line,
-            golden,
+            partial(
+                evals.exam_line,
+                golden.golden if the_primitive else golden,
+                model=(
+                    evals.DFLT_JUDGE_MODEL
+                    if judge == "anthropic"
+                    else "none:echo-agent"
+                ),
+            ),
             root=root,
             primitive=the_primitive,
-            tasks_path=tasks_path,
-            model=evals.DFLT_JUDGE_MODEL if judge == "anthropic" else "none:echo-agent",
+            cases_path=tasks_path,
             config_files=_config_files(sr),
             team=owner_team or None,
         )
+
+
+def _eval_trigger(
+    root, cases_path, *, primitive, paid, runs, format, exam_line, team
+) -> None:
+    """``opsward eval --trigger``: run (*paid*) or only check the trigger cases of one skill."""
+    from opsward import evals, triggers
+
+    kind, _, name = primitive.rpartition(":")
+    if kind == "skill" or not kind:
+        skill = name
+    else:  # a plugin's skill keeps its scope
+        skill = primitive.removeprefix("skill:")
+    if not name or kind == "agent":
+        print(
+            "Error: --trigger needs --primitive NAME, a skill", file=sys.stderr
+        )
+        sys.exit(2)
+    if not Path(cases_path).is_file():
+        print(f"Error: {cases_path} is not a file", file=sys.stderr)
+        sys.exit(2)
+    try:
+        cases = triggers.load_trigger_cases(cases_path)
+    except ValueError as e:  # JSONDecodeError and UnicodeDecodeError are ValueErrors
+        print(f"Error: cannot read the trigger cases: {e}", file=sys.stderr)
+        sys.exit(2)
+    sr = scan(root, claude_config_dir=None)
+    skill, aliases, in_project = _skill_names(sr, skill)
+    if not in_project:
+        print(
+            f"Warning: no skill `{skill}` in {root.name}: a session is offered it only if it "
+            "is installed for the user or by a plugin",
+            file=sys.stderr,
+        )
+    if not paid:
+        _print_trigger_plan(
+            root, skill, cases, runs=runs, format=format, in_project=in_project
+        )
+        if exam_line:
+            print("No result line: no session was started", file=sys.stderr)
+        return
+    if not shutil.which("claude"):
+        print("Error: the claude command is not on PATH", file=sys.stderr)
+        sys.exit(2)
+    with _terminated_as_exit():
+        report = triggers.run_triggers(
+            cases,
+            skill=skill,
+            aliases=aliases,
+            runner=triggers.claude_runner(root),
+            runs=runs,
+        )
+    if format == "json":
+        print(json.dumps({"project": root.name, "trigger": report.to_dict()}, indent=2))
+    else:
+        print(f"{root.name}: evals (report only)")
+        print(report)
+    if exam_line:
+        try:  # a skill of the project is named by its roster entry or its path
+            the_primitive = evals.find_primitive(sr, f"skill:{skill}")
+        except LookupError:  # installed elsewhere: named by its name
+            the_primitive = evals.Primitive("skill", skill, "")
+        _append_exam_line(
+            exam_line,
+            partial(triggers.exam_line, report),
+            root=root,
+            primitive=the_primitive,
+            cases_path=cases_path,
+            team=team,
+        )
+
+
+def _skill_names(sr, skill: str) -> tuple[str, tuple[str, ...], bool]:
+    """``(name, other names, whether the project has it)`` of a skill given by its folder's
+    name or the name in its frontmatter: a session calls it by either."""
+
+    def declared(info) -> str:
+        return str(info.frontmatter.get("name") or "")
+
+    folders = {info.name: info for info in sr.skills}
+    info = folders.get(skill) or next(
+        (i for i in sr.skills if declared(i) == skill), None
+    )
+    if info is None:
+        return skill, (), False
+    other = declared(info)
+    # a name that is another skill's folder is that skill's
+    return info.name, (other,) if other and other not in folders else (), True
+
+
+@contextmanager
+def _terminated_as_exit():
+    """SIGTERM and SIGHUP (the terminal closed) raise ``SystemExit`` here, so that what runs
+    is ended on the way out; one that is ignored (``nohup``) stays ignored."""
+
+    def leave(signum, frame):
+        sys.exit(128 + signum)
+
+    before = {}
+    if threading.current_thread() is threading.main_thread():  # else the caller's business
+        for name in ("SIGTERM", "SIGHUP"):  # Windows has no SIGHUP
+            signum = getattr(signal, name, None)
+            if signum is not None and signal.getsignal(signum) is not signal.SIG_IGN:
+                before[signum] = signal.signal(signum, leave)
+    try:
+        yield
+    finally:
+        for signum, handler in before.items():
+            signal.signal(signum, handler or signal.SIG_DFL)
+
+
+def _print_trigger_plan(root, skill, cases, *, runs, format, in_project) -> None:
+    should = sum(c.should_load for c in cases)
+    plan = {
+        "skill": skill,
+        "in_project": in_project,
+        "cases": len(cases),
+        "should_load": should,
+        "should_not_load": len(cases) - should,
+        "sessions": len(cases) * runs,
+    }
+    if format == "json":
+        print(json.dumps({"project": root.name, "trigger_plan": plan}, indent=2))
+        return
+    print(f"{root.name}: evals (report only)")
+    print(
+        f"Trigger `{skill}`: {len(cases)} case(s) read, {should} where it should load and "
+        f"{len(cases) - should} where it should not"
+    )
+    for direction, n in (("should", should), ("should not", len(cases) - should)):
+        if not n:
+            print(f"  no case where it {direction} load: that direction is not tested")
+    print(
+        f"  no session was started; --judge anthropic starts {plan['sessions']} "
+        "(paid Claude Code sessions)"
+    )
 
 
 def _config_files(sr) -> list:
@@ -831,24 +1011,22 @@ def _print_eval_text(root, the_primitive, judged, golden) -> None:
 
 
 def _append_exam_line(
-    path, golden, *, root, primitive, tasks_path, model, config_files=(), team=None
+    path, make_line, *, root, primitive, cases_path, config_files=(), team=None
 ) -> None:
-    """Append the run's result line (:func:`opsward.evals.exam_line`) to *path*, or say on
-    stderr why there is none (never an error: eval is a report).
+    """Append the run's result line to *path*, or say on stderr why there is none (never an
+    error: eval is a report). *make_line* builds it from the fields worked out here
+    (:func:`opsward.evals.exam_line`, :func:`opsward.triggers.exam_line`).
 
     A primitive that declares ``metadata.equerry`` is named as its roster entry
     (``<team>/<name>``, its declared ``version``, its ``team``), so equerry links the line to
     it; any other primitive by its path, with *team* when given.
     ``subject_commit`` is the project's commit, with ``-dirty`` when the primitive or the
-    tasks file has uncommitted changes.
+    file of cases has uncommitted changes.
     """
-    from opsward import evals, roster
+    from opsward import roster
 
-    if golden is None:
-        print("No result line: no golden tasks were run", file=sys.stderr)
-        return
     subject, version = "CLAUDE.md", None
-    files = [Path(tasks_path), *map(Path, config_files)]  # the config is in both arms
+    files = [Path(cases_path), *map(Path, config_files)]  # the config is in both arms
     if primitive:
         where = _project_relative(primitive.path, root) if primitive.path else None
         subject = where or f"{primitive.kind}:{primitive.name}"
@@ -858,17 +1036,17 @@ def _append_exam_line(
             if where and entry["where"] == where:
                 subject, version = entry["id"], entry["version"]
                 team = entry["id"].split("/", 1)[0]
-    line = evals.exam_line(
-        golden.golden if primitive else golden,
+    line = make_line(
         subject=subject,
-        exam=_project_relative(tasks_path, root) or Path(tasks_path).name,
-        model=model,
+        exam=_project_relative(cases_path, root) or Path(cases_path).name,
         subject_version=version,
         team=team,
         subject_commit=_commit(root, files),
     )
     if line is None:
-        print("No result line: an arm completed no run (inconclusive)", file=sys.stderr)
+        print(
+            "No result line: the run is inconclusive (see the report)", file=sys.stderr
+        )
         return
     try:
         with open(path, "a", encoding="utf-8") as f:
