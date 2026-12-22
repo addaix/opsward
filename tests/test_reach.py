@@ -1,6 +1,7 @@
 """Tests for the reachability report of user-level skills (opsward.reach)."""
 
 import json
+import time
 
 import pytest
 
@@ -76,7 +77,9 @@ def test_a_project_brings_its_own_skills_nearer(home, tmp_path):
     project = tmp_path / "project"
     _write(project / "CLAUDE.md", "Use the in-project skill, and far-one.\n")
     found = reach(project, home=home)
-    assert found["by_project"] == {str(project): {"far-one": 1, "in-project": 1}}
+    assert found["by_project"] == {
+        str(project): {"nearer": {"far-one": 1, "in-project": 1}, "farther": {}}
+    }
     assert "in-project" in found["unreachable"]
 
 
@@ -85,7 +88,29 @@ def test_a_project_can_set_how_a_skill_is_listed(home, tmp_path):
     for name, value in (("settings.json", "off"), ("settings.local.json", "on")):
         overrides = {"skillOverrides": {"nobody": value}}
         _write(project / ".claude" / name, json.dumps(overrides))
-    assert reach(project, home=home)["by_project"] == {str(project): {"nobody": 0}}
+    there = reach(project, home=home)["by_project"][str(project)]
+    assert there == {"nearer": {"nobody": 0}, "farther": {}}
+
+
+def test_a_project_can_put_skills_out_of_reach(home, tmp_path):
+    _write(
+        tmp_path / ".claude" / "settings.json",
+        json.dumps({"skillOverrides": {"router": "off"}}),
+    )
+    found = reach(tmp_path, home=home)
+    lost = {"far-one": None, "near": None, "router": None}
+    assert found["by_project"][str(tmp_path)]["farther"] == lost
+    assert "far-one (unreachable), near (unreachable)" in render(found)
+
+
+def test_what_else_a_project_brings(home, tmp_path):
+    _write(tmp_path / "AGENTS.md", "Read `nobody`.\n")
+    _write(tmp_path / ".claude" / "agents" / "a.md", "Use in-project.\n")
+    nearer = {"in-project": 1, "nobody": 1}
+    assert reach(tmp_path, home=home)["by_project"][str(tmp_path)]["nearer"] == nearer
+    _write(tmp_path / "CLAUDE.md", "AGENTS.md is not read now.\n")
+    del nearer["nobody"]
+    assert reach(tmp_path, home=home)["by_project"][str(tmp_path)]["nearer"] == nearer
 
 
 def test_a_project_with_nothing_nearer_says_so_and_a_missing_one_stops(home, tmp_path):
@@ -104,9 +129,74 @@ def test_an_at_word_that_is_no_file_is_skipped(ref, home):
 
 
 def test_an_import_inside_code_or_a_comment_is_no_import(home):
-    for text in ("`@more/also.md`", "```\n@more/also.md\n```", "<!--\n@more/also.md\n-->"):
+    for text in (
+        "`@more/also.md`",
+        "`two\n@more/also.md`",
+        "```\n@more/also.md\n```",
+        "````\n```\n@more/also.md\n````",
+        "```\nnever closed\n@more/also.md",
+        "> ~~~\n> @more/also.md\n> ~~~",
+        "<!--\n@more/also.md\n-->",
+    ):
         _write(home / "CLAUDE.md", text + "\n")
         assert "imported" not in reach(home=home)["hops"]
+
+
+def test_the_text_around_comments_and_code_is_read(home):
+    also = home / "a b" / "also.md"
+    _write(also, "The imported skill.\n")
+    for text in (
+        "<!-- begin -->The told skill.\nMore.\n<!-- end -->",
+        "```\n<!--\n```\nThe told skill.\n<!-- x -->",
+        "```a``` in a line\nThe told skill.\n",
+    ):
+        _write(home / "CLAUDE.md", text + "\n@a\\ b/also.md\n")
+        hops = reach(home=home)["hops"]
+        assert hops["told"] == hops["imported"] == 1, text
+
+
+def test_imports_go_four_hops_by_the_shortest_way(home):
+    _write(home / "CLAUDE.md", "@1.md @4.md\n")
+    for i in range(1, 9):
+        _write(home / f"{i}.md", f"@{i + 1}.md\n")
+    _write(home / "7.md", "The told skill.\n")
+    assert reach(home=home)["hops"]["told"] == 1  # 4, 5, 6, 7
+    _write(home / "CLAUDE.md", "@3.md\n")
+    assert "told" not in reach(home=home)["hops"]
+
+
+def test_a_large_file_of_comments_and_code_takes_no_time(tmp_path):
+    _write(tmp_path / "skills" / "a" / "SKILL.md", "Body\n")
+    for line in ("<!--\n", "<!-- a --> x\n", "<!-- a -->", "` `` ", "```\n", "@a "):
+        _write(tmp_path / "CLAUDE.md", line * (300_000 // len(line)))
+        started = time.perf_counter()
+        reach(home=tmp_path)
+        assert time.perf_counter() - started < 5, line
+
+
+def test_a_linked_folder_of_rules_and_an_import_in_a_rule_are_read(home, tmp_path):
+    _write(tmp_path / "shared" / "s.md", "Read `nobody`. @more.txt\n")
+    _write(tmp_path / "shared" / "more.txt", "Read `island`.\n")
+    try:
+        (home / "rules" / "shared").symlink_to(
+            tmp_path / "shared", target_is_directory=True
+        )
+    except (OSError, NotImplementedError) as exc:  # pragma: no cover
+        pytest.skip(f"no symlinks here: {exc}")
+    hops = reach(home=home)["hops"]
+    assert hops["nobody"] == hops["island"] == 1
+
+
+def test_an_agent_does_not_name_a_skill_by_its_own_name(home):
+    _write(home / "agents" / "nobody.md", "---\nname: nobody\n---\nHelp.\n")
+    assert "nobody" in reach(home=home)["unnamed"]
+
+
+def test_two_skills_that_declare_one_name_share_its_override(tmp_path):
+    for folder in ("a", "b"):
+        _write(tmp_path / "skills" / folder / "SKILL.md", "---\nname: dup\n---\nB\n")
+    _write(tmp_path / "settings.json", json.dumps({"skillOverrides": {"dup": "off"}}))
+    assert reach(home=tmp_path)["listing"]["off"] == ["a", "b"]
 
 
 def test_a_skill_only_the_user_can_call_leads_nowhere(home):
@@ -127,6 +217,9 @@ def test_a_skill_only_the_user_can_call_leads_nowhere(home):
         ("---\nmetadata:\n  description: x\n---\n", "name-only"),
         ("No front matter: the first line describes it.\n", "listed"),
         ("---\ndescription: a: b: c\n---\nBody\n", "listed"),
+        ("---\nupdated: 2025-02-30\n---\nBody\n", "listed"),
+        ("---\nx: !!timestamp foo\n---\nBody\n", "listed"),
+        ("---\nx: " + "[" * 3000 + "\n---\nBody\n", "listed"),
     ],
 )
 def test_how_a_skill_is_listed(text, state, tmp_path):
@@ -157,6 +250,7 @@ def test_a_skill_goes_by_the_name_it_declares_too(tmp_path):
     [
         "`audio`", "**audio**", "**audio:**", "**/audio**", "[[audio|the label]]",
         '"audio" skill', 'Skill(skill="audio")', "/audio now", "The skill audio.",
+        "skill:audio", "skill=audio", '"skill": "audio"',
         r"C:\x\skills\audio\SKILL.md", "../audio/references/x.md", "audio/SKILL.md",
     ],
 )  # fmt: skip
@@ -168,7 +262,8 @@ def test_what_names_a_one_word_skill(text):
     "text",
     [
         "an audio file", "src/audio/x.py", "`plugin:audio`", "`audio.py`", "?q=audio",
-        "/audio/x", "`audio-tools`", "audio, video",
+        "/audio/x", "`audio-tools`", "audio, video", "`/audio:sub`", '"type": "audio"',
+        "https://x.org/#audio", "how to audio skills", "audio skill-creator",
     ],
 )  # fmt: skip
 def test_what_does_not_name_it(text):

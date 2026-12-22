@@ -127,11 +127,11 @@ A large library does not fit in the skill listing, so many skills are listed by 
 
 ```bash
 opsward reach                   # a markdown page
-opsward reach my-project        # and what that project's CLAUDE.md brings nearer
+opsward reach my-project        # and what that project's own files bring nearer
 opsward reach --days 30         # and which skills no session loaded, counted as `opsward weekly` counts them
 ```
 
-A skill's name counts when it is written as a name: a path, a name of several words, or a one-word name in backticks, bold or quotes, or beside the word "skill". What hooks, plugins or the person typing tell a session is not seen.
+A skill's name counts when it is written as a name: a path, a name of several words, or a one-word name in backticks or bold, or beside the word "skill". What hooks, plugins or the person typing tell a session is not seen.
 
 ### Memory audit
 
