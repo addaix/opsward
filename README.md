@@ -121,6 +121,18 @@ Only metadata is read (tool names, paths, skill names, times), never prompt or f
 
 In Python, `opsward.scheduled.run(update_issue=...)` takes the issue update as a seam, so a test or another tracker can stand in for `gh`.
 
+### Reach: which skills a session can get to
+
+A large library does not fit in the skill listing, so many skills are listed by name only, and one that nothing names is installed but in practice never used. `opsward reach` reads the user-level skills (`~/.claude/skills`) and says how many hops each is from what every session sees: 0 when it is listed with its description, 1 when the home's `CLAUDE.md`, its rules or an agent names it, one more for each skill on the way. It then lists the skills nothing leads to. Report-only.
+
+```bash
+opsward reach                   # a markdown page
+opsward reach my-project        # and what that project's instructions, agents and settings bring nearer, or put out of reach
+opsward reach --days 30         # and which skills no session loaded, counted as `opsward weekly` counts them
+```
+
+A skill's name counts when it is written as a name: a path, a name of several words, or a one-word name in backticks or bold, or beside the word "skill". What hooks, plugins or the person typing tell a session is not seen.
+
 ### Memory audit
 
 Claude Code's auto-memory is kept per working directory, so a correction that holds for every project, once saved as a `feedback` memory in one folder, loads only there. `opsward memory-audit` lists those memories and, for each one, says whether it reads as project-specific or fleet-wide (and why), which memories in other folders say nearly the same thing, which skill (or `~/.claude/CLAUDE.md`) should own a fleet-wide one and whether it already says it, and which memories are stubs that only point elsewhere. Report-only: it never moves or deletes a memory.
