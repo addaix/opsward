@@ -150,16 +150,13 @@ def _audit_memories(homes: Iterable[Path]) -> list[dict]:
 def stranded(homes: Iterable[Path]) -> tuple[int, list]:
     """``(count, candidates)`` of the stranded rules over ``homes``, from one audit.
 
-    The count is every fleet-wide, non-stub auto-memory their owner does not yet cover; the
+    The count is every fleet-wide, non-stub auto-memory their owner does not surely hold; the
     candidates are one :class:`opsward.candidates.Candidate` per name.
     """
-    from opsward.candidates import stranded_candidates
+    from opsward.candidates import is_stranded, stranded_candidates
 
     rows = _audit_memories(homes)
-    count = sum(
-        1 for m in rows if m["scope"] == "fleet" and not m["stub"] and not m["covered"]
-    )
-    return count, stranded_candidates(rows)
+    return sum(map(is_stranded, rows)), stranded_candidates(rows)
 
 
 def stranded_rules(homes: Iterable[Path]) -> int:

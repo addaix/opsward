@@ -11,8 +11,8 @@ in that one. This audit lists every memory of the chosen kinds, then for each on
 - **owner**: for a fleet-wide one, the installed skill whose description or best single rule
   holds most of its subject (:func:`opsward.triage.owner_ranker`, the measure ``opsward
   triage`` uses), else ``~/.claude/CLAUDE.md``, and whether one statement of the owner (a
-  sentence, a list item, its description) already says it (:func:`says`), with that
-  statement and where it is;
+  sentence, a list item, its description) says it already, with that statement and where it
+  is: ``perhaps`` by its words (:func:`says`), or in the same words (:func:`same_rule`);
 - **stub**: a memory that only says it moved elsewhere, listed for deletion.
 
 Report-only: it never writes, moves or deletes a memory. The user curates the table.
@@ -40,8 +40,7 @@ DUPLICATE_AT = 0.45
 #: A skill's description or one of its rules must hold at least this share of a fleet-wide
 #: memory's subject (weighted by how rare each word is) to be proposed as its owner.
 OWNER_AT = 0.4
-#: The share one statement of the owner must hold to say "already there". Lexical, and kept
-#: strict: a rule wrongly read as said is dropped from the stranded ones, and nobody sees it.
+#: The share one statement of the owner must hold to be shown as perhaps saying the rule.
 COVERED_AT = 0.65
 #: A text with fewer distinctive words than this is a label: too little to find a rule by.
 LABEL_WORDS = 5
@@ -83,7 +82,8 @@ class Memory:
     duplicates: list = field(default_factory=list)
     owner: str = ""
     owner_score: float = 0.0
-    covered: bool = False
+    covered: bool = False  # one statement of the owner perhaps says it: a person checks
+    verbatim: bool = False  # the owner says it in the same words
     said_at: str = ""  # where the owner says it: "<file>:<line>" of a rule, "<file>" of a description
     said: str = ""  # the statement that says it
     stub: bool = False
@@ -312,16 +312,29 @@ def is_stub(memory: Memory, *, short: int = 400, head: int = 200) -> bool:
 _WHY = re.compile(r"\W*(?:why|how to apply)\b", re.IGNORECASE)
 
 
-def _rule_text(body: str) -> str:
-    """The first paragraph of ``body`` that states something: no heading, no line that only
-    leads in (it ends in a colon), nothing from the "Why" on."""
+def _before_why(body: str) -> list[str]:
+    """The paragraphs of ``body`` before its "Why" or "How to apply", without headings."""
+    out = []
     for block in re.split(r"\n\s*\n|\n(?=\s*\*\*)", body):
         if _WHY.match(block):
-            return ""
+            break
         lines = [s for line in block.splitlines() if (s := line.strip())]
-        kept = [s for s in lines if not s.startswith("#") and not s.endswith(":")]
-        if kept and words(" ".join(kept)):
-            return " ".join(kept)
+        out.append("\n".join(s for s in lines if not s.startswith("#")))
+    return [b for b in out if words(b)]
+
+
+def _is_lead_in(line: str) -> bool:
+    """A line that only announces the next ("Feedback from the user:"), not one that rules on it
+    ("Never do any of these on the server:")."""
+    return line.endswith(":") and len(words(line)) < LABEL_WORDS and not re.search(rf"\b(?:{_NOT}|always|only|must)\b", line, re.I)  # fmt: skip
+
+
+def _rule_text(body: str) -> str:
+    """The first paragraph of ``body`` that states something, without a mere lead-in."""
+    for block in _before_why(body):
+        kept = " ".join(s for s in block.splitlines() if not _is_lead_in(s))
+        if words(kept):
+            return kept
     return ""
 
 
@@ -341,9 +354,10 @@ def subject(memory: Memory) -> str:
     return _rule_text(memory.body) or memory.description or memory.name
 
 
-_NOT = r"(?:never|not|no|nor|don't|dont|doesn't|without|avoid|stop|cannot|can't|instead of|rather than)"  # fmt: skip
+_NOT = r"(?:never|not|no|nor|don't|dont|doesn't|without|avoid|stop|cannot|can't|mustn't|shouldn't|instead of|rather than)"  # fmt: skip
 #: Where a clause may end: punctuation, and in front of the words that turn a rule round.
-_CLAUSE = re.compile(rf"[,;:.!?()\u2014]|\b(?={_NOT}\b)|\b(?=(?:always|but|except|unless)\b)", re.I)  # fmt: skip
+#: A colon in front of list items ends none: what it forbids, it forbids of each.
+_CLAUSE = re.compile(rf"[,;.!?()\u2014]|:(?!\s*[-*+]\s)|\b(?={_NOT}\b)|\b(?=(?:always|but|except|unless)\b)", re.I)  # fmt: skip
 
 
 def _signed(text: str) -> dict[str, set[bool]]:
@@ -373,9 +387,12 @@ def _opposed(a: str, b: str) -> bool:
 def says(
     statement: str, rule: str, *, weigh: Callable[[str], float] | None = None
 ) -> bool:
-    """Whether one ``statement`` says ``rule``: it holds the rule's numbers and
+    """Whether one ``statement`` perhaps says ``rule``: it holds the rule's numbers and
     :data:`COVERED_AT` of its words (each weighing ``weigh(word)``, default the same). A word
     counts when both ask for it or both forbid it. A rule of a few words is never found this way.
+
+    A hint for a person, never a proof: words alone cannot tell "A before B" from "B before A",
+    nor "French" from "German" in an otherwise equal line (see :func:`same_rule`).
 
     >>> says("Never squash commits before merging a branch.", "Always squash commits before merging a branch")
     False
@@ -392,6 +409,46 @@ def says(
     return held > 0 and held >= COVERED_AT * sum(weights.values())
 
 
+def same_rule(statement: str, rule: str) -> bool:
+    """Whether two texts are one rule: the same words in the same order, whatever the marks,
+    the articles and an "always".
+
+    >>> same_rule("- **Always** squash the commits before merging a feature branch.", "Squash commits before merging a feature branch")
+    True
+    >>> same_rule("Merge a feature branch before squashing the commits", "Squash the commits before merging a feature branch")
+    False
+    """
+    drop = {"always", "please", "the", "a", "an"}
+    a, b = (
+        [
+            w
+            for w in re.findall(r"\w+", re.sub(r"['\u2019]", "", t.lower()))
+            if w not in drop
+        ]
+        for t in (statement, rule)
+    )
+    return a == b and len(words(rule)) >= LABEL_WORDS
+
+
+#: A heading under which an instruction file may say what not to do, or what no longer holds.
+_NOT_A_RULE = re.compile(rf"\b(?:{_NOT}|wrong|bad|anti\w*|mistakes?|myths?|old|former\w*|retired|examples?)\b", re.I)  # fmt: skip
+
+
+def _stands_alone(source: str, heading: str) -> bool:
+    """Whether the rule at ``source`` (``<file>:<line>``) is one by itself: nothing above it in its
+    list or section leads in with a colon ("Never do these:"), and its heading does not turn it round."""
+    path, _, line = source.rpartition(":")
+    if _NOT_A_RULE.search(heading) or not line.isdigit():
+        return False
+    above = Path(path).read_text(encoding="utf-8", errors="replace").splitlines()
+    for text in reversed(above[: int(line) - 1]):
+        if text.lstrip().startswith("#"):
+            break
+        if text.rstrip(" *_").endswith(":"):
+            return False
+    return True
+
+
 def _numbers(text: str) -> set[str]:
     return set(re.findall(r"\d+(?:[.,]\d+)*", text))
 
@@ -402,10 +459,11 @@ def _statements(text: str) -> list[str]:
 
 
 def _owner_finder(skills_dirs: Iterable[Path], claude_md: Path) -> Callable:
-    """``find(memory, at) -> (owner, share, where, statement)`` over the installed skills and the
+    """``find(memory, at) -> (owner, share, where, statement, verbatim)`` over the installed skills and the
     global ``CLAUDE.md``. The owner is a skill's folder name when it holds at least ``at`` of the
     memory's subject, else ``CLAUDE.md``; ``where`` and ``statement`` are empty when none of its
-    statements :func:`says` it."""
+    statements :func:`says` it. ``verbatim``: a rule of the owner is all the memory rules
+    (:func:`same_rule`)."""
     from opsward.triage import Root, idf_table, owner_ranker, rule_cards, skill_cards
 
     roots = [Root(p) for p in (*skills_dirs, claude_md) if p.exists()]
@@ -423,31 +481,32 @@ def _owner_finder(skills_dirs: Iterable[Path], claude_md: Path) -> Callable:
     weigh = idf_table(
         [*rules, *cards], unseen=1.0
     )  # a word nobody uses is what a rule is about
-    said_by: dict[str, list[tuple[str, str]]] = {}
+    own_rules: dict[str, list] = {}
     for c in rules:
-        said_by.setdefault(file_of(c)[0], []).extend(
-            (s, c.source_uri) for s in _statements(c.description)
-        )
+        own_rules.setdefault(file_of(c)[0], []).append(c)
 
-    def find(memory: Memory, at: float) -> tuple[str, float, str, str]:
-        rule = subject(memory)
+    def find(memory: Memory, at: float) -> tuple[str, float, str, str, bool]:
+        rule, stated = subject(memory), _rule_text(memory.body)
         shares = {f: s for f, _, s in rank(rule)}
         owner = next(iter(shares), "")
         if shares.get(owner, 0.0) < at or owner == glob:
             owner, name = glob, "CLAUDE.md"
         else:
             name = Path(files[owner].content_ref or files[owner].source_uri).parent.name
-        described = files[owner].description if owner in files else ""
-        tried = [
-            *said_by.get(owner, ()),
-            (described, files[owner].source_uri if owner in files else ""),
-        ]
-        stated = _rule_text(memory.body)
+        score, own = shares.get(owner, 0.0), own_rules.get(owner, [])
+        whole = "\n".join(_before_why(memory.body)) or memory.description
+        for c in own:
+            heading = str(c.extra.get("heading") or "")
+            if same_rule(c.description, whole) and _stands_alone(c.source_uri, heading):
+                return name, score, c.source_uri, c.description, True
+        tried = [(s, c.source_uri) for c in own for s in _statements(c.description)]
+        if owner in files and (rule == stated or not stated):
+            # a memory's description may be a title: another description is no proof of its body
+            tried.append((files[owner].description, files[owner].source_uri))
         for statement, where in tried:
-            # the description may be a title: what the body asks for or forbids counts too
             if says(statement, rule, weigh=weigh) and not _opposed(stated, statement):
-                return name, shares.get(owner, 0.0), where, statement
-        return name, shares.get(owner, 0.0), "", ""
+                return name, score, where, statement, False
+        return name, score, "", "", False
 
     return find
 
@@ -473,6 +532,9 @@ def audit(
     A fleet-wide memory's owner is found as ``opsward triage`` finds one. ``read_owner(owner)``
     returns the text to look for the rule in instead of the owner's own files (one of its
     statements must say it); ``said_at`` then stays empty.
+
+    ``covered`` is a hint: one statement (``said``, at ``said_at``) holds most of the rule's words.
+    Only ``verbatim`` says that nothing is lost when the memory goes.
     """
     claude_home = Path(home or DFLT_CLAUDE_HOME).expanduser()
     mems = list(found) if found is not None else memories(claude_home, kinds=kinds)
@@ -495,10 +557,10 @@ def audit(
             find_owner = find_owner or _owner_finder(
                 [Path(d).expanduser() for d in dirs], claude_md
             )
-            name, m.owner_score, m.said_at, m.said = find_owner(m, owner_at)
+            name, m.owner_score, m.said_at, m.said, m.verbatim = find_owner(m, owner_at)
             m.owner = name if name == "CLAUDE.md" else f"skill:{name}"
             if read_owner is not None:
-                texts = _statements(read_owner(name))
+                texts, m.verbatim = _statements(read_owner(name)), False
                 m.said_at, m.said = (
                     "",
                     next((s for s in texts if says(s, subject(m))), ""),
@@ -530,16 +592,17 @@ def render(result: Mapping, *, home: str | os.PathLike | None = None) -> str:
         inside = at.removeprefix(str(claude_home) + os.sep)
         # a file outside the Claude home is named by its last two parts: no path of this machine
         at = inside if inside != at else os.sep.join(at.split(os.sep)[-2:])
-        said = said.replace("|", "\\|")
+        said = said.replace(str(claude_home), "~/.claude").replace("|", "\\|")
         said = f": {said[:160]}{'…' if len(said) > 160 else ''}" if said else ""
-        return f"yes, {at.replace(os.sep, '/')}{said}" if at else f"yes{said}"
+        sure = "yes" if m.get("verbatim") else "perhaps"
+        return f"{sure}, {at.replace(os.sep, '/')}{said}" if at else f"{sure}{said}"
 
     c = result["counts"]
     lines = [
         f"# Memory audit: {c['memories']} memories in {c['projects']} project folders",
         "",
         f"{c['fleet']} read as fleet-wide, {c['with_duplicates']} have a near-duplicate in another folder, "
-        f"{c['stubs']} are stubs, {c['covered']} are already said by their proposed owner. Report-only: nothing was changed.",
+        f"{c['stubs']} are stubs, {c['covered']} are perhaps said already by their proposed owner (compare the line shown). Report-only: nothing was changed.",
         "",
         "| Memory | Folder | Scope | Proposed owner | Already there | Duplicates | Why |",
         "|---|---|---|---|---|---|---|",

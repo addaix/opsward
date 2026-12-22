@@ -103,7 +103,7 @@ def test_a_rule_held_by_one_line_of_a_skill_finds_its_owner_and_the_line(tmp_pat
     assert (m["owner"], m["covered"]) == ("skill:storage", True)
     assert m["said_at"].endswith("SKILL.md:9") and "exported ledgers" in Path(m["said_at"][:-2]).read_text().splitlines()[8]
     page = ma.render(ma.audit(home=home), home=home)
-    assert "yes, skills/storage/SKILL.md:9" in page and str(home) not in page
+    assert "perhaps, skills/storage/SKILL.md:9" in page and str(home) not in page
 
 
 def test_the_global_file_can_be_the_owner_that_says_it(tmp_path):
@@ -199,3 +199,38 @@ def test_owner_at_sets_how_much_a_skill_must_hold(tmp_path):
     score = row(owner_at=0.1)["owner_score"]
     assert 0.1 < score < 1 and row(owner_at=0.1)["owner"] == "skill:storage"
     assert row(owner_at=score + 0.01)["owner"] == "CLAUDE.md"
+
+
+def test_a_title_that_the_owner_s_description_shares_does_not_cover_the_body(tmp_path):
+    home, _ = _fleet(tmp_path, "x")
+    title = "How exported ledgers and customer reports get archived"
+    _skill(home, "ledgers", title + ".", "# Ledgers\n")
+    m = ma.Memory("p", "x", "feedback", "n", title, "Always gzip them first and name them after the quarter.", "")
+    assert not ma.audit(home=home, found=[m])["memories"][0]["covered"]
+
+
+def test_a_lead_in_that_forbids_is_part_of_the_rule(tmp_path):
+    rule = "Never do any of these on the production server:\n- restart the customer database\n- delete old audit logs"
+    _, row = _fleet(tmp_path, rule + WHY, claude_md="# Global\n\n- Restart the customer database and delete old audit logs.\n")
+    assert not row()["covered"]
+
+
+SAME = "Squash the commits of a feature branch before merging."
+
+
+@pytest.mark.parametrize("claude_md, body, verbatim", [
+    (f"# Global\n\n- **{SAME}**\n", f"# Rule\nAlways squash the commits of a feature branch before merging.{WHY}", True),
+    ("# Global\n\n- Merge a feature branch before the squash of commits.\n", SAME, False),
+    (f"# Global\n\n- Never {SAME.lower()}\n", SAME, False),
+    (f"# Global\n\nNever do these:\n\n- {SAME}\n", SAME, False),
+    (f"# Global\n\n## What you never do\n\n- {SAME}\n", SAME, False),
+    (f"# Global\n\n- {SAME}\n", f"{SAME}\n\nOn release branches keep them apart.{WHY}", False),
+])  # fmt: skip
+def test_only_the_same_words_take_a_rule_off_the_stranded_ones(tmp_path, claude_md, body, verbatim):
+    from opsward.candidates import is_stranded, stranded_candidates
+
+    _, row = _fleet(tmp_path, body, claude_md=claude_md)
+    m = {**row(), "scope": "fleet"}
+    assert m["verbatim"] is verbatim and is_stranded(m) is not verbatim
+    if m["covered"] and not verbatim:
+        assert "perhaps already said" in stranded_candidates([m])[0].description

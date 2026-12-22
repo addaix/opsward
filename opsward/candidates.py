@@ -75,7 +75,7 @@ class Candidate:
         return (
             f"# {self.kind}: {inert(self.name)}\n\n"
             f"A rule that reads as fleet-wide sits in one folder's auto-memory, and its proposed owner "
-            f"({inert(self.owner)}) does not say it yet.\n\n"
+            f"({inert(self.owner)}) does not say it in the same words.\n\n"
             f"Description: {inert(self.description) if self.description else '(none)'}\n\n"
             "To decide: move the rule into the owner and delete the memory, keep it where it is, or close "
             "this PR. Nothing was changed anywhere else.\n"
@@ -91,8 +91,21 @@ def inert(text: str) -> str:
     return "`" + " ".join(str(text).replace("`", "'").split()) + "`"
 
 
+def is_stranded(memory: Mapping) -> bool:
+    """Whether a row of ``audit()['memories']`` is a fleet-wide, non-stub rule its owner does not
+    surely hold. A match of words alone (``covered`` but not ``verbatim``) is no proof: hiding the
+    rule then would lose it.
+
+    >>> row = {"scope": "fleet", "stub": False, "covered": True}
+    >>> is_stranded({**row, "verbatim": False}), is_stranded({**row, "verbatim": True}), is_stranded(row)
+    (True, False, False)
+    """
+    held = memory.get("covered") and memory.get("verbatim", True)
+    return memory.get("scope") == "fleet" and not memory.get("stub") and not held
+
+
 def stranded_candidates(memories: Iterable[Mapping]) -> list[Candidate]:
-    """One candidate per fleet-wide, non-stub memory its owner does not cover (``audit()['memories']``).
+    """One candidate per name of the memories that :func:`is_stranded` (``audit()['memories']``).
 
     >>> m = {"scope": "fleet", "stub": False, "covered": False, "name": "x", "owner": "CLAUDE.md", "description": "d"}
     >>> [c.name for c in stranded_candidates([m, {**m, "covered": True}, {**m, "scope": "project"}])]
@@ -101,13 +114,14 @@ def stranded_candidates(memories: Iterable[Mapping]) -> list[Candidate]:
     seen: set[str] = set()
     out = []
     for m in memories:
-        if m.get("scope") != "fleet" or m.get("stub") or m.get("covered"):
+        if not is_stranded(m):
             continue
+        hint = " (perhaps already said by its owner: compare first)" if m.get("covered") else ""  # fmt: skip
         c = Candidate(
             KIND_STRANDED,
             str(m.get("name") or ""),
             str(m.get("owner") or "CLAUDE.md"),
-            " ".join(str(m.get("description") or "").split())[:300],
+            " ".join(str(m.get("description") or "").split())[:300] + hint,
         )
         if c.slug not in seen:
             seen.add(c.slug)
