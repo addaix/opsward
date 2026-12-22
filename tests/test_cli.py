@@ -304,7 +304,7 @@ def test_eval_exam_line_untracked_or_outside_files_are_dirty(tmp_path):
     assert json.loads(out.read_text())['subject_commit'].endswith('-dirty')
 
 
-@pytest.mark.parametrize('layout', ['dot-claude', 'agents-import'])
+@pytest.mark.parametrize('layout', ['dot-claude', 'agents-import', 'agents-import-bom'])
 def test_eval_exam_line_an_edited_config_the_arms_read_is_dirty(tmp_path, layout):
     project = tmp_path / 'p'
     project.mkdir()
@@ -314,7 +314,8 @@ def test_eval_exam_line_an_edited_config_the_arms_read_is_dirty(tmp_path, layout
         edited = project / '.claude' / 'CLAUDE.md'
     else:
         (project / 'AGENTS.md').write_text('# Agents\n\nRun `pytest -x`.\n')
-        (project / 'CLAUDE.md').write_text('@AGENTS.md\n')
+        bom = '\ufeff' if layout.endswith('bom') else ''
+        (project / 'CLAUDE.md').write_text(bom + '@AGENTS.md\n', encoding='utf-8')
         edited = project / 'AGENTS.md'
     _git_commit_all(project)
     edited.write_text(edited.read_text() + '\nChanged.\n')

@@ -807,7 +807,9 @@ def _config_files(sr) -> list:
 
     files = [sr.claude_md_path] if sr.claude_md_path else []
     if files and sr.agents_md_path:
-        claude_md = HostFile(claude_md_relpath(sr), sr.claude_md_content or "")
+        # as its host reads it: a byte-order mark before "@AGENTS.md" does not hide the import
+        content = (sr.claude_md_content or "").lstrip("\ufeff")
+        claude_md = HostFile(claude_md_relpath(sr), content)
         if claude_md.relation == "import":
             files.append(sr.agents_md_path)
     return files
@@ -837,7 +839,8 @@ def _append_exam_line(
     A primitive that declares ``metadata.equerry`` is named as its roster entry
     (``<team>/<name>``, its declared ``version``, its ``team``), so equerry links the line to
     it; any other primitive by its path, with *team* when given.
-    ``subject_commit`` is the project's commit, with ``-dirty`` when the primitive or the tasks file has uncommitted changes.
+    ``subject_commit`` is the project's commit, with ``-dirty`` when the primitive or the
+    tasks file has uncommitted changes.
     """
     from opsward import evals, roster
 
