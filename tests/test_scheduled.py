@@ -472,3 +472,10 @@ def test_no_write_back_at_all_is_news_in_a_mixed_window(tmp_path, monkeypatch):
         tmp_path, monkeypatch, _events(10, 4, rated=True), _events(10, 0, rated=False)
     )
     assert spoke == [True, True]
+
+
+def test_a_zero_is_said_once_across_a_mixed_week(tmp_path, monkeypatch):
+    none, some = _events(10, 0, rated=True), _events(10, 1, rated=True)
+    mixed = none + _events(1, 0, rated=False)
+    spoke, _ = _weeks(tmp_path, monkeypatch, none, mixed, some, none)
+    assert spoke == [True, False, False, False]

@@ -431,7 +431,7 @@ def _may_reach(corrections: Mapping, ratio: float) -> bool:
     sure = corrections["triggers"] - corrections["unrated"]
     done = corrections["writebacks"]
     if not done:
-        return False  # nothing was written back, whatever is counted
+        return ratio <= 0  # nothing was written back, whatever is counted
     return sure <= 0 or _ratio(min(done, sure), sure) >= ratio
 
 
