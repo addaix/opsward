@@ -86,7 +86,7 @@ Diagnose the AI agent setup of one or more projects.
   * **verbose** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – show additional detail in text output
   * **min_score** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – minimum overall score to pass (exit 0); below this exits 1
 
-### opsward.cli.eval_(project_root, `*`, judge='rubric', samples=1, tasks='', runs=1, format='text', primitive='', min_delta=0.0, exam_line='')
+### opsward.cli.eval_(project_root, `*`, judge='rubric', samples=1, tasks='', runs=1, format='text', primitive='', min_delta=0.0, exam_line='', owner_team='')
 
 Report-only evals of a project’s agent setup: an LLM judge of CLAUDE.md, and golden tasks.
 
@@ -119,6 +119,8 @@ loads it. Name a skill and its twin agent as skill:NAME or agent:NAME.
     path, the exam, the model, pass and total of the cases or a rate over several
     trials, the without arm as baseline); nothing is written when an arm completed no
     run
+  * **owner_team** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – with –exam-line, the team the line belongs to (equerry requires one),
+    for CLAUDE.md or a primitive that declares none; a declared team is kept
 
 ### opsward.cli.find(query, \*project_roots, kinds='skill,agent', semantic=False, limit=10)
 

@@ -29,6 +29,11 @@ roster can be checked. `created` and `last_validated` stay with whoever validate
 'legal'
 ```
 
+### Module Attributes
+
+| [`TEAM_NAME`](#opsward.roster.TEAM_NAME)   | A team's name, as equerry's schema takes it (used with `fullmatch`).   |
+|--------------------------------------------------------------|------------------------------------------------------------------------|
+
 ### Functions
 
 | [`check`](#opsward.roster.check)(project, \*[, path])   | `(is the roster file current, what is wrong)`; a missing file is not current.                                                                                     |
@@ -37,6 +42,10 @@ roster can be checked. `created` and `last_validated` stay with whoever validate
 | [`parse_declaration`](#opsward.roster.parse_declaration)(value)     | The `metadata.equerry` declaration as a dict, from a mapping or a flow-map string (`{team: legal, sources: [a, b]}`); `ValueError` when it is neither.            |
 | [`problems_of`](#opsward.roster.problems_of)(decl)            | What is wrong with a parsed declaration (empty when it is well-formed).                                                                                           |
 | [`render`](#opsward.roster.render)(items)                | The roster as YAML (every scalar JSON-quoted, which YAML reads), one block per entry.                                                                             |
+
+### opsward.roster.TEAM_NAME *= re.compile('[a-z][a-z0-9-]\*')*
+
+A team’s name, as equerry’s schema takes it (used with `fullmatch`).
 
 ### opsward.roster.check(project, `*`, path=None)
 

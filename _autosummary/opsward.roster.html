@@ -114,6 +114,7 @@ data-aria-dark="Switch to auto color mode">
       <i class="i-lucide close"></i>
     </button>
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#opsward.roster.TEAM_NAME"><code class="docutils literal notranslate"><span class="pre">TEAM_NAME</span></code></a></li>
 <li><a class="reference internal" href="#opsward.roster.check"><code class="docutils literal notranslate"><span class="pre">check()</span></code></a></li>
 <li><a class="reference internal" href="#opsward.roster.entries"><code class="docutils literal notranslate"><span class="pre">entries()</span></code></a></li>
 <li><a class="reference internal" href="#opsward.roster.parse_declaration"><code class="docutils literal notranslate"><span class="pre">parse_declaration()</span></code></a></li>
@@ -182,6 +183,16 @@ roster can be checked. <code class="docutils literal notranslate"><span class="p
 </span><span data-line="2"><span class="go">'legal'</span>
 </span></pre></div>
 </div>
+<p class="rubric">Module Attributes</p>
+<div class="table-wrapper autosummary longtable docutils container">
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.roster.TEAM_NAME" title="opsward.roster.TEAM_NAME"><code class="xref py py-obj docutils literal notranslate"><span class="pre">TEAM_NAME</span></code></a></p></td>
+<td><p>A team's name, as equerry's schema takes it (used with <code class="docutils literal notranslate"><span class="pre">fullmatch</span></code>).</p></td>
+</tr>
+</tbody>
+</table>
+</div>
 <p class="rubric">Functions</p>
 <div class="table-wrapper autosummary longtable docutils container">
 <table class="autosummary longtable docutils align-default">
@@ -204,6 +215,12 @@ roster can be checked. <code class="docutils literal notranslate"><span class="p
 </tbody>
 </table>
 </div>
+<dl class="py data">
+<dt class="sig sig-object py" id="opsward.roster.TEAM_NAME">
+<span class="sig-prename descclassname"><span class="pre">opsward.roster.</span></span><span class="sig-name descname"><span class="pre">TEAM_NAME</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">re.compile('[a-z][a-z0-9-]*')</span></span><a class="headerlink" href="#opsward.roster.TEAM_NAME" title="Link to this definition">#</a></dt>
+<dd><p>A team’s name, as equerry’s schema takes it (used with <code class="docutils literal notranslate"><span class="pre">fullmatch</span></code>).</p>
+</dd></dl>
+
 <dl class="py function">
 <dt class="sig sig-object py" id="opsward.roster.check">
 <span class="sig-prename descclassname"><span class="pre">opsward.roster.</span></span><span class="sig-name descname"><span class="pre">check</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">project</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">path</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/roster.html#check"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.roster.check" title="Link to this definition">#</a></dt>
@@ -307,7 +324,7 @@ declare <code class="docutils literal notranslate"><span class="pre">metadata.eq
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=8d9581ea"></script>
+      <script src="../_static/documentation_options.js?v=ba6d0b80"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

@@ -1,4 +1,4 @@
-> built 2026-12-21 20:37 UTC from 906247a (main) · opsward 0.0.71. Details: build_info.json
+> built 2026-12-22 03:06 UTC from 167f6af (main) · opsward 0.0.72. Details: build_info.json
 
 # index.html.md
 
@@ -982,7 +982,7 @@ Diagnose the AI agent setup of one or more projects.
   * **verbose** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – show additional detail in text output
   * **min_score** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – minimum overall score to pass (exit 0); below this exits 1
 
-### opsward.cli.eval_(project_root, `*`, judge='rubric', samples=1, tasks='', runs=1, format='text', primitive='', min_delta=0.0, exam_line='')
+### opsward.cli.eval_(project_root, `*`, judge='rubric', samples=1, tasks='', runs=1, format='text', primitive='', min_delta=0.0, exam_line='', owner_team='')
 
 Report-only evals of a project’s agent setup: an LLM judge of CLAUDE.md, and golden tasks.
 
@@ -1015,6 +1015,8 @@ loads it. Name a skill and its twin agent as skill:NAME or agent:NAME.
     path, the exam, the model, pass and total of the cases or a rate over several
     trials, the without arm as baseline); nothing is written when an arm completed no
     run
+  * **owner_team** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – with –exam-line, the team the line belongs to (equerry requires one),
+    for CLAUDE.md or a primitive that declares none; a declared team is kept
 
 ### opsward.cli.find(query, \*project_roots, kinds='skill,agent', semantic=False, limit=10)
 
@@ -2881,6 +2883,11 @@ roster can be checked. `created` and `last_validated` stay with whoever validate
 'legal'
 ```
 
+### Module Attributes
+
+| [`TEAM_NAME`](_autosummary/opsward.roster.html.md#opsward.roster.TEAM_NAME)   | A team's name, as equerry's schema takes it (used with `fullmatch`).   |
+|--------------------------------------------------------------|------------------------------------------------------------------------|
+
 ### Functions
 
 | [`check`](_autosummary/opsward.roster.html.md#opsward.roster.check)(project, \*[, path])   | `(is the roster file current, what is wrong)`; a missing file is not current.                                                                                     |
@@ -2889,6 +2896,10 @@ roster can be checked. `created` and `last_validated` stay with whoever validate
 | [`parse_declaration`](_autosummary/opsward.roster.html.md#opsward.roster.parse_declaration)(value)     | The `metadata.equerry` declaration as a dict, from a mapping or a flow-map string (`{team: legal, sources: [a, b]}`); `ValueError` when it is neither.            |
 | [`problems_of`](_autosummary/opsward.roster.html.md#opsward.roster.problems_of)(decl)            | What is wrong with a parsed declaration (empty when it is well-formed).                                                                                           |
 | [`render`](_autosummary/opsward.roster.html.md#opsward.roster.render)(items)                | The roster as YAML (every scalar JSON-quoted, which YAML reads), one block per entry.                                                                             |
+
+### opsward.roster.TEAM_NAME *= re.compile('[a-z][a-z0-9-]\*')*
+
+A team’s name, as equerry’s schema takes it (used with `fullmatch`).
 
 ### opsward.roster.check(project, `*`, path=None)
 
@@ -5104,18 +5115,18 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-21 20:37 UTC** from commit 906247a on branch main, for **opsward 0.0.71** (from pyproject.toml).
+This documentation was built on **2026-12-22 03:06 UTC** from commit 167f6af on branch main, for **opsward 0.0.72** (from pyproject.toml).
 
 #### WARNING
 The documentation and the package may be misaligned:
 
-- The documented version (0.0.71) is behind the latest release on PyPI (0.0.72): `pip install opsward` gives newer code than these docs describe.
+- The documented version (0.0.72) is behind the latest release on PyPI (0.0.73): `pip install opsward` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 906247ad50e72f0b1799e75f571caf3032316d1b |
+| Commit              | 167f6af016b410a6e4164c49be8428749c59f5d6 |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -5126,9 +5137,9 @@ The documentation and the package may be misaligned:
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/opsward                                                                |
-| Run          | 50893102510                                                                   |
+| Run          | 50959729787                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 906247ad50e72f0b1799e75f571caf3032316d1b (in the history of the built commit) |
+| Event commit | 167f6af016b410a6e4164c49be8428749c59f5d6 (in the history of the built commit) |
 
 ## Tools
 
@@ -5153,13 +5164,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: 0.0.72, newer than the documented version (0.0.71).
+Latest release: 0.0.73, newer than the documented version (0.0.72).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/opsward && cd opsward
-git checkout 906247ad50e72f0b1799e75f571caf3032316d1b
+git checkout 167f6af016b410a6e4164c49be8428749c59f5d6
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

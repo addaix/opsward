@@ -4,6 +4,12 @@ opsward.roster
 .. automodule:: opsward.roster
 
    
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      TEAM_NAME
+   
    .. rubric:: Functions
 
    .. autosummary::
