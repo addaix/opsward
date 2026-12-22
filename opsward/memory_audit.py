@@ -10,8 +10,9 @@ in that one. This audit lists every memory of the chosen kinds, then for each on
   (:func:`similarity`, lexical, replaceable);
 - **owner**: for a fleet-wide one, the installed skill whose description or best single rule
   holds most of its subject (:func:`opsward.triage.owner_ranker`, the measure ``opsward
-  triage`` uses), else ``~/.claude/CLAUDE.md``, and whether the owner already says it, with
-  the file and line that does;
+  triage`` uses), else ``~/.claude/CLAUDE.md``, and whether one statement of the owner (a
+  sentence, a list item, its description) already says it (:func:`says`), with that
+  statement and where it is;
 - **stub**: a memory that only says it moved elsewhere, listed for deletion.
 
 Report-only: it never writes, moves or deletes a memory. The user curates the table.
@@ -39,9 +40,10 @@ DUPLICATE_AT = 0.45
 #: A skill's description or one of its rules must hold at least this share of a fleet-wide
 #: memory's subject (weighted by how rare each word is) to be proposed as its owner.
 OWNER_AT = 0.4
-#: The share that one rule, or the description, of the owner must hold to say "already there".
-COVERED_AT = 0.6
-#: A description with fewer distinctive words than this is a label, not a rule.
+#: The share one statement of the owner must hold to say "already there". Lexical, and kept
+#: strict: a rule wrongly read as said is dropped from the stranded ones, and nobody sees it.
+COVERED_AT = 0.65
+#: A text with fewer distinctive words than this is a label: too little to find a rule by.
 LABEL_WORDS = 5
 _WORD = re.compile(r"[a-z][a-z0-9_-]{2,}")
 STOPWORDS = frozenset(
@@ -82,7 +84,8 @@ class Memory:
     owner: str = ""
     owner_score: float = 0.0
     covered: bool = False
-    said_at: str = ""  # where the owner says it: "<file>:<line>" of a rule, or the file
+    said_at: str = ""  # where the owner says it: "<file>:<line>" of a rule, "<file>" of a description
+    said: str = ""  # the statement that says it
     stub: bool = False
 
     @property
@@ -306,68 +309,145 @@ def is_stub(memory: Memory, *, short: int = 400, head: int = 200) -> bool:
     )
 
 
+_WHY = re.compile(r"\W*(?:why|how to apply)\b", re.IGNORECASE)
+
+
+def _rule_text(body: str) -> str:
+    """The first paragraph of ``body`` that states something: no heading, no line that only
+    leads in (it ends in a colon), nothing from the "Why" on."""
+    for block in re.split(r"\n\s*\n|\n(?=\s*\*\*)", body):
+        if _WHY.match(block):
+            return ""
+        lines = [s for line in block.splitlines() if (s := line.strip())]
+        kept = [s for s in lines if not s.startswith("#") and not s.endswith(":")]
+        if kept and words(" ".join(kept)):
+            return " ".join(kept)
+    return ""
+
+
 def subject(memory: Memory) -> str:
     """The text that states the memory's rule: its description, or, when that is only a label
     (under :data:`LABEL_WORDS` distinctive words), the first paragraph of its body.
 
     The rest of a body tells the incident and the reasons, whose words no instruction holds.
 
-    >>> subject(Memory("p", "x", "feedback", "n", "storage", "Use dol for storage.\\n**Why:** it grew.", ""))
+    >>> subject(Memory("p", "x", "feedback", "n", "storage", "# Files\\nUse dol for storage.\\n**Why:** it grew.", ""))
     'Use dol for storage.'
     >>> subject(Memory("p", "x", "feedback", "n", "Keep exported ledgers under the user data folder", "In May one was lost.", ""))
     'Keep exported ledgers under the user data folder'
     """
     if len(words(memory.description)) >= LABEL_WORDS:
         return memory.description
-    for block in re.split(r"\n\s*\n|\n(?=\s*\*\*)", memory.body):
-        if words(block) and not block.lstrip().startswith("#"):
-            return block.strip()
-    return memory.description or memory.name
+    return _rule_text(memory.body) or memory.description or memory.name
 
 
-def _said_in(note: str, text: str) -> bool:
-    """Whether one paragraph or list item of ``text`` holds :data:`COVERED_AT` of the note's words."""
-    mine = words(note)
-    blocks = re.split(r"\n\s*\n|\n(?=\s*(?:[-*+]|\d+\.)\s)", text)
-    return bool(mine) and any(
-        len(mine & words(b)) / len(mine) >= COVERED_AT for b in blocks
-    )
+_NOT = r"(?:never|not|no|nor|don't|dont|doesn't|without|avoid|stop|cannot|can't|instead of|rather than)"  # fmt: skip
+#: Where a clause may end: punctuation, and in front of the words that turn a rule round.
+_CLAUSE = re.compile(rf"[,;:.!?()\u2014]|\b(?={_NOT}\b)|\b(?=(?:always|but|except|unless)\b)", re.I)  # fmt: skip
 
 
-def _owner_finder(
-    skills_dirs: Iterable[Path], claude_md: Path
-) -> Callable[[str, float], tuple[str, float, str]]:
-    """``find(note, at)``: ``(owner, share, where it is said)`` over the installed skills and the
+def _signed(text: str) -> dict[str, set[bool]]:
+    """Each word of ``text`` (as ``opsward.triage`` counts words) with whether the clauses it is
+    in forbid something; "always" and "never" themselves say only that.
+
+    >>> _signed("Always squash, never rebase")
+    {'squash': {False}, 'rebas': {True}}
+    """
+    from opsward.triage import _tokens
+
+    out: dict[str, set[bool]] = {}
+    for clause in _CLAUSE.split(text.replace("\u2019", "'")):
+        forbids = bool(re.match(rf"\W*{_NOT}\b", clause, re.IGNORECASE))
+        for t in _tokens(re.sub(r"\b(?:always|never)\b", " ", clause, flags=re.I)):
+            out.setdefault(t, set()).add(forbids)
+    return out
+
+
+def _opposed(a: str, b: str) -> bool:
+    """Whether most words that ``a`` and ``b`` share are asked for in one and forbidden in the other."""
+    x, y = _signed(a), _signed(b)
+    shared = set(x) & set(y)
+    return sum(not x[t] & y[t] for t in shared) * 2 > len(shared)
+
+
+def says(
+    statement: str, rule: str, *, weigh: Callable[[str], float] | None = None
+) -> bool:
+    """Whether one ``statement`` says ``rule``: it holds the rule's numbers and
+    :data:`COVERED_AT` of its words (each weighing ``weigh(word)``, default the same). A word
+    counts when both ask for it or both forbid it. A rule of a few words is never found this way.
+
+    >>> says("Never squash commits before merging a branch.", "Always squash commits before merging a branch")
+    False
+    >>> says("Wait 7 days before deleting old backups.", "Wait 30 days before deleting old backups")
+    False
+    >>> says("Always wait 30 days before deleting any old backups.", "Wait 30 days before deleting old backups")
+    True
+    """
+    if len(words(rule)) < LABEL_WORDS or not _numbers(rule) <= _numbers(statement):
+        return False
+    mine, theirs = _signed(rule), _signed(statement)
+    weights = {t: weigh(t) if weigh else 1.0 for t in mine}
+    held = sum(w for t, w in weights.items() if mine[t] & theirs.get(t, set()))
+    return held > 0 and held >= COVERED_AT * sum(weights.values())
+
+
+def _numbers(text: str) -> set[str]:
+    return set(re.findall(r"\d+(?:[.,]\d+)*", text))
+
+
+def _statements(text: str) -> list[str]:
+    """The sentences and list items of ``text``, each to be read on its own."""
+    return [s.strip() for s in re.split(r"(?<=[.!?;])\s+|\s\|\s|\n\s*\n|\n(?=\s*(?:[-*+]|\d+\.)\s)", text) if s.strip()]  # fmt: skip
+
+
+def _owner_finder(skills_dirs: Iterable[Path], claude_md: Path) -> Callable:
+    """``find(memory, at) -> (owner, share, where, statement)`` over the installed skills and the
     global ``CLAUDE.md``. The owner is a skill's folder name when it holds at least ``at`` of the
-    note, else ``CLAUDE.md`` (``where`` is empty when nothing of the owner's reaches
-    :data:`COVERED_AT`)."""
-    from opsward.triage import Root, find_rules, idf_table, owner_ranker
-    from opsward.triage import rule_cards, skill_cards
+    memory's subject, else ``CLAUDE.md``; ``where`` and ``statement`` are empty when none of its
+    statements :func:`says` it."""
+    from opsward.triage import Root, idf_table, owner_ranker, rule_cards, skill_cards
 
     roots = [Root(p) for p in (*skills_dirs, claude_md) if p.exists()]
     rules, cards = rule_cards(roots), skill_cards(roots)
-    rank, idf = owner_ranker(rules, cards), idf_table([*rules, *cards])
-    own_rules: dict[str, list] = {}
-    for c in rules:
-        own_rules.setdefault(c.name, []).append(c)
-    files = {c.name: c for c in cards}
 
-    def find(note: str, at: float) -> tuple[str, float, str]:
-        shares = {name: s for name, _, s in rank(note)}
-        name = next(iter(shares), "")
-        glob = next((c.name for c in cards if c.kind == "file"), "")
-        if shares.get(name, 0.0) < at:
-            name = glob
-        score = shares.get(name, 0.0)
-        where = ""
-        if score >= COVERED_AT:
-            hits = find_rules(note, cards=own_rules.get(name, []), limit=1, idf=idf)
-            by_rule = bool(hits) and hits[0].share >= COVERED_AT
-            where = hits[0].source if by_rule else files[name].source_uri
-        owner = (
-            "CLAUDE.md" if name == glob else Path(files[name].source_uri).parent.name
+    def file_of(
+        card,
+    ) -> tuple[str, str]:  # names may repeat, or be read two ways: a file is one owner
+        return os.path.realpath(card.content_ref or card.source_uri), "core"
+
+    files = {file_of(c)[0]: c for c in cards}
+    rules = [r for r in rules if file_of(r)[0] in files]
+    glob = next((f for f, c in files.items() if c.kind == "file"), "")
+    rank = owner_ranker(rules, cards, key=file_of)
+    weigh = idf_table(
+        [*rules, *cards], unseen=1.0
+    )  # a word nobody uses is what a rule is about
+    said_by: dict[str, list[tuple[str, str]]] = {}
+    for c in rules:
+        said_by.setdefault(file_of(c)[0], []).extend(
+            (s, c.source_uri) for s in _statements(c.description)
         )
-        return owner, score, where
+
+    def find(memory: Memory, at: float) -> tuple[str, float, str, str]:
+        rule = subject(memory)
+        shares = {f: s for f, _, s in rank(rule)}
+        owner = next(iter(shares), "")
+        if shares.get(owner, 0.0) < at or owner == glob:
+            owner, name = glob, "CLAUDE.md"
+        else:
+            name = Path(files[owner].content_ref or files[owner].source_uri).parent.name
+        described = files[owner].description if owner in files else ""
+        tried = [
+            *said_by.get(owner, ()),
+            (described, files[owner].source_uri if owner in files else ""),
+        ]
+        stated = _rule_text(memory.body)
+        for statement, where in tried:
+            # the description may be a title: what the body asks for or forbids counts too
+            if says(statement, rule, weigh=weigh) and not _opposed(stated, statement):
+                return name, shares.get(owner, 0.0), where, statement
+        return name, shares.get(owner, 0.0), "", ""
 
     return find
 
@@ -391,15 +471,15 @@ def audit(
     """Audit the memories (``found``, default: :func:`memories` of ``home`` and ``kinds``).
 
     A fleet-wide memory's owner is found as ``opsward triage`` finds one. ``read_owner(owner)``
-    returns the text to look for the rule in instead of the owner's own files (one paragraph
-    or list item must hold it); ``said_at`` then stays empty.
+    returns the text to look for the rule in instead of the owner's own files (one of its
+    statements must say it); ``said_at`` then stays empty.
     """
     claude_home = Path(home or DFLT_CLAUDE_HOME).expanduser()
     mems = list(found) if found is not None else memories(claude_home, kinds=kinds)
     dirs = [claude_home / "skills"] if skills_dirs is None else skills_dirs
-    find_owner = _owner_finder(
-        [Path(d).expanduser() for d in dirs],
-        Path(global_claude_md or claude_home / "CLAUDE.md").expanduser(),
+    claude_md = Path(global_claude_md or claude_home / "CLAUDE.md").expanduser()
+    find_owner = (
+        None  # reading every instruction takes a second: only when a memory needs it
     )
     for i, m in enumerate(mems):
         m.stub = is_stub(m)
@@ -412,12 +492,18 @@ def audit(
                 m.duplicates.append(other.path)
                 other.duplicates.append(m.path)
         if m.scope == "fleet" and not m.stub:
-            note = subject(m)
-            name, m.owner_score, m.said_at = find_owner(note, owner_at)
+            find_owner = find_owner or _owner_finder(
+                [Path(d).expanduser() for d in dirs], claude_md
+            )
+            name, m.owner_score, m.said_at, m.said = find_owner(m, owner_at)
             m.owner = name if name == "CLAUDE.md" else f"skill:{name}"
-            m.covered = bool(m.said_at)
             if read_owner is not None:
-                m.covered, m.said_at = _said_in(note, read_owner(name)), ""
+                texts = _statements(read_owner(name))
+                m.said_at, m.said = (
+                    "",
+                    next((s for s in texts if says(s, subject(m))), ""),
+                )
+            m.covered = bool(m.said)
     projects = {m.project for m in mems}
     return {
         "memories": [asdict(m) for m in mems],
@@ -435,8 +521,18 @@ def render(result: Mapping, *, home: str | os.PathLike | None = None) -> str:
     base = str(claude_home / "projects") + os.sep
 
     def already(m: Mapping) -> str:
-        said = str(m.get("said_at") or "").replace(str(claude_home) + os.sep, "")
-        return (f"yes, {said}" if said else "yes") if m["covered"] else ""
+        if not m["covered"]:
+            return ""
+        at, said = (
+            str(m.get("said_at") or ""),
+            " ".join(str(m.get("said") or "").split()),
+        )
+        inside = at.removeprefix(str(claude_home) + os.sep)
+        # a file outside the Claude home is named by its last two parts: no path of this machine
+        at = inside if inside != at else os.sep.join(at.split(os.sep)[-2:])
+        said = said.replace("|", "\\|")
+        said = f": {said[:160]}{'…' if len(said) > 160 else ''}" if said else ""
+        return f"yes, {at.replace(os.sep, '/')}{said}" if at else f"yes{said}"
 
     c = result["counts"]
     lines = [
