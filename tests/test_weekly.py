@@ -248,7 +248,8 @@ def test_the_page_says_what_the_ratio_left_out():
     assert line == (
         "Corrections: 1 triggers, 0 written back, 0 stop blocks (weak prompts, not counted: 1;"
         " prompts logged before the hook rated strength, counted: 1)."
-        " Unrated prompts may include weak ones, so this ratio is compared with no other week's."
+        " Unrated prompts may include weak ones, so this ratio is approximate (it can only read low)"
+        " and is compared with no other week's."
     )
     odd = w.corrections([{"ts": "2026-11-20T10:00:00", "event": "trigger-prompt", "strength": "medium"}], days=7, now=NOW)
     result["corrections"] = odd
@@ -993,3 +994,54 @@ def types_done(code, stdout, stderr=""):
     import types
 
     return types.SimpleNamespace(returncode=code, stdout=stdout, stderr=stderr)
+
+
+def test_an_armed_prompt_is_a_trigger_whatever_its_strength():
+    """The hook's own word (``armed``) wins over the strength (#127)."""
+    ev = [
+        {"ts": "2026-11-20T10:00:00", "event": "trigger-prompt", "strength": "strong", "armed": True},
+        {"ts": "2026-11-20T10:01:00", "event": "trigger-prompt", "strength": "firm", "armed": True},
+        {"ts": "2026-11-20T10:02:00", "event": "trigger-prompt", "strength": "weak", "armed": False},
+        {"ts": "2026-11-20T10:03:00", "event": "trigger-prompt", "strength": "strong", "armed": False},
+        {"ts": "2026-11-20T10:04:00", "event": "writeback-seen"},
+    ]  # fmt: skip
+    out = w.corrections(ev, days=7, now=NOW)
+    assert (out["triggers"], out["weak"], out["unknown_strength"], out["unrated"]) == (2, 1, 1, 0)
+    assert (out["basis"], out["ratio"]) == ("resolvable", 0.5)
+
+
+def test_a_number_with_no_comparable_value_is_proposed_when_no_other_got_worse():
+    r = {"search_before_write": {"ratio": 0.9}, "corrections": {"ratio": 0.1}}
+    out = w.propose(r, {"numbers": {"search_before_write": 0.9}})
+    assert out["key"] == "corrections" and "no value to compare" in out["text"]
+    # a number that did get worse comes first, however weak the other is
+    assert w.propose(r, {"numbers": {"search_before_write": 0.95}})["key"] == "search_before_write"
+    # nothing is proposed for a number already at its best
+    best = {"search_before_write": {"ratio": 0.9}, "corrections": {"ratio": 1.0}}
+    assert w.propose(best, {"numbers": {"search_before_write": 0.9}})["key"] is None
+
+
+def test_the_page_says_when_the_log_holds_no_trigger():
+    result = {"window_days": 7, "sessions": 1, "numbers": {}, "proposal": {"text": "x"},
+              "search_before_write": {}, "skill_use": {"never_invoked": [], "installed": 0},
+              "component_issues": {}, "corrections": w.corrections([], days=7, now=NOW)}  # fmt: skip
+    assert "The log holds no trigger in this window" in w.render(result)
+    weak = [{"ts": "2026-11-20T10:00:00", "event": "trigger-prompt", "strength": "weak"}]
+    result["corrections"] = w.corrections(weak, days=7, now=NOW)
+    assert "holds no trigger" not in w.render(result)
+
+
+def test_prompts_that_did_not_arm_the_check_are_counted_as_left_out():
+    now = datetime(2026, 11, 22, tzinfo=timezone.utc)
+    prompt = {"ts": "2026-11-20T10:00:00", "event": "trigger-prompt", "armed": False}
+    events = [{**prompt, "strength": s} for s in ("firm", "strong", "weak")]
+    out = w.corrections(events, days=30, now=now)
+    assert (out["triggers"], out["unknown_strength"], out["weak"]) == (0, 2, 1)
+
+
+def test_a_share_with_no_earlier_value_is_proposed_only_when_it_is_the_weakest():
+    r = {"search_before_write": {"ratio": 0.1}, "corrections": {"ratio": 0.9}}
+    before = {"numbers": {"search_before_write": 0.1}}
+    assert w.propose(r, before)["key"] is None  # 0.1 did not move and is weaker
+    r["corrections"]["ratio"] = 0.05
+    assert w.propose(r, before)["key"] == "corrections"
