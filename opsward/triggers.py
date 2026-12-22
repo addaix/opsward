@@ -90,7 +90,9 @@ class NotOffered(RuntimeError):
     """The session was never offered the skill, so that it did not load says nothing."""
 
     def __init__(self, names: Sequence[str], listed: tuple[str, ...], model: str = ""):
-        super().__init__(f"the session was not offered {names[0]!r} ({len(listed)} skills listed)")
+        super().__init__(
+            f"the session was not offered {names[0]!r} ({len(listed)} skills listed)"
+        )
         self.listed, self.model = listed, model
 
 
@@ -110,19 +112,25 @@ def load_trigger_cases(path: str | Path) -> list[TriggerCase]:
     data = json.loads(Path(path).read_text(encoding="utf-8"))
     rows = data.get("triggers") if isinstance(data, dict) else None
     if not isinstance(rows, list) or not rows:
-        raise ValueError(f'{name}: expected {{"triggers": [...]}} with at least one case')
+        raise ValueError(
+            f'{name}: expected {{"triggers": [...]}} with at least one case'
+        )
     cases = []
     for i, row in enumerate(rows):
         if not (
             isinstance(row, dict)
-            and all(isinstance(row.get(k), str) and row[k].strip() for k in ("id", "prompt"))
+            and all(
+                isinstance(row.get(k), str) and row[k].strip() for k in ("id", "prompt")
+            )
             and isinstance(row.get("should_load"), bool)
         ):
             raise ValueError(
                 f"{name}, case {i}: needs a string `id` and `prompt`, and a true or false `should_load`"
             )
         why = row.get("why") or ""
-        cases.append(TriggerCase(row["id"], row["prompt"], row["should_load"], str(why)))
+        cases.append(
+            TriggerCase(row["id"], row["prompt"], row["should_load"], str(why))
+        )
     _check(cases)
     return cases
 
@@ -188,7 +196,11 @@ def skill_loaded(event: dict, names: Iterable[str], *, any_scope: bool = False) 
                 return "Skill"
         if block.get("name") == "Read":
             parts = str(given.get("file_path") or "").replace("\\", "/").split("/")
-            if parts[-1] == "SKILL.md" and parts[-2:-1] and parts[-2] in {n.rpartition(":")[2] for n in names}:
+            if (
+                parts[-1] == "SKILL.md"
+                and parts[-2:-1]
+                and parts[-2] in {n.rpartition(":")[2] for n in names}
+            ):
                 return "Read"
     return ""
 
@@ -224,7 +236,10 @@ def observe(lines: Iterable[str], names: Sequence[str]) -> Observed:
         if event.get("type") == "result":
             if not started or not _took_its_turns(event):
                 keys = ("result", "terminal_reason", "subtype")
-                fine = ("success", "completed")  # the session's end, not what went wrong
+                fine = (
+                    "success",
+                    "completed",
+                )  # the session's end, not what went wrong
                 said = "; ".join(
                     str(event[k])[:200]
                     for k in keys
@@ -268,7 +283,9 @@ def claude_runner(
     lock, stopped = threading.Lock(), threading.Event()
 
     def start(errors) -> subprocess.Popen:
-        program = shutil.which(command[0]) or command[0]  # Windows: `claude` is claude.cmd
+        program = (
+            shutil.which(command[0]) or command[0]
+        )  # Windows: `claude` is claude.cmd
         argv = [
             program, *command[1:], "-p", "--output-format", "stream-json", "--verbose",
             "--max-turns", str(max_turns), "--permission-mode", "default",
@@ -299,7 +316,9 @@ def claude_runner(
             except RuntimeError as error:
                 errors.seek(0)
                 said = errors.read().decode("utf-8", "replace").strip()[-300:]
-                raise RuntimeError(f"{error}: {said}" if said else str(error)) from error
+                raise RuntimeError(
+                    f"{error}: {said}" if said else str(error)
+                ) from error
             finally:
                 _end(proc)
                 with lock:
@@ -416,9 +435,7 @@ class TriggerReport:
     stopped: str = ""
 
     def _side(self, should_load: bool | None) -> list[CaseResult]:
-        return [
-            r for r in self.results if should_load in (None, r.case.should_load)
-        ]
+        return [r for r in self.results if should_load in (None, r.case.should_load)]
 
     def passed(self, should_load: bool | None = None) -> int:
         return sum(r.passed for r in self._side(should_load))
@@ -482,7 +499,9 @@ class TriggerReport:
         if self.stopped:
             lines.append(f"  STOPPED: {self.stopped}")
         elif self.was_listed is None and self.completed():
-            lines.append(f"  not known whether the sessions were offered `{self.skill}`")
+            lines.append(
+                f"  not known whether the sessions were offered `{self.skill}`"
+            )
         if self.skills_listed is not None:
             lines.append(f"  skills listed in the session: {self.skills_listed}")
         for r in self.results:

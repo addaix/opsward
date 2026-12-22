@@ -6,6 +6,10 @@ The format is inspired by [Keep a Changelog](https://keepachangelog.com/);
 each section corresponds to a git version tag (which is also the release
 published to PyPI). Entries are commit subjects and PR titles, verbatim.
 
+## [0.0.76] - 2026-12-22
+
+- eval --trigger: does a skill load when it should, and stay unloaded when it should not ([#130](https://github.com/addaix/opsward/issues/130)) ([#141](https://github.com/addaix/opsward/pull/141))
+
 ## [0.0.75] - 2026-12-22
 
 - reach: which user-level skills a session can get to ([#131](https://github.com/addaix/opsward/issues/131)) ([#140](https://github.com/addaix/opsward/pull/140))

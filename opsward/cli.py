@@ -856,9 +856,7 @@ def _eval_trigger(
     else:  # a plugin's skill keeps its scope
         skill = primitive.removeprefix("skill:")
     if not name or kind == "agent":
-        print(
-            "Error: --trigger needs --primitive NAME, a skill", file=sys.stderr
-        )
+        print("Error: --trigger needs --primitive NAME, a skill", file=sys.stderr)
         sys.exit(2)
     if not Path(cases_path).is_file():
         print(f"Error: {cases_path} is not a file", file=sys.stderr)
@@ -941,7 +939,9 @@ def _terminated_as_exit():
         sys.exit(128 + signum)
 
     before = {}
-    if threading.current_thread() is threading.main_thread():  # else the caller's business
+    if (
+        threading.current_thread() is threading.main_thread()
+    ):  # else the caller's business
         for name in ("SIGTERM", "SIGHUP"):  # Windows has no SIGHUP
             signum = getattr(signal, name, None)
             if signum is not None and signal.getsignal(signum) is not signal.SIG_IGN:
