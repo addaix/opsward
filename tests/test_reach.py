@@ -5,7 +5,7 @@ import json
 import pytest
 
 from opsward.cli import reach as reach_command
-from opsward.reach import reach, render
+from opsward.reach import mentions, reach, render
 from opsward.weekly import skill_use
 
 
@@ -80,14 +80,99 @@ def test_a_project_brings_its_own_skills_nearer(home, tmp_path):
     assert "in-project" in found["unreachable"]
 
 
-def test_the_local_settings_win(home):
-    _write(
-        home / "settings.local.json",
-        json.dumps({"skillOverrides": {"nobody": "on", "router": "name-only"}}),
-    )
+def test_a_project_can_set_how_a_skill_is_listed(home, tmp_path):
+    project = tmp_path / "project"
+    for name, value in (("settings.json", "off"), ("settings.local.json", "on")):
+        overrides = {"skillOverrides": {"nobody": value}}
+        _write(project / ".claude" / name, json.dumps(overrides))
+    assert reach(project, home=home)["by_project"] == {str(project): {"nobody": 0}}
+
+
+def test_a_project_with_nothing_nearer_says_so_and_a_missing_one_stops(home, tmp_path):
+    page = render(reach(tmp_path, home=home))
+    assert f"**Nearer in {tmp_path}:** nothing" in page
+    with pytest.raises(FileNotFoundError, match="project"):
+        reach(tmp_path / "typo", home=home)
+
+
+@pytest.mark.parametrize(
+    "ref", ["@~nobody-here", "@" + "x" * 300, "@a\0b", "@CLAUDE.md", "@more", "@"]
+)
+def test_an_at_word_that_is_no_file_is_skipped(ref, home):
+    _write(home / "CLAUDE.md", f"{ref} and the told skill\n")
+    assert reach(home=home)["hops"]["told"] == 1
+
+
+def test_an_import_inside_code_or_a_comment_is_no_import(home):
+    for text in ("`@more/also.md`", "```\n@more/also.md\n```", "<!--\n@more/also.md\n-->"):
+        _write(home / "CLAUDE.md", text + "\n")
+        assert "imported" not in reach(home=home)["hops"]
+
+
+def test_a_skill_only_the_user_can_call_leads_nowhere(home):
+    _write(home / "CLAUDE.md", "Read `mine`.\n")
+    body = "---\ndescription: x\ndisable-model-invocation: true # why\n---\nRead island.\n"
+    _write(home / "skills" / "mine" / "SKILL.md", body + "The island skill.\n")
     found = reach(home=home)
-    assert found["hops"]["nobody"] == 0
-    assert "router" not in found["hops"]
+    assert found["listing"]["hidden"] == ["mine"]
+    assert "island" not in found["hops"]
+
+
+@pytest.mark.parametrize(
+    ("text", "state"),
+    [
+        ("---\ndescription:\n  on the next line\n---\n", "listed"),
+        ("---\ndescription: >\n  disable-model-invocation: true\n---\n", "listed"),
+        ("---\ndisable-model-invocation: yes\n---\nBody\n", "hidden"),
+        ("---\nmetadata:\n  description: x\n---\n", "name-only"),
+        ("No front matter: the first line describes it.\n", "listed"),
+        ("---\ndescription: a: b: c\n---\nBody\n", "listed"),
+    ],
+)
+def test_how_a_skill_is_listed(text, state, tmp_path):
+    _write(tmp_path / "skills" / "a" / "SKILL.md", text)
+    assert reach(home=tmp_path)["listing"][state] == ["a"]
+
+
+@pytest.mark.parametrize("skills", ["audio", "[audio]", "\n  - audio", "x, audio"])
+def test_a_skill_an_agent_preloads_is_named(skills, tmp_path):
+    _write(tmp_path / "skills" / "audio" / "SKILL.md", "Body\n")
+    overrides = {"skillOverrides": {"audio": "name-only"}}
+    _write(tmp_path / "settings.json", json.dumps(overrides))
+    _write(tmp_path / "agents" / "a.md", f"---\nname: a\nskills: {skills}\n---\nBody\n")
+    assert reach(home=tmp_path)["hops"] == {"audio": 1}
+
+
+def test_a_skill_goes_by_the_name_it_declares_too(tmp_path):
+    _write(tmp_path / "skills" / "folder-x" / "SKILL.md", "---\nname: real-name\n---\nB\n")
+    overrides = {"skillOverrides": {"real-name": "name-only"}}
+    _write(tmp_path / "settings.json", json.dumps(overrides))
+    assert reach(home=tmp_path)["unreachable"] == ["folder-x"]
+    _write(tmp_path / "CLAUDE.md", "Read real-name.\n")
+    assert reach(home=tmp_path)["hops"] == {"folder-x": 1}
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "`audio`", "**audio**", "**audio:**", "**/audio**", "[[audio|the label]]",
+        '"audio" skill', 'Skill(skill="audio")', "/audio now", "The skill audio.",
+        r"C:\x\skills\audio\SKILL.md", "../audio/references/x.md", "audio/SKILL.md",
+    ],
+)  # fmt: skip
+def test_what_names_a_one_word_skill(text):
+    assert mentions(["audio"])(text) == {"audio"}
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "an audio file", "src/audio/x.py", "`plugin:audio`", "`audio.py`", "?q=audio",
+        "/audio/x", "`audio-tools`", "audio, video",
+    ],
+)  # fmt: skip
+def test_what_does_not_name_it(text):
+    assert mentions(["audio"])(text) == set()
 
 
 def test_never_loaded_is_the_weekly_definition(home):
@@ -108,19 +193,11 @@ def test_never_loaded_is_the_weekly_definition(home):
     assert reach(home=home)["never_loaded"] is None
 
 
-def test_a_home_with_no_settings_lists_every_skill(tmp_path):
-    _write(tmp_path / "skills" / "a" / "SKILL.md", "---\ndescription: x\n---\n")
-    _write(tmp_path / "skills" / "b" / "SKILL.md", "no frontmatter\n")
-    found = reach(home=tmp_path)
-    assert found["hops"] == {"a": 0}
-    assert found["unreachable"] == ["b"]
-
-
 def test_the_command_prints_the_page_or_json(home, tmp_path, capsys):
     reach_command(home=str(home))
     page = capsys.readouterr().out
     assert "7 of 11 skills a session can load are within reach; 4 are not" in page
-    assert "**Unreachable, and no file names them (2):** in-project, nobody" in page
+    assert "**Unreachable, and nothing read here names them (2):** in-project, nobody" in page
     reach_command(home=str(home), format="json")
     assert json.loads(capsys.readouterr().out)["installed"] == 13
     with pytest.raises(SystemExit) as stopped:

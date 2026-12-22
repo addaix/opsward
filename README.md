@@ -110,18 +110,6 @@ opsward weekly --days 7 --format json --no-save
 
 Only metadata is read (tool names, paths, skill names, times), never prompt or file text. In Python, `opsward.weekly.weekly(...)` takes every source as a keyword argument.
 
-### Reach: which skills a session can get to
-
-A large library does not fit in the skill listing, so many skills are listed by name only, and one that nothing names is installed but in practice never used. `opsward reach` reads the user-level skills (`~/.claude/skills`) and says how many hops each is from what every session sees: 0 when it is listed with its description, 1 when the home's `CLAUDE.md`, its rules or an agent names it, one more for each skill on the way. It then lists the skills nothing leads to. Report-only.
-
-```bash
-opsward reach                   # a markdown page
-opsward reach my-project        # and what that project's CLAUDE.md brings nearer
-opsward reach --days 30         # and which skills no session loaded, counted as `opsward weekly` counts them
-```
-
-A skill's name counts when it is written as a name: a path, a name of several words, or a one-word name in backticks, bold or beside the word "skill". What hooks, plugins or the person typing tell a session is not seen.
-
 **A team roster from the primitives.** `opsward roster PROJECT` writes `roster.yaml` from the `metadata.equerry` of the skills and agents under `.claude/` (a flow map: `equerry: {team: legal, class: mechanic, origin: agent, version: "2", status: active}`, plus optional `origin_ask`, `author_model`, `sources`), one entry per primitive with id `team/name`, so the roster is derived and never hand-kept. It writes nothing and exits 2 when a declaration is malformed; `--check` writes nothing either and exits 1 when the file on disk is not what the primitives declare. Part 2 of [#82](https://github.com/addaix/opsward/issues/82) (a with/without eval of one primitive) is not built.
 
 **As a scheduled job.** `python -m opsward.scheduled` is the quiet form: it reads every Claude home [astern](https://github.com/thorwhalen/astern) knows (else `~/.claude`), always saves the run to its own history (`scheduled/` under the weekly folder, only after the report went out), adds the memory audit's count of stranded rules, and prints nothing unless a number newly crossed a threshold; then it updates one standing issue in the configured repository (found by a hidden marker and its author, never duplicated; a comment carries the news, since an edit notifies nobody) and says all clear once when every number is back, or prints the report when none is configured. The whenthen intent `opsward-weekly` ships as package data (`opsward/data/intents/opsward-weekly.json`; `python -m opsward.scheduled --print-intent` prints its path; register it with `whenthen intent-add --from <that path>` and `whenthen add opsward-weekly --intent opsward-weekly --every 7d`). Thresholds, homes and the repository come from `~/.config/opsward/weekly.json` (or `$OPSWARD_WEEKLY_CONFIG`):
@@ -132,6 +120,18 @@ A skill's name counts when it is written as a name: a path, a name of several wo
 ```
 
 In Python, `opsward.scheduled.run(update_issue=...)` takes the issue update as a seam, so a test or another tracker can stand in for `gh`.
+
+### Reach: which skills a session can get to
+
+A large library does not fit in the skill listing, so many skills are listed by name only, and one that nothing names is installed but in practice never used. `opsward reach` reads the user-level skills (`~/.claude/skills`) and says how many hops each is from what every session sees: 0 when it is listed with its description, 1 when the home's `CLAUDE.md`, its rules or an agent names it, one more for each skill on the way. It then lists the skills nothing leads to. Report-only.
+
+```bash
+opsward reach                   # a markdown page
+opsward reach my-project        # and what that project's CLAUDE.md brings nearer
+opsward reach --days 30         # and which skills no session loaded, counted as `opsward weekly` counts them
+```
+
+A skill's name counts when it is written as a name: a path, a name of several words, or a one-word name in backticks, bold or quotes, or beside the word "skill". What hooks, plugins or the person typing tell a session is not seen.
 
 ### Memory audit
 

@@ -8,10 +8,10 @@ loaded on the way (a router). One that nothing names is installed and, in practi
 
 - **0 hops**: listed with its description, so a session can choose it by itself.
 - **1 hop**: named in what every session sees (the home's ``CLAUDE.md`` with its ``@imports``,
-  its ``rules/``), in the definition of an agent, or in the files of a skill at 0 hops.
+  its ``rules/`` that are not bound to some paths), in the definition of an agent, or in the files of a skill at 0 hops.
 - **n + 1 hops**: named in the files of a skill at n hops (its ``SKILL.md`` and other ``.md``).
-- **Unreachable**: none of these. ``unnamed`` are those that no file names at all, an
-  unreachable one included.
+- **Unreachable**: none of these. ``unnamed`` are the skills that none of the files above
+  name, whoever can load them.
 
 What counts as naming a skill is :func:`mentions`. What a session is told by hooks, plugins or the
 person typing is not seen. **Never loaded** has one definition in opsward,
@@ -30,7 +30,8 @@ import re
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from pathlib import Path
 
-from opsward.memory_audit import parse_frontmatter
+import yaml
+
 from opsward.util import read_text_safe
 from opsward.weekly import (
     DFLT_CLAUDE_HOME,
@@ -50,10 +51,15 @@ OVERRIDES = {
     "user-invocable-only": HIDDEN,
     "off": OFF,
 }
-SETTINGS_FILES = ("settings.json", "settings.local.json")
+#: Where a home, and a project, set ``skillOverrides``; the last one wins.
+HOME_SETTINGS = ("settings.json",)
+PROJECT_SETTINGS = (".claude/settings.json", ".claude/settings.local.json")
 PROJECT_INSTRUCTIONS = ("CLAUDE.md", ".claude/CLAUDE.md", "CLAUDE.local.md")
 #: How deep Claude Code follows ``@path`` imports.
-IMPORT_DEPTH = 5
+IMPORT_DEPTH = 4
+#: What is no import, and what Claude Code strips: code, and a comment on lines of its own.
+_CODE = re.compile(r"^ *(```|~~~).*?^ *\1[^\n]*$|`[^`\n]+`", re.MULTILINE | re.DOTALL)
+_COMMENT = re.compile(r"^<!--.*?-->[ \t]*$", re.MULTILINE | re.DOTALL)
 _IMPORT = re.compile(r"(?:^|(?<=\s))@([^\s`]+)")
 
 
@@ -65,15 +71,18 @@ def mentions(names: Iterable[str]) -> Callable[[str], set[str]]:
 
     Always counted: a path (``skills/<name>``, ``<name>/SKILL.md``). A name of several words
     (``landing-a-branch``) counts wherever it stands alone. A one-word name is often an ordinary
-    word (``audio``, ``run``), so it counts only when written as a name: in backticks, bold or
-    double brackets, as a command (``/audio``), or beside the word "skill".
+    word (``audio``, ``run``), so it counts only when written as a name: in backticks, bold,
+    quotes or double brackets, as a command (``/audio``), or beside the word "skill".
+
+    Never counted: a plugin's skill (``plugin:audio``), and a word of a file name, a URL's
+    query or a longer path.
 
     >>> named = mentions(["audio", "do-research", "run"])
     >>> sorted(named("Read `audio` first, then do-research; the run took an hour."))
     ['audio', 'do-research']
     >>> sorted(named("The run skill; see ~/.claude/skills/audio/SKILL.md."))
     ['audio', 'run']
-    >>> sorted(named("my-do-research-notes, src/audio/x.py, /runs"))
+    >>> sorted(named("my-do-research-notes, src/audio/x.py, /runs, p:audio, do-research.py"))
     []
     """
     names = sorted(set(names), key=len, reverse=True)
@@ -81,22 +90,28 @@ def mentions(names: Iterable[str]) -> Callable[[str], set[str]]:
         return lambda text: set()
     alt = "|".join(map(re.escape, names))
     word = re.compile(rf"(?<![\w-])(?P<name>{alt})(?![\w-])")
+    folder = re.compile(r"(?:skills|\.\.)[/\\]$")
+    inside = re.compile(r"[/\\](?:SKILL\.md|references[/\\])")
+    file_name = re.compile(r"\.(?!md\b)[A-Za-z]\w*")
+    opens = re.compile(r"(?:`|\*\*|\[\[|[\"'])/?$")
+    closes = re.compile(r"[:,.]?(?:`|\*\*|\]\]|[\"'])|\|")
 
     def written_as_a_name(text: str, m: re.Match) -> bool:
-        before, after = text[max(0, m.start() - 8) : m.start()], text[m.end() :][:10]
-        if before.endswith("skills/") or after.startswith("/" + SKILL_FILE):
+        before, after = text[max(0, m.start() - 12) : m.start()], text[m.end() :][:16]
+        if folder.search(before) or inside.match(after):
             return True
-        if before.endswith("/") or after.startswith("/"):
+        if re.search(r"(?:\w:|=)$", before) or file_name.match(after):
+            return False
+        if before[-1:] in ("/", "\\") or after[:1] in ("/", "\\"):
             # "/audio" as a command, not a folder of a path
-            return bool(re.search(r"(?:^|[\s`(\"'])/$", before)) and after[:1] != "/"
+            command = re.search(r"(?:^|[\s`(\"'*])/$", before)
+            return bool(command) and after[:1] not in ("/", "\\")
         if "-" in m["name"] or "_" in m["name"]:
             return True
         return (
-            before[-1:] == "`" == after[:1]
-            or (before[-2:] == "**" and after[:2] == "**")
-            or (before[-2:] == "[[" and after[:2] == "]]")
-            or bool(re.match(r"[`*]*\s+skills?\b", after, re.IGNORECASE))
-            or bool(re.search(r"\bskill:?\s+[`*]*$", before, re.IGNORECASE))
+            bool(opens.search(before) and closes.match(after))
+            or bool(re.match(r"[`*\"']*\s+skills?\b", after, re.IGNORECASE))
+            or bool(re.search(r"\bskill:?\s+[`*\"']*$", before, re.IGNORECASE))
         )
 
     def named(text: str) -> set[str]:
@@ -113,15 +128,32 @@ def mentions(names: Iterable[str]) -> Callable[[str], set[str]]:
 
 
 def _is_true(value: object) -> bool:
-    return str(value).strip().lower() == "true"
+    return str(value).strip().lower() in ("true", "yes", "on", "1")
 
 
-def skill_overrides(home: Path) -> dict[str, str]:
-    """``{skill: value}`` of ``skillOverrides`` in the home's settings, the local file last."""
+def _front_matter(text: str) -> tuple[dict, str]:
+    """``(fields, body)`` as Claude Code reads them: no fields when the YAML does not parse."""
+    found = re.match(
+        r"\ufeff?---[ \t]*\n(.*?)^---[ \t]*$\n?", text, re.DOTALL | re.MULTILINE
+    )
+    if not found:
+        return {}, text
+    try:
+        fields = yaml.safe_load(found.group(1))
+    except yaml.YAMLError:
+        fields = None
+    return fields if isinstance(fields, dict) else {}, text[found.end() :]
+
+
+def skill_overrides(
+    folder: Path, *, files: Iterable[str] = HOME_SETTINGS
+) -> dict[str, str]:
+    """``{skill: value}`` of ``skillOverrides`` in the settings *files* of a folder, the last
+    one winning."""
     found: dict[str, str] = {}
-    for name in SETTINGS_FILES:
+    for name in files:
         try:
-            data = json.loads((home / name).read_text(encoding="utf-8"))
+            data = json.loads((folder / name).read_text(encoding="utf-8"))
         except (OSError, ValueError):
             continue
         values = data.get("skillOverrides") if isinstance(data, Mapping) else None
@@ -131,40 +163,54 @@ def skill_overrides(home: Path) -> dict[str, str]:
 
 
 def _listing(skill_md: str, override: str | None) -> str:
-    """How a skill with this ``SKILL.md`` text and settings override is listed."""
+    """How a skill with this ``SKILL.md`` text and settings override is listed: without a
+    ``description``, by the first line of its body."""
     state = OVERRIDES.get(override or "on", LISTED)
     if state in (OFF, HIDDEN):
         return state
-    fields, _ = parse_frontmatter(skill_md)
+    fields, body = _front_matter(skill_md)
     if _is_true(fields.get("disable-model-invocation")):
         return HIDDEN
-    return state if fields.get("description") else NAME_ONLY
+    return state if fields.get("description") or body.strip() else NAME_ONLY
 
 
 def _markdown_of(folder: Path) -> str:
-    """The text of every ``.md`` of a skill's folder."""
-    files = (
-        Path(root, name)
-        for root, _, found in os.walk(folder)
-        for name in sorted(found)
-        if name.endswith(".md")
-    )
-    return "\n\n".join(filter(None, map(read_text_safe, files)))
+    """The text of every ``.md`` of a skill's folder, linked folders included."""
+    seen: set[str] = set()
+    texts = []
+    for root, folders, found in os.walk(folder, followlinks=True):
+        real = os.path.realpath(root)
+        if real in seen:
+            folders.clear()
+            continue
+        seen.add(real)
+        folders.sort()
+        texts += [
+            read_text_safe(Path(root, n)) for n in sorted(found) if n.endswith(".md")
+        ]
+    return "\n\n".join(filter(None, texts))
 
 
 def _with_imports(path: Path, *, depth: int = IMPORT_DEPTH) -> Iterator[str]:
-    """The text of an instruction file, then of the files it imports (``@path``)."""
+    """The text of an instruction file, then of the files it imports (``@path``, outside
+    code), as a session gets them: without the comments that stand on lines of their own."""
     seen: set[Path] = set()
 
     def read(path: Path, depth: int) -> Iterator[str]:
-        real = path.resolve()
-        if real in seen or not path.is_file():
-            return
+        try:
+            path = path.expanduser()
+            real = path.resolve()
+            if real in seen or not path.is_file():
+                return
+        except (OSError, RuntimeError, ValueError):
+            return  # an "@word" that is no path at all
         seen.add(real)
-        text = read_text_safe(path) or ""
+        text = _COMMENT.sub("", read_text_safe(path) or "")
         yield text
-        for ref in _IMPORT.findall(text) if depth else ():
-            yield from read(path.parent / Path(ref).expanduser(), depth - 1)
+        for ref in _IMPORT.findall(_CODE.sub(" ", text)) if depth else ():
+            yield from read(
+                path.parent / ref if ref[0] != "~" else Path(ref), depth - 1
+            )
 
     yield from read(path, depth)
 
@@ -174,10 +220,21 @@ def _instructions(folder: Path, names: Iterable[str], rules: Path) -> str:
     not bound to some paths."""
     texts = [t for name in names for t in _with_imports(folder / name)]
     for rule in sorted(rules.rglob("*.md")) if rules.is_dir() else ():
-        text = read_text_safe(rule) or ""
-        if not re.match(r"---\n(?:.*\n)*?paths:", text):
-            texts.append(text)
+        fields, body = _front_matter(read_text_safe(rule) or "")
+        if not fields.get("paths"):
+            texts.append(body)
     return "\n\n".join(texts)
+
+
+def _agent_text(path: Path) -> str:
+    """An agent's definition, with the skills it preloads written as names."""
+    text = read_text_safe(path) or ""
+    skills = _front_matter(text)[0].get("skills") or ()
+    if isinstance(skills, str):
+        skills = re.split(r"[,\s]+", skills)
+    if not isinstance(skills, (list, tuple)):
+        skills = ()
+    return text + "\n" + " ".join(f"`{s}`" for s in skills)
 
 
 # --------------------------------------------------------------------------- the walk
@@ -204,7 +261,8 @@ def reach(
 ) -> dict:
     """How far each skill of ``<home>/skills`` is from what every session sees.
 
-    ``projects``: folders whose own ``CLAUDE.md`` and rules a session started there sees too;
+    ``projects``: folders whose own ``CLAUDE.md``, rules and settings a session started there
+    gets too;
     ``by_project`` lists what each of them makes reachable, or nearer. ``days`` also reads this
     home's transcripts of that many days, for ``never_loaded`` (the definition of
     :func:`opsward.weekly.skill_use`); ``sessions`` gives them instead.
@@ -216,47 +274,60 @@ def reach(
     skills = home / "skills"
     if not skills.is_dir():
         raise FileNotFoundError(f"no skills folder at {skills.as_posix()}")
+    folders = [Path(p).expanduser() for p in projects]
+    for folder in folders:
+        if not folder.is_dir():
+            raise FileNotFoundError(f"no project folder at {folder.as_posix()}")
     names = installed_skills([skills])
-    overrides = skill_overrides(home)
-    listing = {
-        name: _listing(
-            read_text_safe(skills / name / SKILL_FILE) or "", overrides.get(name)
-        )
-        for name in names
-    }
-    loadable = [n for n in names if listing[n] in (LISTED, NAME_ONLY)]
-    named = mentions(names)
-    names_in = {
-        name: named(_markdown_of(skills / name)) - {name}
-        for name in names
-        if listing[name] != OFF
-    }
+    text = {n: read_text_safe(skills / n / SKILL_FILE) or "" for n in names}
+    # a skill is called by the ``name`` of its frontmatter where that is not its folder's
+    called = {str(_front_matter(text[n])[0].get("name") or n): n for n in names}
+    called.update({n: n for n in names})
+    find = mentions(called)
+
+    def named(text: str) -> set[str]:
+        return {called[n] for n in find(text)}
+
+    def listing_with(overrides: Mapping[str, str]) -> dict[str, str]:
+        of = {called[k]: v for k, v in overrides.items() if k in called}
+        return {n: _listing(text[n], of.get(n)) for n in names}
+
+    names_in = {n: named(_markdown_of(skills / n)) - {n} for n in names}
     agents = home / "agents"
-    in_agents = {
-        path.stem: named(read_text_safe(path) or "")
-        for path in (sorted(agents.rglob("*.md")) if agents.is_dir() else ())
-    }
+    in_agents = set().union(
+        *(
+            named(_agent_text(path))
+            for path in (sorted(agents.rglob("*.md")) if agents.is_dir() else ())
+        )
+    )
     always = named(_instructions(home, ["CLAUDE.md"], home / "rules"))
 
-    def walk(seen: set[str]) -> dict[str, int]:
-        start = {n: 0 for n in loadable if listing[n] == LISTED}
-        for name in seen.union(*in_agents.values()):
+    def walk(seen: set[str], listing: Mapping[str, str]) -> dict[str, int]:
+        can_load = {n for n in names if listing[n] in (LISTED, NAME_ONLY)}
+        start = {n: 0 for n in can_load if listing[n] == LISTED}
+        for name in (seen | in_agents) & can_load:
             start.setdefault(name, 1)
-        found = _hops(start, names_in)
-        return {n: found[n] for n in loadable if n in found}
+        return _hops(start, {n: names_in[n] & can_load for n in can_load})
 
-    hops = walk(always)
+    overrides = skill_overrides(home)
+    listing = listing_with(overrides)
+    loadable = [n for n in names if listing[n] in (LISTED, NAME_ONLY)]
+    hops = walk(always, listing)
     by_project = {}
-    for project in projects:
-        folder = Path(project).expanduser()
+    for project, folder in zip(projects, folders):
         theirs = named(
             _instructions(folder, PROJECT_INSTRUCTIONS, folder / ".claude" / "rules")
         )
-        there = walk(always | theirs)
+        there = walk(
+            always | theirs,
+            listing_with(overrides | skill_overrides(folder, files=PROJECT_SETTINGS)),
+        )
         by_project[str(project)] = {
             n: h for n, h in sorted(there.items()) if h < hops.get(n, h + 1)
         }
-    inbound = always.union(*in_agents.values(), *names_in.values())
+    inbound = always.union(
+        in_agents, *(names_in[n] for n in names if listing[n] != OFF)
+    )
     out = {
         "home": home.as_posix(),
         "installed": len(names),
@@ -304,11 +375,11 @@ def render(result: Mapping) -> str:
     never = set(result["never_loaded"] or ())
     unnamed = set(result["unnamed"])
     section(
-        "Unreachable, and no file names them",
+        "Unreachable, and nothing read here names them",
         [n for n in result["unreachable"] if n in unnamed],
     )
     section(
-        "Unreachable, named only by skills or files a session does not get to",
+        "Unreachable, named only by skills a session does not get to",
         [n for n in result["unreachable"] if n not in unnamed],
     )
     if result["never_loaded"] is not None:
@@ -321,7 +392,10 @@ def render(result: Mapping) -> str:
     section("For the user to call only", listing[HIDDEN])
     section("Off", listing[OFF])
     for project, gained in result["by_project"].items():
-        section(f"Nearer in {project}", (f"{n} ({h})" for n, h in gained.items()))
+        nearer = [f"{n} ({h})" for n, h in gained.items()]
+        section(f"Nearer in {project}", nearer)
+        if not nearer:
+            lines += [f"**Nearer in {project}:** nothing", ""]
     lines.append(
         "To make a skill reachable: name it where a session looks (CLAUDE.md, or a router"
         " skill within reach), list its description, or retire it."
