@@ -323,6 +323,39 @@ def test_eval_exam_line_an_edited_config_the_arms_read_is_dirty(tmp_path, layout
     assert json.loads(out.read_text())['subject_commit'].endswith('-dirty')
 
 
+def test_eval_exam_line_an_agents_md_no_arm_read_leaves_the_commit_clean(tmp_path):
+    project = tmp_path / 'p'
+    project.mkdir()
+    _primitive_project(project, 'Always use uv: use uv.')
+    (project / 'AGENTS.md').write_text('# Agents\n')
+    _git_commit_all(project)
+    (project / 'AGENTS.md').write_text('# Agents\n\nChanged.\n')
+    out = tmp_path / 'exams.jsonl'
+    _run_cli('eval', str(project), '--primitive', 'py-env', '--exam-line', str(out), expect_rc=0)
+    assert not json.loads(out.read_text())['subject_commit'].endswith('-dirty')
+
+
+def test_eval_exam_line_takes_a_team_for_what_declares_none(tmp_path):
+    project = tmp_path / 'p'
+    project.mkdir()
+    _primitive_project(project, 'Always use uv: use uv.')
+    out = tmp_path / 'exams.jsonl'
+    exam = ('eval', str(project), '--exam-line', str(out), '--owner-team', 'ops')
+    _run_cli(*exam, '--primitive', 'py-env', expect_rc=0)
+    _run_cli(*exam, expect_rc=0)  # CLAUDE.md
+    skill = project / '.claude' / 'skills' / 'py-env' / 'SKILL.md'
+    skill.write_text(skill.read_text().replace(
+        'description: Python env.\n',
+        'description: Python env.\nmetadata:\n  equerry: "{team: dev, class: mechanic, '
+        'origin: human, version: 3, status: active}"\n'))
+    _run_cli(*exam, '--primitive', 'py-env', expect_rc=0)
+    lines = [json.loads(l) for l in out.read_text().splitlines()]
+    assert [(l['subject'], l['team']) for l in lines] == [
+        ('.claude/skills/py-env/SKILL.md', 'ops'), ('CLAUDE.md', 'ops'), ('dev/py-env', 'dev')]
+    _, stderr, _ = _run_cli('eval', str(project), '--owner-team', '2ops', expect_rc=2)
+    assert 'a letter first' in stderr
+
+
 def test_eval_exam_line_never_writes_a_dotdot_path(tmp_path):
     project = tmp_path / 'p'
     project.mkdir()

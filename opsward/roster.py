@@ -40,6 +40,8 @@ ORIGINS = ("human", "agent", "imported")
 STATUSES = ("proposed", "active", "quarantined", "retired")
 REQUIRED = ("team", "class", "origin", "version", "status")
 OPTIONAL = ("origin_ask", "author_model", "sources")
+#: A team's name, as equerry's schema takes it (used with ``fullmatch``).
+TEAM_NAME = re.compile(r"[a-z][a-z0-9-]*")
 _FLOW_PAIR = re.compile(r"\s*([\w\-]+)\s*:\s*")
 
 
@@ -102,8 +104,10 @@ def problems_of(decl: Mapping) -> list[str]:
         if decl.get(key) not in (None, "") and decl[key] not in allowed:
             out.append(f"{key} {decl[key]!r} is not one of {', '.join(allowed)}")
     team = decl.get("team")
-    if team not in (None, "") and not re.fullmatch(r"[a-z0-9][a-z0-9\-]*", str(team)):
-        out.append(f"team {team!r} must be lower-case letters, digits and hyphens")
+    if team not in (None, "") and not TEAM_NAME.fullmatch(str(team)):
+        out.append(
+            f"team {team!r} must be lower-case letters, digits and hyphens, a letter first"
+        )
     if "sources" in decl and not isinstance(decl["sources"], list):
         out.append("sources must be a list")
     out += [f"unknown key {k!r}" for k in decl if k not in REQUIRED + OPTIONAL]

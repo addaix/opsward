@@ -45,6 +45,7 @@ def test_a_primitive_without_the_key_is_not_on_the_roster(project):
         ("{team: legal}", "missing 'class'"),
         ("{team: legal, class: wizard, origin: human, version: 1, status: active}", "class 'wizard'"),
         ("{team: Legal Team, class: fleet, origin: human, version: 1, status: active}", "team 'Legal Team'"),
+        ("{team: 2legal, class: fleet, origin: human, version: 1, status: active}", "a letter first"),
         ("{team: legal, class: fleet, origin: human, version: 1, status: active, colour: red}", "unknown key 'colour'"),
         ("just text", "must be a map"),
         ("{team: legal, class: fleet", "must be a map"),

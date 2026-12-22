@@ -652,6 +652,7 @@ def eval_(
     primitive: str = "",
     min_delta: float = 0.0,
     exam_line: str = "",
+    owner_team: str = "",
 ):
     """Report-only evals of a project's agent setup: an LLM judge of CLAUDE.md, and golden tasks.
 
@@ -683,14 +684,22 @@ def eval_(
         path, the exam, the model, pass and total of the cases or a rate over several
         trials, the without arm as baseline); nothing is written when an arm completed no
         run
+    :param owner_team: with --exam-line, the team the line belongs to (equerry requires one),
+        for CLAUDE.md or a primitive that declares none; a declared team is kept
     """
-    from opsward import evals
+    from opsward import evals, roster
 
     if format not in ("text", "json"):
         print("Error: format must be 'text' or 'json'", file=sys.stderr)
         sys.exit(2)
     if judge not in ("rubric", "anthropic"):
         print("Error: judge must be 'rubric' or 'anthropic'", file=sys.stderr)
+        sys.exit(2)
+    if owner_team and not roster.TEAM_NAME.fullmatch(owner_team):
+        print(
+            "Error: owner-team must be lower-case letters, digits and hyphens, a letter first",
+            file=sys.stderr,
+        )
         sys.exit(2)
     if samples < 1 or runs < 1:
         print("Error: samples and runs must be at least 1", file=sys.stderr)
@@ -786,11 +795,22 @@ def eval_(
             primitive=the_primitive,
             tasks_path=tasks_path,
             model=evals.DFLT_JUDGE_MODEL if judge == "anthropic" else "none:echo-agent",
-            # what both arms read: the CLAUDE.md the scan found and the AGENTS.md it may import
-            config_files=[
-                p for p in (sr.claude_md_path, getattr(sr, "agents_md_path", None)) if p
-            ],
+            config_files=_config_files(sr),
+            team=owner_team or None,
         )
+
+
+def _config_files(sr) -> list:
+    """What both arms of an eval read: the CLAUDE.md the scan found, and the AGENTS.md when
+    CLAUDE.md imports it."""
+    from opsward.portability import HostFile, claude_md_relpath
+
+    files = [sr.claude_md_path] if sr.claude_md_path else []
+    if files and sr.agents_md_path:
+        claude_md = HostFile(claude_md_relpath(sr), sr.claude_md_content or "")
+        if claude_md.relation == "import":
+            files.append(sr.agents_md_path)
+    return files
 
 
 def _print_eval_text(root, the_primitive, judged, golden) -> None:
@@ -809,22 +829,22 @@ def _print_eval_text(root, the_primitive, judged, golden) -> None:
 
 
 def _append_exam_line(
-    path, golden, *, root, primitive, tasks_path, model, config_files=()
+    path, golden, *, root, primitive, tasks_path, model, config_files=(), team=None
 ) -> None:
     """Append the run's result line (:func:`opsward.evals.exam_line`) to *path*, or say on
     stderr why there is none (never an error: eval is a report).
 
     A primitive that declares ``metadata.equerry`` is named as its roster entry
     (``<team>/<name>``, its declared ``version``, its ``team``), so equerry links the line to
-    it; any other primitive by its path. ``subject_commit`` is the project's commit, with
-    ``-dirty`` when the primitive or the tasks file has uncommitted changes.
+    it; any other primitive by its path, with *team* when given.
+    ``subject_commit`` is the project's commit, with ``-dirty`` when the primitive or the tasks file has uncommitted changes.
     """
     from opsward import evals, roster
 
     if golden is None:
         print("No result line: no golden tasks were run", file=sys.stderr)
         return
-    subject, version, team = "CLAUDE.md", None, None
+    subject, version = "CLAUDE.md", None
     files = [Path(tasks_path), *map(Path, config_files)]  # the config is in both arms
     if primitive:
         where = _project_relative(primitive.path, root) if primitive.path else None
