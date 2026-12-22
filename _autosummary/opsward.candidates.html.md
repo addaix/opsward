@@ -37,11 +37,11 @@ the real one is never run by them.
 
 ### Classes
 
-| [`Candidate`](#opsward.candidates.Candidate)(kind, name, owner, description)   | One proposed change: its `kind`, the `name` of what it concerns, who should own it, and a line saying what.                             |
-|----------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------|
-| [`Opened`](#opsward.candidates.Opened)(urls, errors)                        | What one [`open_candidates()`](#opsward.candidates.open_candidates) call did: the PRs it opened and the candidates that failed. |
+| [`Candidate`](#opsward.candidates.Candidate)(kind, name, owner, description[, hint])   | One proposed change: its `kind`, the `name` of what it concerns, who should own it, and a line saying what.                             |
+|------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------|
+| [`Opened`](#opsward.candidates.Opened)(urls, errors)                                | What one [`open_candidates()`](#opsward.candidates.open_candidates) call did: the PRs it opened and the candidates that failed. |
 
-### *class* opsward.candidates.Candidate(kind, name, owner, description)
+### *class* opsward.candidates.Candidate(kind, name, owner, description, hint='')
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 

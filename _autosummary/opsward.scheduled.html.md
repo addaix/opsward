@@ -9,7 +9,7 @@
    or the `homes` of the config;
 2. runs [`opsward.weekly.weekly()`](opsward.weekly.html.md#opsward.weekly.weekly) over them, **saving the run to the history** (the
    default here, not a flag), and counts the memory audit’s *stranded rules* (fleet-wide
-   rules that sit in one folder’s auto-memory and are not covered by their owner);
+   rules that sit in one folder’s auto-memory, until each is moved to its owner or deleted);
 3. compares each number with its threshold and with what was last *reported*: a number is
    *news* when it is on the wrong side of its bound and was not reported, or was reported
    at a better value (so a value hovering past its bound is not news every other week);
@@ -44,9 +44,10 @@ Config (JSON; `$OPSWARD_WEEKLY_CONFIG` or `~/.config/opsward/weekly.json`):
 
 ### Module Attributes
 
-| [`MAX_LISTED`](#opsward.scheduled.MAX_LISTED)      | How many stranded rules the standing issue lists by name.   |
-|------------------------------------------------------------------|-------------------------------------------------------------|
-| [`DFLT_THRESHOLDS`](#opsward.scheduled.DFLT_THRESHOLDS) | it must stay at or above; `max`: at or below.               |
+| [`MAX_LISTED`](#opsward.scheduled.MAX_LISTED)      | How many stranded rules the standing issue lists by name.                  |
+|------------------------------------------------------------------|----------------------------------------------------------------------------|
+| [`DFLT_THRESHOLDS`](#opsward.scheduled.DFLT_THRESHOLDS) | it must stay at or above; `max`: at or below.                              |
+| [`PERHAPS_SAID`](#opsward.scheduled.PERHAPS_SAID)    | Said beside a stranded rule that a line of its owner matches by its words. |
 
 ### Functions
 
@@ -59,7 +60,7 @@ Config (JSON; `$OPSWARD_WEEKLY_CONFIG` or `~/.config/opsward/weekly.json`):
 | [`news`](#opsward.scheduled.news)(result, reported[, thresholds])         | The trips not yet reported, or worse than when they were (`reported`: key to value).                                                  |
 | [`run`](#opsward.scheduled.run)(\*[, config, homes, update_issue, ...])  | One scheduled run: `{"spoke": bool, "news": [keys], "issue": url or None}`.                                                           |
 | [`stranded`](#opsward.scheduled.stranded)(homes)                              | `(count, candidates)` of the stranded rules over `homes`, from one audit.                                                             |
-| [`stranded_rules`](#opsward.scheduled.stranded_rules)(homes)                        | Fleet-wide, non-stub auto-memories their owner does not yet cover, over `homes`.                                                      |
+| [`stranded_rules`](#opsward.scheduled.stranded_rules)(homes)                        | Fleet-wide, non-stub auto-memories over `homes`, until each is moved or deleted.                                                      |
 | [`trips`](#opsward.scheduled.trips)(result[, thresholds])                  | The numbers of `result` (its `numbers` mapping) past their bounds.                                                                    |
 
 ### Classes
@@ -78,6 +79,10 @@ it must stay at or above;
 ### opsward.scheduled.MAX_LISTED *= 30*
 
 How many stranded rules the standing issue lists by name.
+
+### opsward.scheduled.PERHAPS_SAID *= 'perhaps said there already: compare first'*
+
+Said beside a stranded rule that a line of its owner matches by its words.
 
 ### *class* opsward.scheduled.Trip(key, value, bound, limit)
 
@@ -184,7 +189,8 @@ does: the PR URLs are under `"candidates"`, any failure under `"candidates_error
 
 `(count, candidates)` of the stranded rules over `homes`, from one audit.
 
-The count is every fleet-wide, non-stub auto-memory their owner does not yet cover; the
+The count is every fleet-wide, non-stub auto-memory. One that its owner perhaps says already
+is in it, with a hint: the audit only matches words, so leaving it out could lose a rule. The
 candidates are one [`opsward.candidates.Candidate`](opsward.candidates.html.md#opsward.candidates.Candidate) per name.
 
 * **Return type:**
@@ -192,7 +198,7 @@ candidates are one [`opsward.candidates.Candidate`](opsward.candidates.html.md#o
 
 ### opsward.scheduled.stranded_rules(homes)
 
-Fleet-wide, non-stub auto-memories their owner does not yet cover, over `homes`.
+Fleet-wide, non-stub auto-memories over `homes`, until each is moved or deleted.
 
 * **Return type:**
   [`int`](https://docs.python.org/3/builtins/functions.html#int)

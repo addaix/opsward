@@ -57,6 +57,7 @@ small client corpus and a large fleet.
 | [`load_settings`](#opsward.triage.load_settings)([path])                             | A host's triage settings (YAML or JSON): `roots` (`[{path, layer}]` or `"path:layer"`), `approvers` (layer -> who decides; `*` for the rest), `proposals` (the store's path), `thresholds` (`owner`, `rule`), `notes` (feedback sources, for the host's own use). |
 | [`loaded_skills`](#opsward.triage.loaded_skills)(records)                            | The skills a Claude Code transcript loaded: by the Skill tool, or by reading a SKILL.md.                                                                                                                                                                          |
 | [`overlap`](#opsward.triage.overlap)(\*[, roots, skills, min_share])           | Skill pairs whose descriptions share at least `min_share` of their subject words (IDF-weighted, the smaller description's view): candidates for routing confusion.                                                                                                |
+| [`owner_ranker`](#opsward.triage.owner_ranker)(rules, skills, \*[, key])            | A function of a note giving `(*owner, share)` per owner, best first, for many notes over the same cards.                                                                                                                                                          |
 | [`read_notes`](#opsward.triage.read_notes)(path, \*[, text_field, recursive])     | Notes from a JSON-lines file (one object per line, its text under `text_field`), a JSON file (one object, or a list of them), or a folder of such files (`*.jsonl`, `*.json`; `recursive` for subfolders).                                                        |
 | [`read_transcript`](#opsward.triage.read_transcript)(path)                             | The JSON records of a Claude Code transcript file (bad lines skipped).                                                                                                                                                                                            |
 | [`roots_from_settings`](#opsward.triage.roots_from_settings)(settings)                     | The settings' `roots` as [`Root`](#opsward.triage.Root) s (default roots when there are none).                                                                                                                                             |
@@ -313,6 +314,19 @@ A specialisation and the core it declares are expected to overlap and are skippe
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`float`](https://docs.python.org/3/builtins/functions.html#float)]]
+
+### opsward.triage.owner_ranker(rules, skills, \*, key=<function \_named>)
+
+A function of a note giving `(*owner, share)` per owner, best first, for many notes
+over the same cards. `key(card)` is the owner a card belongs to (default `(name, layer)`).
+
+An owner’s share is the larger of its description’s share of the note’s words and its
+best single rule’s share: never the share of its whole body, which a long file wins on
+any subject. Ties go to the owner whose description and best rule together hold more,
+then to the core layer: a note that does not name the client is a core subject first.
+
+* **Return type:**
+  [`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)], [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)]]
 
 ### opsward.triage.read_notes(path, `*`, text_field='text', recursive=False)
 

@@ -1,4 +1,4 @@
-> built 2026-12-22 07:18 UTC from cd4087e (main) · opsward 0.0.75. Details: build_info.json
+> built 2026-12-22 17:13 UTC from dad98e7 (main) · opsward 0.0.76. Details: build_info.json
 
 # index.html.md
 
@@ -139,7 +139,7 @@ A skill’s name counts when it is written as a name: a path, a name of several 
 
 ### Memory audit
 
-Claude Code’s auto-memory is kept per working directory, so a correction that holds for every project, once saved as a `feedback` memory in one folder, loads only there. `opsward memory-audit` lists those memories and, for each one, says whether it reads as project-specific or fleet-wide (and why), which memories in other folders say nearly the same thing, which skill (or `~/.claude/CLAUDE.md`) should own a fleet-wide one and whether it already says it, and which memories are stubs that only point elsewhere. Report-only: it never moves or deletes a memory.
+Claude Code’s auto-memory is kept per working directory, so a correction that holds for every project, once saved as a `feedback` memory in one folder, loads only there. `opsward memory-audit` lists those memories and, for each one, says whether it reads as project-specific or fleet-wide (and why), which memories in other folders say nearly the same thing, which skill (or `~/.claude/CLAUDE.md`) should own a fleet-wide one, found as `opsward triage` finds an owner, and the line that perhaps says it already (a match of words, for you to compare), and which memories are stubs that only point elsewhere. Report-only: it never moves or deletes a memory.
 
 ```bash
 opsward memory-audit                          # feedback memories, as a markdown table
@@ -616,11 +616,11 @@ the real one is never run by them.
 
 ### Classes
 
-| [`Candidate`](_autosummary/opsward.candidates.html.md#opsward.candidates.Candidate)(kind, name, owner, description)   | One proposed change: its `kind`, the `name` of what it concerns, who should own it, and a line saying what.                             |
-|----------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------|
-| [`Opened`](_autosummary/opsward.candidates.html.md#opsward.candidates.Opened)(urls, errors)                        | What one [`open_candidates()`](_autosummary/opsward.candidates.html.md#opsward.candidates.open_candidates) call did: the PRs it opened and the candidates that failed. |
+| [`Candidate`](_autosummary/opsward.candidates.html.md#opsward.candidates.Candidate)(kind, name, owner, description[, hint])   | One proposed change: its `kind`, the `name` of what it concerns, who should own it, and a line saying what.                             |
+|------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------|
+| [`Opened`](_autosummary/opsward.candidates.html.md#opsward.candidates.Opened)(urls, errors)                                | What one [`open_candidates()`](_autosummary/opsward.candidates.html.md#opsward.candidates.open_candidates) call did: the PRs it opened and the candidates that failed. |
 
-### *class* opsward.candidates.Candidate(kind, name, owner, description)
+### *class* opsward.candidates.Candidate(kind, name, owner, description, hint='')
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -2297,8 +2297,11 @@ in that one. This audit lists every memory of the chosen kinds, then for each on
   `classify=` to use a judge instead);
 - **duplicates**: memories in *other* directories that say nearly the same thing
   ([`similarity()`](_autosummary/opsward.memory_audit.html.md#opsward.memory_audit.similarity), lexical, replaceable);
-- **owner**: for a fleet-wide one, the installed skill whose name and description match it
-  best, else `~/.claude/CLAUDE.md`, and whether the owner already says it;
+- **owner**: for a fleet-wide one, the installed skill whose description or best single rule
+  holds most of its subject ([`opsward.triage.owner_ranker()`](_autosummary/opsward.triage.html.md#opsward.triage.owner_ranker), the measure `opsward
+  triage` uses), else `~/.claude/CLAUDE.md`, and whether one statement of the owner (a
+  sentence, a list item, its description) perhaps says it already ([`says()`](_autosummary/opsward.memory_audit.html.md#opsward.memory_audit.says)), with that
+  statement and where it is, for a person to compare;
 - **stub**: a memory that only says it moved elsewhere, listed for deletion.
 
 Report-only: it never writes, moves or deletes a memory. The user curates the table.
@@ -2310,38 +2313,41 @@ Report-only: it never writes, moves or deletes a memory. The user curates the ta
 
 ### Module Attributes
 
-| [`DUPLICATE_AT`](_autosummary/opsward.memory_audit.html.md#opsward.memory_audit.DUPLICATE_AT)   | Two memories in different directories at or above this similarity are reported as duplicates.                               |
-|-----------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------|
-| [`OWNER_AT`](_autosummary/opsward.memory_audit.html.md#opsward.memory_audit.OWNER_AT)       | A skill must match a fleet-wide memory at least this well to be proposed as its owner.                                      |
-| [`COVERED_AT`](_autosummary/opsward.memory_audit.html.md#opsward.memory_audit.COVERED_AT)     | Share of a memory's distinctive words its owner must already hold to say "already there".                                   |
-| [`FLEET_CUES`](_autosummary/opsward.memory_audit.html.md#opsward.memory_audit.FLEET_CUES)     | Words that mark a rule as a habit for every project.                                                                        |
-| [`CWD_SCAN_LINES`](_autosummary/opsward.memory_audit.html.md#opsward.memory_audit.CWD_SCAN_LINES) | How many lines of each transcript [`project_dir()`](_autosummary/opsward.memory_audit.html.md#opsward.memory_audit.project_dir) reads looking for a `cwd`. |
+| [`DUPLICATE_AT`](_autosummary/opsward.memory_audit.html.md#opsward.memory_audit.DUPLICATE_AT)   | Two memories in different directories at or above this similarity are reported as duplicates.                                                                             |
+|-----------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`OWNER_AT`](_autosummary/opsward.memory_audit.html.md#opsward.memory_audit.OWNER_AT)       | A skill's description or one of its rules must hold at least this share of a fleet-wide memory's subject (weighted by how rare each word is) to be proposed as its owner. |
+| [`COVERED_AT`](_autosummary/opsward.memory_audit.html.md#opsward.memory_audit.COVERED_AT)     | The share one statement of the owner must hold to be shown as perhaps saying the rule.                                                                                    |
+| [`LABEL_WORDS`](_autosummary/opsward.memory_audit.html.md#opsward.memory_audit.LABEL_WORDS)    | too little to find a rule by.                                                                                                                                             |
+| [`FLEET_CUES`](_autosummary/opsward.memory_audit.html.md#opsward.memory_audit.FLEET_CUES)     | Words that mark a rule as a habit for every project.                                                                                                                      |
+| [`CWD_SCAN_LINES`](_autosummary/opsward.memory_audit.html.md#opsward.memory_audit.CWD_SCAN_LINES) | How many lines of each transcript [`project_dir()`](_autosummary/opsward.memory_audit.html.md#opsward.memory_audit.project_dir) reads looking for a `cwd`.                                               |
 
 ### Functions
 
-| [`audit`](_autosummary/opsward.memory_audit.html.md#opsward.memory_audit.audit)(\*[, home, kinds, found, skills_dirs, ...])   | Audit the memories (`found`, default: [`memories()`](_autosummary/opsward.memory_audit.html.md#opsward.memory_audit.memories) of `home` and `kinds`).                                  |
-|------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| [`classify`](_autosummary/opsward.memory_audit.html.md#opsward.memory_audit.classify)(memory)                                    | `(scope, reason)`: `project` when the memory names its own project (and is not phrased as a habit), else `fleet` or `project` by its wording.              |
-| [`is_stub`](_autosummary/opsward.memory_audit.html.md#opsward.memory_audit.is_stub)(memory, \*[, short, head])                  | A memory that says it moved: the marker in its name or opening, or anywhere in a short one.                                                                |
-| [`memories`](_autosummary/opsward.memory_audit.html.md#opsward.memory_audit.memories)([home, kinds])                             | Every memory of `kinds` under `home`'s project folders (`MEMORY.md` indexes excluded).                                                                     |
-| [`names_project`](_autosummary/opsward.memory_audit.html.md#opsward.memory_audit.names_project)(text, name)                           | Whether `text` names the project `name`, with `-`, `_` and space equivalent and no letter or digit on either side.                                         |
-| [`parse_frontmatter`](_autosummary/opsward.memory_audit.html.md#opsward.memory_audit.parse_frontmatter)(text)                             | `(fields, body)`: flat `key: value` fields of a `---` block, nested `metadata` keys lifted to the top (`metadata: type: feedback` gives `type`).           |
-| [`project_dir`](_autosummary/opsward.memory_audit.html.md#opsward.memory_audit.project_dir)(folder, \*[, scan_lines])               | The working directory a project folder is for, read from its transcripts, else `""`.                                                                       |
-| [`project_name`](_autosummary/opsward.memory_audit.html.md#opsward.memory_audit.project_name)(slug[, cwd])                           | The project a directory names: the last part of its real `cwd` when known, else the last part of the slug (lossy: `tw_platform` comes back as `platform`). |
-| [`project_slug`](_autosummary/opsward.memory_audit.html.md#opsward.memory_audit.project_slug)(path)                                  | Claude Code's folder name for a working directory: every non-alphanumeric is `-`.                                                                          |
-| [`render`](_autosummary/opsward.memory_audit.html.md#opsward.memory_audit.render)(result, \*[, home])                          | The audit as a markdown page: fleet-wide memories and their proposed owner first.                                                                          |
-| [`similarity`](_autosummary/opsward.memory_audit.html.md#opsward.memory_audit.similarity)(a, b)                                    | Jaccard similarity of two texts' distinctive words.                                                                                                        |
-| [`skills`](_autosummary/opsward.memory_audit.html.md#opsward.memory_audit.skills)(dirs)                                        | `{name: "name description"}` of the skills under `dirs` (`*/SKILL.md`).                                                                                    |
-| [`words`](_autosummary/opsward.memory_audit.html.md#opsward.memory_audit.words)(text)                                         | The distinctive words of `text`: lowercase, three letters or more, no stopwords.                                                                           |
+| [`audit`](_autosummary/opsward.memory_audit.html.md#opsward.memory_audit.audit)(\*[, home, kinds, found, skills_dirs, ...])   | Audit the memories (`found`, default: [`memories()`](_autosummary/opsward.memory_audit.html.md#opsward.memory_audit.memories) of `home` and `kinds`).                                                                                       |
+|------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`classify`](_autosummary/opsward.memory_audit.html.md#opsward.memory_audit.classify)(memory)                                    | `(scope, reason)`: `project` when the memory names its own project (and is not phrased as a habit), else `fleet` or `project` by its wording.                                                                   |
+| [`is_stub`](_autosummary/opsward.memory_audit.html.md#opsward.memory_audit.is_stub)(memory, \*[, short, head])                  | A memory that says it moved: the marker in its name or opening, or anywhere in a short one.                                                                                                                     |
+| [`memories`](_autosummary/opsward.memory_audit.html.md#opsward.memory_audit.memories)([home, kinds])                             | Every memory of `kinds` under `home`'s project folders (`MEMORY.md` indexes excluded).                                                                                                                          |
+| [`names_project`](_autosummary/opsward.memory_audit.html.md#opsward.memory_audit.names_project)(text, name)                           | Whether `text` names the project `name`, with `-`, `_` and space equivalent and no letter or digit on either side.                                                                                              |
+| [`parse_frontmatter`](_autosummary/opsward.memory_audit.html.md#opsward.memory_audit.parse_frontmatter)(text)                             | `(fields, body)`: flat `key: value` fields of a `---` block, nested `metadata` keys lifted to the top (`metadata: type: feedback` gives `type`).                                                                |
+| [`project_dir`](_autosummary/opsward.memory_audit.html.md#opsward.memory_audit.project_dir)(folder, \*[, scan_lines])               | The working directory a project folder is for, read from its transcripts, else `""`.                                                                                                                            |
+| [`project_name`](_autosummary/opsward.memory_audit.html.md#opsward.memory_audit.project_name)(slug[, cwd])                           | The project a directory names: the last part of its real `cwd` when known, else the last part of the slug (lossy: `tw_platform` comes back as `platform`).                                                      |
+| [`project_slug`](_autosummary/opsward.memory_audit.html.md#opsward.memory_audit.project_slug)(path)                                  | Claude Code's folder name for a working directory: every non-alphanumeric is `-`.                                                                                                                               |
+| [`render`](_autosummary/opsward.memory_audit.html.md#opsward.memory_audit.render)(result, \*[, home])                          | The audit as a markdown page: fleet-wide memories and their proposed owner first.                                                                                                                               |
+| [`says`](_autosummary/opsward.memory_audit.html.md#opsward.memory_audit.says)(statement, rule, \*[, weigh])                  | Whether one `statement` perhaps says `rule`: it holds the rule's numbers and [`COVERED_AT`](_autosummary/opsward.memory_audit.html.md#opsward.memory_audit.COVERED_AT) of its words (each weighing `weigh(word)`, default the same).          |
+| [`similarity`](_autosummary/opsward.memory_audit.html.md#opsward.memory_audit.similarity)(a, b)                                    | Jaccard similarity of two texts' distinctive words.                                                                                                                                                             |
+| [`skills`](_autosummary/opsward.memory_audit.html.md#opsward.memory_audit.skills)(dirs)                                        | `{name: "name description"}` of the skills under `dirs` (`*/SKILL.md`).                                                                                                                                         |
+| [`subject`](_autosummary/opsward.memory_audit.html.md#opsward.memory_audit.subject)(memory)                                     | The text that states the memory's rule: its description, or, when that is only a label (under [`LABEL_WORDS`](_autosummary/opsward.memory_audit.html.md#opsward.memory_audit.LABEL_WORDS) distinctive words), the first paragraph of its body. |
+| [`words`](_autosummary/opsward.memory_audit.html.md#opsward.memory_audit.words)(text)                                         | The distinctive words of `text`: lowercase, three letters or more, no stopwords.                                                                                                                                |
 
 ### Classes
 
 | [`Memory`](_autosummary/opsward.memory_audit.html.md#opsward.memory_audit.Memory)(path, project, kind, name, ...[, ...])   | One memory file.   |
 |--------------------------------------------------------------------------------------------------|--------------------|
 
-### opsward.memory_audit.COVERED_AT *= 0.6*
+### opsward.memory_audit.COVERED_AT *= 0.65*
 
-Share of a memory’s distinctive words its owner must already hold to say “already there”.
+The share one statement of the owner must hold to be shown as perhaps saying the rule.
 
 ### opsward.memory_audit.CWD_SCAN_LINES *= 200*
 
@@ -2355,22 +2361,34 @@ Two memories in different directories at or above this similarity are reported a
 
 Words that mark a rule as a habit for every project.
 
-### *class* opsward.memory_audit.Memory(path, project, kind, name, description, body, modified, project_dir='', scope='', reason='', duplicates=list(), owner='', owner_score=0.0, covered=False, stub=False)
+### opsward.memory_audit.LABEL_WORDS *= 5*
+
+too little to find a rule by.
+
+* **Type:**
+  A text with fewer distinctive words than this is a label
+
+### *class* opsward.memory_audit.Memory(path, project, kind, name, description, body, modified, project_dir='', scope='', reason='', duplicates=list(), owner='', owner_score=0.0, covered=False, said_at='', said='', stub=False)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 One memory file.
 
-### opsward.memory_audit.OWNER_AT *= 0.08*
+### opsward.memory_audit.OWNER_AT *= 0.4*
 
-A skill must match a fleet-wide memory at least this well to be proposed as its owner.
+A skill’s description or one of its rules must hold at least this share of a fleet-wide
+memory’s subject (weighted by how rare each word is) to be proposed as its owner.
 
-### opsward.memory_audit.audit(\*, home=None, kinds=('feedback', ), found=None, skills_dirs=None, global_claude_md=None, read_owner=None, classify=<function classify>, similarity=<function similarity>, duplicate_at=0.45, owner_at=0.08)
+### opsward.memory_audit.audit(\*, home=None, kinds=('feedback', ), found=None, skills_dirs=None, global_claude_md=None, read_owner=None, classify=<function classify>, similarity=<function similarity>, duplicate_at=0.45, owner_at=0.4)
 
 Audit the memories (`found`, default: [`memories()`](_autosummary/opsward.memory_audit.html.md#opsward.memory_audit.memories) of `home` and `kinds`).
 
-`read_owner(owner)` returns an owner’s text, to say whether it already holds the rule
-(default: the skill’s `SKILL.md`, or the global `CLAUDE.md`).
+A fleet-wide memory’s owner is found as `opsward triage` finds one. `read_owner(owner)`
+returns the text to look for the rule in instead of the owner’s own files (one of its
+statements must say it); `said_at` then stays empty.
+
+`covered` is a hint: one statement (`said`, at `said_at`) holds most of the rule’s words.
+A person compares the two before the memory goes.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
@@ -2482,6 +2500,27 @@ The audit as a markdown page: fleet-wide memories and their proposed owner first
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
+### opsward.memory_audit.says(statement, rule, `*`, weigh=None)
+
+Whether one `statement` perhaps says `rule`: it holds the rule’s numbers and
+[`COVERED_AT`](_autosummary/opsward.memory_audit.html.md#opsward.memory_audit.COVERED_AT) of its words (each weighing `weigh(word)`, default the same). A word
+counts when both ask for it or both forbid it. A rule of a few words is never found this way.
+
+A hint for a person, never a proof: words alone cannot tell “A before B” from “B before A”,
+nor “French” from “German” in an otherwise equal line.
+
+```pycon
+>>> says("Never squash commits before merging a branch.", "Always squash commits before merging a branch")
+False
+>>> says("Wait 7 days before deleting old backups.", "Wait 30 days before deleting old backups")
+False
+>>> says("Always wait 30 days before deleting any old backups.", "Wait 30 days before deleting old backups")
+True
+```
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
+
 ### opsward.memory_audit.similarity(a, b)
 
 Jaccard similarity of two texts’ distinctive words.
@@ -2502,6 +2541,23 @@ Jaccard similarity of two texts’ distinctive words.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+### opsward.memory_audit.subject(memory)
+
+The text that states the memory’s rule: its description, or, when that is only a label
+(under [`LABEL_WORDS`](_autosummary/opsward.memory_audit.html.md#opsward.memory_audit.LABEL_WORDS) distinctive words), the first paragraph of its body.
+
+The rest of a body tells the incident and the reasons, whose words no instruction holds.
+
+```pycon
+>>> subject(Memory("p", "x", "feedback", "n", "storage", "# Files\nUse dol for storage.\n**Why:** it grew.", ""))
+'Use dol for storage.'
+>>> subject(Memory("p", "x", "feedback", "n", "Keep exported ledgers under the user data folder", "In May one was lost.", ""))
+'Keep exported ledgers under the user data folder'
+```
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
 ### opsward.memory_audit.words(text)
 
@@ -3175,7 +3231,7 @@ this project consumes; by default the one the optional `portulan` package finds,
    or the `homes` of the config;
 2. runs [`opsward.weekly.weekly()`](_autosummary/opsward.weekly.html.md#opsward.weekly.weekly) over them, **saving the run to the history** (the
    default here, not a flag), and counts the memory audit’s *stranded rules* (fleet-wide
-   rules that sit in one folder’s auto-memory and are not covered by their owner);
+   rules that sit in one folder’s auto-memory, until each is moved to its owner or deleted);
 3. compares each number with its threshold and with what was last *reported*: a number is
    *news* when it is on the wrong side of its bound and was not reported, or was reported
    at a better value (so a value hovering past its bound is not news every other week);
@@ -3210,9 +3266,10 @@ Config (JSON; `$OPSWARD_WEEKLY_CONFIG` or `~/.config/opsward/weekly.json`):
 
 ### Module Attributes
 
-| [`MAX_LISTED`](_autosummary/opsward.scheduled.html.md#opsward.scheduled.MAX_LISTED)      | How many stranded rules the standing issue lists by name.   |
-|------------------------------------------------------------------|-------------------------------------------------------------|
-| [`DFLT_THRESHOLDS`](_autosummary/opsward.scheduled.html.md#opsward.scheduled.DFLT_THRESHOLDS) | it must stay at or above; `max`: at or below.               |
+| [`MAX_LISTED`](_autosummary/opsward.scheduled.html.md#opsward.scheduled.MAX_LISTED)      | How many stranded rules the standing issue lists by name.                  |
+|------------------------------------------------------------------|----------------------------------------------------------------------------|
+| [`DFLT_THRESHOLDS`](_autosummary/opsward.scheduled.html.md#opsward.scheduled.DFLT_THRESHOLDS) | it must stay at or above; `max`: at or below.                              |
+| [`PERHAPS_SAID`](_autosummary/opsward.scheduled.html.md#opsward.scheduled.PERHAPS_SAID)    | Said beside a stranded rule that a line of its owner matches by its words. |
 
 ### Functions
 
@@ -3225,7 +3282,7 @@ Config (JSON; `$OPSWARD_WEEKLY_CONFIG` or `~/.config/opsward/weekly.json`):
 | [`news`](_autosummary/opsward.scheduled.html.md#opsward.scheduled.news)(result, reported[, thresholds])         | The trips not yet reported, or worse than when they were (`reported`: key to value).                                                  |
 | [`run`](_autosummary/opsward.scheduled.html.md#opsward.scheduled.run)(\*[, config, homes, update_issue, ...])  | One scheduled run: `{"spoke": bool, "news": [keys], "issue": url or None}`.                                                           |
 | [`stranded`](_autosummary/opsward.scheduled.html.md#opsward.scheduled.stranded)(homes)                              | `(count, candidates)` of the stranded rules over `homes`, from one audit.                                                             |
-| [`stranded_rules`](_autosummary/opsward.scheduled.html.md#opsward.scheduled.stranded_rules)(homes)                        | Fleet-wide, non-stub auto-memories their owner does not yet cover, over `homes`.                                                      |
+| [`stranded_rules`](_autosummary/opsward.scheduled.html.md#opsward.scheduled.stranded_rules)(homes)                        | Fleet-wide, non-stub auto-memories over `homes`, until each is moved or deleted.                                                      |
 | [`trips`](_autosummary/opsward.scheduled.html.md#opsward.scheduled.trips)(result[, thresholds])                  | The numbers of `result` (its `numbers` mapping) past their bounds.                                                                    |
 
 ### Classes
@@ -3244,6 +3301,10 @@ it must stay at or above;
 ### opsward.scheduled.MAX_LISTED *= 30*
 
 How many stranded rules the standing issue lists by name.
+
+### opsward.scheduled.PERHAPS_SAID *= 'perhaps said there already: compare first'*
+
+Said beside a stranded rule that a line of its owner matches by its words.
 
 ### *class* opsward.scheduled.Trip(key, value, bound, limit)
 
@@ -3350,7 +3411,8 @@ does: the PR URLs are under `"candidates"`, any failure under `"candidates_error
 
 `(count, candidates)` of the stranded rules over `homes`, from one audit.
 
-The count is every fleet-wide, non-stub auto-memory their owner does not yet cover; the
+The count is every fleet-wide, non-stub auto-memory. One that its owner perhaps says already
+is in it, with a hint: the audit only matches words, so leaving it out could lose a rule. The
 candidates are one [`opsward.candidates.Candidate`](_autosummary/opsward.candidates.html.md#opsward.candidates.Candidate) per name.
 
 * **Return type:**
@@ -3358,7 +3420,7 @@ candidates are one [`opsward.candidates.Candidate`](_autosummary/opsward.candida
 
 ### opsward.scheduled.stranded_rules(homes)
 
-Fleet-wide, non-stub auto-memories their owner does not yet cover, over `homes`.
+Fleet-wide, non-stub auto-memories over `homes`, until each is moved or deleted.
 
 * **Return type:**
   [`int`](https://docs.python.org/3/builtins/functions.html#int)
@@ -4173,6 +4235,7 @@ small client corpus and a large fleet.
 | [`load_settings`](_autosummary/opsward.triage.html.md#opsward.triage.load_settings)([path])                             | A host's triage settings (YAML or JSON): `roots` (`[{path, layer}]` or `"path:layer"`), `approvers` (layer -> who decides; `*` for the rest), `proposals` (the store's path), `thresholds` (`owner`, `rule`), `notes` (feedback sources, for the host's own use). |
 | [`loaded_skills`](_autosummary/opsward.triage.html.md#opsward.triage.loaded_skills)(records)                            | The skills a Claude Code transcript loaded: by the Skill tool, or by reading a SKILL.md.                                                                                                                                                                          |
 | [`overlap`](_autosummary/opsward.triage.html.md#opsward.triage.overlap)(\*[, roots, skills, min_share])           | Skill pairs whose descriptions share at least `min_share` of their subject words (IDF-weighted, the smaller description's view): candidates for routing confusion.                                                                                                |
+| [`owner_ranker`](_autosummary/opsward.triage.html.md#opsward.triage.owner_ranker)(rules, skills, \*[, key])            | A function of a note giving `(*owner, share)` per owner, best first, for many notes over the same cards.                                                                                                                                                          |
 | [`read_notes`](_autosummary/opsward.triage.html.md#opsward.triage.read_notes)(path, \*[, text_field, recursive])     | Notes from a JSON-lines file (one object per line, its text under `text_field`), a JSON file (one object, or a list of them), or a folder of such files (`*.jsonl`, `*.json`; `recursive` for subfolders).                                                        |
 | [`read_transcript`](_autosummary/opsward.triage.html.md#opsward.triage.read_transcript)(path)                             | The JSON records of a Claude Code transcript file (bad lines skipped).                                                                                                                                                                                            |
 | [`roots_from_settings`](_autosummary/opsward.triage.html.md#opsward.triage.roots_from_settings)(settings)                     | The settings' `roots` as [`Root`](_autosummary/opsward.triage.html.md#opsward.triage.Root) s (default roots when there are none).                                                                                                                                             |
@@ -4429,6 +4492,19 @@ A specialisation and the core it declares are expected to overlap and are skippe
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`float`](https://docs.python.org/3/builtins/functions.html#float)]]
+
+### opsward.triage.owner_ranker(rules, skills, \*, key=<function \_named>)
+
+A function of a note giving `(*owner, share)` per owner, best first, for many notes
+over the same cards. `key(card)` is the owner a card belongs to (default `(name, layer)`).
+
+An owner’s share is the larger of its description’s share of the note’s words and its
+best single rule’s share: never the share of its whole body, which a long file wins on
+any subject. Ties go to the owner whose description and best rule together hold more,
+then to the core layer: a note that does not name the client is a core subject first.
+
+* **Return type:**
+  [`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)], [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)]]
 
 ### opsward.triage.read_notes(path, `*`, text_field='text', recursive=False)
 
@@ -5551,7 +5627,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-22 07:18 UTC** from commit cd4087e on branch main, for **opsward 0.0.75** (from pyproject.toml).
+This documentation was built on **2026-12-22 17:13 UTC** from commit dad98e7 on branch main, for **opsward 0.0.76** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -5560,7 +5636,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | cd4087eec298c0d55d85587eed9c51b883714f90 |
+| Commit              | dad98e7914d6171e82500703e01511a6749fff00 |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -5571,9 +5647,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/opsward                                                                |
-| Run          | 50998270461                                                                   |
+| Run          | 51119334947                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | cd4087eec298c0d55d85587eed9c51b883714f90 (in the history of the built commit) |
+| Event commit | dad98e7914d6171e82500703e01511a6749fff00 (in the history of the built commit) |
 
 ## Tools
 
@@ -5598,13 +5674,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.75, the same as the documented version.
+Latest release: 0.0.76, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/opsward && cd opsward
-git checkout cd4087eec298c0d55d85587eed9c51b883714f90
+git checkout dad98e7914d6171e82500703e01511a6749fff00
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

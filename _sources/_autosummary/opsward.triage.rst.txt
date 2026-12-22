@@ -26,6 +26,7 @@ opsward.triage
       load_settings
       loaded_skills
       overlap
+      owner_ranker
       read_notes
       read_transcript
       roots_from_settings

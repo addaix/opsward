@@ -11,6 +11,7 @@ opsward.memory\_audit
       DUPLICATE_AT
       OWNER_AT
       COVERED_AT
+      LABEL_WORDS
       FLEET_CUES
       CWD_SCAN_LINES
    
@@ -28,8 +29,10 @@ opsward.memory\_audit
       project_name
       project_slug
       render
+      says
       similarity
       skills
+      subject
       words
    
    .. rubric:: Classes

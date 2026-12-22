@@ -120,6 +120,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#opsward.memory_audit.CWD_SCAN_LINES"><code class="docutils literal notranslate"><span class="pre">CWD_SCAN_LINES</span></code></a></li>
 <li><a class="reference internal" href="#opsward.memory_audit.DUPLICATE_AT"><code class="docutils literal notranslate"><span class="pre">DUPLICATE_AT</span></code></a></li>
 <li><a class="reference internal" href="#opsward.memory_audit.FLEET_CUES"><code class="docutils literal notranslate"><span class="pre">FLEET_CUES</span></code></a></li>
+<li><a class="reference internal" href="#opsward.memory_audit.LABEL_WORDS"><code class="docutils literal notranslate"><span class="pre">LABEL_WORDS</span></code></a></li>
 <li><a class="reference internal" href="#opsward.memory_audit.Memory"><code class="docutils literal notranslate"><span class="pre">Memory</span></code></a></li>
 <li><a class="reference internal" href="#opsward.memory_audit.OWNER_AT"><code class="docutils literal notranslate"><span class="pre">OWNER_AT</span></code></a></li>
 <li><a class="reference internal" href="#opsward.memory_audit.audit"><code class="docutils literal notranslate"><span class="pre">audit()</span></code></a></li>
@@ -132,8 +133,10 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#opsward.memory_audit.project_name"><code class="docutils literal notranslate"><span class="pre">project_name()</span></code></a></li>
 <li><a class="reference internal" href="#opsward.memory_audit.project_slug"><code class="docutils literal notranslate"><span class="pre">project_slug()</span></code></a></li>
 <li><a class="reference internal" href="#opsward.memory_audit.render"><code class="docutils literal notranslate"><span class="pre">render()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.memory_audit.says"><code class="docutils literal notranslate"><span class="pre">says()</span></code></a></li>
 <li><a class="reference internal" href="#opsward.memory_audit.similarity"><code class="docutils literal notranslate"><span class="pre">similarity()</span></code></a></li>
 <li><a class="reference internal" href="#opsward.memory_audit.skills"><code class="docutils literal notranslate"><span class="pre">skills()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.memory_audit.subject"><code class="docutils literal notranslate"><span class="pre">subject()</span></code></a></li>
 <li><a class="reference internal" href="#opsward.memory_audit.words"><code class="docutils literal notranslate"><span class="pre">words()</span></code></a></li>
 </ul>
 </div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
@@ -184,8 +187,11 @@ in that one. This audit lists every memory of the chosen kinds, then for each on
 <code class="docutils literal notranslate"><span class="pre">classify=</span></code> to use a judge instead);</p></li>
 <li><p><strong>duplicates</strong>: memories in <em>other</em> directories that say nearly the same thing
 (<a class="reference internal" href="#opsward.memory_audit.similarity" title="opsward.memory_audit.similarity"><code class="xref py py-func docutils literal notranslate"><span class="pre">similarity()</span></code></a>, lexical, replaceable);</p></li>
-<li><p><strong>owner</strong>: for a fleet-wide one, the installed skill whose name and description match it
-best, else <code class="docutils literal notranslate"><span class="pre">~/.claude/CLAUDE.md</span></code>, and whether the owner already says it;</p></li>
+<li><p><strong>owner</strong>: for a fleet-wide one, the installed skill whose description or best single rule
+holds most of its subject (<a class="reference internal" href="opsward.triage.html#opsward.triage.owner_ranker" title="opsward.triage.owner_ranker"><code class="xref py py-func docutils literal notranslate"><span class="pre">opsward.triage.owner_ranker()</span></code></a>, the measure <code class="docutils literal notranslate"><span class="pre">opsward</span>
+<span class="pre">triage</span></code> uses), else <code class="docutils literal notranslate"><span class="pre">~/.claude/CLAUDE.md</span></code>, and whether one statement of the owner (a
+sentence, a list item, its description) perhaps says it already (<a class="reference internal" href="#opsward.memory_audit.says" title="opsward.memory_audit.says"><code class="xref py py-func docutils literal notranslate"><span class="pre">says()</span></code></a>), with that
+statement and where it is, for a person to compare;</p></li>
 <li><p><strong>stub</strong>: a memory that only says it moved elsewhere, listed for deletion.</p></li>
 </ul>
 <p>Report-only: it never writes, moves or deletes a memory. The user curates the table.</p>
@@ -201,15 +207,18 @@ best, else <code class="docutils literal notranslate"><span class="pre">~/.claud
 <td><p>Two memories in different directories at or above this similarity are reported as duplicates.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#opsward.memory_audit.OWNER_AT" title="opsward.memory_audit.OWNER_AT"><code class="xref py py-obj docutils literal notranslate"><span class="pre">OWNER_AT</span></code></a></p></td>
-<td><p>A skill must match a fleet-wide memory at least this well to be proposed as its owner.</p></td>
+<td><p>A skill's description or one of its rules must hold at least this share of a fleet-wide memory's subject (weighted by how rare each word is) to be proposed as its owner.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#opsward.memory_audit.COVERED_AT" title="opsward.memory_audit.COVERED_AT"><code class="xref py py-obj docutils literal notranslate"><span class="pre">COVERED_AT</span></code></a></p></td>
-<td><p>Share of a memory's distinctive words its owner must already hold to say &quot;already there&quot;.</p></td>
+<td><p>The share one statement of the owner must hold to be shown as perhaps saying the rule.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#opsward.memory_audit.FLEET_CUES" title="opsward.memory_audit.FLEET_CUES"><code class="xref py py-obj docutils literal notranslate"><span class="pre">FLEET_CUES</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.memory_audit.LABEL_WORDS" title="opsward.memory_audit.LABEL_WORDS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">LABEL_WORDS</span></code></a></p></td>
+<td><p>too little to find a rule by.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.memory_audit.FLEET_CUES" title="opsward.memory_audit.FLEET_CUES"><code class="xref py py-obj docutils literal notranslate"><span class="pre">FLEET_CUES</span></code></a></p></td>
 <td><p>Words that mark a rule as a habit for every project.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.memory_audit.CWD_SCAN_LINES" title="opsward.memory_audit.CWD_SCAN_LINES"><code class="xref py py-obj docutils literal notranslate"><span class="pre">CWD_SCAN_LINES</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.memory_audit.CWD_SCAN_LINES" title="opsward.memory_audit.CWD_SCAN_LINES"><code class="xref py py-obj docutils literal notranslate"><span class="pre">CWD_SCAN_LINES</span></code></a></p></td>
 <td><p>How many lines of each transcript <a class="reference internal" href="#opsward.memory_audit.project_dir" title="opsward.memory_audit.project_dir"><code class="xref py py-func docutils literal notranslate"><span class="pre">project_dir()</span></code></a> reads looking for a <code class="docutils literal notranslate"><span class="pre">cwd</span></code>.</p></td>
 </tr>
 </tbody>
@@ -249,11 +258,17 @@ best, else <code class="docutils literal notranslate"><span class="pre">~/.claud
 <tr class="row-even"><td><p><a class="reference internal" href="#opsward.memory_audit.render" title="opsward.memory_audit.render"><code class="xref py py-obj docutils literal notranslate"><span class="pre">render</span></code></a>(result, *[, home])</p></td>
 <td><p>The audit as a markdown page: fleet-wide memories and their proposed owner first.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.memory_audit.similarity" title="opsward.memory_audit.similarity"><code class="xref py py-obj docutils literal notranslate"><span class="pre">similarity</span></code></a>(a, b)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.memory_audit.says" title="opsward.memory_audit.says"><code class="xref py py-obj docutils literal notranslate"><span class="pre">says</span></code></a>(statement, rule, *[, weigh])</p></td>
+<td><p>Whether one <code class="docutils literal notranslate"><span class="pre">statement</span></code> perhaps says <code class="docutils literal notranslate"><span class="pre">rule</span></code>: it holds the rule's numbers and <a class="reference internal" href="#opsward.memory_audit.COVERED_AT" title="opsward.memory_audit.COVERED_AT"><code class="xref py py-data docutils literal notranslate"><span class="pre">COVERED_AT</span></code></a> of its words (each weighing <code class="docutils literal notranslate"><span class="pre">weigh(word)</span></code>, default the same).</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.memory_audit.similarity" title="opsward.memory_audit.similarity"><code class="xref py py-obj docutils literal notranslate"><span class="pre">similarity</span></code></a>(a, b)</p></td>
 <td><p>Jaccard similarity of two texts' distinctive words.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#opsward.memory_audit.skills" title="opsward.memory_audit.skills"><code class="xref py py-obj docutils literal notranslate"><span class="pre">skills</span></code></a>(dirs)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.memory_audit.skills" title="opsward.memory_audit.skills"><code class="xref py py-obj docutils literal notranslate"><span class="pre">skills</span></code></a>(dirs)</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">{name:</span> <span class="pre">&quot;name</span> <span class="pre">description&quot;}</span></code> of the skills under <code class="docutils literal notranslate"><span class="pre">dirs</span></code> (<code class="docutils literal notranslate"><span class="pre">*/SKILL.md</span></code>).</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.memory_audit.subject" title="opsward.memory_audit.subject"><code class="xref py py-obj docutils literal notranslate"><span class="pre">subject</span></code></a>(memory)</p></td>
+<td><p>The text that states the memory's rule: its description, or, when that is only a label (under <a class="reference internal" href="#opsward.memory_audit.LABEL_WORDS" title="opsward.memory_audit.LABEL_WORDS"><code class="xref py py-data docutils literal notranslate"><span class="pre">LABEL_WORDS</span></code></a> distinctive words), the first paragraph of its body.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#opsward.memory_audit.words" title="opsward.memory_audit.words"><code class="xref py py-obj docutils literal notranslate"><span class="pre">words</span></code></a>(text)</p></td>
 <td><p>The distinctive words of <code class="docutils literal notranslate"><span class="pre">text</span></code>: lowercase, three letters or more, no stopwords.</p></td>
@@ -273,8 +288,8 @@ best, else <code class="docutils literal notranslate"><span class="pre">~/.claud
 </div>
 <dl class="py data">
 <dt class="sig sig-object py" id="opsward.memory_audit.COVERED_AT">
-<span class="sig-prename descclassname"><span class="pre">opsward.memory_audit.</span></span><span class="sig-name descname"><span class="pre">COVERED_AT</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">0.6</span></span><a class="headerlink" href="#opsward.memory_audit.COVERED_AT" title="Link to this definition">#</a></dt>
-<dd><p>Share of a memory’s distinctive words its owner must already hold to say “already there”.</p>
+<span class="sig-prename descclassname"><span class="pre">opsward.memory_audit.</span></span><span class="sig-name descname"><span class="pre">COVERED_AT</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">0.65</span></span><a class="headerlink" href="#opsward.memory_audit.COVERED_AT" title="Link to this definition">#</a></dt>
+<dd><p>The share one statement of the owner must hold to be shown as perhaps saying the rule.</p>
 </dd></dl>
 
 <dl class="py data">
@@ -295,9 +310,20 @@ best, else <code class="docutils literal notranslate"><span class="pre">~/.claud
 <dd><p>Words that mark a rule as a habit for every project.</p>
 </dd></dl>
 
+<dl class="py data">
+<dt class="sig sig-object py" id="opsward.memory_audit.LABEL_WORDS">
+<span class="sig-prename descclassname"><span class="pre">opsward.memory_audit.</span></span><span class="sig-name descname"><span class="pre">LABEL_WORDS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">5</span></span><a class="headerlink" href="#opsward.memory_audit.LABEL_WORDS" title="Link to this definition">#</a></dt>
+<dd><p>too little to find a rule by.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>A text with fewer distinctive words than this is a label</p>
+</dd>
+</dl>
+</dd></dl>
+
 <dl class="py class">
 <dt class="sig sig-object py" id="opsward.memory_audit.Memory">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">opsward.memory_audit.</span></span><span class="sig-name descname"><span class="pre">Memory</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">project</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">kind</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">name</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">description</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">body</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">modified</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">project_dir</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">scope</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">reason</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">duplicates</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">list()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">owner</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">owner_score</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">covered</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">stub</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/memory_audit.html#Memory"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.memory_audit.Memory" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">opsward.memory_audit.</span></span><span class="sig-name descname"><span class="pre">Memory</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">project</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">kind</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">name</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">description</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">body</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">modified</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">project_dir</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">scope</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">reason</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">duplicates</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">list()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">owner</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">owner_score</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">covered</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">said_at</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">said</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">stub</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/memory_audit.html#Memory"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.memory_audit.Memory" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
 <p>One memory file.</p>
 <dl class="field-list simple">
@@ -306,16 +332,20 @@ best, else <code class="docutils literal notranslate"><span class="pre">~/.claud
 
 <dl class="py data">
 <dt class="sig sig-object py" id="opsward.memory_audit.OWNER_AT">
-<span class="sig-prename descclassname"><span class="pre">opsward.memory_audit.</span></span><span class="sig-name descname"><span class="pre">OWNER_AT</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">0.08</span></span><a class="headerlink" href="#opsward.memory_audit.OWNER_AT" title="Link to this definition">#</a></dt>
-<dd><p>A skill must match a fleet-wide memory at least this well to be proposed as its owner.</p>
+<span class="sig-prename descclassname"><span class="pre">opsward.memory_audit.</span></span><span class="sig-name descname"><span class="pre">OWNER_AT</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">0.4</span></span><a class="headerlink" href="#opsward.memory_audit.OWNER_AT" title="Link to this definition">#</a></dt>
+<dd><p>A skill’s description or one of its rules must hold at least this share of a fleet-wide
+memory’s subject (weighted by how rare each word is) to be proposed as its owner.</p>
 </dd></dl>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="opsward.memory_audit.audit">
-<span class="sig-prename descclassname"><span class="pre">opsward.memory_audit.</span></span><span class="sig-name descname"><span class="pre">audit</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">*</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">home</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">kinds</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">('feedback'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">)</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">found</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">skills_dirs</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">global_claude_md</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">read_owner</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">classify</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;function</span> <span class="pre">classify&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">similarity</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;function</span> <span class="pre">similarity&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">duplicate_at</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.45</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">owner_at</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.08</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/memory_audit.html#audit"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.memory_audit.audit" title="Link to this definition">#</a></dt>
+<span class="sig-prename descclassname"><span class="pre">opsward.memory_audit.</span></span><span class="sig-name descname"><span class="pre">audit</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">*</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">home</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">kinds</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">('feedback'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">)</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">found</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">skills_dirs</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">global_claude_md</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">read_owner</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">classify</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;function</span> <span class="pre">classify&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">similarity</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;function</span> <span class="pre">similarity&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">duplicate_at</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.45</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">owner_at</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.4</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/memory_audit.html#audit"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.memory_audit.audit" title="Link to this definition">#</a></dt>
 <dd><p>Audit the memories (<code class="docutils literal notranslate"><span class="pre">found</span></code>, default: <a class="reference internal" href="#opsward.memory_audit.memories" title="opsward.memory_audit.memories"><code class="xref py py-func docutils literal notranslate"><span class="pre">memories()</span></code></a> of <code class="docutils literal notranslate"><span class="pre">home</span></code> and <code class="docutils literal notranslate"><span class="pre">kinds</span></code>).</p>
-<p><code class="docutils literal notranslate"><span class="pre">read_owner(owner)</span></code> returns an owner’s text, to say whether it already holds the rule
-(default: the skill’s <code class="docutils literal notranslate"><span class="pre">SKILL.md</span></code>, or the global <code class="docutils literal notranslate"><span class="pre">CLAUDE.md</span></code>).</p>
+<p>A fleet-wide memory’s owner is found as <code class="docutils literal notranslate"><span class="pre">opsward</span> <span class="pre">triage</span></code> finds one. <code class="docutils literal notranslate"><span class="pre">read_owner(owner)</span></code>
+returns the text to look for the rule in instead of the owner’s own files (one of its
+statements must say it); <code class="docutils literal notranslate"><span class="pre">said_at</span></code> then stays empty.</p>
+<p><code class="docutils literal notranslate"><span class="pre">covered</span></code> is a hint: one statement (<code class="docutils literal notranslate"><span class="pre">said</span></code>, at <code class="docutils literal notranslate"><span class="pre">said_at</span></code>) holds most of the rule’s words.
+A person compares the two before the memory goes.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a></span></p>
@@ -461,6 +491,29 @@ the last part of the slug (lossy: <code class="docutils literal notranslate"><sp
 </dd></dl>
 
 <dl class="py function">
+<dt class="sig sig-object py" id="opsward.memory_audit.says">
+<span class="sig-prename descclassname"><span class="pre">opsward.memory_audit.</span></span><span class="sig-name descname"><span class="pre">says</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">statement</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rule</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">weigh</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/memory_audit.html#says"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.memory_audit.says" title="Link to this definition">#</a></dt>
+<dd><p>Whether one <code class="docutils literal notranslate"><span class="pre">statement</span></code> perhaps says <code class="docutils literal notranslate"><span class="pre">rule</span></code>: it holds the rule’s numbers and
+<a class="reference internal" href="#opsward.memory_audit.COVERED_AT" title="opsward.memory_audit.COVERED_AT"><code class="xref py py-data docutils literal notranslate"><span class="pre">COVERED_AT</span></code></a> of its words (each weighing <code class="docutils literal notranslate"><span class="pre">weigh(word)</span></code>, default the same). A word
+counts when both ask for it or both forbid it. A rule of a few words is never found this way.</p>
+<p>A hint for a person, never a proof: words alone cannot tell “A before B” from “B before A”,
+nor “French” from “German” in an otherwise equal line.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">says</span><span class="p">(</span><span class="s2">"Never squash commits before merging a branch."</span><span class="p">,</span> <span class="s2">"Always squash commits before merging a branch"</span><span class="p">)</span>
+</span><span data-line="2"><span class="go">False</span>
+</span><span data-line="3"><span class="gp">&gt;&gt;&gt; </span><span class="n">says</span><span class="p">(</span><span class="s2">"Wait 7 days before deleting old backups."</span><span class="p">,</span> <span class="s2">"Wait 30 days before deleting old backups"</span><span class="p">)</span>
+</span><span data-line="4"><span class="go">False</span>
+</span><span data-line="5"><span class="gp">&gt;&gt;&gt; </span><span class="n">says</span><span class="p">(</span><span class="s2">"Always wait 30 days before deleting any old backups."</span><span class="p">,</span> <span class="s2">"Wait 30 days before deleting old backups"</span><span class="p">)</span>
+</span><span data-line="6"><span class="go">True</span>
+</span></pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
 <dt class="sig sig-object py" id="opsward.memory_audit.similarity">
 <span class="sig-prename descclassname"><span class="pre">opsward.memory_audit.</span></span><span class="sig-name descname"><span class="pre">similarity</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">a</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">b</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/memory_audit.html#similarity"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.memory_audit.similarity" title="Link to this definition">#</a></dt>
 <dd><p>Jaccard similarity of two texts’ distinctive words.</p>
@@ -484,6 +537,25 @@ the last part of the slug (lossy: <code class="docutils literal notranslate"><sp
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="opsward.memory_audit.subject">
+<span class="sig-prename descclassname"><span class="pre">opsward.memory_audit.</span></span><span class="sig-name descname"><span class="pre">subject</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">memory</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/memory_audit.html#subject"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.memory_audit.subject" title="Link to this definition">#</a></dt>
+<dd><p>The text that states the memory’s rule: its description, or, when that is only a label
+(under <a class="reference internal" href="#opsward.memory_audit.LABEL_WORDS" title="opsward.memory_audit.LABEL_WORDS"><code class="xref py py-data docutils literal notranslate"><span class="pre">LABEL_WORDS</span></code></a> distinctive words), the first paragraph of its body.</p>
+<p>The rest of a body tells the incident and the reasons, whose words no instruction holds.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">subject</span><span class="p">(</span><span class="n">Memory</span><span class="p">(</span><span class="s2">"p"</span><span class="p">,</span> <span class="s2">"x"</span><span class="p">,</span> <span class="s2">"feedback"</span><span class="p">,</span> <span class="s2">"n"</span><span class="p">,</span> <span class="s2">"storage"</span><span class="p">,</span> <span class="s2">"# Files</span><span class="se">\n</span><span class="s2">Use dol for storage.</span><span class="se">\n</span><span class="s2">**Why:** it grew."</span><span class="p">,</span> <span class="s2">""</span><span class="p">))</span>
+</span><span data-line="2"><span class="go">'Use dol for storage.'</span>
+</span><span data-line="3"><span class="gp">&gt;&gt;&gt; </span><span class="n">subject</span><span class="p">(</span><span class="n">Memory</span><span class="p">(</span><span class="s2">"p"</span><span class="p">,</span> <span class="s2">"x"</span><span class="p">,</span> <span class="s2">"feedback"</span><span class="p">,</span> <span class="s2">"n"</span><span class="p">,</span> <span class="s2">"Keep exported ledgers under the user data folder"</span><span class="p">,</span> <span class="s2">"In May one was lost."</span><span class="p">,</span> <span class="s2">""</span><span class="p">))</span>
+</span><span data-line="4"><span class="go">'Keep exported ledgers under the user data folder'</span>
+</span></pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -545,7 +617,7 @@ the last part of the slug (lossy: <code class="docutils literal notranslate"><sp
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=71e49b4d"></script>
+      <script src="../_static/documentation_options.js?v=461c1127"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

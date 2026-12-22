@@ -10,6 +10,7 @@ opsward.scheduled
    
       MAX_LISTED
       DFLT_THRESHOLDS
+      PERHAPS_SAID
    
    .. rubric:: Functions
 

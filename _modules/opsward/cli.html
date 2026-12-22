@@ -1040,92 +1040,92 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="856">    <span class="k">else</span><span class="p">:</span>  <span class="c1"># a plugin's skill keeps its scope</span>
 </span><span data-line="857">        <span class="n">skill</span> <span class="o">=</span> <span class="n">primitive</span><span class="o">.</span><span class="n">removeprefix</span><span class="p">(</span><span class="s2">"skill:"</span><span class="p">)</span>
 </span><span data-line="858">    <span class="k">if</span> <span class="ow">not</span> <span class="n">name</span> <span class="ow">or</span> <span class="n">kind</span> <span class="o">==</span> <span class="s2">"agent"</span><span class="p">:</span>
-</span><span data-line="859">        <span class="nb">print</span><span class="p">(</span>
-</span><span data-line="860">            <span class="s2">"Error: --trigger needs --primitive NAME, a skill"</span><span class="p">,</span> <span class="n">file</span><span class="o">=</span><span class="n">sys</span><span class="o">.</span><span class="n">stderr</span>
-</span><span data-line="861">        <span class="p">)</span>
-</span><span data-line="862">        <span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
-</span><span data-line="863">    <span class="k">if</span> <span class="ow">not</span> <span class="n">Path</span><span class="p">(</span><span class="n">cases_path</span><span class="p">)</span><span class="o">.</span><span class="n">is_file</span><span class="p">():</span>
-</span><span data-line="864">        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Error: </span><span class="si">{</span><span class="n">cases_path</span><span class="si">}</span><span class="s2"> is not a file"</span><span class="p">,</span> <span class="n">file</span><span class="o">=</span><span class="n">sys</span><span class="o">.</span><span class="n">stderr</span><span class="p">)</span>
-</span><span data-line="865">        <span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
-</span><span data-line="866">    <span class="k">try</span><span class="p">:</span>
-</span><span data-line="867">        <span class="n">cases</span> <span class="o">=</span> <span class="n">triggers</span><span class="o">.</span><span class="n">load_trigger_cases</span><span class="p">(</span><span class="n">cases_path</span><span class="p">)</span>
-</span><span data-line="868">    <span class="k">except</span> <span class="ne">ValueError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>  <span class="c1"># JSONDecodeError and UnicodeDecodeError are ValueErrors</span>
-</span><span data-line="869">        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Error: cannot read the trigger cases: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">file</span><span class="o">=</span><span class="n">sys</span><span class="o">.</span><span class="n">stderr</span><span class="p">)</span>
-</span><span data-line="870">        <span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
-</span><span data-line="871">    <span class="n">sr</span> <span class="o">=</span> <span class="n">scan</span><span class="p">(</span><span class="n">root</span><span class="p">,</span> <span class="n">claude_config_dir</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
-</span><span data-line="872">    <span class="n">skill</span><span class="p">,</span> <span class="n">aliases</span><span class="p">,</span> <span class="n">in_project</span> <span class="o">=</span> <span class="n">_skill_names</span><span class="p">(</span><span class="n">sr</span><span class="p">,</span> <span class="n">skill</span><span class="p">)</span>
-</span><span data-line="873">    <span class="k">if</span> <span class="ow">not</span> <span class="n">in_project</span><span class="p">:</span>
-</span><span data-line="874">        <span class="nb">print</span><span class="p">(</span>
-</span><span data-line="875">            <span class="sa">f</span><span class="s2">"Warning: no skill `</span><span class="si">{</span><span class="n">skill</span><span class="si">}</span><span class="s2">` in </span><span class="si">{</span><span class="n">root</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">: a session is offered it only if it "</span>
-</span><span data-line="876">            <span class="s2">"is installed for the user or by a plugin"</span><span class="p">,</span>
-</span><span data-line="877">            <span class="n">file</span><span class="o">=</span><span class="n">sys</span><span class="o">.</span><span class="n">stderr</span><span class="p">,</span>
-</span><span data-line="878">        <span class="p">)</span>
-</span><span data-line="879">    <span class="k">if</span> <span class="ow">not</span> <span class="n">paid</span><span class="p">:</span>
-</span><span data-line="880">        <span class="n">_print_trigger_plan</span><span class="p">(</span>
-</span><span data-line="881">            <span class="n">root</span><span class="p">,</span> <span class="n">skill</span><span class="p">,</span> <span class="n">cases</span><span class="p">,</span> <span class="n">runs</span><span class="o">=</span><span class="n">runs</span><span class="p">,</span> <span class="nb">format</span><span class="o">=</span><span class="nb">format</span><span class="p">,</span> <span class="n">in_project</span><span class="o">=</span><span class="n">in_project</span>
-</span><span data-line="882">        <span class="p">)</span>
-</span><span data-line="883">        <span class="k">if</span> <span class="n">exam_line</span><span class="p">:</span>
-</span><span data-line="884">            <span class="nb">print</span><span class="p">(</span><span class="s2">"No result line: no session was started"</span><span class="p">,</span> <span class="n">file</span><span class="o">=</span><span class="n">sys</span><span class="o">.</span><span class="n">stderr</span><span class="p">)</span>
-</span><span data-line="885">        <span class="k">return</span>
-</span><span data-line="886">    <span class="k">if</span> <span class="ow">not</span> <span class="n">shutil</span><span class="o">.</span><span class="n">which</span><span class="p">(</span><span class="s2">"claude"</span><span class="p">):</span>
-</span><span data-line="887">        <span class="nb">print</span><span class="p">(</span><span class="s2">"Error: the claude command is not on PATH"</span><span class="p">,</span> <span class="n">file</span><span class="o">=</span><span class="n">sys</span><span class="o">.</span><span class="n">stderr</span><span class="p">)</span>
-</span><span data-line="888">        <span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
-</span><span data-line="889">    <span class="k">with</span> <span class="n">_terminated_as_exit</span><span class="p">():</span>
-</span><span data-line="890">        <span class="n">report</span> <span class="o">=</span> <span class="n">triggers</span><span class="o">.</span><span class="n">run_triggers</span><span class="p">(</span>
-</span><span data-line="891">            <span class="n">cases</span><span class="p">,</span>
-</span><span data-line="892">            <span class="n">skill</span><span class="o">=</span><span class="n">skill</span><span class="p">,</span>
-</span><span data-line="893">            <span class="n">aliases</span><span class="o">=</span><span class="n">aliases</span><span class="p">,</span>
-</span><span data-line="894">            <span class="n">runner</span><span class="o">=</span><span class="n">triggers</span><span class="o">.</span><span class="n">claude_runner</span><span class="p">(</span><span class="n">root</span><span class="p">),</span>
-</span><span data-line="895">            <span class="n">runs</span><span class="o">=</span><span class="n">runs</span><span class="p">,</span>
-</span><span data-line="896">        <span class="p">)</span>
-</span><span data-line="897">    <span class="k">if</span> <span class="nb">format</span> <span class="o">==</span> <span class="s2">"json"</span><span class="p">:</span>
-</span><span data-line="898">        <span class="nb">print</span><span class="p">(</span><span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">({</span><span class="s2">"project"</span><span class="p">:</span> <span class="n">root</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="s2">"trigger"</span><span class="p">:</span> <span class="n">report</span><span class="o">.</span><span class="n">to_dict</span><span class="p">()},</span> <span class="n">indent</span><span class="o">=</span><span class="mi">2</span><span class="p">))</span>
-</span><span data-line="899">    <span class="k">else</span><span class="p">:</span>
-</span><span data-line="900">        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">root</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">: evals (report only)"</span><span class="p">)</span>
-</span><span data-line="901">        <span class="nb">print</span><span class="p">(</span><span class="n">report</span><span class="p">)</span>
-</span><span data-line="902">    <span class="k">if</span> <span class="n">exam_line</span><span class="p">:</span>
-</span><span data-line="903">        <span class="k">try</span><span class="p">:</span>  <span class="c1"># a skill of the project is named by its roster entry or its path</span>
-</span><span data-line="904">            <span class="n">the_primitive</span> <span class="o">=</span> <span class="n">evals</span><span class="o">.</span><span class="n">find_primitive</span><span class="p">(</span><span class="n">sr</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"skill:</span><span class="si">{</span><span class="n">skill</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-</span><span data-line="905">        <span class="k">except</span> <span class="ne">LookupError</span><span class="p">:</span>  <span class="c1"># installed elsewhere: named by its name</span>
-</span><span data-line="906">            <span class="n">the_primitive</span> <span class="o">=</span> <span class="n">evals</span><span class="o">.</span><span class="n">Primitive</span><span class="p">(</span><span class="s2">"skill"</span><span class="p">,</span> <span class="n">skill</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span>
-</span><span data-line="907">        <span class="n">_append_exam_line</span><span class="p">(</span>
-</span><span data-line="908">            <span class="n">exam_line</span><span class="p">,</span>
-</span><span data-line="909">            <span class="n">partial</span><span class="p">(</span><span class="n">triggers</span><span class="o">.</span><span class="n">exam_line</span><span class="p">,</span> <span class="n">report</span><span class="p">),</span>
-</span><span data-line="910">            <span class="n">root</span><span class="o">=</span><span class="n">root</span><span class="p">,</span>
-</span><span data-line="911">            <span class="n">primitive</span><span class="o">=</span><span class="n">the_primitive</span><span class="p">,</span>
-</span><span data-line="912">            <span class="n">cases_path</span><span class="o">=</span><span class="n">cases_path</span><span class="p">,</span>
-</span><span data-line="913">            <span class="n">team</span><span class="o">=</span><span class="n">team</span><span class="p">,</span>
-</span><span data-line="914">        <span class="p">)</span>
-</span><span data-line="915">
-</span><span data-line="916">
-</span><span data-line="917"><span class="k">def</span><span class="w"> </span><span class="nf">_skill_names</span><span class="p">(</span><span class="n">sr</span><span class="p">,</span> <span class="n">skill</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="nb">bool</span><span class="p">]:</span>
-</span><span data-line="918"><span class="w">    </span><span class="sd">"""``(name, other names, whether the project has it)`` of a skill given by its folder's</span>
-</span><span data-line="919"><span class="sd">    name or the name in its frontmatter: a session calls it by either."""</span>
-</span><span data-line="920">
-</span><span data-line="921">    <span class="k">def</span><span class="w"> </span><span class="nf">declared</span><span class="p">(</span><span class="n">info</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-</span><span data-line="922">        <span class="k">return</span> <span class="nb">str</span><span class="p">(</span><span class="n">info</span><span class="o">.</span><span class="n">frontmatter</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"name"</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span>
-</span><span data-line="923">
-</span><span data-line="924">    <span class="n">folders</span> <span class="o">=</span> <span class="p">{</span><span class="n">info</span><span class="o">.</span><span class="n">name</span><span class="p">:</span> <span class="n">info</span> <span class="k">for</span> <span class="n">info</span> <span class="ow">in</span> <span class="n">sr</span><span class="o">.</span><span class="n">skills</span><span class="p">}</span>
-</span><span data-line="925">    <span class="n">info</span> <span class="o">=</span> <span class="n">folders</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">skill</span><span class="p">)</span> <span class="ow">or</span> <span class="nb">next</span><span class="p">(</span>
-</span><span data-line="926">        <span class="p">(</span><span class="n">i</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">sr</span><span class="o">.</span><span class="n">skills</span> <span class="k">if</span> <span class="n">declared</span><span class="p">(</span><span class="n">i</span><span class="p">)</span> <span class="o">==</span> <span class="n">skill</span><span class="p">),</span> <span class="kc">None</span>
-</span><span data-line="927">    <span class="p">)</span>
-</span><span data-line="928">    <span class="k">if</span> <span class="n">info</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="929">        <span class="k">return</span> <span class="n">skill</span><span class="p">,</span> <span class="p">(),</span> <span class="kc">False</span>
-</span><span data-line="930">    <span class="n">other</span> <span class="o">=</span> <span class="n">declared</span><span class="p">(</span><span class="n">info</span><span class="p">)</span>
-</span><span data-line="931">    <span class="c1"># a name that is another skill's folder is that skill's</span>
-</span><span data-line="932">    <span class="k">return</span> <span class="n">info</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="p">(</span><span class="n">other</span><span class="p">,)</span> <span class="k">if</span> <span class="n">other</span> <span class="ow">and</span> <span class="n">other</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">folders</span> <span class="k">else</span> <span class="p">(),</span> <span class="kc">True</span>
-</span><span data-line="933">
-</span><span data-line="934">
-</span><span data-line="935"><span class="nd">@contextmanager</span>
-</span><span data-line="936"><span class="k">def</span><span class="w"> </span><span class="nf">_terminated_as_exit</span><span class="p">():</span>
-</span><span data-line="937"><span class="w">    </span><span class="sd">"""SIGTERM and SIGHUP (the terminal closed) raise ``SystemExit`` here, so that what runs</span>
-</span><span data-line="938"><span class="sd">    is ended on the way out; one that is ignored (``nohup``) stays ignored."""</span>
-</span><span data-line="939">
-</span><span data-line="940">    <span class="k">def</span><span class="w"> </span><span class="nf">leave</span><span class="p">(</span><span class="n">signum</span><span class="p">,</span> <span class="n">frame</span><span class="p">):</span>
-</span><span data-line="941">        <span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="mi">128</span> <span class="o">+</span> <span class="n">signum</span><span class="p">)</span>
-</span><span data-line="942">
-</span><span data-line="943">    <span class="n">before</span> <span class="o">=</span> <span class="p">{}</span>
-</span><span data-line="944">    <span class="k">if</span> <span class="n">threading</span><span class="o">.</span><span class="n">current_thread</span><span class="p">()</span> <span class="ow">is</span> <span class="n">threading</span><span class="o">.</span><span class="n">main_thread</span><span class="p">():</span>  <span class="c1"># else the caller's business</span>
+</span><span data-line="859">        <span class="nb">print</span><span class="p">(</span><span class="s2">"Error: --trigger needs --primitive NAME, a skill"</span><span class="p">,</span> <span class="n">file</span><span class="o">=</span><span class="n">sys</span><span class="o">.</span><span class="n">stderr</span><span class="p">)</span>
+</span><span data-line="860">        <span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+</span><span data-line="861">    <span class="k">if</span> <span class="ow">not</span> <span class="n">Path</span><span class="p">(</span><span class="n">cases_path</span><span class="p">)</span><span class="o">.</span><span class="n">is_file</span><span class="p">():</span>
+</span><span data-line="862">        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Error: </span><span class="si">{</span><span class="n">cases_path</span><span class="si">}</span><span class="s2"> is not a file"</span><span class="p">,</span> <span class="n">file</span><span class="o">=</span><span class="n">sys</span><span class="o">.</span><span class="n">stderr</span><span class="p">)</span>
+</span><span data-line="863">        <span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+</span><span data-line="864">    <span class="k">try</span><span class="p">:</span>
+</span><span data-line="865">        <span class="n">cases</span> <span class="o">=</span> <span class="n">triggers</span><span class="o">.</span><span class="n">load_trigger_cases</span><span class="p">(</span><span class="n">cases_path</span><span class="p">)</span>
+</span><span data-line="866">    <span class="k">except</span> <span class="ne">ValueError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>  <span class="c1"># JSONDecodeError and UnicodeDecodeError are ValueErrors</span>
+</span><span data-line="867">        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Error: cannot read the trigger cases: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">file</span><span class="o">=</span><span class="n">sys</span><span class="o">.</span><span class="n">stderr</span><span class="p">)</span>
+</span><span data-line="868">        <span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+</span><span data-line="869">    <span class="n">sr</span> <span class="o">=</span> <span class="n">scan</span><span class="p">(</span><span class="n">root</span><span class="p">,</span> <span class="n">claude_config_dir</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+</span><span data-line="870">    <span class="n">skill</span><span class="p">,</span> <span class="n">aliases</span><span class="p">,</span> <span class="n">in_project</span> <span class="o">=</span> <span class="n">_skill_names</span><span class="p">(</span><span class="n">sr</span><span class="p">,</span> <span class="n">skill</span><span class="p">)</span>
+</span><span data-line="871">    <span class="k">if</span> <span class="ow">not</span> <span class="n">in_project</span><span class="p">:</span>
+</span><span data-line="872">        <span class="nb">print</span><span class="p">(</span>
+</span><span data-line="873">            <span class="sa">f</span><span class="s2">"Warning: no skill `</span><span class="si">{</span><span class="n">skill</span><span class="si">}</span><span class="s2">` in </span><span class="si">{</span><span class="n">root</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">: a session is offered it only if it "</span>
+</span><span data-line="874">            <span class="s2">"is installed for the user or by a plugin"</span><span class="p">,</span>
+</span><span data-line="875">            <span class="n">file</span><span class="o">=</span><span class="n">sys</span><span class="o">.</span><span class="n">stderr</span><span class="p">,</span>
+</span><span data-line="876">        <span class="p">)</span>
+</span><span data-line="877">    <span class="k">if</span> <span class="ow">not</span> <span class="n">paid</span><span class="p">:</span>
+</span><span data-line="878">        <span class="n">_print_trigger_plan</span><span class="p">(</span>
+</span><span data-line="879">            <span class="n">root</span><span class="p">,</span> <span class="n">skill</span><span class="p">,</span> <span class="n">cases</span><span class="p">,</span> <span class="n">runs</span><span class="o">=</span><span class="n">runs</span><span class="p">,</span> <span class="nb">format</span><span class="o">=</span><span class="nb">format</span><span class="p">,</span> <span class="n">in_project</span><span class="o">=</span><span class="n">in_project</span>
+</span><span data-line="880">        <span class="p">)</span>
+</span><span data-line="881">        <span class="k">if</span> <span class="n">exam_line</span><span class="p">:</span>
+</span><span data-line="882">            <span class="nb">print</span><span class="p">(</span><span class="s2">"No result line: no session was started"</span><span class="p">,</span> <span class="n">file</span><span class="o">=</span><span class="n">sys</span><span class="o">.</span><span class="n">stderr</span><span class="p">)</span>
+</span><span data-line="883">        <span class="k">return</span>
+</span><span data-line="884">    <span class="k">if</span> <span class="ow">not</span> <span class="n">shutil</span><span class="o">.</span><span class="n">which</span><span class="p">(</span><span class="s2">"claude"</span><span class="p">):</span>
+</span><span data-line="885">        <span class="nb">print</span><span class="p">(</span><span class="s2">"Error: the claude command is not on PATH"</span><span class="p">,</span> <span class="n">file</span><span class="o">=</span><span class="n">sys</span><span class="o">.</span><span class="n">stderr</span><span class="p">)</span>
+</span><span data-line="886">        <span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+</span><span data-line="887">    <span class="k">with</span> <span class="n">_terminated_as_exit</span><span class="p">():</span>
+</span><span data-line="888">        <span class="n">report</span> <span class="o">=</span> <span class="n">triggers</span><span class="o">.</span><span class="n">run_triggers</span><span class="p">(</span>
+</span><span data-line="889">            <span class="n">cases</span><span class="p">,</span>
+</span><span data-line="890">            <span class="n">skill</span><span class="o">=</span><span class="n">skill</span><span class="p">,</span>
+</span><span data-line="891">            <span class="n">aliases</span><span class="o">=</span><span class="n">aliases</span><span class="p">,</span>
+</span><span data-line="892">            <span class="n">runner</span><span class="o">=</span><span class="n">triggers</span><span class="o">.</span><span class="n">claude_runner</span><span class="p">(</span><span class="n">root</span><span class="p">),</span>
+</span><span data-line="893">            <span class="n">runs</span><span class="o">=</span><span class="n">runs</span><span class="p">,</span>
+</span><span data-line="894">        <span class="p">)</span>
+</span><span data-line="895">    <span class="k">if</span> <span class="nb">format</span> <span class="o">==</span> <span class="s2">"json"</span><span class="p">:</span>
+</span><span data-line="896">        <span class="nb">print</span><span class="p">(</span><span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">({</span><span class="s2">"project"</span><span class="p">:</span> <span class="n">root</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="s2">"trigger"</span><span class="p">:</span> <span class="n">report</span><span class="o">.</span><span class="n">to_dict</span><span class="p">()},</span> <span class="n">indent</span><span class="o">=</span><span class="mi">2</span><span class="p">))</span>
+</span><span data-line="897">    <span class="k">else</span><span class="p">:</span>
+</span><span data-line="898">        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">root</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">: evals (report only)"</span><span class="p">)</span>
+</span><span data-line="899">        <span class="nb">print</span><span class="p">(</span><span class="n">report</span><span class="p">)</span>
+</span><span data-line="900">    <span class="k">if</span> <span class="n">exam_line</span><span class="p">:</span>
+</span><span data-line="901">        <span class="k">try</span><span class="p">:</span>  <span class="c1"># a skill of the project is named by its roster entry or its path</span>
+</span><span data-line="902">            <span class="n">the_primitive</span> <span class="o">=</span> <span class="n">evals</span><span class="o">.</span><span class="n">find_primitive</span><span class="p">(</span><span class="n">sr</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"skill:</span><span class="si">{</span><span class="n">skill</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span data-line="903">        <span class="k">except</span> <span class="ne">LookupError</span><span class="p">:</span>  <span class="c1"># installed elsewhere: named by its name</span>
+</span><span data-line="904">            <span class="n">the_primitive</span> <span class="o">=</span> <span class="n">evals</span><span class="o">.</span><span class="n">Primitive</span><span class="p">(</span><span class="s2">"skill"</span><span class="p">,</span> <span class="n">skill</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span>
+</span><span data-line="905">        <span class="n">_append_exam_line</span><span class="p">(</span>
+</span><span data-line="906">            <span class="n">exam_line</span><span class="p">,</span>
+</span><span data-line="907">            <span class="n">partial</span><span class="p">(</span><span class="n">triggers</span><span class="o">.</span><span class="n">exam_line</span><span class="p">,</span> <span class="n">report</span><span class="p">),</span>
+</span><span data-line="908">            <span class="n">root</span><span class="o">=</span><span class="n">root</span><span class="p">,</span>
+</span><span data-line="909">            <span class="n">primitive</span><span class="o">=</span><span class="n">the_primitive</span><span class="p">,</span>
+</span><span data-line="910">            <span class="n">cases_path</span><span class="o">=</span><span class="n">cases_path</span><span class="p">,</span>
+</span><span data-line="911">            <span class="n">team</span><span class="o">=</span><span class="n">team</span><span class="p">,</span>
+</span><span data-line="912">        <span class="p">)</span>
+</span><span data-line="913">
+</span><span data-line="914">
+</span><span data-line="915"><span class="k">def</span><span class="w"> </span><span class="nf">_skill_names</span><span class="p">(</span><span class="n">sr</span><span class="p">,</span> <span class="n">skill</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="nb">bool</span><span class="p">]:</span>
+</span><span data-line="916"><span class="w">    </span><span class="sd">"""``(name, other names, whether the project has it)`` of a skill given by its folder's</span>
+</span><span data-line="917"><span class="sd">    name or the name in its frontmatter: a session calls it by either."""</span>
+</span><span data-line="918">
+</span><span data-line="919">    <span class="k">def</span><span class="w"> </span><span class="nf">declared</span><span class="p">(</span><span class="n">info</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span data-line="920">        <span class="k">return</span> <span class="nb">str</span><span class="p">(</span><span class="n">info</span><span class="o">.</span><span class="n">frontmatter</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"name"</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span>
+</span><span data-line="921">
+</span><span data-line="922">    <span class="n">folders</span> <span class="o">=</span> <span class="p">{</span><span class="n">info</span><span class="o">.</span><span class="n">name</span><span class="p">:</span> <span class="n">info</span> <span class="k">for</span> <span class="n">info</span> <span class="ow">in</span> <span class="n">sr</span><span class="o">.</span><span class="n">skills</span><span class="p">}</span>
+</span><span data-line="923">    <span class="n">info</span> <span class="o">=</span> <span class="n">folders</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">skill</span><span class="p">)</span> <span class="ow">or</span> <span class="nb">next</span><span class="p">(</span>
+</span><span data-line="924">        <span class="p">(</span><span class="n">i</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">sr</span><span class="o">.</span><span class="n">skills</span> <span class="k">if</span> <span class="n">declared</span><span class="p">(</span><span class="n">i</span><span class="p">)</span> <span class="o">==</span> <span class="n">skill</span><span class="p">),</span> <span class="kc">None</span>
+</span><span data-line="925">    <span class="p">)</span>
+</span><span data-line="926">    <span class="k">if</span> <span class="n">info</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="927">        <span class="k">return</span> <span class="n">skill</span><span class="p">,</span> <span class="p">(),</span> <span class="kc">False</span>
+</span><span data-line="928">    <span class="n">other</span> <span class="o">=</span> <span class="n">declared</span><span class="p">(</span><span class="n">info</span><span class="p">)</span>
+</span><span data-line="929">    <span class="c1"># a name that is another skill's folder is that skill's</span>
+</span><span data-line="930">    <span class="k">return</span> <span class="n">info</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="p">(</span><span class="n">other</span><span class="p">,)</span> <span class="k">if</span> <span class="n">other</span> <span class="ow">and</span> <span class="n">other</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">folders</span> <span class="k">else</span> <span class="p">(),</span> <span class="kc">True</span>
+</span><span data-line="931">
+</span><span data-line="932">
+</span><span data-line="933"><span class="nd">@contextmanager</span>
+</span><span data-line="934"><span class="k">def</span><span class="w"> </span><span class="nf">_terminated_as_exit</span><span class="p">():</span>
+</span><span data-line="935"><span class="w">    </span><span class="sd">"""SIGTERM and SIGHUP (the terminal closed) raise ``SystemExit`` here, so that what runs</span>
+</span><span data-line="936"><span class="sd">    is ended on the way out; one that is ignored (``nohup``) stays ignored."""</span>
+</span><span data-line="937">
+</span><span data-line="938">    <span class="k">def</span><span class="w"> </span><span class="nf">leave</span><span class="p">(</span><span class="n">signum</span><span class="p">,</span> <span class="n">frame</span><span class="p">):</span>
+</span><span data-line="939">        <span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="mi">128</span> <span class="o">+</span> <span class="n">signum</span><span class="p">)</span>
+</span><span data-line="940">
+</span><span data-line="941">    <span class="n">before</span> <span class="o">=</span> <span class="p">{}</span>
+</span><span data-line="942">    <span class="k">if</span> <span class="p">(</span>
+</span><span data-line="943">        <span class="n">threading</span><span class="o">.</span><span class="n">current_thread</span><span class="p">()</span> <span class="ow">is</span> <span class="n">threading</span><span class="o">.</span><span class="n">main_thread</span><span class="p">()</span>
+</span><span data-line="944">    <span class="p">):</span>  <span class="c1"># else the caller's business</span>
 </span><span data-line="945">        <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"SIGTERM"</span><span class="p">,</span> <span class="s2">"SIGHUP"</span><span class="p">):</span>  <span class="c1"># Windows has no SIGHUP</span>
 </span><span data-line="946">            <span class="n">signum</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">signal</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
 </span><span data-line="947">            <span class="k">if</span> <span class="n">signum</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">signal</span><span class="o">.</span><span class="n">getsignal</span><span class="p">(</span><span class="n">signum</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="n">signal</span><span class="o">.</span><span class="n">SIG_IGN</span><span class="p">:</span>
@@ -1936,7 +1936,7 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </footer>
-      <script src="../../_static/documentation_options.js?v=71e49b4d"></script>
+      <script src="../../_static/documentation_options.js?v=461c1127"></script>
       <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>

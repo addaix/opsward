@@ -118,6 +118,7 @@ data-aria-dark="Switch to auto color mode">
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
 <li><a class="reference internal" href="#opsward.scheduled.DFLT_THRESHOLDS"><code class="docutils literal notranslate"><span class="pre">DFLT_THRESHOLDS</span></code></a></li>
 <li><a class="reference internal" href="#opsward.scheduled.MAX_LISTED"><code class="docutils literal notranslate"><span class="pre">MAX_LISTED</span></code></a></li>
+<li><a class="reference internal" href="#opsward.scheduled.PERHAPS_SAID"><code class="docutils literal notranslate"><span class="pre">PERHAPS_SAID</span></code></a></li>
 <li><a class="reference internal" href="#opsward.scheduled.Trip"><code class="docutils literal notranslate"><span class="pre">Trip</span></code></a><ul>
 <li><a class="reference internal" href="#opsward.scheduled.Trip.beyond"><code class="docutils literal notranslate"><span class="pre">Trip.beyond()</span></code></a></li>
 <li><a class="reference internal" href="#opsward.scheduled.Trip.worse_than"><code class="docutils literal notranslate"><span class="pre">Trip.worse_than()</span></code></a></li>
@@ -181,7 +182,7 @@ data-aria-dark="Switch to auto color mode">
 or the <code class="docutils literal notranslate"><span class="pre">homes</span></code> of the config;</p></li>
 <li><p>runs <a class="reference internal" href="opsward.weekly.html#opsward.weekly.weekly" title="opsward.weekly.weekly"><code class="xref py py-func docutils literal notranslate"><span class="pre">opsward.weekly.weekly()</span></code></a> over them, <strong>saving the run to the history</strong> (the
 default here, not a flag), and counts the memory audit’s <em>stranded rules</em> (fleet-wide
-rules that sit in one folder’s auto-memory and are not covered by their owner);</p></li>
+rules that sit in one folder’s auto-memory, until each is moved to its owner or deleted);</p></li>
 <li><p>compares each number with its threshold and with what was last <em>reported</em>: a number is
 <em>news</em> when it is on the wrong side of its bound and was not reported, or was reported
 at a better value (so a value hovering past its bound is not news every other week);</p></li>
@@ -218,6 +219,9 @@ recorded only after its report went out: a failed post is retried next week.</p>
 <tr class="row-even"><td><p><a class="reference internal" href="#opsward.scheduled.DFLT_THRESHOLDS" title="opsward.scheduled.DFLT_THRESHOLDS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DFLT_THRESHOLDS</span></code></a></p></td>
 <td><p>it must stay at or above; <code class="docutils literal notranslate"><span class="pre">max</span></code>: at or below.</p></td>
 </tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.scheduled.PERHAPS_SAID" title="opsward.scheduled.PERHAPS_SAID"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PERHAPS_SAID</span></code></a></p></td>
+<td><p>Said beside a stranded rule that a line of its owner matches by its words.</p></td>
+</tr>
 </tbody>
 </table>
 </div>
@@ -250,7 +254,7 @@ recorded only after its report went out: a failed post is retried next week.</p>
 <td><p><code class="docutils literal notranslate"><span class="pre">(count,</span> <span class="pre">candidates)</span></code> of the stranded rules over <code class="docutils literal notranslate"><span class="pre">homes</span></code>, from one audit.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#opsward.scheduled.stranded_rules" title="opsward.scheduled.stranded_rules"><code class="xref py py-obj docutils literal notranslate"><span class="pre">stranded_rules</span></code></a>(homes)</p></td>
-<td><p>Fleet-wide, non-stub auto-memories their owner does not yet cover, over <code class="docutils literal notranslate"><span class="pre">homes</span></code>.</p></td>
+<td><p>Fleet-wide, non-stub auto-memories over <code class="docutils literal notranslate"><span class="pre">homes</span></code>, until each is moved or deleted.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#opsward.scheduled.trips" title="opsward.scheduled.trips"><code class="xref py py-obj docutils literal notranslate"><span class="pre">trips</span></code></a>(result[, thresholds])</p></td>
 <td><p>The numbers of <code class="docutils literal notranslate"><span class="pre">result</span></code> (its <code class="docutils literal notranslate"><span class="pre">numbers</span></code> mapping) past their bounds.</p></td>
@@ -284,6 +288,12 @@ recorded only after its report went out: a failed post is retried next week.</p>
 <dt class="sig sig-object py" id="opsward.scheduled.MAX_LISTED">
 <span class="sig-prename descclassname"><span class="pre">opsward.scheduled.</span></span><span class="sig-name descname"><span class="pre">MAX_LISTED</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">30</span></span><a class="headerlink" href="#opsward.scheduled.MAX_LISTED" title="Link to this definition">#</a></dt>
 <dd><p>How many stranded rules the standing issue lists by name.</p>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="opsward.scheduled.PERHAPS_SAID">
+<span class="sig-prename descclassname"><span class="pre">opsward.scheduled.</span></span><span class="sig-name descname"><span class="pre">PERHAPS_SAID</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'perhaps</span> <span class="pre">said</span> <span class="pre">there</span> <span class="pre">already:</span> <span class="pre">compare</span> <span class="pre">first'</span></span><a class="headerlink" href="#opsward.scheduled.PERHAPS_SAID" title="Link to this definition">#</a></dt>
+<dd><p>Said beside a stranded rule that a line of its owner matches by its words.</p>
 </dd></dl>
 
 <dl class="py class">
@@ -425,7 +435,8 @@ does: the PR URLs are under <code class="docutils literal notranslate"><span cla
 <dt class="sig sig-object py" id="opsward.scheduled.stranded">
 <span class="sig-prename descclassname"><span class="pre">opsward.scheduled.</span></span><span class="sig-name descname"><span class="pre">stranded</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">homes</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/scheduled.html#stranded"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.scheduled.stranded" title="Link to this definition">#</a></dt>
 <dd><p><code class="docutils literal notranslate"><span class="pre">(count,</span> <span class="pre">candidates)</span></code> of the stranded rules over <code class="docutils literal notranslate"><span class="pre">homes</span></code>, from one audit.</p>
-<p>The count is every fleet-wide, non-stub auto-memory their owner does not yet cover; the
+<p>The count is every fleet-wide, non-stub auto-memory. One that its owner perhaps says already
+is in it, with a hint: the audit only matches words, so leaving it out could lose a rule. The
 candidates are one <a class="reference internal" href="opsward.candidates.html#opsward.candidates.Candidate" title="opsward.candidates.Candidate"><code class="xref py py-class docutils literal notranslate"><span class="pre">opsward.candidates.Candidate</span></code></a> per name.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
@@ -437,7 +448,7 @@ candidates are one <a class="reference internal" href="opsward.candidates.html#o
 <dl class="py function">
 <dt class="sig sig-object py" id="opsward.scheduled.stranded_rules">
 <span class="sig-prename descclassname"><span class="pre">opsward.scheduled.</span></span><span class="sig-name descname"><span class="pre">stranded_rules</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">homes</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/scheduled.html#stranded_rules"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.scheduled.stranded_rules" title="Link to this definition">#</a></dt>
-<dd><p>Fleet-wide, non-stub auto-memories their owner does not yet cover, over <code class="docutils literal notranslate"><span class="pre">homes</span></code>.</p>
+<dd><p>Fleet-wide, non-stub auto-memories over <code class="docutils literal notranslate"><span class="pre">homes</span></code>, until each is moved or deleted.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span></p>
@@ -498,7 +509,7 @@ candidates are one <a class="reference internal" href="opsward.candidates.html#o
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=71e49b4d"></script>
+      <script src="../_static/documentation_options.js?v=461c1127"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

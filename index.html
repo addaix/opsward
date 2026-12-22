@@ -287,7 +287,7 @@ skill templates, and agents — only what’s missing, never overwrites existing
 </section>
 <section id="memory-audit">
 <h3>Memory audit<a class="headerlink" href="#memory-audit" title="Link to this heading">#</a></h3>
-<p>Claude Code’s auto-memory is kept per working directory, so a correction that holds for every project, once saved as a <code class="docutils literal notranslate"><span class="pre">feedback</span></code> memory in one folder, loads only there. <code class="docutils literal notranslate"><span class="pre">opsward</span> <span class="pre">memory-audit</span></code> lists those memories and, for each one, says whether it reads as project-specific or fleet-wide (and why), which memories in other folders say nearly the same thing, which skill (or <code class="docutils literal notranslate"><span class="pre">~/.claude/CLAUDE.md</span></code>) should own a fleet-wide one and whether it already says it, and which memories are stubs that only point elsewhere. Report-only: it never moves or deletes a memory.</p>
+<p>Claude Code’s auto-memory is kept per working directory, so a correction that holds for every project, once saved as a <code class="docutils literal notranslate"><span class="pre">feedback</span></code> memory in one folder, loads only there. <code class="docutils literal notranslate"><span class="pre">opsward</span> <span class="pre">memory-audit</span></code> lists those memories and, for each one, says whether it reads as project-specific or fleet-wide (and why), which memories in other folders say nearly the same thing, which skill (or <code class="docutils literal notranslate"><span class="pre">~/.claude/CLAUDE.md</span></code>) should own a fleet-wide one, found as <code class="docutils literal notranslate"><span class="pre">opsward</span> <span class="pre">triage</span></code> finds an owner, and the line that perhaps says it already (a match of words, for you to compare), and which memories are stubs that only point elsewhere. Report-only: it never moves or deletes a memory.</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">opsward<span class="w"> </span>memory-audit<span class="w">                          </span><span class="c1"># feedback memories, as a markdown table</span>
 </span><span data-line="2">opsward<span class="w"> </span>memory-audit<span class="w"> </span>--kinds<span class="w"> </span>feedback,user<span class="w"> </span>--format<span class="w"> </span>json
 </span></pre></div>
@@ -593,7 +593,7 @@ known_issues.md, and content quality.</p>
 </section>
 </section>
 
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-22 07:18 UTC from <a href="https://github.com/addaix/opsward/commit/cd4087eec298c0d55d85587eed9c51b883714f90">cd4087e</a> (main) · opsward 0.0.75 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-22 17:13 UTC from <a href="https://github.com/addaix/opsward/commit/dad98e7914d6171e82500703e01511a6749fff00">dad98e7</a> (main) · opsward 0.0.76 · <a href="about-this-build.html">about this build</a></p>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
     <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
@@ -628,7 +628,7 @@ known_issues.md, and content quality.</p>
     </div>
   </div>
 </footer>
-      <script src="_static/documentation_options.js?v=71e49b4d"></script>
+      <script src="_static/documentation_options.js?v=461c1127"></script>
       <script src="_static/doctools.js?v=fd6eb6e6"></script>
       <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="_static/clipboard.min.js?v=a7894cd8"></script>

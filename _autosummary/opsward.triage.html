@@ -148,6 +148,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#opsward.triage.load_settings"><code class="docutils literal notranslate"><span class="pre">load_settings()</span></code></a></li>
 <li><a class="reference internal" href="#opsward.triage.loaded_skills"><code class="docutils literal notranslate"><span class="pre">loaded_skills()</span></code></a></li>
 <li><a class="reference internal" href="#opsward.triage.overlap"><code class="docutils literal notranslate"><span class="pre">overlap()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.triage.owner_ranker"><code class="docutils literal notranslate"><span class="pre">owner_ranker()</span></code></a></li>
 <li><a class="reference internal" href="#opsward.triage.read_notes"><code class="docutils literal notranslate"><span class="pre">read_notes()</span></code></a></li>
 <li><a class="reference internal" href="#opsward.triage.read_transcript"><code class="docutils literal notranslate"><span class="pre">read_transcript()</span></code></a></li>
 <li><a class="reference internal" href="#opsward.triage.roots_from_settings"><code class="docutils literal notranslate"><span class="pre">roots_from_settings()</span></code></a></li>
@@ -280,28 +281,31 @@ small client corpus and a large fleet.</p>
 <tr class="row-odd"><td><p><a class="reference internal" href="#opsward.triage.overlap" title="opsward.triage.overlap"><code class="xref py py-obj docutils literal notranslate"><span class="pre">overlap</span></code></a>(*[, roots, skills, min_share])</p></td>
 <td><p>Skill pairs whose descriptions share at least <code class="docutils literal notranslate"><span class="pre">min_share</span></code> of their subject words (IDF-weighted, the smaller description's view): candidates for routing confusion.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#opsward.triage.read_notes" title="opsward.triage.read_notes"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_notes</span></code></a>(path, *[, text_field, recursive])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.triage.owner_ranker" title="opsward.triage.owner_ranker"><code class="xref py py-obj docutils literal notranslate"><span class="pre">owner_ranker</span></code></a>(rules, skills, *[, key])</p></td>
+<td><p>A function of a note giving <code class="docutils literal notranslate"><span class="pre">(*owner,</span> <span class="pre">share)</span></code> per owner, best first, for many notes over the same cards.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.triage.read_notes" title="opsward.triage.read_notes"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_notes</span></code></a>(path, *[, text_field, recursive])</p></td>
 <td><p>Notes from a JSON-lines file (one object per line, its text under <code class="docutils literal notranslate"><span class="pre">text_field</span></code>), a JSON file (one object, or a list of them), or a folder of such files (<code class="docutils literal notranslate"><span class="pre">*.jsonl</span></code>, <code class="docutils literal notranslate"><span class="pre">*.json</span></code>; <code class="docutils literal notranslate"><span class="pre">recursive</span></code> for subfolders).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.triage.read_transcript" title="opsward.triage.read_transcript"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_transcript</span></code></a>(path)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.triage.read_transcript" title="opsward.triage.read_transcript"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_transcript</span></code></a>(path)</p></td>
 <td><p>The JSON records of a Claude Code transcript file (bad lines skipped).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#opsward.triage.roots_from_settings" title="opsward.triage.roots_from_settings"><code class="xref py py-obj docutils literal notranslate"><span class="pre">roots_from_settings</span></code></a>(settings)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.triage.roots_from_settings" title="opsward.triage.roots_from_settings"><code class="xref py py-obj docutils literal notranslate"><span class="pre">roots_from_settings</span></code></a>(settings)</p></td>
 <td><p>The settings' <code class="docutils literal notranslate"><span class="pre">roots</span></code> as <a class="reference internal" href="#opsward.triage.Root" title="opsward.triage.Root"><code class="xref py py-class docutils literal notranslate"><span class="pre">Root</span></code></a> s (default roots when there are none).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.triage.roots_of" title="opsward.triage.roots_of"><code class="xref py py-obj docutils literal notranslate"><span class="pre">roots_of</span></code></a>(specs, *[, missing])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.triage.roots_of" title="opsward.triage.roots_of"><code class="xref py py-obj docutils literal notranslate"><span class="pre">roots_of</span></code></a>(specs, *[, missing])</p></td>
 <td><p>Parse root specs.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#opsward.triage.rule_cards" title="opsward.triage.rule_cards"><code class="xref py py-obj docutils literal notranslate"><span class="pre">rule_cards</span></code></a>(roots)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.triage.rule_cards" title="opsward.triage.rule_cards"><code class="xref py py-obj docutils literal notranslate"><span class="pre">rule_cards</span></code></a>(roots)</p></td>
 <td><p>The rule cards of every root (<code class="docutils literal notranslate"><span class="pre">toolery.rules</span></code>), each tagged with its root's layer.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.triage.share" title="opsward.triage.share"><code class="xref py py-obj docutils literal notranslate"><span class="pre">share</span></code></a>(weights, present)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.triage.share" title="opsward.triage.share"><code class="xref py py-obj docutils literal notranslate"><span class="pre">share</span></code></a>(weights, present)</p></td>
 <td><p>The weighted share of <code class="docutils literal notranslate"><span class="pre">weights</span></code>' words found in <code class="docutils literal notranslate"><span class="pre">present</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#opsward.triage.skill_cards" title="opsward.triage.skill_cards"><code class="xref py py-obj docutils literal notranslate"><span class="pre">skill_cards</span></code></a>(roots)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.triage.skill_cards" title="opsward.triage.skill_cards"><code class="xref py py-obj docutils literal notranslate"><span class="pre">skill_cards</span></code></a>(roots)</p></td>
 <td><p>One description-level card per skill (folder roots) or per file (file roots), with layer.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.triage.triage" title="opsward.triage.triage"><code class="xref py py-obj docutils literal notranslate"><span class="pre">triage</span></code></a>(note, *[, roots, rules, skills, ...])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.triage.triage" title="opsward.triage.triage"><code class="xref py py-obj docutils literal notranslate"><span class="pre">triage</span></code></a>(note, *[, roots, rules, skills, ...])</p></td>
 <td><p>Place one noted problem on the verdict ladder (see the module docstring).</p></td>
 </tr>
 </tbody>
@@ -648,6 +652,22 @@ less than a word that tells the instructions apart.</p>
 </dd></dl>
 
 <dl class="py function">
+<dt class="sig sig-object py" id="opsward.triage.owner_ranker">
+<span class="sig-prename descclassname"><span class="pre">opsward.triage.</span></span><span class="sig-name descname"><span class="pre">owner_ranker</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">rules</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">skills</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">*</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">key</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;function</span> <span class="pre">_named&gt;</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/triage.html#owner_ranker"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.triage.owner_ranker" title="Link to this definition">#</a></dt>
+<dd><p>A function of a note giving <code class="docutils literal notranslate"><span class="pre">(*owner,</span> <span class="pre">share)</span></code> per owner, best first, for many notes
+over the same cards. <code class="docutils literal notranslate"><span class="pre">key(card)</span></code> is the owner a card belongs to (default <code class="docutils literal notranslate"><span class="pre">(name,</span> <span class="pre">layer)</span></code>).</p>
+<p>An owner’s share is the larger of its description’s share of the note’s words and its
+best single rule’s share: never the share of its whole body, which a long file wins on
+any subject. Ties go to the owner whose description and best rule together hold more,
+then to the core layer: a note that does not name the client is a core subject first.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Callable</span></code></a>[[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>], <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code></a>]]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
 <dt class="sig sig-object py" id="opsward.triage.read_notes">
 <span class="sig-prename descclassname"><span class="pre">opsward.triage.</span></span><span class="sig-name descname"><span class="pre">read_notes</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">text_field</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'text'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">recursive</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/triage.html#read_notes"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.triage.read_notes" title="Link to this definition">#</a></dt>
 <dd><p>Notes from a JSON-lines file (one object per line, its text under <code class="docutils literal notranslate"><span class="pre">text_field</span></code>), a
@@ -786,7 +806,7 @@ the rule is the best rule of the top owner by the same measure.</p>
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=71e49b4d"></script>
+      <script src="../_static/documentation_options.js?v=461c1127"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
