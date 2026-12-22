@@ -10,6 +10,8 @@ python3.12 -m cw.testing characterize opsward --cases misc/cli_cases.txt \
     -o misc/cli_golden_py312.json
 ```
 
+The recorder runs the `opsward` that is first on `PATH`: put the recording environment's `bin` first (`PATH=/tmp/py312/bin:$PATH`), or it records another installed copy, silently. In the diff, only the cases you meant to change may differ.
+
 The `CLAUDE_CONFIG_DIR` pin matters: `diagnose` reads the user's global skill scope (`$CLAUDE_CONFIG_DIR/skills`, default `~/.claude/skills`) for shadowing and listing-budget findings, and `tests/test_cli_parity.py` replays with the same pin so the recording and every replay see an empty scope.
 
 Put the resulting diff in the PR. Never re-record to make a red test green without first reading what changed.

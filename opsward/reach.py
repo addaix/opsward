@@ -215,7 +215,7 @@ def reach(
     home = Path(home or DFLT_CLAUDE_HOME).expanduser()
     skills = home / "skills"
     if not skills.is_dir():
-        raise FileNotFoundError(f"no skills folder at {skills}")
+        raise FileNotFoundError(f"no skills folder at {skills.as_posix()}")
     names = installed_skills([skills])
     overrides = skill_overrides(home)
     listing = {
@@ -258,7 +258,7 @@ def reach(
         }
     inbound = always.union(*in_agents.values(), *names_in.values())
     out = {
-        "home": str(home),
+        "home": home.as_posix(),
         "installed": len(names),
         "listing": {
             state: sorted(n for n in names if listing[n] == state)
