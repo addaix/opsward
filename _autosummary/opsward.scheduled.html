@@ -400,7 +400,12 @@ that number, and <code class="docutils literal notranslate"><span class="pre">{}
 <span class="sig-prename descclassname"><span class="pre">opsward.scheduled.</span></span><span class="sig-name descname"><span class="pre">run</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">*</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">config</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">homes</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">update_issue</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;function</span> <span class="pre">gh_update_issue&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">weekly_kwargs</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">open_candidates</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">is_private</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/scheduled.html#run"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.scheduled.run" title="Link to this definition">#</a></dt>
 <dd><p>One scheduled run: <code class="docutils literal notranslate"><span class="pre">{&quot;spoke&quot;:</span> <span class="pre">bool,</span> <span class="pre">&quot;news&quot;:</span> <span class="pre">[keys],</span> <span class="pre">&quot;issue&quot;:</span> <span class="pre">url</span> <span class="pre">or</span> <span class="pre">None}</span></code>.</p>
 <p>The run is saved to the history only after its report went out (or when there was
-nothing to report), with <code class="docutils literal notranslate"><span class="pre">reported</span></code>: what the standing issue currently says.</p>
+nothing to report), with <code class="docutils literal notranslate"><span class="pre">reported</span></code>: what the standing issue currently says, and
+<code class="docutils literal notranslate"><span class="pre">reported_basis</span></code>: the basis a reported corrections ratio was counted on. A
+<a class="reference internal" href="opsward.weekly.html#opsward.weekly.MIXED_BASIS" title="opsward.weekly.MIXED_BASIS"><code class="xref py py-data docutils literal notranslate"><span class="pre">MIXED_BASIS</span></code></a> ratio counts prompts that may be weak, so it reads
+low: below a reported resolvable one it is news only when it would be with every such
+prompt left out (<code class="xref py py-func docutils literal notranslate"><span class="pre">_may_reach()</span></code>), and once the window turns
+resolvable the reported mixed ratio gives way to the current one, news or not.</p>
 <p>The stranded rules are listed by name in the standing issue only when its repository is
 private (<code class="docutils literal notranslate"><span class="pre">is_private(repo)</span></code>, default <a class="reference internal" href="opsward.candidates.html#opsward.candidates.repo_is_private" title="opsward.candidates.repo_is_private"><code class="xref py py-func docutils literal notranslate"><span class="pre">opsward.candidates.repo_is_private()</span></code></a>). When a
 number is news and <code class="docutils literal notranslate"><span class="pre">candidates.open_prs</span></code> is on, each stranded rule is also opened as an
@@ -491,7 +496,7 @@ candidates are one <a class="reference internal" href="opsward.candidates.html#o
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=ba6d0b80"></script>
+      <script src="../_static/documentation_options.js?v=1e158f99"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

@@ -34,6 +34,7 @@ opsward.weekly
       component_issues_acted_on
       components_reused
       corrections
+      corrections_basis
       corrections_recurred
       gh_closed_components
       gh_component_issues

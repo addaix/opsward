@@ -163,7 +163,12 @@ The trips not yet reported, or worse than when they were (`reported`: key to val
 One scheduled run: `{"spoke": bool, "news": [keys], "issue": url or None}`.
 
 The run is saved to the history only after its report went out (or when there was
-nothing to report), with `reported`: what the standing issue currently says.
+nothing to report), with `reported`: what the standing issue currently says, and
+`reported_basis`: the basis a reported corrections ratio was counted on. A
+[`MIXED_BASIS`](opsward.weekly.html.md#opsward.weekly.MIXED_BASIS) ratio counts prompts that may be weak, so it reads
+low: below a reported resolvable one it is news only when it would be with every such
+prompt left out (`_may_reach()`), and once the window turns
+resolvable the reported mixed ratio gives way to the current one, news or not.
 
 The stranded rules are listed by name in the standing issue only when its repository is
 private (`is_private(repo)`, default [`opsward.candidates.repo_is_private()`](opsward.candidates.html.md#opsward.candidates.repo_is_private)). When a

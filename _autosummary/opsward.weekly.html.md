@@ -66,15 +66,16 @@ matched and never stored. Never prompt or file text. Every source is a keyword a
 | [`component_issues_acted_on`](#opsward.weekly.component_issues_acted_on)(\*, days, now[, search]) | Guard of number 4: of the `Component:` issues filed in the window and at least [`RECURRENCE_AFTER_DAYS`](#opsward.weekly.RECURRENCE_AFTER_DAYS) old, the share since closed (completed, or closed as a duplicate or not planned because the component already existed).                                                                                                                                                                                                                                                                                                                                                             |
 | [`components_reused`](#opsward.weekly.components_reused)(\*, days, now, sessions[, ...])  | Beside number 4: of the `Component:` issues closed as completed between `days` and [`RECURRENCE_AFTER_DAYS`](#opsward.weekly.RECURRENCE_AFTER_DAYS) ago, how many a later session used: a tool call made after the close, in a session (with its subagents) ran or imported what the closing pull request added, or loaded the skill it added ([`component_handles()`](#opsward.weekly.component_handles); a script only from its own repository, a SKILL.md only through it or an installed skills folder, and only read; read from Bash commands, Skill calls and SKILL.md reads in the transcripts of the homes read). |
 | [`corrections`](#opsward.weekly.corrections)(events, \*, days, now)                 | Number 5: corrections written back (`writeback-seen`) over the triggers a write-back can resolve ([`resolvable()`](#opsward.weekly.resolvable)), in the window.                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| [`corrections_basis`](#opsward.weekly.corrections_basis)(result)                          | The basis `result`'s corrections were counted on; a window with unrated prompts is [`MIXED_BASIS`](#opsward.weekly.MIXED_BASIS) whatever its label says (#121's records said `resolvable` for it).                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | [`corrections_recurred`](#opsward.weekly.corrections_recurred)(events, \*, days, now)        | Guard of number 5: of the folders (`cwd`) whose first write-back in the window is at least [`RECURRENCE_AFTER_DAYS`](#opsward.weekly.RECURRENCE_AFTER_DAYS) old, the share where the user *prompted a correction* (a `trigger-prompt` that [`resolvable()`](#opsward.weekly.resolvable) counts) again afterwards.                                                                                                                                                                                                                                                                                                  |
 | [`gh_closed_components`](#opsward.weekly.gh_closed_components)(\*, since, until[, ...])      | The `gh` user's `title` issues closed as completed between `since` and `until` (dates): `{url, closed_at, added}`, where `added` lists the files the closing pull request added, or is `None` when no pull request closed it (a commit, or by hand).                                                                                                                                                                                                                                                                                                                                                                                      |
 | [`gh_component_issues`](#opsward.weekly.gh_component_issues)(\*, since[, title, ...])       | How many issues the `gh` user filed since `since` (a date) whose title has `title`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | [`guard_values`](#opsward.weekly.guard_values)(result[, previous])                   | Each guard's value in `result` (`None` when it cannot be computed), by guard key.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | [`installed_skills`](#opsward.weekly.installed_skills)(dirs)                             | Skill names: the folders holding a `SKILL.md` directly under each of `dirs`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| [`propose`](#opsward.weekly.propose)(result, previous)                          | One target condition: the number that got worse the most since last time; with no history, the weakest of the shares (a share's distance from its best value).                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| [`propose`](#opsward.weekly.propose)(result, previous)                          | One target condition: the number that got worse the most since last time.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | [`read_events`](#opsward.weekly.read_events)([path])                                | The fix-at-source hook's events (`$FIX_AT_SOURCE_LOG`, else its default path).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | [`render`](#opsward.weekly.render)(result)                                     | The weekly look as a markdown page: the numbers, the change since last time, one proposal.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| [`resolvable`](#opsward.weekly.resolvable)(event)                                  | Whether a fix-at-source event is a trigger a write-back can resolve: a fix commit, or a prompt the hook rated [`STRONG`](#opsward.weekly.STRONG).                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| [`resolvable`](#opsward.weekly.resolvable)(event)                                  | Whether a fix-at-source event is a trigger a write-back can resolve: a fix commit, or a prompt that armed the hook's Stop check.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | [`search_before_write`](#opsward.weekly.search_before_write)(sessions, \*[, suffixes])      | Number 1: new source files written after a fleet search, over all new source files.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | [`skill_use`](#opsward.weekly.skill_use)(sessions, \*, installed[, ...])          | Number 2: how each skill was loaded, and the installed skills no session loaded at all.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | [`subagent_transcripts`](#opsward.weekly.subagent_transcripts)([home, days])                 | The subagents' transcripts under `home` (`projects/<project>/<session>/subagents/*.jsonl`) modified within `days`, each as `(parent session id, records)`; read apart from [`transcripts()`](#opsward.weekly.transcripts), so the other numbers keep counting the main transcripts alone.                                                                                                                                                                                                                                                                                                                                 |
@@ -246,7 +247,7 @@ the scheduled job last reported is kept whenever `previous` says its basis (reso
 or mixed), so the same ratio is not posted again each week a window stays mixed, nor when
 it turns resolvable (for the same events, unrated prompts only add to the denominator,
 so a mixed ratio is never above the resolvable one); a basis that flips back and forth
-is posted again only at a new low. It is left out only for a record from before the
+is posted again only below what the last run held it to. It is left out only for a record from before the
 basis was recorded. `current` `None` stands for a
 run on [`CORRECTIONS_BASIS`](#opsward.weekly.CORRECTIONS_BASIS).
 
@@ -336,13 +337,22 @@ traceable component carries `days_since_close`.
 
 Number 5: corrections written back (`writeback-seen`) over the triggers a write-back
 can resolve ([`resolvable()`](#opsward.weekly.resolvable)), in the window. `weak` counts the prompts left out,
-`unknown_strength` those left out for a strength the hook does not write (neither
-`strong` nor `weak`), `unrated` the prompts with no strength at all (logged before
-the hook rated strength: counted, which makes `basis` [`MIXED_BASIS`](#opsward.weekly.MIXED_BASIS)), and
+`unknown_strength` the others left out (a strength the hook does not write, or one it
+says did not arm its Stop check), `unrated` the prompts with neither a strength nor
+`armed` (logged before the hook rated strength: counted, which makes `basis`
+[`MIXED_BASIS`](#opsward.weekly.MIXED_BASIS)), and
 `surplus` the write-backs beyond the triggers, which the ratio leaves out.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### opsward.weekly.corrections_basis(result)
+
+The basis `result`’s corrections were counted on; a window with unrated prompts is
+[`MIXED_BASIS`](#opsward.weekly.MIXED_BASIS) whatever its label says (#121’s records said `resolvable` for it).
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
 ### opsward.weekly.corrections_recurred(events, `*`, days, now)
 
@@ -418,8 +428,10 @@ Skill names: the folders holding a `SKILL.md` directly under each of `dirs`.
 
 ### opsward.weekly.propose(result, previous)
 
-One target condition: the number that got worse the most since last time; with no
-history, the weakest of the shares (a share’s distance from its best value).
+One target condition: the number that got worse the most since last time. When none did,
+the weakest share, if `previous` holds no value of it (one counted on another basis,
+[`comparable()`](#opsward.weekly.comparable), or new), and with no history the weakest of all the shares: a share’s
+weakness is its distance from its best value.
 
 ```pycon
 >>> r = {"search_before_write": {"ratio": 0.9}, "corrections": {"ratio": 0.4}}
@@ -427,6 +439,9 @@ history, the weakest of the shares (a share’s distance from its best value).
 'corrections'
 >>> propose(r, {"numbers": {"search_before_write": 1.0, "corrections": 0.4}})["key"]
 'search_before_write'
+>>> out = propose(r, {"numbers": {"search_before_write": 0.9}})
+>>> out["key"], out["text"].startswith("No number that can be compared got worse.")
+('corrections', True)
 ```
 
 * **Return type:**
@@ -449,7 +464,8 @@ The weekly look as a markdown page: the numbers, the change since last time, one
 ### opsward.weekly.resolvable(event)
 
 Whether a fix-at-source event is a trigger a write-back can resolve: a fix commit, or a
-prompt the hook rated [`STRONG`](#opsward.weekly.STRONG).
+prompt that armed the hook’s Stop check. The event says so itself (`armed`); one logged
+before the hook wrote that is judged by its `strength`: [`STRONG`](#opsward.weekly.STRONG) arms it.
 
 A prompt logged before the hook rated strength (no `strength` key) counts, as all
 prompts did, and makes the window’s basis [`MIXED_BASIS`](#opsward.weekly.MIXED_BASIS) ([`corrections()`](#opsward.weekly.corrections)). Any
@@ -464,6 +480,8 @@ denominator. `unknown_strength` in [`corrections()`](#opsward.weekly.corrections
 (True, True)
 >>> resolvable({"event": "stop-block"})
 False
+>>> resolvable({"event": "trigger-prompt", "strength": "firm", "armed": True})
+True
 ```
 
 * **Return type:**

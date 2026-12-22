@@ -139,6 +139,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#opsward.weekly.component_issues_acted_on"><code class="docutils literal notranslate"><span class="pre">component_issues_acted_on()</span></code></a></li>
 <li><a class="reference internal" href="#opsward.weekly.components_reused"><code class="docutils literal notranslate"><span class="pre">components_reused()</span></code></a></li>
 <li><a class="reference internal" href="#opsward.weekly.corrections"><code class="docutils literal notranslate"><span class="pre">corrections()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.weekly.corrections_basis"><code class="docutils literal notranslate"><span class="pre">corrections_basis()</span></code></a></li>
 <li><a class="reference internal" href="#opsward.weekly.corrections_recurred"><code class="docutils literal notranslate"><span class="pre">corrections_recurred()</span></code></a></li>
 <li><a class="reference internal" href="#opsward.weekly.gh_closed_components"><code class="docutils literal notranslate"><span class="pre">gh_closed_components()</span></code></a></li>
 <li><a class="reference internal" href="#opsward.weekly.gh_component_issues"><code class="docutils literal notranslate"><span class="pre">gh_component_issues()</span></code></a></li>
@@ -302,52 +303,55 @@ matched and never stored. Never prompt or file text. Every source is a keyword a
 <tr class="row-odd"><td><p><a class="reference internal" href="#opsward.weekly.corrections" title="opsward.weekly.corrections"><code class="xref py py-obj docutils literal notranslate"><span class="pre">corrections</span></code></a>(events, *, days, now)</p></td>
 <td><p>Number 5: corrections written back (<code class="docutils literal notranslate"><span class="pre">writeback-seen</span></code>) over the triggers a write-back can resolve (<a class="reference internal" href="#opsward.weekly.resolvable" title="opsward.weekly.resolvable"><code class="xref py py-func docutils literal notranslate"><span class="pre">resolvable()</span></code></a>), in the window.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#opsward.weekly.corrections_recurred" title="opsward.weekly.corrections_recurred"><code class="xref py py-obj docutils literal notranslate"><span class="pre">corrections_recurred</span></code></a>(events, *, days, now)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.weekly.corrections_basis" title="opsward.weekly.corrections_basis"><code class="xref py py-obj docutils literal notranslate"><span class="pre">corrections_basis</span></code></a>(result)</p></td>
+<td><p>The basis <code class="docutils literal notranslate"><span class="pre">result</span></code>'s corrections were counted on; a window with unrated prompts is <a class="reference internal" href="#opsward.weekly.MIXED_BASIS" title="opsward.weekly.MIXED_BASIS"><code class="xref py py-data docutils literal notranslate"><span class="pre">MIXED_BASIS</span></code></a> whatever its label says (#121's records said <code class="docutils literal notranslate"><span class="pre">resolvable</span></code> for it).</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.weekly.corrections_recurred" title="opsward.weekly.corrections_recurred"><code class="xref py py-obj docutils literal notranslate"><span class="pre">corrections_recurred</span></code></a>(events, *, days, now)</p></td>
 <td><p>Guard of number 5: of the folders (<code class="docutils literal notranslate"><span class="pre">cwd</span></code>) whose first write-back in the window is at least <a class="reference internal" href="#opsward.weekly.RECURRENCE_AFTER_DAYS" title="opsward.weekly.RECURRENCE_AFTER_DAYS"><code class="xref py py-data docutils literal notranslate"><span class="pre">RECURRENCE_AFTER_DAYS</span></code></a> old, the share where the user <em>prompted a correction</em> (a <code class="docutils literal notranslate"><span class="pre">trigger-prompt</span></code> that <a class="reference internal" href="#opsward.weekly.resolvable" title="opsward.weekly.resolvable"><code class="xref py py-func docutils literal notranslate"><span class="pre">resolvable()</span></code></a> counts) again afterwards.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.weekly.gh_closed_components" title="opsward.weekly.gh_closed_components"><code class="xref py py-obj docutils literal notranslate"><span class="pre">gh_closed_components</span></code></a>(*, since, until[, ...])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.weekly.gh_closed_components" title="opsward.weekly.gh_closed_components"><code class="xref py py-obj docutils literal notranslate"><span class="pre">gh_closed_components</span></code></a>(*, since, until[, ...])</p></td>
 <td><p>The <code class="docutils literal notranslate"><span class="pre">gh</span></code> user's <code class="docutils literal notranslate"><span class="pre">title</span></code> issues closed as completed between <code class="docutils literal notranslate"><span class="pre">since</span></code> and <code class="docutils literal notranslate"><span class="pre">until</span></code> (dates): <code class="docutils literal notranslate"><span class="pre">{url,</span> <span class="pre">closed_at,</span> <span class="pre">added}</span></code>, where <code class="docutils literal notranslate"><span class="pre">added</span></code> lists the files the closing pull request added, or is <code class="docutils literal notranslate"><span class="pre">None</span></code> when no pull request closed it (a commit, or by hand).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#opsward.weekly.gh_component_issues" title="opsward.weekly.gh_component_issues"><code class="xref py py-obj docutils literal notranslate"><span class="pre">gh_component_issues</span></code></a>(*, since[, title, ...])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.weekly.gh_component_issues" title="opsward.weekly.gh_component_issues"><code class="xref py py-obj docutils literal notranslate"><span class="pre">gh_component_issues</span></code></a>(*, since[, title, ...])</p></td>
 <td><p>How many issues the <code class="docutils literal notranslate"><span class="pre">gh</span></code> user filed since <code class="docutils literal notranslate"><span class="pre">since</span></code> (a date) whose title has <code class="docutils literal notranslate"><span class="pre">title</span></code>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.weekly.guard_values" title="opsward.weekly.guard_values"><code class="xref py py-obj docutils literal notranslate"><span class="pre">guard_values</span></code></a>(result[, previous])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.weekly.guard_values" title="opsward.weekly.guard_values"><code class="xref py py-obj docutils literal notranslate"><span class="pre">guard_values</span></code></a>(result[, previous])</p></td>
 <td><p>Each guard's value in <code class="docutils literal notranslate"><span class="pre">result</span></code> (<code class="docutils literal notranslate"><span class="pre">None</span></code> when it cannot be computed), by guard key.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#opsward.weekly.installed_skills" title="opsward.weekly.installed_skills"><code class="xref py py-obj docutils literal notranslate"><span class="pre">installed_skills</span></code></a>(dirs)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.weekly.installed_skills" title="opsward.weekly.installed_skills"><code class="xref py py-obj docutils literal notranslate"><span class="pre">installed_skills</span></code></a>(dirs)</p></td>
 <td><p>Skill names: the folders holding a <code class="docutils literal notranslate"><span class="pre">SKILL.md</span></code> directly under each of <code class="docutils literal notranslate"><span class="pre">dirs</span></code>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.weekly.propose" title="opsward.weekly.propose"><code class="xref py py-obj docutils literal notranslate"><span class="pre">propose</span></code></a>(result, previous)</p></td>
-<td><p>One target condition: the number that got worse the most since last time; with no history, the weakest of the shares (a share's distance from its best value).</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.weekly.propose" title="opsward.weekly.propose"><code class="xref py py-obj docutils literal notranslate"><span class="pre">propose</span></code></a>(result, previous)</p></td>
+<td><p>One target condition: the number that got worse the most since last time.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#opsward.weekly.read_events" title="opsward.weekly.read_events"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_events</span></code></a>([path])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.weekly.read_events" title="opsward.weekly.read_events"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_events</span></code></a>([path])</p></td>
 <td><p>The fix-at-source hook's events (<code class="docutils literal notranslate"><span class="pre">$FIX_AT_SOURCE_LOG</span></code>, else its default path).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.weekly.render" title="opsward.weekly.render"><code class="xref py py-obj docutils literal notranslate"><span class="pre">render</span></code></a>(result)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.weekly.render" title="opsward.weekly.render"><code class="xref py py-obj docutils literal notranslate"><span class="pre">render</span></code></a>(result)</p></td>
 <td><p>The weekly look as a markdown page: the numbers, the change since last time, one proposal.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#opsward.weekly.resolvable" title="opsward.weekly.resolvable"><code class="xref py py-obj docutils literal notranslate"><span class="pre">resolvable</span></code></a>(event)</p></td>
-<td><p>Whether a fix-at-source event is a trigger a write-back can resolve: a fix commit, or a prompt the hook rated <a class="reference internal" href="#opsward.weekly.STRONG" title="opsward.weekly.STRONG"><code class="xref py py-data docutils literal notranslate"><span class="pre">STRONG</span></code></a>.</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.weekly.resolvable" title="opsward.weekly.resolvable"><code class="xref py py-obj docutils literal notranslate"><span class="pre">resolvable</span></code></a>(event)</p></td>
+<td><p>Whether a fix-at-source event is a trigger a write-back can resolve: a fix commit, or a prompt that armed the hook's Stop check.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.weekly.search_before_write" title="opsward.weekly.search_before_write"><code class="xref py py-obj docutils literal notranslate"><span class="pre">search_before_write</span></code></a>(sessions, *[, suffixes])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.weekly.search_before_write" title="opsward.weekly.search_before_write"><code class="xref py py-obj docutils literal notranslate"><span class="pre">search_before_write</span></code></a>(sessions, *[, suffixes])</p></td>
 <td><p>Number 1: new source files written after a fleet search, over all new source files.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#opsward.weekly.skill_use" title="opsward.weekly.skill_use"><code class="xref py py-obj docutils literal notranslate"><span class="pre">skill_use</span></code></a>(sessions, *, installed[, ...])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.weekly.skill_use" title="opsward.weekly.skill_use"><code class="xref py py-obj docutils literal notranslate"><span class="pre">skill_use</span></code></a>(sessions, *, installed[, ...])</p></td>
 <td><p>Number 2: how each skill was loaded, and the installed skills no session loaded at all.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.weekly.subagent_transcripts" title="opsward.weekly.subagent_transcripts"><code class="xref py py-obj docutils literal notranslate"><span class="pre">subagent_transcripts</span></code></a>([home, days])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.weekly.subagent_transcripts" title="opsward.weekly.subagent_transcripts"><code class="xref py py-obj docutils literal notranslate"><span class="pre">subagent_transcripts</span></code></a>([home, days])</p></td>
 <td><p>The subagents' transcripts under <code class="docutils literal notranslate"><span class="pre">home</span></code> (<code class="docutils literal notranslate"><span class="pre">projects/&lt;project&gt;/&lt;session&gt;/subagents/*.jsonl</span></code>) modified within <code class="docutils literal notranslate"><span class="pre">days</span></code>, each as <code class="docutils literal notranslate"><span class="pre">(parent</span> <span class="pre">session</span> <span class="pre">id,</span> <span class="pre">records)</span></code>; read apart from <a class="reference internal" href="#opsward.weekly.transcripts" title="opsward.weekly.transcripts"><code class="xref py py-func docutils literal notranslate"><span class="pre">transcripts()</span></code></a>, so the other numbers keep counting the main transcripts alone.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#opsward.weekly.tool_uses" title="opsward.weekly.tool_uses"><code class="xref py py-obj docutils literal notranslate"><span class="pre">tool_uses</span></code></a>(records)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.weekly.tool_uses" title="opsward.weekly.tool_uses"><code class="xref py py-obj docutils literal notranslate"><span class="pre">tool_uses</span></code></a>(records)</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">(cwd,</span> <span class="pre">tool</span> <span class="pre">name,</span> <span class="pre">input)</span></code> for every tool call in a transcript, in order.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.weekly.transcript_counts" title="opsward.weekly.transcript_counts"><code class="xref py py-obj docutils literal notranslate"><span class="pre">transcript_counts</span></code></a>(sessions, *[, ...])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.weekly.transcript_counts" title="opsward.weekly.transcript_counts"><code class="xref py py-obj docutils literal notranslate"><span class="pre">transcript_counts</span></code></a>(sessions, *[, ...])</p></td>
 <td><p>The default counts provider: one pass over the transcripts' tool calls.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#opsward.weekly.transcripts" title="opsward.weekly.transcripts"><code class="xref py py-obj docutils literal notranslate"><span class="pre">transcripts</span></code></a>([home, days])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.weekly.transcripts" title="opsward.weekly.transcripts"><code class="xref py py-obj docutils literal notranslate"><span class="pre">transcripts</span></code></a>([home, days])</p></td>
 <td><p>Top-level Claude Code transcripts under <code class="docutils literal notranslate"><span class="pre">home</span></code> (default <code class="docutils literal notranslate"><span class="pre">~/.claude</span></code>) modified within <code class="docutils literal notranslate"><span class="pre">days</span></code>, as <code class="docutils literal notranslate"><span class="pre">(session_id,</span> <span class="pre">records)</span></code>; a session found twice is read once.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.weekly.weekly" title="opsward.weekly.weekly"><code class="xref py py-obj docutils literal notranslate"><span class="pre">weekly</span></code></a>(*[, days, home, homes, sessions, ...])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.weekly.weekly" title="opsward.weekly.weekly"><code class="xref py py-obj docutils literal notranslate"><span class="pre">weekly</span></code></a>(*[, days, home, homes, sessions, ...])</p></td>
 <td><p>The five numbers over the last <code class="docutils literal notranslate"><span class="pre">days</span></code>, last time's values, and one proposed change.</p></td>
 </tr>
 </tbody>
@@ -585,7 +589,7 @@ the scheduled job last reported is kept whenever <code class="docutils literal n
 or mixed), so the same ratio is not posted again each week a window stays mixed, nor when
 it turns resolvable (for the same events, unrated prompts only add to the denominator,
 so a mixed ratio is never above the resolvable one); a basis that flips back and forth
-is posted again only at a new low. It is left out only for a record from before the
+is posted again only below what the last run held it to. It is left out only for a record from before the
 basis was recorded. <code class="docutils literal notranslate"><span class="pre">current</span></code> <code class="docutils literal notranslate"><span class="pre">None</span></code> stands for a
 run on <a class="reference internal" href="#opsward.weekly.CORRECTIONS_BASIS" title="opsward.weekly.CORRECTIONS_BASIS"><code class="xref py py-data docutils literal notranslate"><span class="pre">CORRECTIONS_BASIS</span></code></a>.</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">comparable</span><span class="p">({</span><span class="s2">"numbers"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"corrections"</span><span class="p">:</span> <span class="mf">0.2</span><span class="p">,</span> <span class="s2">"x"</span><span class="p">:</span> <span class="mi">1</span><span class="p">},</span> <span class="s2">"reported"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"corrections"</span><span class="p">:</span> <span class="mf">0.2</span><span class="p">}})</span>
@@ -690,13 +694,26 @@ traceable component carries <code class="docutils literal notranslate"><span cla
 <span class="sig-prename descclassname"><span class="pre">opsward.weekly.</span></span><span class="sig-name descname"><span class="pre">corrections</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">events</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">days</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">now</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/weekly.html#corrections"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.weekly.corrections" title="Link to this definition">#</a></dt>
 <dd><p>Number 5: corrections written back (<code class="docutils literal notranslate"><span class="pre">writeback-seen</span></code>) over the triggers a write-back
 can resolve (<a class="reference internal" href="#opsward.weekly.resolvable" title="opsward.weekly.resolvable"><code class="xref py py-func docutils literal notranslate"><span class="pre">resolvable()</span></code></a>), in the window. <code class="docutils literal notranslate"><span class="pre">weak</span></code> counts the prompts left out,
-<code class="docutils literal notranslate"><span class="pre">unknown_strength</span></code> those left out for a strength the hook does not write (neither
-<code class="docutils literal notranslate"><span class="pre">strong</span></code> nor <code class="docutils literal notranslate"><span class="pre">weak</span></code>), <code class="docutils literal notranslate"><span class="pre">unrated</span></code> the prompts with no strength at all (logged before
-the hook rated strength: counted, which makes <code class="docutils literal notranslate"><span class="pre">basis</span></code> <a class="reference internal" href="#opsward.weekly.MIXED_BASIS" title="opsward.weekly.MIXED_BASIS"><code class="xref py py-data docutils literal notranslate"><span class="pre">MIXED_BASIS</span></code></a>), and
+<code class="docutils literal notranslate"><span class="pre">unknown_strength</span></code> the others left out (a strength the hook does not write, or one it
+says did not arm its Stop check), <code class="docutils literal notranslate"><span class="pre">unrated</span></code> the prompts with neither a strength nor
+<code class="docutils literal notranslate"><span class="pre">armed</span></code> (logged before the hook rated strength: counted, which makes <code class="docutils literal notranslate"><span class="pre">basis</span></code>
+<a class="reference internal" href="#opsward.weekly.MIXED_BASIS" title="opsward.weekly.MIXED_BASIS"><code class="xref py py-data docutils literal notranslate"><span class="pre">MIXED_BASIS</span></code></a>), and
 <code class="docutils literal notranslate"><span class="pre">surplus</span></code> the write-backs beyond the triggers, which the ratio leaves out.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="opsward.weekly.corrections_basis">
+<span class="sig-prename descclassname"><span class="pre">opsward.weekly.</span></span><span class="sig-name descname"><span class="pre">corrections_basis</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">result</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/weekly.html#corrections_basis"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.weekly.corrections_basis" title="Link to this definition">#</a></dt>
+<dd><p>The basis <code class="docutils literal notranslate"><span class="pre">result</span></code>’s corrections were counted on; a window with unrated prompts is
+<a class="reference internal" href="#opsward.weekly.MIXED_BASIS" title="opsward.weekly.MIXED_BASIS"><code class="xref py py-data docutils literal notranslate"><span class="pre">MIXED_BASIS</span></code></a> whatever its label says (#121’s records said <code class="docutils literal notranslate"><span class="pre">resolvable</span></code> for it).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -791,13 +808,18 @@ installed-skills change is only compared with a previous run over the same homes
 <dl class="py function">
 <dt class="sig sig-object py" id="opsward.weekly.propose">
 <span class="sig-prename descclassname"><span class="pre">opsward.weekly.</span></span><span class="sig-name descname"><span class="pre">propose</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">result</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">previous</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/weekly.html#propose"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.weekly.propose" title="Link to this definition">#</a></dt>
-<dd><p>One target condition: the number that got worse the most since last time; with no
-history, the weakest of the shares (a share’s distance from its best value).</p>
+<dd><p>One target condition: the number that got worse the most since last time. When none did,
+the weakest share, if <code class="docutils literal notranslate"><span class="pre">previous</span></code> holds no value of it (one counted on another basis,
+<a class="reference internal" href="#opsward.weekly.comparable" title="opsward.weekly.comparable"><code class="xref py py-func docutils literal notranslate"><span class="pre">comparable()</span></code></a>, or new), and with no history the weakest of all the shares: a share’s
+weakness is its distance from its best value.</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">r</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"search_before_write"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"ratio"</span><span class="p">:</span> <span class="mf">0.9</span><span class="p">},</span> <span class="s2">"corrections"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"ratio"</span><span class="p">:</span> <span class="mf">0.4</span><span class="p">}}</span>
 </span><span data-line="2"><span class="gp">&gt;&gt;&gt; </span><span class="n">propose</span><span class="p">(</span><span class="n">r</span><span class="p">,</span> <span class="kc">None</span><span class="p">)[</span><span class="s2">"key"</span><span class="p">]</span>
 </span><span data-line="3"><span class="go">'corrections'</span>
 </span><span data-line="4"><span class="gp">&gt;&gt;&gt; </span><span class="n">propose</span><span class="p">(</span><span class="n">r</span><span class="p">,</span> <span class="p">{</span><span class="s2">"numbers"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"search_before_write"</span><span class="p">:</span> <span class="mf">1.0</span><span class="p">,</span> <span class="s2">"corrections"</span><span class="p">:</span> <span class="mf">0.4</span><span class="p">}})[</span><span class="s2">"key"</span><span class="p">]</span>
 </span><span data-line="5"><span class="go">'search_before_write'</span>
+</span><span data-line="6"><span class="gp">&gt;&gt;&gt; </span><span class="n">out</span> <span class="o">=</span> <span class="n">propose</span><span class="p">(</span><span class="n">r</span><span class="p">,</span> <span class="p">{</span><span class="s2">"numbers"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"search_before_write"</span><span class="p">:</span> <span class="mf">0.9</span><span class="p">}})</span>
+</span><span data-line="7"><span class="gp">&gt;&gt;&gt; </span><span class="n">out</span><span class="p">[</span><span class="s2">"key"</span><span class="p">],</span> <span class="n">out</span><span class="p">[</span><span class="s2">"text"</span><span class="p">]</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"No number that can be compared got worse."</span><span class="p">)</span>
+</span><span data-line="8"><span class="go">('corrections', True)</span>
 </span></pre></div>
 </div>
 <dl class="field-list simple">
@@ -833,7 +855,8 @@ history, the weakest of the shares (a share’s distance from its best value).</
 <dt class="sig sig-object py" id="opsward.weekly.resolvable">
 <span class="sig-prename descclassname"><span class="pre">opsward.weekly.</span></span><span class="sig-name descname"><span class="pre">resolvable</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">event</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/weekly.html#resolvable"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.weekly.resolvable" title="Link to this definition">#</a></dt>
 <dd><p>Whether a fix-at-source event is a trigger a write-back can resolve: a fix commit, or a
-prompt the hook rated <a class="reference internal" href="#opsward.weekly.STRONG" title="opsward.weekly.STRONG"><code class="xref py py-data docutils literal notranslate"><span class="pre">STRONG</span></code></a>.</p>
+prompt that armed the hook’s Stop check. The event says so itself (<code class="docutils literal notranslate"><span class="pre">armed</span></code>); one logged
+before the hook wrote that is judged by its <code class="docutils literal notranslate"><span class="pre">strength</span></code>: <a class="reference internal" href="#opsward.weekly.STRONG" title="opsward.weekly.STRONG"><code class="xref py py-data docutils literal notranslate"><span class="pre">STRONG</span></code></a> arms it.</p>
 <p>A prompt logged before the hook rated strength (no <code class="docutils literal notranslate"><span class="pre">strength</span></code> key) counts, as all
 prompts did, and makes the window’s basis <a class="reference internal" href="#opsward.weekly.MIXED_BASIS" title="opsward.weekly.MIXED_BASIS"><code class="xref py py-data docutils literal notranslate"><span class="pre">MIXED_BASIS</span></code></a> (<a class="reference internal" href="#opsward.weekly.corrections" title="opsward.weekly.corrections"><code class="xref py py-func docutils literal notranslate"><span class="pre">corrections()</span></code></a>). Any
 other strength (<code class="docutils literal notranslate"><span class="pre">weak</span></code>, a misspelling, a value a later hook adds) does not count: an
@@ -845,6 +868,8 @@ denominator. <code class="docutils literal notranslate"><span class="pre">unknow
 </span><span data-line="4"><span class="go">(True, True)</span>
 </span><span data-line="5"><span class="gp">&gt;&gt;&gt; </span><span class="n">resolvable</span><span class="p">({</span><span class="s2">"event"</span><span class="p">:</span> <span class="s2">"stop-block"</span><span class="p">})</span>
 </span><span data-line="6"><span class="go">False</span>
+</span><span data-line="7"><span class="gp">&gt;&gt;&gt; </span><span class="n">resolvable</span><span class="p">({</span><span class="s2">"event"</span><span class="p">:</span> <span class="s2">"trigger-prompt"</span><span class="p">,</span> <span class="s2">"strength"</span><span class="p">:</span> <span class="s2">"firm"</span><span class="p">,</span> <span class="s2">"armed"</span><span class="p">:</span> <span class="kc">True</span><span class="p">})</span>
+</span><span data-line="8"><span class="go">True</span>
 </span></pre></div>
 </div>
 <dl class="field-list simple">
@@ -1022,7 +1047,7 @@ that replaced the GitHub source is never sent to <code class="docutils literal n
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=ba6d0b80"></script>
+      <script src="../_static/documentation_options.js?v=1e158f99"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
