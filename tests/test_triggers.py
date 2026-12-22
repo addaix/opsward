@@ -3,8 +3,10 @@ and the CLI. No test starts a real session."""
 
 import json
 import os
+import signal
 import subprocess
 import sys
+import threading
 import time
 
 import pytest
@@ -36,7 +38,6 @@ def _lines(*events):
     [
         (_call("Skill", skill="naming"), "Skill"),
         (_call("Skill", skill="/naming"), "Skill"),
-        (_call("Skill", skill="tools:naming"), "Skill"),
         (_call("Read", file_path="/h/.claude/skills/naming/SKILL.md"), "Read"),
         (_call("Read", file_path="C:\\s\\naming\\SKILL.md"), "Read"),
         (_call("Skill", skill="renaming"), ""),
@@ -50,13 +51,30 @@ def _lines(*events):
     ],
 )
 def test_what_counts_as_loading_the_skill(event, by):
-    assert triggers.skill_loaded(event, "naming") == by
+    assert triggers.skill_loaded(event, ["naming"]) == by
 
 
 def test_a_skill_named_with_its_scope_matches_only_that_one():
-    assert triggers.skill_loaded(_call("Skill", skill="a:naming"), "a:naming")
-    assert not triggers.skill_loaded(_call("Skill", skill="b:naming"), "a:naming")
-    assert not triggers.skill_loaded(_call("Skill", skill="naming"), "a:naming")
+    for called, loads in (("a:naming", True), ("b:naming", False), ("naming", False)):
+        for listed in (["a:naming", "b:naming", "naming"], None):
+            init = {**INIT, "skills": listed}
+            got = observe(_lines(init, _call("Skill", skill=called), DONE), ["a:naming"])
+            assert got.loaded is loads, (called, listed)
+
+
+def test_a_scope_counts_only_when_no_skill_has_the_name_itself():
+    call = _call("Skill", skill="other:naming")
+    both = {**INIT, "skills": ["naming", "other:naming"]}
+    assert not observe(_lines(both, call, DONE), ["naming"]).loaded
+    scoped = {**INIT, "skills": ["other:naming"]}
+    assert observe(_lines(scoped, call, DONE), ["naming"]).loaded
+    assert observe(_lines({**INIT, "skills": None}, call, DONE), ["naming"]).loaded
+
+
+def test_a_skill_is_known_by_every_name_it_answers_to():
+    init = {**INIT, "skills": ["deploy"]}
+    got = observe(_lines(init, _call("Skill", skill="deploy")), ["deploy-staging", "deploy"])
+    assert got.loaded
 
 
 def test_a_session_is_read_no_further_than_the_first_load():
@@ -64,14 +82,14 @@ def test_a_session_is_read_no_further_than_the_first_load():
         yield from _lines(INIT, _call("Skill", skill="naming"))
         raise AssertionError("read on after the answer")
 
-    assert observe(lines(), "naming") == Observed(True, "Skill", ("naming", "x"), "m-1")
+    assert observe(lines(), ["naming"]) == Observed(True, "Skill", ("naming", "x"), "m-1")
 
 
 def test_a_session_that_ends_without_the_skill():
-    done = observe(["not json", "3", *_lines(INIT, _call("Read"), DONE)], "naming")
+    done = observe(["not json", "3", *_lines(INIT, _call("Read"), DONE)], ["naming"])
     assert not done.loaded and done.model == "m-1"
     out_of_turns = {"type": "result", "subtype": "error_max_turns", "is_error": True}
-    assert not observe(_lines(INIT, out_of_turns), "naming").loaded
+    assert not observe(_lines(INIT, out_of_turns), ["naming"]).loaded
 
 
 @pytest.mark.parametrize(
@@ -80,12 +98,23 @@ def test_a_session_that_ends_without_the_skill():
         [INIT],
         [],
         [INIT, {"type": "result", "subtype": "success", "is_error": True, "result": "no credit"}],
-        [{"type": "result", "subtype": "error_during_execution", "is_error": True}],
+        [INIT, {"type": "result", "subtype": "error_during_execution", "is_error": False}],
+        [INIT, {"type": "result", "subtype": "error_max_budget_usd"}],
+        [INIT, {**DONE, "terminal_reason": "aborted_streaming"}],
+        [INIT, {**DONE, "num_turns": 0, "result": "Unknown command: /x"}],
+        [DONE],
     ],
 )
 def test_a_session_that_failed_says_nothing(events):
     with pytest.raises(RuntimeError):
-        observe(_lines(*events), "naming")
+        observe(_lines(*events), ["naming"])
+
+
+def test_a_session_that_was_not_offered_the_skill_says_nothing():
+    without = {**INIT, "skills": ["x"]}
+    with pytest.raises(triggers.NotOffered):
+        observe(_lines(without, DONE), ["naming"])
+    assert observe(_lines(without, _call("Skill", skill="naming")), ["naming"]).loaded
 
 
 def test_each_direction_is_counted_on_its_own():
@@ -123,11 +152,42 @@ def test_there_is_no_result_line_when_the_run_says_nothing():
     assert report.rate(True) is None and "no run completed" in str(report)
     assert triggers.exam_line(report, subject="x", exam="y") is None
 
-    unlisted = run_triggers(
-        CASES, skill="s", runner=lambda c, s: Observed(False, listed=("a", "b"))
-    )
-    assert unlisted.was_listed is False and "WARNING" in str(unlisted)
-    assert triggers.exam_line(unlisted, subject="x", exam="y") is None
+
+def test_a_session_not_offered_the_skill_stops_the_run():
+    started = []
+
+    def runner(case, names):
+        started.append(case.id)
+        if len(started) == 2:
+            raise triggers.NotOffered(names, ("a", "b"), "m")
+        return Observed(False, listed=("s", "a", "b"))
+
+    report = run_triggers(CASES, skill="s", runner=runner, runs=3, workers=1)
+    assert started == ["yes", "yes"] and report.was_listed is False
+    assert "STOPPED" in str(report) and "4 run(s) not started" in str(report)
+    assert report.rate(False) is None and report.errored() == 1
+    assert triggers.exam_line(report, subject="x", exam="y") is None
+
+
+def test_the_report_says_when_no_session_listed_its_skills():
+    report = run_triggers(CASES, skill="s", runner=lambda c, s: Observed(c.should_load))
+    assert report.was_listed is None and "not known whether" in str(report)
+    assert report.to_dict()["was_listed"] is None
+
+
+def test_an_interrupt_ends_the_sessions_and_is_raised():
+    stopped = threading.Event()
+
+    def runner(case, names):
+        if case.should_load:
+            raise KeyboardInterrupt  # as in the main thread: it comes out of result()
+        assert stopped.wait(20)
+        return Observed(False)
+
+    runner.stop = stopped.set
+    with pytest.raises(KeyboardInterrupt):
+        run_triggers(CASES, skill="s", runner=runner)
+    assert stopped.is_set()
 
 
 def test_one_direction_alone_is_a_result():
@@ -147,6 +207,7 @@ def test_one_direction_alone_is_a_result():
         '{"triggers": [{"id": "a", "prompt": "p", "should_load": "false"}]}',
         '{"triggers": [{"id": "a", "prompt": "", "should_load": true}]}',
         '{"triggers": [{"id": "a", "prompt": "p", "should_load": true}, {"id": "a", "prompt": "q", "should_load": true}]}',
+        '{"triggers": [{"id": "a", "prompt": " /naming it", "should_load": true}]}',
         "{",
     ],
 )
@@ -177,16 +238,20 @@ say({"type": "system", "subtype": "init", "model": "m-1", "skills": ["naming"],
 with open(os.environ["SEEN"], "w") as f:
     json.dump({"argv": sys.argv[1:], "prompt": prompt, "cwd": os.getcwd(),
                "env": sorted(os.environ)}, f)
-if "HANG" in prompt:
-    child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
-    open(os.environ["SEEN"] + ".pid", "w").write(str(child.pid))
+if "HANG" in prompt or "LEAVE" in prompt:
+    child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"],
+                             start_new_session="APART" in prompt)
+    with open(os.environ["SEEN"] + ".pid", "w") as f:
+        f.write(str(child.pid))
+    if "LEAVE" in prompt:
+        sys.exit(0)
     time.sleep(60)
 if "Name" in prompt:
     say({"type": "assistant", "message": {"content": [
         {"type": "tool_use", "name": "Skill", "input": {"skill": "naming"}}]}})
     time.sleep(60)
 if "DIE" in prompt:
-    sys.exit(3)
+    sys.exit("bad flag --x")
 say({"type": "result", "subtype": "success", "is_error": False})
 """
 
@@ -196,7 +261,8 @@ def stand_in(tmp_path, monkeypatch):
     script = tmp_path / "claude.py"
     script.write_text(STAND_IN)
     monkeypatch.setenv("SEEN", str(tmp_path / "seen.json"))
-    monkeypatch.setenv("CLAUDECODE", "1")
+    for name in triggers.PARENT_SESSION_VARS:
+        monkeypatch.setenv(name, "1")
     monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path / "config"))
     return script
 
@@ -210,41 +276,93 @@ def _runner(script, **kwargs):
 
 def test_the_runner_gives_the_request_and_nothing_else(stand_in):
     case = TriggerCase("t", "--help me: fix `this`\nplease", False)
-    assert _runner(stand_in)(case, "naming") == Observed(False, "", ("naming",), "m-1")
+    assert _runner(stand_in)(case, ["naming"]) == Observed(False, "", ("naming",), "m-1")
     seen = json.loads((stand_in.parent / "seen.json").read_text())
     assert seen["prompt"] == case.prompt and "naming" not in " ".join(seen["argv"])
     assert os.path.samefile(seen["cwd"], stand_in.parent)
-    assert "CLAUDECODE" not in seen["env"] and "CLAUDE_CONFIG_DIR" in seen["env"]
-    assert "--strict-mcp-config" in seen["argv"]
-    assert any("Bash" in a and a.startswith("--disallowedTools=") for a in seen["argv"])
+    assert not set(triggers.PARENT_SESSION_VARS) & set(seen["env"])
+    assert "CLAUDE_CONFIG_DIR" in seen["env"]
+    assert seen["argv"] == [
+        "-p", "--output-format", "stream-json", "--verbose", "--max-turns", "10",
+        "--permission-mode", "default", "--strict-mcp-config", "--no-session-persistence",
+        "--tools=Skill,Read,Glob,Grep",
+    ]  # fmt: skip
 
 
 def test_the_runner_ends_the_session_once_the_skill_loads(stand_in):
     started = time.monotonic()
-    got = _runner(stand_in)(CASES[0], "naming")
+    got = _runner(stand_in)(CASES[0], ["naming"])
     assert got.loaded and got.by == "Skill"
     assert time.monotonic() - started < 20  # the stand-in would go on for 60 s
 
 
-@pytest.mark.skipif(os.name != "posix", reason="process groups")
-def test_a_session_over_its_time_is_stopped_with_what_it_started(stand_in):
-    with pytest.raises(RuntimeError, match="stopped after 3 s"):
-        _runner(stand_in, timeout=3)(TriggerCase("t", "HANG", True), "naming")
-    pid = (stand_in.parent / "seen.json.pid").read_text()
+def _gone(pid_file):
+    pid = pid_file.read_text()
     for _ in range(50):
         state = subprocess.run(
             ["ps", "-o", "stat=", "-p", pid], capture_output=True, text=True
         ).stdout.strip()
         if not state or state.startswith("Z"):
-            break
+            return True
         time.sleep(0.1)
-    else:
-        pytest.fail("the session's child is still running")
+    return False
 
 
-def test_a_session_that_dies_is_an_error(stand_in):
-    with pytest.raises(RuntimeError, match="without a result"):
-        _runner(stand_in)(TriggerCase("t", "DIE", True), "naming")
+@pytest.mark.skipif(os.name != "posix", reason="process groups")
+@pytest.mark.parametrize(
+    "prompt, error",
+    [
+        ("HANG", "stopped after 3 s"),
+        ("LEAVE", "without a result"),  # the session ends, what it started does not
+        ("LEAVE it APART", "without a result"),  # nor is that in its process group
+    ],
+)
+def test_a_session_ends_in_time_with_what_it_started(stand_in, prompt, error):
+    started, pid_file = time.monotonic(), stand_in.parent / "seen.json.pid"
+    try:
+        with pytest.raises(RuntimeError, match=error):
+            _runner(stand_in, timeout=3)(TriggerCase("t", prompt, True), ["naming"])
+        assert time.monotonic() - started < 15
+        if "APART" not in prompt:
+            assert _gone(pid_file)
+    finally:
+        if "APART" in prompt:
+            os.kill(int(pid_file.read_text()), signal.SIGKILL)
+
+
+def test_a_session_that_dies_is_an_error_with_its_last_words(stand_in):
+    with pytest.raises(RuntimeError, match="without a result: bad flag --x"):
+        _runner(stand_in)(TriggerCase("t", "DIE", True), ["naming"])
+
+
+@pytest.mark.skipif(os.name != "posix", reason="process groups")
+@pytest.mark.parametrize("signum", [signal.SIGINT, signal.SIGTERM])
+def test_an_interrupted_command_leaves_no_session_running(stand_in, project, signum):
+    code = (
+        "import sys; from functools import partial; from opsward import cli, triggers\n"
+        "real = triggers.claude_runner\n"
+        f"triggers.claude_runner = partial(real, command=(sys.executable, {str(stand_in)!r}))\n"
+        "cli.shutil.which = lambda name: name\n"
+        f"cli.eval_({str(project)!r}, trigger={str(project / 'hang.json')!r},"
+        " primitive='naming', judge='anthropic', runs=3)\n"
+    )
+    rows = [{"id": "h", "prompt": "HANG", "should_load": True}]
+    (project / "hang.json").write_text(json.dumps({"triggers": rows}))
+    pid_file = stand_in.parent / "seen.json.pid"
+    command = subprocess.Popen(
+        [sys.executable, "-c", code], stderr=subprocess.DEVNULL, start_new_session=True
+    )
+    try:
+        for _ in range(300):
+            if pid_file.exists() and pid_file.read_text():
+                break
+            time.sleep(0.1)
+        command.send_signal(signum)
+        assert command.wait(15) != 0
+        assert _gone(pid_file)
+    finally:
+        command.kill()
+        command.wait()
 
 
 # ------------------------------------------------------------------------------- the CLI
@@ -310,13 +428,13 @@ def test_usage_errors_exit_2(project, no_session, kwargs, capsys):
 def test_a_paid_run_reports_and_writes_its_line(
     project, monkeypatch, tmp_path, capsys, spec, subject
 ):
-    asked = []
+    asked, runs_in = [], []
 
-    def runner(case, skill):
-        asked.append(skill)
+    def runner(case, names):
+        asked.extend(names)
         return Observed(case.should_load, "Skill", None, "m-1")
 
-    monkeypatch.setattr(triggers, "claude_runner", lambda cwd: runner)
+    monkeypatch.setattr(triggers, "claude_runner", lambda cwd: runs_in.append(cwd) or runner)
     monkeypatch.setattr(cli.shutil, "which", lambda name: "/bin/claude")
     lines = tmp_path / "lines.jsonl"
     cli.eval_(
@@ -326,11 +444,42 @@ def test_a_paid_run_reports_and_writes_its_line(
     report = json.loads(capsys.readouterr().out)["trigger"]
     assert report["should_load"]["rate"] == report["should_not_load"]["rate"] == 1.0
     assert set(asked) == {spec.removeprefix("skill:")}
+    assert runs_in == [project]
     line = json.loads(lines.read_text())
     assert (line["subject"], line["exam"], line["kind"], line["team"]) == (
         subject, "cases.json", "trigger", "py",
     )  # fmt: skip
     assert (line["pass"], line["total"], line["model"]) == (2, 2, "m-1")
+
+
+def test_a_skill_goes_by_its_folder_and_by_its_declared_name(
+    project, monkeypatch, capsys
+):
+    folder = project / ".claude" / "skills" / "deploy-staging"
+    folder.mkdir()
+    (folder / "SKILL.md").write_text("---\nname: deploy\ndescription: D.\n---\nDo.\n")
+    asked = []
+
+    def runner(case, names):
+        asked.append(tuple(names))
+        return Observed(case.should_load)
+
+    monkeypatch.setattr(triggers, "claude_runner", lambda cwd: runner)
+    monkeypatch.setattr(cli.shutil, "which", lambda name: "/bin/claude")
+    for name in ("deploy", "deploy-staging"):
+        cli.eval_(
+            str(project), trigger=str(project / "cases.json"), primitive=name,
+            judge="anthropic", runs=2,
+        )  # fmt: skip
+    assert asked == [("deploy-staging", "deploy")] * 8
+
+
+def test_a_skill_the_project_does_not_have_is_said_before_any_session(
+    project, no_session, capsys
+):
+    for name, warned in (("naming", False), ("namng", True)):
+        cli.eval_(str(project), trigger=str(project / "cases.json"), primitive=name)
+        assert ("no skill `namng`" in capsys.readouterr().err) is warned
 
 
 def test_a_paid_run_needs_the_claude_command(project, no_session, monkeypatch, capsys):

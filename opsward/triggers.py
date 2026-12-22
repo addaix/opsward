@@ -14,7 +14,7 @@ the answer from the session's own events: a program decides, not a model
 what it takes to decide it.
 
 >>> cases = [TriggerCase("t1", "Name my package", True), TriggerCase("t2", "Fix a typo", False)]
->>> eager = lambda case, skill: Observed(loaded=True)
+>>> eager = lambda case, names: Observed(loaded=True)
 >>> report = run_triggers(cases, skill="naming", runner=eager)
 >>> report.rate(True), report.rate(False)
 (1.0, 0.0)
@@ -24,10 +24,14 @@ from __future__ import annotations
 
 import json
 import os
+import queue
+import shutil
 import signal
 import subprocess
+import tempfile
 import threading
-from collections.abc import Callable, Iterable, Sequence
+import time
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -36,8 +40,8 @@ DFLT_TIMEOUT = 300.0
 DFLT_MAX_TURNS = 10
 DFLT_WORKERS = 2
 
-#: Tools a trigger session may not use: it only has to pick a skill, never to do the work.
-NO_SIDE_EFFECTS = ("Write", "Edit", "NotebookEdit", "Bash", "Agent", "Task")
+#: The only built-in tools a trigger session gets: it has to pick a skill, not do the work.
+READ_ONLY_TOOLS = ("Skill", "Read", "Glob", "Grep")
 
 #: Variables a session sets for its children: with them a session started from inside another
 #: one would take itself for part of it.
@@ -47,6 +51,10 @@ PARENT_SESSION_VARS = (
     "CLAUDE_CODE_SESSION_ID",
     "CLAUDE_CODE_SSE_PORT",
 )
+
+#: How long a session's output may stay silent after the session itself has ended (something
+#: it started still holds the pipe).
+_GRACE = 1.0
 
 
 @dataclass(frozen=True)
@@ -69,9 +77,19 @@ class Observed:
     model: str = ""
 
 
-#: A runner gives one case to a fresh session and says what it did; it raises when the session
-#: did not get far enough to tell.
-Runner = Callable[[TriggerCase, str], Observed]
+class NotOffered(RuntimeError):
+    """The session was never offered the skill, so that it did not load says nothing."""
+
+    def __init__(self, names: Sequence[str], listed: tuple[str, ...], model: str = ""):
+        super().__init__(f"the session was not offered {names[0]!r} ({len(listed)} skills listed)")
+        self.listed, self.model = listed, model
+
+
+#: A runner gives one case to a fresh session and says what it did with the skill, given every
+#: name it answers to; it raises when the session says nothing about the skill (it failed, was
+#: stopped, or was not offered it: :class:`NotOffered`). One that has a ``stop()`` is told to
+#: end its sessions when the run is interrupted.
+Runner = Callable[[TriggerCase, Sequence[str]], Observed]
 
 
 def load_trigger_cases(path: str | Path) -> list[TriggerCase]:
@@ -88,7 +106,7 @@ def load_trigger_cases(path: str | Path) -> list[TriggerCase]:
     for i, row in enumerate(rows):
         if not (
             isinstance(row, dict)
-            and all(isinstance(row.get(k), str) and row[k] for k in ("id", "prompt"))
+            and all(isinstance(row.get(k), str) and row[k].strip() for k in ("id", "prompt"))
             and isinstance(row.get("should_load"), bool)
         ):
             raise ValueError(
@@ -96,60 +114,81 @@ def load_trigger_cases(path: str | Path) -> list[TriggerCase]:
             )
         why = row.get("why") or ""
         cases.append(TriggerCase(row["id"], row["prompt"], row["should_load"], str(why)))
-    _check_ids(cases)
+    _check(cases)
     return cases
 
 
-def _check_ids(cases: Sequence[TriggerCase]) -> None:
+def _check(cases: Sequence[TriggerCase]) -> None:
     ids = [c.id for c in cases]
     if repeated := sorted({i for i in ids if ids.count(i) > 1}):
         raise ValueError(f"case ids must be unique, repeated: {repeated}")
+    if slash := [c.id for c in cases if c.prompt.lstrip().startswith("/")]:
+        raise ValueError(
+            f"a prompt that starts with `/` is a command, not a request (it loads a skill by name): {slash}"
+        )
 
 
-def _is_named(called, skill: str) -> bool:
-    """Whether *called* (``name`` or ``scope:name``, as a session writes it) is *skill*."""
-    called = str(called or "").lstrip("/")
-    return called == skill or (":" not in skill and called.endswith(f":{skill}"))
+def _own_names(names: Sequence[str], listed: Sequence[str] | None) -> set[str]:
+    """The names under which a session calls the skill *names* (one skill, every name it
+    answers to). A plugin's or a folder's skill is listed as ``scope:name``: an unscoped name
+    means it only when no skill is listed under the name itself.
+
+    >>> sorted(_own_names(["naming"], ["x", "tools:naming"]))
+    ['naming', 'tools:naming']
+    >>> sorted(_own_names(["naming"], ["naming", "other:naming"]))
+    ['naming']
+    """
+    names = set(names)
+    if names & set(listed or ()):
+        return names
+    return names | {n for n in listed or () if n.rpartition(":")[2] in names}
 
 
-def skill_loaded(event: dict, skill: str) -> str:
-    """How a stream-json *event* loads *skill*: ``'Skill'`` (a call to the skill tool with its
-    name), ``'Read'`` (a read of the ``SKILL.md`` in its folder), or ``''``.
+def skill_loaded(event: dict, names: Iterable[str], *, any_scope: bool = False) -> str:
+    """How a stream-json *event* loads the skill called one of *names*: ``'Skill'`` (a call to
+    the skill tool), ``'Read'`` (a read of the ``SKILL.md`` in its folder), or ``''``.
+    *any_scope* takes ``scope:name`` for ``name`` (a session that did not list its skills).
 
     >>> call = lambda name, **given: {"type": "assistant", "message": {"content": [
     ...     {"type": "tool_use", "name": name, "input": given}]}}
-    >>> skill_loaded(call("Skill", skill="tools:naming"), "naming")
+    >>> skill_loaded(call("Skill", skill="naming"), ["naming"])
     'Skill'
-    >>> skill_loaded(call("Read", file_path="/x/naming/SKILL.md"), "naming")
+    >>> skill_loaded(call("Read", file_path="/x/naming/SKILL.md"), ["naming"])
     'Read'
-    >>> skill_loaded(call("Skill", skill="renaming"), "naming")
+    >>> skill_loaded(call("Skill", skill="renaming"), ["naming"])
     ''
     """
     if event.get("type") != "assistant":
         return ""
+    names = set(names)
     content = (event.get("message") or {}).get("content")
     for block in content if isinstance(content, list) else ():
         if not isinstance(block, dict) or block.get("type") != "tool_use":
             continue
         given = block.get("input")
         given = given if isinstance(given, dict) else {}
-        if block.get("name") == "Skill" and _is_named(given.get("skill"), skill):
-            return "Skill"
+        if block.get("name") == "Skill":
+            called = str(given.get("skill") or "").lstrip("/")
+            if called in names or (any_scope and called.rpartition(":")[2] in names):
+                return "Skill"
         if block.get("name") == "Read":
             parts = str(given.get("file_path") or "").replace("\\", "/").split("/")
-            if parts[-2:] == [skill.rpartition(":")[2], "SKILL.md"]:
+            if parts[-1] == "SKILL.md" and parts[-2:-1] and parts[-2] in {n.rpartition(":")[2] for n in names}:
                 return "Read"
     return ""
 
 
-def observe(lines: Iterable[str], skill: str) -> Observed:
-    """What a session did, from its ``stream-json`` *lines*, read no further than the first
-    load of *skill*.
+def observe(lines: Iterable[str], names: Sequence[str]) -> Observed:
+    """What a session did with the skill called one of *names*, from its ``stream-json``
+    *lines*, read no further than the first load.
 
-    :raises RuntimeError: the lines end before the session did, or it ended in an error:
-        that it did not load the skill then says nothing.
+    "Not loaded" is an answer only from a session that started, was offered the skill, and
+    then finished or ran out of turns.
+
+    :raises NotOffered: the session listed its skills, and this one is not among them.
+    :raises RuntimeError: the session ended in any other way, or its lines stop before it did.
     """
-    listed, model = None, ""
+    started, listed, model, own = False, None, "", set(names)
     for line in lines:
         try:
             event = json.loads(line)
@@ -158,18 +197,32 @@ def observe(lines: Iterable[str], skill: str) -> Observed:
         if not isinstance(event, dict):
             continue
         if event.get("type") == "system" and event.get("subtype") == "init":
-            model = str(event.get("model") or "")
+            started, model = True, str(event.get("model") or "")
             if isinstance(event.get("skills"), list):
                 listed = tuple(str(s) for s in event["skills"])
-        if by := skill_loaded(event, skill):
+                own = _own_names(names, listed)
+        if by := skill_loaded(event, own, any_scope=listed is None):
             return Observed(True, by, listed, model)
         if event.get("type") == "result":
-            # out of turns is an answer (it had its chances); any other error is none
-            subtype = event.get("subtype")
-            if event.get("is_error") and subtype != "error_max_turns":
-                raise RuntimeError(f"the session failed: {event.get('result') or subtype}")
+            if not started or not _took_its_turns(event):
+                said = event.get("result") or event.get("subtype") or "no reason given"
+                raise RuntimeError(f"the session failed: {str(said)[:200]}")
+            if listed is not None and not own & set(listed):
+                raise NotOffered(names, listed, model)
             return Observed(False, "", listed, model)
     raise RuntimeError("the session ended without a result")
+
+
+def _took_its_turns(result: dict) -> bool:
+    """Whether a ``result`` event ends a session that had its chances: it finished, or it ran
+    out of turns (which the event may call an error)."""
+    if result.get("num_turns") == 0:
+        return False  # answered without the model: a local command
+    subtype, reason = result.get("subtype"), result.get("terminal_reason")
+    if subtype == "error_max_turns":
+        return True
+    finished = subtype == "success" and not result.get("is_error")
+    return finished and reason in (None, "completed", "max_turns")
 
 
 def claude_runner(
@@ -178,63 +231,119 @@ def claude_runner(
     command: Sequence[str] = ("claude",),
     max_turns: int = DFLT_MAX_TURNS,
     timeout: float = DFLT_TIMEOUT,
-    disallowed: Sequence[str] = NO_SIDE_EFFECTS,
+    tools: Sequence[str] = READ_ONLY_TOOLS,
     extra_args: Sequence[str] = (),
 ) -> Runner:
     """A runner that starts a fresh headless Claude Code session in *cwd* for every run.
 
     Each run is a paid model session, billed as ``claude -p`` is in this environment (an
     ``ANTHROPIC_API_KEY`` that is set is used). The prompt is the case's request and nothing
-    else. The session gets no MCP server and none of the *disallowed* tools, and is ended as
-    soon as the skill loads, or after *timeout* seconds.
+    else. The session gets only the built-in *tools* and no MCP server; the user's and the
+    project's hooks run in it as in any session. It is ended, with what it started, as soon as
+    the skill loads or after *timeout* seconds, and by the runner's ``stop()``.
     """
+    live: set[subprocess.Popen] = set()
+    lock, stopped = threading.Lock(), threading.Event()
 
-    def run(case: TriggerCase, skill: str) -> Observed:
+    def start(errors) -> subprocess.Popen:
+        program = shutil.which(command[0]) or command[0]  # Windows: `claude` is claude.cmd
         argv = [
-            *command, "-p", "--output-format", "stream-json", "--verbose",
+            program, *command[1:], "-p", "--output-format", "stream-json", "--verbose",
             "--max-turns", str(max_turns), "--permission-mode", "default",
             "--strict-mcp-config", "--no-session-persistence",
-            f"--disallowedTools={','.join(disallowed)}", *extra_args,
+            f"--tools={','.join(tools)}", *extra_args,
         ]  # fmt: skip
         env = {k: v for k, v in os.environ.items() if k not in PARENT_SESSION_VARS}
-        # the request goes in on stdin: one that starts with "-" is no option
-        proc = subprocess.Popen(
-            argv, cwd=cwd, env=env, text=True, encoding="utf-8", errors="replace",
-            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-            start_new_session=True,
-        )  # fmt: skip
-        late = threading.Event()
+        with lock:  # a session started while stop() runs would be missed by it
+            if stopped.is_set():
+                raise RuntimeError("the run was stopped")
+            proc = subprocess.Popen(
+                argv, cwd=cwd, env=env, text=True, encoding="utf-8", errors="replace",
+                stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=errors,
+                start_new_session=True,
+            )  # fmt: skip
+            live.add(proc)
+        return proc
 
-        def stop():
-            late.set()
-            _end(proc)
-
-        timer = threading.Timer(timeout, stop)
-        timer.start()
-        try:
+    def run(case: TriggerCase, names: Sequence[str]) -> Observed:
+        with tempfile.TemporaryFile() as errors:
+            proc = start(errors)
             try:
-                proc.stdin.write(case.prompt)
-                proc.stdin.close()
-            except OSError:
-                pass  # it ended before reading: observe says so
-            return observe(proc.stdout, skill)
-        except RuntimeError as error:
-            if late.is_set():
-                raise RuntimeError(f"stopped after {timeout:g} s") from error
-            raise
-        finally:
-            timer.cancel()
-            _end(proc)
-            proc.stdout.close()
-            proc.wait()
+                # the request goes in on stdin: one that starts with "-" is no option
+                _in_background(_send, proc.stdin, case.prompt)
+                return observe(_lines(proc, timeout=timeout), names)
+            except NotOffered:
+                raise
+            except RuntimeError as error:
+                errors.seek(0)
+                said = errors.read().decode("utf-8", "replace").strip()[-300:]
+                raise RuntimeError(f"{error}: {said}" if said else str(error)) from error
+            finally:
+                _end(proc)
+                with lock:
+                    live.discard(proc)
 
+    def stop() -> None:
+        with lock:
+            stopped.set()
+            for proc in live:
+                _end(proc)
+
+    run.stop = stop  # type: ignore[attr-defined]
     return run
 
 
+def _in_background(function: Callable, *args) -> None:
+    threading.Thread(target=function, args=args, daemon=True).start()
+
+
+def _send(stream, text: str) -> None:
+    try:
+        stream.write(text)
+        stream.close()
+    except (OSError, ValueError):
+        pass  # the session ended before reading it: its output says so
+
+
+def _lines(proc: subprocess.Popen, *, timeout: float) -> Iterator[str]:
+    """The lines *proc* writes, until it ends or for *timeout* seconds, whoever else holds its
+    output open.
+
+    :raises RuntimeError: the time is up.
+    """
+    lines: queue.SimpleQueue = queue.SimpleQueue()
+
+    def read():
+        try:
+            with proc.stdout as out:
+                for line in out:
+                    lines.put(line)
+        except (OSError, ValueError):
+            pass
+        lines.put(None)
+
+    _in_background(read)
+    deadline, ended_at = time.monotonic() + timeout, None
+    while True:
+        try:
+            line = lines.get(timeout=0.2)
+        except queue.Empty:
+            now = time.monotonic()
+            if ended_at is None and proc.poll() is not None:
+                ended_at = now
+            if ended_at is not None and now - ended_at > _GRACE:
+                return
+            line = ""
+        if line is None:
+            return
+        if time.monotonic() > deadline:
+            raise RuntimeError(f"stopped after {timeout:g} s")
+        if line:
+            yield line
+
+
 def _end(proc: subprocess.Popen) -> None:
-    """End *proc* and what it started."""
-    if proc.poll() is not None:
-        return
+    """End *proc* and what it started, also when *proc* itself has ended already."""
     try:
         if hasattr(os, "killpg"):
             os.killpg(proc.pid, signal.SIGKILL)
@@ -242,6 +351,7 @@ def _end(proc: subprocess.Popen) -> None:
             proc.kill()
     except (ProcessLookupError, PermissionError):
         pass
+    proc.wait()
 
 
 @dataclass
@@ -273,9 +383,11 @@ class TriggerReport:
     results: list[CaseResult] = field(default_factory=list)
     models: tuple[str, ...] = ()
     #: how many skills the sessions were offered (the result depends on the neighbours), and
-    #: whether this one was among them; ``None`` when no session said
+    #: whether each was offered this one; ``None`` when no session said
     skills_listed: int | None = None
     was_listed: bool | None = None
+    #: why the run ended before every case had its runs, if it did
+    stopped: str = ""
 
     def _side(self, should_load: bool | None) -> list[CaseResult]:
         return [
@@ -311,6 +423,7 @@ class TriggerReport:
             "should_load": side(True),
             "should_not_load": side(False),
             "errored": self.errored(),
+            "stopped": self.stopped,
             "models": list(self.models),
             "skills_listed": self.skills_listed,
             "was_listed": self.was_listed,
@@ -340,11 +453,10 @@ class TriggerReport:
             f"  {side(True, 'loads when it should')}",
             f"  {side(False, 'stays unloaded when it should')}",
         ]
-        if self.was_listed is False:
-            lines.append(
-                f"  WARNING: no session was offered `{self.skill}` (not installed there, or "
-                "switched off): the counts say nothing about its description"
-            )
+        if self.stopped:
+            lines.append(f"  STOPPED: {self.stopped}")
+        elif self.was_listed is None and self.completed():
+            lines.append(f"  not known whether the sessions were offered `{self.skill}`")
         if self.skills_listed is not None:
             lines.append(f"  skills listed in the session: {self.skills_listed}")
         for r in self.results:
@@ -362,47 +474,69 @@ def run_triggers(
     *,
     skill: str,
     runner: Runner,
+    aliases: Sequence[str] = (),
     runs: int = 1,
     workers: int = DFLT_WORKERS,
 ) -> TriggerReport:
     """Give every case to *runner* ``runs`` times (at most *workers* at once) and count.
 
-    A run that raises is recorded, never raised.
+    *aliases* are the other names the skill answers to (its folder's, when its frontmatter
+    names it otherwise). A run that raises is recorded, never raised. A session that is not
+    offered the skill stops the run: the others would say as little and cost as much. An
+    interrupt ends the sessions under way (the runner's ``stop()``) before it is raised.
 
-    :raises ValueError: no case, two cases share an id, or a count below 1.
+    :raises ValueError: no case, a case :func:`load_trigger_cases` would refuse, or a count
+        below 1.
     """
-    cases = list(cases)
+    cases, names = list(cases), [skill, *aliases]
     if not cases:
         raise ValueError("there is no trigger case to run")
     if runs < 1 or workers < 1:
         raise ValueError("runs and workers must be at least 1")
-    _check_ids(cases)
+    _check(cases)
+    absent = threading.Event()
 
-    def attempt(case: TriggerCase) -> Observed | str:
+    def attempt(case: TriggerCase) -> Observed | Exception | None:
+        if absent.is_set():
+            return None  # not started
         try:
-            return runner(case, skill)
+            return runner(case, names)
+        except NotOffered as error:
+            absent.set()
+            return error
         except Exception as error:
-            return f"{type(error).__name__}: {error}"
+            return error
 
     with ThreadPoolExecutor(max_workers=workers) as pool:
-        outcomes = list(pool.map(attempt, [c for c in cases for _ in range(runs)]))
+        futures = [pool.submit(attempt, c) for c in cases for _ in range(runs)]
+        try:
+            outcomes = [f.result() for f in futures]
+        except BaseException:
+            pool.shutdown(wait=False, cancel_futures=True)
+            getattr(runner, "stop", lambda: None)()
+            raise
     report = TriggerReport(skill, runs)
-    seen = [o for o in outcomes if isinstance(o, Observed)]
     for i, case in enumerate(cases):
         result = CaseResult(case)
         for outcome in outcomes[i * runs : (i + 1) * runs]:
-            if isinstance(outcome, str):
-                result.errors.append(outcome)
-            elif outcome.loaded:
+            if isinstance(outcome, Exception):
+                result.errors.append(f"{type(outcome).__name__}: {outcome}")
+            elif outcome is not None and outcome.loaded:
                 result.loaded += 1
-            else:
+            elif outcome is not None:
                 result.not_loaded += 1
         report.results.append(result)
+    seen = [o for o in outcomes if isinstance(o, (Observed, NotOffered))]
     report.models = tuple(sorted({o.model for o in seen if o.model}))
     listings = [o.listed for o in seen if o.listed is not None]
     if listings:
         report.skills_listed = max(map(len, listings))
-        report.was_listed = any(_is_named(n, skill) for names in listings for n in names)
+        report.was_listed = not absent.is_set()
+    if absent.is_set():
+        report.stopped = (
+            f"a session was not offered `{skill}` (not installed there, or switched off); "
+            f"{outcomes.count(None)} run(s) not started"
+        )
     return report
 
 
@@ -419,7 +553,7 @@ def exam_line(
     """One machine-readable result of a trigger run, in the fields of equerry's ``ExamLine``
     (as :func:`opsward.evals.exam_line`): both directions together as the result, each on its
     own under ``directions``. ``None`` when the run says nothing about the skill: a direction
-    that has cases completed no run, or no session was offered the skill.
+    that has cases completed no run, or a session was not offered the skill.
 
     >>> cases = [TriggerCase("t1", "a", True), TriggerCase("t2", "b", False)]
     >>> r = run_triggers(cases, skill="x", runner=lambda c, s: Observed(True, model="m"))

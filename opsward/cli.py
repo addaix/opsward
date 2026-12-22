@@ -2,7 +2,9 @@
 
 import json
 import shutil
+import signal
 import sys
+from contextlib import contextmanager
 from dataclasses import asdict
 from functools import partial
 from pathlib import Path
@@ -865,17 +867,32 @@ def _eval_trigger(
     except ValueError as e:  # JSONDecodeError and UnicodeDecodeError are ValueErrors
         print(f"Error: cannot read the trigger cases: {e}", file=sys.stderr)
         sys.exit(2)
+    sr = scan(root, claude_config_dir=None)
+    skill, aliases, in_project = _skill_names(sr, skill)
+    if not in_project:
+        print(
+            f"Warning: no skill `{skill}` in {root.name}: a session is offered it only if it "
+            "is installed for the user or by a plugin",
+            file=sys.stderr,
+        )
     if not paid:
-        _print_trigger_plan(root, skill, cases, runs=runs, format=format)
+        _print_trigger_plan(
+            root, skill, cases, runs=runs, format=format, in_project=in_project
+        )
         if exam_line:
             print("No result line: no session was started", file=sys.stderr)
         return
     if not shutil.which("claude"):
         print("Error: the claude command is not on PATH", file=sys.stderr)
         sys.exit(2)
-    report = triggers.run_triggers(
-        cases, skill=skill, runner=triggers.claude_runner(root), runs=runs
-    )
+    with _terminated_as_exit():
+        report = triggers.run_triggers(
+            cases,
+            skill=skill,
+            aliases=aliases,
+            runner=triggers.claude_runner(root),
+            runs=runs,
+        )
     if format == "json":
         print(json.dumps({"project": root.name, "trigger": report.to_dict()}, indent=2))
     else:
@@ -883,9 +900,7 @@ def _eval_trigger(
         print(report)
     if exam_line:
         try:  # a skill of the project is named by its roster entry or its path
-            the_primitive = evals.find_primitive(
-                scan(root, claude_config_dir=None), f"skill:{skill}"
-            )
+            the_primitive = evals.find_primitive(sr, f"skill:{skill}")
         except LookupError:  # installed elsewhere: named by its name
             the_primitive = evals.Primitive("skill", skill, "")
         _append_exam_line(
@@ -898,10 +913,47 @@ def _eval_trigger(
         )
 
 
-def _print_trigger_plan(root, skill, cases, *, runs, format) -> None:
+def _skill_names(sr, skill: str) -> tuple[str, tuple[str, ...], bool]:
+    """``(name, other names, whether the project has it)`` of a skill given by its folder's
+    name or the name in its frontmatter: a session calls it by either."""
+
+    def declared(info) -> str:
+        return str(info.frontmatter.get("name") or "")
+
+    folders = {info.name: info for info in sr.skills}
+    info = folders.get(skill) or next(
+        (i for i in sr.skills if declared(i) == skill), None
+    )
+    if info is None:
+        return skill, (), False
+    other = declared(info)
+    # a name that is another skill's folder is that skill's
+    return info.name, (other,) if other and other not in folders else (), True
+
+
+@contextmanager
+def _terminated_as_exit():
+    """SIGTERM raises ``SystemExit`` here, so that what runs is ended on the way out."""
+
+    def leave(signum, frame):
+        sys.exit(128 + signum)
+
+    try:
+        before = signal.signal(signal.SIGTERM, leave)
+    except ValueError:  # not the main thread: signals are its caller's
+        yield
+        return
+    try:
+        yield
+    finally:
+        signal.signal(signal.SIGTERM, before)
+
+
+def _print_trigger_plan(root, skill, cases, *, runs, format, in_project) -> None:
     should = sum(c.should_load for c in cases)
     plan = {
         "skill": skill,
+        "in_project": in_project,
         "cases": len(cases),
         "should_load": should,
         "should_not_load": len(cases) - should,
