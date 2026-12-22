@@ -327,7 +327,8 @@ def run(
     nothing to report), with ``reported``: what the standing issue currently says, and
     ``reported_basis``: the basis a reported corrections ratio was counted on. A
     :data:`~opsward.weekly.MIXED_BASIS` ratio counts prompts that may be weak, so it reads
-    low: below a reported resolvable one it is not news, and once the window turns
+    low: below a reported resolvable one it is news only when it would be with every such
+    prompt left out (:func:`_may_reach`), and once the window turns
     resolvable the reported mixed ratio gives way to the current one, news or not.
 
     The stranded rules are listed by name in the standing issue only when its repository is
@@ -369,8 +370,13 @@ def run(
     still = {t.key: t.value for t in trips(result, thresholds)}
     basis = corrections_basis(result)
     if "corrections" in reported:
-        held = last.get("reported_basis") or corrections_basis(stored)
-        if (held, basis) == (CORRECTIONS_BASIS, MIXED_BASIS):
+        held = last.get("reported_basis")
+        ratio = (stored.get("numbers") or {}).get("corrections")
+        if not held and reported["corrections"] == ratio:  # that run's own number
+            held = corrections_basis(stored)
+        if (held, basis) == (CORRECTIONS_BASIS, MIXED_BASIS) and _may_reach(
+            result["corrections"], reported["corrections"]
+        ):
             found, basis = [t for t in found if t.key != "corrections"], held
         elif (held, basis) == (MIXED_BASIS, CORRECTIONS_BASIS):
             reported["corrections"] = still.get("corrections", reported["corrections"])
@@ -407,6 +413,19 @@ def run(
         result["reported_basis"] = basis
     _save(result, folder)
     return out
+
+
+def _may_reach(corrections: Mapping, ratio: float) -> bool:
+    """Whether a mixed window's corrections could be at ``ratio`` or above, were every unrated
+    prompt weak (and so not counted): below it even then, the ratio did fall.
+
+    >>> _may_reach({"writebacks": 1, "triggers": 5, "unrated": 3}, 0.4)
+    True
+    >>> _may_reach({"writebacks": 1, "triggers": 20, "unrated": 1}, 0.4)
+    False
+    """
+    sure = corrections["triggers"] - corrections["unrated"]
+    return sure <= 0 or corrections["writebacks"] / sure >= ratio
 
 
 def _private(repo: str, is_private: Callable[[str], bool] | None) -> bool:

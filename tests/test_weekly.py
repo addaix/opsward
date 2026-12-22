@@ -1006,7 +1006,7 @@ def test_an_armed_prompt_is_a_trigger_whatever_its_strength():
         {"ts": "2026-11-20T10:04:00", "event": "writeback-seen"},
     ]  # fmt: skip
     out = w.corrections(ev, days=7, now=NOW)
-    assert (out["triggers"], out["weak"], out["unknown_strength"], out["unrated"]) == (2, 1, 0, 0)
+    assert (out["triggers"], out["weak"], out["unknown_strength"], out["unrated"]) == (2, 1, 1, 0)
     assert (out["basis"], out["ratio"]) == ("resolvable", 0.5)
 
 
@@ -1029,3 +1029,19 @@ def test_the_page_says_when_the_log_holds_no_trigger():
     weak = [{"ts": "2026-11-20T10:00:00", "event": "trigger-prompt", "strength": "weak"}]
     result["corrections"] = w.corrections(weak, days=7, now=NOW)
     assert "holds no trigger" not in w.render(result)
+
+
+def test_prompts_that_did_not_arm_the_check_are_counted_as_left_out():
+    now = datetime(2026, 11, 22, tzinfo=timezone.utc)
+    prompt = {"ts": "2026-11-20T10:00:00", "event": "trigger-prompt", "armed": False}
+    events = [{**prompt, "strength": s} for s in ("firm", "strong", "weak")]
+    out = w.corrections(events, days=30, now=now)
+    assert (out["triggers"], out["unknown_strength"], out["weak"]) == (0, 2, 1)
+
+
+def test_a_share_with_no_earlier_value_is_proposed_only_when_it_is_the_weakest():
+    r = {"search_before_write": {"ratio": 0.1}, "corrections": {"ratio": 0.9}}
+    before = {"numbers": {"search_before_write": 0.1}}
+    assert w.propose(r, before)["key"] is None  # 0.1 did not move and is weaker
+    r["corrections"]["ratio"] = 0.05
+    assert w.propose(r, before)["key"] == "corrections"

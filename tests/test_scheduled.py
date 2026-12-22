@@ -423,3 +423,35 @@ def test_a_lower_mixed_ratio_after_a_mixed_report_is_still_news(tmp_path, monkey
         tmp_path, monkeypatch, _events(10, 4, rated=False), _events(10, 3, rated=False)
     )
     assert spoke == [True, True] and last["reported_basis"] == "mixed"
+
+
+def test_a_mixed_ratio_that_no_weak_prompt_explains_is_news(tmp_path, monkeypatch):
+    # with every unrated prompt left out, 1 of 19 and 0 of 5 are still below 0.4
+    strong, unrated = _events(1, 0, rated=True), _events(1, 0, rated=False)
+    done = _events(0, 1, rated=True)
+    spoke, last = _weeks(
+        tmp_path, monkeypatch, _events(10, 4, rated=True), strong * 19 + unrated + done
+    )
+    assert spoke == [True, True] and last["reported"] == {"corrections": 0.05}
+    spoke, _ = _weeks(
+        tmp_path / "b", monkeypatch, _events(10, 4, rated=True), strong * 5 + unrated * 5
+    )
+    assert spoke == [True, True]
+
+
+def test_a_report_kept_through_a_mixed_run_of_an_earlier_version(tmp_path, monkeypatch):
+    # that version said no reported_basis: 0.4 was reported before its 0.45 (mixed), and is
+    # not raised to a later 0.42, below which 0.41 would be news
+    history = tmp_path / "history" / "scheduled"
+    history.mkdir(parents=True)
+    stored = {
+        "at": "2026-11-15T12:00:00",
+        "numbers": {"corrections": 0.45},
+        "corrections": {"basis": "mixed", "unrated": 3},
+        "reported": {"corrections": 0.4},
+    }
+    (history / "2026-11-15.json").write_text(json.dumps(stored))
+    spoke, last = _weeks(
+        tmp_path, monkeypatch, _events(100, 42, rated=True), _events(100, 41, rated=True)
+    )
+    assert spoke == [False, False] and last["reported"] == {"corrections": 0.4}
