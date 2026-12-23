@@ -311,8 +311,9 @@ with none (<code class="docutils literal notranslate"><span class="pre">scan(...
 <dd><p>Validate a hooks config against Claude Code’s expected shape.</p>
 <p>Returns a list of human-readable violation strings (empty = valid). Catches
 the silent-failure traps: a non-string <code class="docutils literal notranslate"><span class="pre">matcher</span></code>, an unknown event name,
-or an entry with no runnable <code class="docutils literal notranslate"><span class="pre">command</span></code> hook — none of which Claude Code
-honors, so the hook never fires even though the file “looks” configured.</p>
+or an entry with no runnable hook (an unknown <code class="docutils literal notranslate"><span class="pre">type</span></code>, or one without the
+field it runs) — none of which Claude Code honors, so the hook never fires
+even though the file “looks” configured.</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">validate_hooks_config</span><span class="p">({</span><span class="s1">'hooks'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'PostToolUse'</span><span class="p">:</span> <span class="p">[</span>
 </span><span data-line="2"><span class="gp">... </span>    <span class="p">{</span><span class="s1">'matcher'</span><span class="p">:</span> <span class="s1">'Edit'</span><span class="p">,</span> <span class="s1">'hooks'</span><span class="p">:</span> <span class="p">[{</span><span class="s1">'type'</span><span class="p">:</span> <span class="s1">'command'</span><span class="p">,</span> <span class="s1">'command'</span><span class="p">:</span> <span class="s1">'x'</span><span class="p">}]}]}})</span>
 </span><span data-line="3"><span class="go">[]</span>
@@ -393,7 +394,7 @@ honors, so the hook never fires even though the file “looks” configured.</p>
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=461c1127"></script>
+      <script src="../_static/documentation_options.js?v=e264953e"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

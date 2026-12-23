@@ -111,8 +111,9 @@ Validate a hooks config against Claude Code’s expected shape.
 
 Returns a list of human-readable violation strings (empty = valid). Catches
 the silent-failure traps: a non-string `matcher`, an unknown event name,
-or an entry with no runnable `command` hook — none of which Claude Code
-honors, so the hook never fires even though the file “looks” configured.
+or an entry with no runnable hook (an unknown `type`, or one without the
+field it runs) — none of which Claude Code honors, so the hook never fires
+even though the file “looks” configured.
 
 ```pycon
 >>> validate_hooks_config({'hooks': {'PostToolUse': [

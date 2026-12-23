@@ -236,7 +236,7 @@ machine-readable copies of this documentation.</p>
 <h2>Subagents<a class="headerlink" href="#subagents" title="Link to this heading">#</a></h2>
 <p>Subagents are Markdown files with a frontmatter (<code class="docutils literal notranslate"><span class="pre">name</span></code>, <code class="docutils literal notranslate"><span class="pre">description</span></code>, <code class="docutils literal notranslate"><span class="pre">tools</span></code>) and a system prompt as the body. Copy one into your project’s <code class="docutils literal notranslate"><span class="pre">.claude/agents/</span></code> (or your agent host’s equivalent) to delegate the task it describes.</p>
 <section id="id1">
-<span id="opsward-subagents-1"></span><h3><code class="docutils literal notranslate"><span class="pre">opsward-subagents</span></code><a class="headerlink" href="#id1" title="Link to this heading">#</a></h3>
+<h3><code class="docutils literal notranslate"><span class="pre">opsward-subagents</span></code><a class="headerlink" href="#id1" title="Link to this heading">#</a></h3>
 <p>Decide which of a repo’s skills should also run as subagents (in their own context), declare it in each skill’s frontmatter, and generate or refresh the twin agent files with opsward. Use when a skill does bulky or read-heavy work whose output should stay out of the main context, when a skill needs a tool restriction or a cheaper model, when a hand-written agent duplicates a skill, when <code class="docutils literal notranslate"><span class="pre">opsward</span> <span class="pre">maintain</span></code> reports a <code class="docutils literal notranslate"><span class="pre">subagent_twin</span></code> finding, or when asked “should this skill be a subagent”, “make this skill usable as a subagent”, “generate agents from skills”, or to sweep a repo for skill/agent pairs. Also usable as a subagent itself.</p>
 <p>Source: <a class="reference external" href="https://github.com/addaix/opsward/tree/HEAD/.claude/agents/opsward-subagents.md"><code class="docutils literal notranslate"><span class="pre">.claude/agents/opsward-subagents.md</span></code></a>; tools: <code class="docutils literal notranslate"><span class="pre">Bash,</span> <span class="pre">Read,</span> <span class="pre">Grep,</span> <span class="pre">Glob,</span> <span class="pre">Edit,</span> <span class="pre">Write</span></code>.</p>
 </section>
@@ -298,7 +298,7 @@ machine-readable copies of this documentation.</p>
     </div>
   </div>
 </footer>
-      <script src="_static/documentation_options.js?v=461c1127"></script>
+      <script src="_static/documentation_options.js?v=e264953e"></script>
       <script src="_static/doctools.js?v=fd6eb6e6"></script>
       <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="_static/clipboard.min.js?v=a7894cd8"></script>

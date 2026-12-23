@@ -152,7 +152,7 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="4"><span class="sd">"""</span>
 </span><span data-line="5">
 </span><span data-line="6"><span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
-</span><span data-line="7"><span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Sequence</span>
+</span><span data-line="7"><span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Iterator</span><span class="p">,</span> <span class="n">Sequence</span>
 </span><span data-line="8"><span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span><span class="p">,</span> <span class="n">replace</span>
 </span><span data-line="9"><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
 </span><span data-line="10"><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">TYPE_CHECKING</span><span class="p">,</span> <span class="n">Optional</span>
@@ -1130,465 +1130,564 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="961"><span class="n">_RULE_MIN_CHARS</span> <span class="o">=</span> <span class="mi">40</span>
 </span><span data-line="962">
 </span><span data-line="963"><span class="c1"># Hook event names Claude Code recognizes (anything else silently never fires).</span>
-</span><span data-line="964"><span class="n">_KNOWN_HOOK_EVENTS</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">(</span>
-</span><span data-line="965">    <span class="p">{</span>
-</span><span data-line="966">        <span class="s2">"PreToolUse"</span><span class="p">,</span>
-</span><span data-line="967">        <span class="s2">"PostToolUse"</span><span class="p">,</span>
-</span><span data-line="968">        <span class="s2">"UserPromptSubmit"</span><span class="p">,</span>
-</span><span data-line="969">        <span class="s2">"Notification"</span><span class="p">,</span>
-</span><span data-line="970">        <span class="s2">"Stop"</span><span class="p">,</span>
-</span><span data-line="971">        <span class="s2">"SubagentStop"</span><span class="p">,</span>
-</span><span data-line="972">        <span class="s2">"SessionStart"</span><span class="p">,</span>
-</span><span data-line="973">        <span class="s2">"SessionEnd"</span><span class="p">,</span>
-</span><span data-line="974">        <span class="s2">"PreCompact"</span><span class="p">,</span>
-</span><span data-line="975">    <span class="p">}</span>
-</span><span data-line="976"><span class="p">)</span>
-</span><span data-line="977">
-</span><span data-line="978">
-</span><span data-line="979"><span class="k">def</span><span class="w"> </span><span class="nf">_rendered</span><span class="p">(</span><span class="n">sr</span><span class="p">:</span> <span class="n">ScanResult</span><span class="p">,</span> <span class="n">paths</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
-</span><span data-line="980"><span class="w">    </span><span class="sd">"""How many of *paths* a publication project marks as rendered (stamped) files."""</span>
-</span><span data-line="981">    <span class="k">if</span> <span class="n">sr</span><span class="o">.</span><span class="n">publication</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">sr</span><span class="o">.</span><span class="n">publication</span><span class="o">.</span><span class="n">generated</span><span class="p">:</span>
-</span><span data-line="982">        <span class="k">return</span> <span class="mi">0</span>
-</span><span data-line="983">    <span class="k">return</span> <span class="nb">sum</span><span class="p">(</span><span class="n">_rel_to</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="n">sr</span><span class="o">.</span><span class="n">project_root</span><span class="p">)</span> <span class="ow">in</span> <span class="n">sr</span><span class="o">.</span><span class="n">publication</span><span class="o">.</span><span class="n">generated</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">paths</span><span class="p">)</span>
-</span><span data-line="984">
-</span><span data-line="985">
-</span><span data-line="986"><span class="k">def</span><span class="w"> </span><span class="nf">_rel_to</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="n">Path</span><span class="p">,</span> <span class="n">root</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-</span><span data-line="987">    <span class="k">try</span><span class="p">:</span>
-</span><span data-line="988">        <span class="k">return</span> <span class="n">path</span><span class="o">.</span><span class="n">relative_to</span><span class="p">(</span><span class="n">root</span><span class="p">)</span><span class="o">.</span><span class="n">as_posix</span><span class="p">()</span>
-</span><span data-line="989">    <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
-</span><span data-line="990">        <span class="k">return</span> <span class="n">path</span><span class="o">.</span><span class="n">as_posix</span><span class="p">()</span>
-</span><span data-line="991">
-</span><span data-line="992">
+</span><span data-line="964"><span class="c1"># Source: the "Hook lifecycle" table of https://code.claude.com/docs/en/hooks</span>
+</span><span data-line="965"><span class="c1"># (2026-12-23), in its order.</span>
+</span><span data-line="966"><span class="n">_KNOWN_HOOK_EVENTS</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">(</span>
+</span><span data-line="967">    <span class="p">{</span>
+</span><span data-line="968">        <span class="s2">"SessionStart"</span><span class="p">,</span>
+</span><span data-line="969">        <span class="s2">"Setup"</span><span class="p">,</span>
+</span><span data-line="970">        <span class="s2">"UserPromptSubmit"</span><span class="p">,</span>
+</span><span data-line="971">        <span class="s2">"UserPromptExpansion"</span><span class="p">,</span>
+</span><span data-line="972">        <span class="s2">"PreSkillShellCommand"</span><span class="p">,</span>
+</span><span data-line="973">        <span class="s2">"PreToolUse"</span><span class="p">,</span>
+</span><span data-line="974">        <span class="s2">"PermissionRequest"</span><span class="p">,</span>
+</span><span data-line="975">        <span class="s2">"PermissionDenied"</span><span class="p">,</span>
+</span><span data-line="976">        <span class="s2">"PostToolUse"</span><span class="p">,</span>
+</span><span data-line="977">        <span class="s2">"PostToolUseFailure"</span><span class="p">,</span>
+</span><span data-line="978">        <span class="s2">"PostToolBatch"</span><span class="p">,</span>
+</span><span data-line="979">        <span class="s2">"Notification"</span><span class="p">,</span>
+</span><span data-line="980">        <span class="s2">"MessageDisplay"</span><span class="p">,</span>
+</span><span data-line="981">        <span class="s2">"SubagentStart"</span><span class="p">,</span>
+</span><span data-line="982">        <span class="s2">"SubagentStop"</span><span class="p">,</span>
+</span><span data-line="983">        <span class="s2">"TaskCreated"</span><span class="p">,</span>
+</span><span data-line="984">        <span class="s2">"TaskCompleted"</span><span class="p">,</span>
+</span><span data-line="985">        <span class="s2">"Stop"</span><span class="p">,</span>
+</span><span data-line="986">        <span class="s2">"StopFailure"</span><span class="p">,</span>
+</span><span data-line="987">        <span class="s2">"Interrupt"</span><span class="p">,</span>
+</span><span data-line="988">        <span class="s2">"TeammateIdle"</span><span class="p">,</span>
+</span><span data-line="989">        <span class="s2">"InstructionsLoaded"</span><span class="p">,</span>
+</span><span data-line="990">        <span class="s2">"ConfigChange"</span><span class="p">,</span>
+</span><span data-line="991">        <span class="s2">"CwdChanged"</span><span class="p">,</span>
+</span><span data-line="992">        <span class="s2">"DirectoryAdded"</span><span class="p">,</span>
+</span><span data-line="993">        <span class="s2">"FileChanged"</span><span class="p">,</span>
+</span><span data-line="994">        <span class="s2">"WorktreeCreate"</span><span class="p">,</span>
+</span><span data-line="995">        <span class="s2">"WorktreeRemove"</span><span class="p">,</span>
+</span><span data-line="996">        <span class="s2">"PreCompact"</span><span class="p">,</span>
+</span><span data-line="997">        <span class="s2">"PostCompact"</span><span class="p">,</span>
+</span><span data-line="998">        <span class="s2">"PreModelSwitch"</span><span class="p">,</span>
+</span><span data-line="999">        <span class="s2">"PostModelSwitch"</span><span class="p">,</span>
+</span><span data-line="1000">        <span class="s2">"Elicitation"</span><span class="p">,</span>
+</span><span data-line="1001">        <span class="s2">"ElicitationResult"</span><span class="p">,</span>
+</span><span data-line="1002">        <span class="s2">"SessionEnd"</span><span class="p">,</span>
+</span><span data-line="1003">    <span class="p">}</span>
+</span><span data-line="1004"><span class="p">)</span>
+</span><span data-line="1005">
+</span><span data-line="1006"><span class="c1"># Hook handler types, each with the fields it cannot run without (same page,</span>
+</span><span data-line="1007"><span class="c1"># "Hook handler fields").</span>
+</span><span data-line="1008"><span class="n">_HOOK_HANDLER_FIELDS</span> <span class="o">=</span> <span class="p">{</span>
+</span><span data-line="1009">    <span class="s2">"command"</span><span class="p">:</span> <span class="p">(</span><span class="s2">"command"</span><span class="p">,),</span>
+</span><span data-line="1010">    <span class="s2">"http"</span><span class="p">:</span> <span class="p">(</span><span class="s2">"url"</span><span class="p">,),</span>
+</span><span data-line="1011">    <span class="s2">"mcp_tool"</span><span class="p">:</span> <span class="p">(</span><span class="s2">"server"</span><span class="p">,</span> <span class="s2">"tool"</span><span class="p">),</span>
+</span><span data-line="1012">    <span class="s2">"prompt"</span><span class="p">:</span> <span class="p">(</span><span class="s2">"prompt"</span><span class="p">,),</span>
+</span><span data-line="1013">    <span class="s2">"agent"</span><span class="p">:</span> <span class="p">(</span><span class="s2">"prompt"</span><span class="p">,),</span>
+</span><span data-line="1014"><span class="p">}</span>
+</span><span data-line="1015">
+</span><span data-line="1016">
+</span><span data-line="1017"><span class="k">def</span><span class="w"> </span><span class="nf">_rendered</span><span class="p">(</span><span class="n">sr</span><span class="p">:</span> <span class="n">ScanResult</span><span class="p">,</span> <span class="n">paths</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+</span><span data-line="1018"><span class="w">    </span><span class="sd">"""How many of *paths* a publication project marks as rendered (stamped) files."""</span>
+</span><span data-line="1019">    <span class="k">if</span> <span class="n">sr</span><span class="o">.</span><span class="n">publication</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">sr</span><span class="o">.</span><span class="n">publication</span><span class="o">.</span><span class="n">generated</span><span class="p">:</span>
+</span><span data-line="1020">        <span class="k">return</span> <span class="mi">0</span>
+</span><span data-line="1021">    <span class="k">return</span> <span class="nb">sum</span><span class="p">(</span><span class="n">_rel_to</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="n">sr</span><span class="o">.</span><span class="n">project_root</span><span class="p">)</span> <span class="ow">in</span> <span class="n">sr</span><span class="o">.</span><span class="n">publication</span><span class="o">.</span><span class="n">generated</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">paths</span><span class="p">)</span>
+</span><span data-line="1022">
+</span><span data-line="1023">
+</span><span data-line="1024"><span class="k">def</span><span class="w"> </span><span class="nf">_rel_to</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="n">Path</span><span class="p">,</span> <span class="n">root</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span data-line="1025">    <span class="k">try</span><span class="p">:</span>
+</span><span data-line="1026">        <span class="k">return</span> <span class="n">path</span><span class="o">.</span><span class="n">relative_to</span><span class="p">(</span><span class="n">root</span><span class="p">)</span><span class="o">.</span><span class="n">as_posix</span><span class="p">()</span>
+</span><span data-line="1027">    <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
+</span><span data-line="1028">        <span class="k">return</span> <span class="n">path</span><span class="o">.</span><span class="n">as_posix</span><span class="p">()</span>
+</span><span data-line="1029">
+</span><span data-line="1030">
 <div class="viewcode-block" id="validate_hooks_config">
 <a class="viewcode-back" href="../../_autosummary/opsward.score.html#opsward.score.validate_hooks_config">[docs]</a>
-</span><span data-line="993"><span class="k">def</span><span class="w"> </span><span class="nf">validate_hooks_config</span><span class="p">(</span><span class="n">cfg</span><span class="p">:</span> <span class="nb">object</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
-</span><span data-line="994"><span class="w">    </span><span class="sd">"""Validate a hooks config against Claude Code's expected shape.</span>
-</span><span data-line="995">
-</span><span data-line="996"><span class="sd">    Returns a list of human-readable violation strings (empty = valid). Catches</span>
-</span><span data-line="997"><span class="sd">    the silent-failure traps: a non-string ``matcher``, an unknown event name,</span>
-</span><span data-line="998"><span class="sd">    or an entry with no runnable ``command`` hook — none of which Claude Code</span>
-</span><span data-line="999"><span class="sd">    honors, so the hook never fires even though the file "looks" configured.</span>
-</span><span data-line="1000">
-</span><span data-line="1001"><span class="sd">    &gt;&gt;&gt; validate_hooks_config({'hooks': {'PostToolUse': [</span>
-</span><span data-line="1002"><span class="sd">    ...     {'matcher': 'Edit', 'hooks': [{'type': 'command', 'command': 'x'}]}]}})</span>
-</span><span data-line="1003"><span class="sd">    []</span>
-</span><span data-line="1004"><span class="sd">    &gt;&gt;&gt; validate_hooks_config({'pre_commit': ['ruff']})</span>
-</span><span data-line="1005"><span class="sd">    ['no top-level `hooks` key']</span>
-</span><span data-line="1006"><span class="sd">    &gt;&gt;&gt; 'matcher' in validate_hooks_config({'hooks': {'PostToolUse': [</span>
-</span><span data-line="1007"><span class="sd">    ...     {'matcher': {'tool_name': 'Edit'}, 'hooks': [</span>
-</span><span data-line="1008"><span class="sd">    ...         {'type': 'command', 'command': 'x'}]}]}})[0]</span>
-</span><span data-line="1009"><span class="sd">    True</span>
-</span><span data-line="1010"><span class="sd">    """</span>
-</span><span data-line="1011">    <span class="k">return</span> <span class="n">_validate_hooks_config</span><span class="p">(</span><span class="n">cfg</span><span class="p">)</span></div>
+</span><span data-line="1031"><span class="k">def</span><span class="w"> </span><span class="nf">validate_hooks_config</span><span class="p">(</span><span class="n">cfg</span><span class="p">:</span> <span class="nb">object</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+</span><span data-line="1032"><span class="w">    </span><span class="sd">"""Validate a hooks config against Claude Code's expected shape.</span>
+</span><span data-line="1033">
+</span><span data-line="1034"><span class="sd">    Returns a list of human-readable violation strings (empty = valid). Catches</span>
+</span><span data-line="1035"><span class="sd">    the silent-failure traps: a non-string ``matcher``, an unknown event name,</span>
+</span><span data-line="1036"><span class="sd">    or an entry with no runnable hook (an unknown ``type``, or one without the</span>
+</span><span data-line="1037"><span class="sd">    field it runs) — none of which Claude Code honors, so the hook never fires</span>
+</span><span data-line="1038"><span class="sd">    even though the file "looks" configured.</span>
+</span><span data-line="1039">
+</span><span data-line="1040"><span class="sd">    &gt;&gt;&gt; validate_hooks_config({'hooks': {'PostToolUse': [</span>
+</span><span data-line="1041"><span class="sd">    ...     {'matcher': 'Edit', 'hooks': [{'type': 'command', 'command': 'x'}]}]}})</span>
+</span><span data-line="1042"><span class="sd">    []</span>
+</span><span data-line="1043"><span class="sd">    &gt;&gt;&gt; validate_hooks_config({'pre_commit': ['ruff']})</span>
+</span><span data-line="1044"><span class="sd">    ['no top-level `hooks` key']</span>
+</span><span data-line="1045"><span class="sd">    &gt;&gt;&gt; 'matcher' in validate_hooks_config({'hooks': {'PostToolUse': [</span>
+</span><span data-line="1046"><span class="sd">    ...     {'matcher': {'tool_name': 'Edit'}, 'hooks': [</span>
+</span><span data-line="1047"><span class="sd">    ...         {'type': 'command', 'command': 'x'}]}]}})[0]</span>
+</span><span data-line="1048"><span class="sd">    True</span>
+</span><span data-line="1049"><span class="sd">    """</span>
+</span><span data-line="1050">    <span class="k">return</span> <span class="n">_validate_hooks_config</span><span class="p">(</span><span class="n">cfg</span><span class="p">)</span></div>
 
-</span><span data-line="1012">
-</span><span data-line="1013">
-</span><span data-line="1014"><span class="k">def</span><span class="w"> </span><span class="nf">_validate_hooks_config</span><span class="p">(</span><span class="n">cfg</span><span class="p">:</span> <span class="nb">object</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
-</span><span data-line="1015">    <span class="n">violations</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
-</span><span data-line="1016">    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">cfg</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
-</span><span data-line="1017">        <span class="k">return</span> <span class="p">[</span><span class="s2">"hooks config is not a JSON object"</span><span class="p">]</span>
-</span><span data-line="1018">    <span class="n">hooks</span> <span class="o">=</span> <span class="n">cfg</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"hooks"</span><span class="p">)</span>
-</span><span data-line="1019">    <span class="k">if</span> <span class="n">hooks</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="1020">        <span class="k">return</span> <span class="p">[</span><span class="s2">"no top-level `hooks` key"</span><span class="p">]</span>
-</span><span data-line="1021">    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">hooks</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
-</span><span data-line="1022">        <span class="k">return</span> <span class="p">[</span><span class="s2">"`hooks` is not an object of event -&gt; entries"</span><span class="p">]</span>
-</span><span data-line="1023">    <span class="k">if</span> <span class="ow">not</span> <span class="n">hooks</span><span class="p">:</span>
-</span><span data-line="1024">        <span class="k">return</span> <span class="p">[</span><span class="s2">"`hooks` is empty"</span><span class="p">]</span>
-</span><span data-line="1025">
-</span><span data-line="1026">    <span class="k">for</span> <span class="n">event</span><span class="p">,</span> <span class="n">entries</span> <span class="ow">in</span> <span class="n">hooks</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-</span><span data-line="1027">        <span class="k">if</span> <span class="n">event</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">_KNOWN_HOOK_EVENTS</span><span class="p">:</span>
-</span><span data-line="1028">            <span class="n">violations</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"unknown hook event </span><span class="si">{</span><span class="n">event</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
-</span><span data-line="1029">        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">entries</span><span class="p">,</span> <span class="nb">list</span><span class="p">):</span>
-</span><span data-line="1030">            <span class="n">violations</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"event </span><span class="si">{</span><span class="n">event</span><span class="si">!r}</span><span class="s2">: entries must be a list"</span><span class="p">)</span>
-</span><span data-line="1031">            <span class="k">continue</span>
-</span><span data-line="1032">        <span class="k">for</span> <span class="n">entry</span> <span class="ow">in</span> <span class="n">entries</span><span class="p">:</span>
-</span><span data-line="1033">            <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
-</span><span data-line="1034">                <span class="n">violations</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"event </span><span class="si">{</span><span class="n">event</span><span class="si">!r}</span><span class="s2">: entry is not an object"</span><span class="p">)</span>
-</span><span data-line="1035">                <span class="k">continue</span>
-</span><span data-line="1036">            <span class="n">matcher</span> <span class="o">=</span> <span class="n">entry</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"matcher"</span><span class="p">)</span>
-</span><span data-line="1037">            <span class="k">if</span> <span class="n">matcher</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">matcher</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
-</span><span data-line="1038">                <span class="n">violations</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
-</span><span data-line="1039">                    <span class="sa">f</span><span class="s2">"event </span><span class="si">{</span><span class="n">event</span><span class="si">!r}</span><span class="s2">: `matcher` must be a string regex, "</span>
-</span><span data-line="1040">                    <span class="sa">f</span><span class="s2">"not </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">matcher</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2"> (Claude Code ignores a dict matcher)"</span>
-</span><span data-line="1041">                <span class="p">)</span>
-</span><span data-line="1042">            <span class="n">hook_list</span> <span class="o">=</span> <span class="n">entry</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"hooks"</span><span class="p">)</span>
-</span><span data-line="1043">            <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">hook_list</span><span class="p">,</span> <span class="nb">list</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">hook_list</span><span class="p">:</span>
-</span><span data-line="1044">                <span class="n">violations</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
-</span><span data-line="1045">                    <span class="sa">f</span><span class="s2">"event </span><span class="si">{</span><span class="n">event</span><span class="si">!r}</span><span class="s2">: entry has no non-empty `hooks` list"</span>
-</span><span data-line="1046">                <span class="p">)</span>
-</span><span data-line="1047">                <span class="k">continue</span>
-</span><span data-line="1048">            <span class="k">for</span> <span class="n">h</span> <span class="ow">in</span> <span class="n">hook_list</span><span class="p">:</span>
-</span><span data-line="1049">                <span class="k">if</span> <span class="p">(</span>
-</span><span data-line="1050">                    <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">h</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span>
-</span><span data-line="1051">                    <span class="ow">or</span> <span class="n">h</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"type"</span><span class="p">)</span> <span class="o">!=</span> <span class="s2">"command"</span>
-</span><span data-line="1052">                    <span class="ow">or</span> <span class="ow">not</span> <span class="n">h</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"command"</span><span class="p">)</span>
-</span><span data-line="1053">                <span class="p">):</span>
-</span><span data-line="1054">                    <span class="n">violations</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
-</span><span data-line="1055">                        <span class="sa">f</span><span class="s2">"event </span><span class="si">{</span><span class="n">event</span><span class="si">!r}</span><span class="s2">: each hook needs `type: command` and a `command`"</span>
-</span><span data-line="1056">                    <span class="p">)</span>
-</span><span data-line="1057">    <span class="k">return</span> <span class="n">violations</span>
-</span><span data-line="1058">
-</span><span data-line="1059">
-</span><span data-line="1060"><span class="k">def</span><span class="w"> </span><span class="nf">_score_setup</span><span class="p">(</span><span class="n">sr</span><span class="p">:</span> <span class="n">ScanResult</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">suggestions</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">ComponentScore</span><span class="p">:</span>
-</span><span data-line="1061">    <span class="n">notes</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
-</span><span data-line="1062">    <span class="n">total</span> <span class="o">=</span> <span class="mi">0</span>
-</span><span data-line="1063">
-</span><span data-line="1064">    <span class="c1"># Rules (up to 35) — credit substantive rules, not bare stubs.</span>
-</span><span data-line="1065">    <span class="k">if</span> <span class="n">sr</span><span class="o">.</span><span class="n">rules</span><span class="p">:</span>
-</span><span data-line="1066">        <span class="n">substantive</span> <span class="o">=</span> <span class="p">[</span><span class="n">r</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">sr</span><span class="o">.</span><span class="n">rules</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">content</span><span class="o">.</span><span class="n">strip</span><span class="p">())</span> <span class="o">&gt;=</span> <span class="n">_RULE_MIN_CHARS</span><span class="p">]</span>
-</span><span data-line="1067">        <span class="n">stubs</span> <span class="o">=</span> <span class="p">[</span><span class="n">r</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">sr</span><span class="o">.</span><span class="n">rules</span> <span class="k">if</span> <span class="n">r</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">substantive</span><span class="p">]</span>
-</span><span data-line="1068">        <span class="n">total</span> <span class="o">+=</span> <span class="nb">min</span><span class="p">(</span><span class="n">_SETUP_RULES_MAX</span><span class="p">,</span> <span class="n">_SETUP_PER_ARTIFACT</span> <span class="o">*</span> <span class="nb">len</span><span class="p">(</span><span class="n">substantive</span><span class="p">))</span>
-</span><span data-line="1069">        <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">stubs</span><span class="p">:</span>
-</span><span data-line="1070">            <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s1">'Rule "</span><span class="si">{</span><span class="n">r</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s1">": looks like a stub — add a real invariant'</span><span class="p">)</span>
-</span><span data-line="1071">        <span class="k">if</span> <span class="n">stubs</span><span class="p">:</span>
-</span><span data-line="1072">            <span class="n">suggestions</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
-</span><span data-line="1073">                <span class="s2">"Flesh out stub rule(s) in .claude/rules/ — a heading alone is not an invariant"</span>
-</span><span data-line="1074">            <span class="p">)</span>
-</span><span data-line="1075">    <span class="k">else</span><span class="p">:</span>
-</span><span data-line="1076">        <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"No rules defined"</span><span class="p">)</span>
-</span><span data-line="1077">
-</span><span data-line="1078">    <span class="c1"># Agents (up to 35) — credit each *name* once, when it carries a description.</span>
-</span><span data-line="1079">    <span class="k">if</span> <span class="n">sr</span><span class="o">.</span><span class="n">agents</span><span class="p">:</span>
-</span><span data-line="1080">        <span class="n">by_name</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">list</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
-</span><span data-line="1081">        <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">sr</span><span class="o">.</span><span class="n">agents</span><span class="p">:</span>
-</span><span data-line="1082">            <span class="n">by_name</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">a</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="p">[])</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">a</span><span class="p">)</span>
-</span><span data-line="1083">        <span class="n">described</span> <span class="o">=</span> <span class="p">[</span>
-</span><span data-line="1084">            <span class="n">n</span>
-</span><span data-line="1085">            <span class="k">for</span> <span class="n">n</span><span class="p">,</span> <span class="n">group</span> <span class="ow">in</span> <span class="n">by_name</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
-</span><span data-line="1086">            <span class="k">if</span> <span class="nb">any</span><span class="p">(</span><span class="n">a</span><span class="o">.</span><span class="n">description</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">group</span><span class="p">)</span>
-</span><span data-line="1087">        <span class="p">]</span>
-</span><span data-line="1088">        <span class="n">total</span> <span class="o">+=</span> <span class="nb">min</span><span class="p">(</span><span class="n">_SETUP_AGENTS_MAX</span><span class="p">,</span> <span class="n">_SETUP_PER_ARTIFACT</span> <span class="o">*</span> <span class="nb">len</span><span class="p">(</span><span class="n">described</span><span class="p">))</span>
-</span><span data-line="1089">        <span class="k">for</span> <span class="n">n</span><span class="p">,</span> <span class="n">group</span> <span class="ow">in</span> <span class="n">by_name</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-</span><span data-line="1090">            <span class="k">if</span> <span class="ow">not</span> <span class="nb">any</span><span class="p">(</span><span class="n">a</span><span class="o">.</span><span class="n">description</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">group</span><span class="p">):</span>
-</span><span data-line="1091">                <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s1">'Agent "</span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s1">": no description'</span><span class="p">)</span>
-</span><span data-line="1092">            <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">group</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">:</span>
-</span><span data-line="1093">                <span class="n">files</span> <span class="o">=</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">_rel_to</span><span class="p">(</span><span class="n">a</span><span class="o">.</span><span class="n">path</span><span class="p">,</span> <span class="n">sr</span><span class="o">.</span><span class="n">project_root</span><span class="p">)</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">group</span><span class="p">)</span>
-</span><span data-line="1094">                <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
-</span><span data-line="1095">                    <span class="sa">f</span><span class="s1">'Agent "</span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s1">": defined </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">group</span><span class="p">)</span><span class="si">}</span><span class="s1"> times (</span><span class="si">{</span><span class="n">files</span><span class="si">}</span><span class="s1">) — Claude Code loads only one of them'</span>
-</span><span data-line="1096">                <span class="p">)</span>
-</span><span data-line="1097">                <span class="n">suggestions</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
-</span><span data-line="1098">                    <span class="sa">f</span><span class="s1">'Rename or remove the duplicate agent definitions of "</span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s1">" — only one is loaded'</span>
-</span><span data-line="1099">                <span class="p">)</span>
-</span><span data-line="1100">    <span class="k">else</span><span class="p">:</span>
-</span><span data-line="1101">        <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"No agents defined"</span><span class="p">)</span>
-</span><span data-line="1102">    <span class="n">rendered</span> <span class="o">=</span> <span class="n">_rendered</span><span class="p">(</span><span class="n">sr</span><span class="p">,</span> <span class="p">[</span><span class="n">a</span><span class="o">.</span><span class="n">path</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">sr</span><span class="o">.</span><span class="n">agents</span><span class="p">])</span>
-</span><span data-line="1103">    <span class="k">if</span> <span class="n">rendered</span><span class="p">:</span>
-</span><span data-line="1104">        <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
-</span><span data-line="1105">            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">rendered</span><span class="si">}</span><span class="s2"> agent(s) rendered from team/overlays/ (generated, not hand-written)"</span>
-</span><span data-line="1106">        <span class="p">)</span>
-</span><span data-line="1107">
-</span><span data-line="1108">    <span class="c1"># Skills reused as subagents (ADR 0009): report the twins, no points either way.</span>
-</span><span data-line="1109">    <span class="n">twins</span> <span class="o">=</span> <span class="n">twin_summary</span><span class="p">(</span><span class="n">sr</span><span class="p">)</span>
-</span><span data-line="1110">    <span class="k">if</span> <span class="n">twins</span><span class="p">:</span>
-</span><span data-line="1111">        <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
-</span><span data-line="1112">            <span class="s2">"Skill/subagent twins: "</span>
-</span><span data-line="1113">            <span class="o">+</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">state</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">state</span><span class="p">,</span> <span class="n">n</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">twins</span><span class="o">.</span><span class="n">items</span><span class="p">()))</span>
-</span><span data-line="1114">        <span class="p">)</span>
-</span><span data-line="1115">        <span class="k">if</span> <span class="nb">any</span><span class="p">(</span><span class="n">twins</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">k</span><span class="p">)</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"missing"</span><span class="p">,</span> <span class="s2">"stale"</span><span class="p">,</span> <span class="s2">"invalid"</span><span class="p">,</span> <span class="s2">"duplicate"</span><span class="p">)):</span>
-</span><span data-line="1116">            <span class="n">suggestions</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
-</span><span data-line="1117">                <span class="s2">"Fix or regenerate the subagent twins declared by skills — "</span>
-</span><span data-line="1118">                <span class="s2">"`opsward maintain` lists them under [subagent_twin]"</span>
-</span><span data-line="1119">            <span class="p">)</span>
-</span><span data-line="1120">
-</span><span data-line="1121">    <span class="c1"># Hooks (30) — score validity, not mere presence (issue #6).</span>
-</span><span data-line="1122">    <span class="k">if</span> <span class="n">sr</span><span class="o">.</span><span class="n">hooks_config</span><span class="p">:</span>
-</span><span data-line="1123">        <span class="n">violations</span> <span class="o">=</span> <span class="n">_validate_hooks_config</span><span class="p">(</span><span class="n">sr</span><span class="o">.</span><span class="n">hooks_config</span><span class="p">)</span>
-</span><span data-line="1124">        <span class="k">if</span> <span class="ow">not</span> <span class="n">violations</span><span class="p">:</span>
-</span><span data-line="1125">            <span class="n">total</span> <span class="o">+=</span> <span class="n">_SETUP_HOOKS_MAX</span>
-</span><span data-line="1126">        <span class="k">else</span><span class="p">:</span>
-</span><span data-line="1127">            <span class="n">total</span> <span class="o">+=</span> <span class="n">_SETUP_HOOKS_MAX</span> <span class="o">//</span> <span class="mi">3</span>  <span class="c1"># partial: configured but won't fire</span>
-</span><span data-line="1128">            <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Hooks config invalid: </span><span class="si">{</span><span class="n">violations</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-</span><span data-line="1129">            <span class="n">suggestions</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
-</span><span data-line="1130">                <span class="s2">"Fix the hooks config in .claude/hooks.json — "</span>
-</span><span data-line="1131">                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">violations</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s2"> (an invalid hook silently never fires)"</span>
+</span><span data-line="1051">
+</span><span data-line="1052">
+</span><span data-line="1053"><span class="k">def</span><span class="w"> </span><span class="nf">_validate_hooks_config</span><span class="p">(</span><span class="n">cfg</span><span class="p">:</span> <span class="nb">object</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+</span><span data-line="1054">    <span class="n">violations</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span data-line="1055">    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">cfg</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+</span><span data-line="1056">        <span class="k">return</span> <span class="p">[</span><span class="s2">"hooks config is not a JSON object"</span><span class="p">]</span>
+</span><span data-line="1057">    <span class="n">hooks</span> <span class="o">=</span> <span class="n">cfg</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"hooks"</span><span class="p">)</span>
+</span><span data-line="1058">    <span class="k">if</span> <span class="n">hooks</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="1059">        <span class="k">return</span> <span class="p">[</span><span class="s2">"no top-level `hooks` key"</span><span class="p">]</span>
+</span><span data-line="1060">    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">hooks</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+</span><span data-line="1061">        <span class="k">return</span> <span class="p">[</span><span class="s2">"`hooks` is not an object of event -&gt; entries"</span><span class="p">]</span>
+</span><span data-line="1062">    <span class="k">if</span> <span class="ow">not</span> <span class="n">hooks</span><span class="p">:</span>
+</span><span data-line="1063">        <span class="k">return</span> <span class="p">[</span><span class="s2">"`hooks` is empty"</span><span class="p">]</span>
+</span><span data-line="1064">
+</span><span data-line="1065">    <span class="k">for</span> <span class="n">event</span><span class="p">,</span> <span class="n">entries</span> <span class="ow">in</span> <span class="n">hooks</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+</span><span data-line="1066">        <span class="k">if</span> <span class="n">event</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">_KNOWN_HOOK_EVENTS</span><span class="p">:</span>
+</span><span data-line="1067">            <span class="n">violations</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"unknown hook event </span><span class="si">{</span><span class="n">event</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
+</span><span data-line="1068">        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">entries</span><span class="p">,</span> <span class="nb">list</span><span class="p">):</span>
+</span><span data-line="1069">            <span class="n">violations</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"event </span><span class="si">{</span><span class="n">event</span><span class="si">!r}</span><span class="s2">: entries must be a list"</span><span class="p">)</span>
+</span><span data-line="1070">            <span class="k">continue</span>
+</span><span data-line="1071">        <span class="k">for</span> <span class="n">entry</span> <span class="ow">in</span> <span class="n">entries</span><span class="p">:</span>
+</span><span data-line="1072">            <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+</span><span data-line="1073">                <span class="n">violations</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"event </span><span class="si">{</span><span class="n">event</span><span class="si">!r}</span><span class="s2">: entry is not an object"</span><span class="p">)</span>
+</span><span data-line="1074">                <span class="k">continue</span>
+</span><span data-line="1075">            <span class="n">matcher</span> <span class="o">=</span> <span class="n">entry</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"matcher"</span><span class="p">)</span>
+</span><span data-line="1076">            <span class="k">if</span> <span class="n">matcher</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">matcher</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+</span><span data-line="1077">                <span class="n">violations</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+</span><span data-line="1078">                    <span class="sa">f</span><span class="s2">"event </span><span class="si">{</span><span class="n">event</span><span class="si">!r}</span><span class="s2">: `matcher` must be a string regex, "</span>
+</span><span data-line="1079">                    <span class="sa">f</span><span class="s2">"not </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">matcher</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2"> (Claude Code ignores a dict matcher)"</span>
+</span><span data-line="1080">                <span class="p">)</span>
+</span><span data-line="1081">            <span class="n">hook_list</span> <span class="o">=</span> <span class="n">entry</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"hooks"</span><span class="p">)</span>
+</span><span data-line="1082">            <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">hook_list</span><span class="p">,</span> <span class="nb">list</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">hook_list</span><span class="p">:</span>
+</span><span data-line="1083">                <span class="n">violations</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+</span><span data-line="1084">                    <span class="sa">f</span><span class="s2">"event </span><span class="si">{</span><span class="n">event</span><span class="si">!r}</span><span class="s2">: entry has no non-empty `hooks` list"</span>
+</span><span data-line="1085">                <span class="p">)</span>
+</span><span data-line="1086">                <span class="k">continue</span>
+</span><span data-line="1087">            <span class="k">for</span> <span class="n">h</span> <span class="ow">in</span> <span class="n">hook_list</span><span class="p">:</span>
+</span><span data-line="1088">                <span class="n">problem</span> <span class="o">=</span> <span class="n">_hook_handler_problem</span><span class="p">(</span><span class="n">h</span><span class="p">)</span>
+</span><span data-line="1089">                <span class="k">if</span> <span class="n">problem</span><span class="p">:</span>
+</span><span data-line="1090">                    <span class="n">violations</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"event </span><span class="si">{</span><span class="n">event</span><span class="si">!r}</span><span class="s2">: </span><span class="si">{</span><span class="n">problem</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span data-line="1091">    <span class="k">return</span> <span class="n">violations</span>
+</span><span data-line="1092">
+</span><span data-line="1093">
+</span><span data-line="1094"><span class="k">def</span><span class="w"> </span><span class="nf">_hook_handler_problem</span><span class="p">(</span><span class="n">handler</span><span class="p">:</span> <span class="nb">object</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span data-line="1095"><span class="w">    </span><span class="sd">"""Why Claude Code cannot run this hook handler, or ``""`` when it can.</span>
+</span><span data-line="1096">
+</span><span data-line="1097"><span class="sd">    &gt;&gt;&gt; _hook_handler_problem({"type": "prompt", "prompt": "Is it done?"})</span>
+</span><span data-line="1098"><span class="sd">    ''</span>
+</span><span data-line="1099"><span class="sd">    &gt;&gt;&gt; _hook_handler_problem({"type": "http"})</span>
+</span><span data-line="1100"><span class="sd">    'a hook of `type: http` needs a `url`'</span>
+</span><span data-line="1101"><span class="sd">    """</span>
+</span><span data-line="1102">    <span class="n">kind</span> <span class="o">=</span> <span class="n">handler</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"type"</span><span class="p">)</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">handler</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="k">else</span> <span class="kc">None</span>
+</span><span data-line="1103">    <span class="k">if</span> <span class="n">kind</span> <span class="o">==</span> <span class="s2">"command"</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">handler</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"command"</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">kind</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+</span><span data-line="1104">        <span class="k">return</span> <span class="s2">"each hook needs `type: command` and a `command`"</span>
+</span><span data-line="1105">    <span class="k">if</span> <span class="n">kind</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">_HOOK_HANDLER_FIELDS</span><span class="p">:</span>
+</span><span data-line="1106">        <span class="k">return</span> <span class="sa">f</span><span class="s2">"unknown hook type </span><span class="si">{</span><span class="n">kind</span><span class="si">!r}</span><span class="s2">"</span>
+</span><span data-line="1107">    <span class="n">missing</span> <span class="o">=</span> <span class="p">[</span><span class="sa">f</span><span class="s2">"`</span><span class="si">{</span><span class="n">f</span><span class="si">}</span><span class="s2">`"</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">_HOOK_HANDLER_FIELDS</span><span class="p">[</span><span class="n">kind</span><span class="p">]</span> <span class="k">if</span> <span class="ow">not</span> <span class="n">handler</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">f</span><span class="p">)]</span>
+</span><span data-line="1108">    <span class="k">if</span> <span class="n">missing</span><span class="p">:</span>
+</span><span data-line="1109">        <span class="k">return</span> <span class="sa">f</span><span class="s2">"a hook of `type: </span><span class="si">{</span><span class="n">kind</span><span class="si">}</span><span class="s2">` needs a </span><span class="si">{</span><span class="s1">' and a '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">missing</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
+</span><span data-line="1110">    <span class="k">return</span> <span class="s2">""</span>
+</span><span data-line="1111">
+</span><span data-line="1112">
+</span><span data-line="1113"><span class="k">def</span><span class="w"> </span><span class="nf">_hooks_file_name</span><span class="p">(</span><span class="n">sr</span><span class="p">:</span> <span class="n">ScanResult</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span data-line="1114"><span class="w">    </span><span class="sd">"""The file under ``.claude/`` the scanned hooks came from."""</span>
+</span><span data-line="1115">    <span class="k">return</span> <span class="n">sr</span><span class="o">.</span><span class="n">hooks_path</span><span class="o">.</span><span class="n">name</span> <span class="k">if</span> <span class="n">sr</span><span class="o">.</span><span class="n">hooks_path</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="s2">"hooks.json"</span>
+</span><span data-line="1116">
+</span><span data-line="1117">
+</span><span data-line="1118"><span class="k">def</span><span class="w"> </span><span class="nf">_score_setup</span><span class="p">(</span><span class="n">sr</span><span class="p">:</span> <span class="n">ScanResult</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">suggestions</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">ComponentScore</span><span class="p">:</span>
+</span><span data-line="1119">    <span class="n">notes</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span data-line="1120">    <span class="n">total</span> <span class="o">=</span> <span class="mi">0</span>
+</span><span data-line="1121">
+</span><span data-line="1122">    <span class="c1"># Rules (up to 35) — credit substantive rules, not bare stubs.</span>
+</span><span data-line="1123">    <span class="k">if</span> <span class="n">sr</span><span class="o">.</span><span class="n">rules</span><span class="p">:</span>
+</span><span data-line="1124">        <span class="n">substantive</span> <span class="o">=</span> <span class="p">[</span><span class="n">r</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">sr</span><span class="o">.</span><span class="n">rules</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">content</span><span class="o">.</span><span class="n">strip</span><span class="p">())</span> <span class="o">&gt;=</span> <span class="n">_RULE_MIN_CHARS</span><span class="p">]</span>
+</span><span data-line="1125">        <span class="n">stubs</span> <span class="o">=</span> <span class="p">[</span><span class="n">r</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">sr</span><span class="o">.</span><span class="n">rules</span> <span class="k">if</span> <span class="n">r</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">substantive</span><span class="p">]</span>
+</span><span data-line="1126">        <span class="n">total</span> <span class="o">+=</span> <span class="nb">min</span><span class="p">(</span><span class="n">_SETUP_RULES_MAX</span><span class="p">,</span> <span class="n">_SETUP_PER_ARTIFACT</span> <span class="o">*</span> <span class="nb">len</span><span class="p">(</span><span class="n">substantive</span><span class="p">))</span>
+</span><span data-line="1127">        <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">stubs</span><span class="p">:</span>
+</span><span data-line="1128">            <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s1">'Rule "</span><span class="si">{</span><span class="n">r</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s1">": looks like a stub — add a real invariant'</span><span class="p">)</span>
+</span><span data-line="1129">        <span class="k">if</span> <span class="n">stubs</span><span class="p">:</span>
+</span><span data-line="1130">            <span class="n">suggestions</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+</span><span data-line="1131">                <span class="s2">"Flesh out stub rule(s) in .claude/rules/ — a heading alone is not an invariant"</span>
 </span><span data-line="1132">            <span class="p">)</span>
 </span><span data-line="1133">    <span class="k">else</span><span class="p">:</span>
-</span><span data-line="1134">        <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"No hooks configured"</span><span class="p">)</span>
-</span><span data-line="1135">        <span class="n">suggestions</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
-</span><span data-line="1136">            <span class="s2">"Add hooks in .claude/hooks.json — run `opsward generate --hooks` "</span>
-</span><span data-line="1137">            <span class="s2">"for starter templates (auto-format on PostToolUse, session context on SessionStart)"</span>
-</span><span data-line="1138">        <span class="p">)</span>
-</span><span data-line="1139">
-</span><span data-line="1140">    <span class="k">return</span> <span class="n">ComponentScore</span><span class="p">(</span>
-</span><span data-line="1141">        <span class="n">name</span><span class="o">=</span><span class="s2">"Setup (rules/agents/hooks)"</span><span class="p">,</span> <span class="n">score</span><span class="o">=</span><span class="nb">min</span><span class="p">(</span><span class="n">total</span><span class="p">,</span> <span class="mi">100</span><span class="p">),</span> <span class="n">notes</span><span class="o">=</span><span class="n">notes</span>
-</span><span data-line="1142">    <span class="p">)</span>
-</span><span data-line="1143">
-</span><span data-line="1144">
-</span><span data-line="1145"><span class="c1"># ---------------------------------------------------------------------------</span>
-</span><span data-line="1146"><span class="c1"># Publication layout (0-100), publication projects only (opsward#114)</span>
-</span><span data-line="1147"><span class="c1"># ---------------------------------------------------------------------------</span>
-</span><span data-line="1148">
-</span><span data-line="1149">
-</span><span data-line="1150"><span class="k">def</span><span class="w"> </span><span class="nf">_score_publication</span><span class="p">(</span>
-</span><span data-line="1151">    <span class="n">pub</span><span class="p">:</span> <span class="n">PublicationInfo</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">suggestions</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span>
-</span><span data-line="1152"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ComponentScore</span><span class="p">:</span>
-</span><span data-line="1153"><span class="w">    </span><span class="sd">"""Score a publication project's layout: map, rendered files, coverage, verifier.</span>
-</span><span data-line="1154">
-</span><span data-line="1155"><span class="sd">    When the publication tool's own checks ran (``pub.checker_findings``), they decide</span>
-</span><span data-line="1156"><span class="sd">    staleness, hand edits and unlisted folders; otherwise the scanned files do.</span>
-</span><span data-line="1157">
-</span><span data-line="1158"><span class="sd">    &gt;&gt;&gt; s = _score_publication(PublicationInfo(), suggestions=[])</span>
-</span><span data-line="1159"><span class="sd">    &gt;&gt;&gt; s.name, s.score</span>
-</span><span data-line="1160"><span class="sd">    ('Publication', 25)</span>
-</span><span data-line="1161"><span class="sd">    """</span>
-</span><span data-line="1162">    <span class="n">notes</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
-</span><span data-line="1163">    <span class="n">total</span> <span class="o">=</span> <span class="mi">0</span>
-</span><span data-line="1164">    <span class="n">found</span> <span class="o">=</span> <span class="n">pub</span><span class="o">.</span><span class="n">checker_findings</span>
-</span><span data-line="1165">    <span class="n">rules_hit</span> <span class="o">=</span> <span class="p">{</span><span class="n">f</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"rule"</span><span class="p">)</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">found</span> <span class="ow">or</span> <span class="p">()}</span>
-</span><span data-line="1166">    <span class="c1"># A check that failed decides nothing: its part falls back to the scanned files.</span>
-</span><span data-line="1167">    <span class="n">failed</span> <span class="o">=</span> <span class="p">{</span><span class="n">f</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"check"</span><span class="p">)</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">found</span> <span class="ow">or</span> <span class="p">()</span> <span class="k">if</span> <span class="n">f</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"rule"</span><span class="p">)</span> <span class="o">==</span> <span class="n">CHECK_FAILED</span><span class="p">}</span>
-</span><span data-line="1168">    <span class="n">map_checked</span> <span class="o">=</span> <span class="n">found</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="s2">"map"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">failed</span>
-</span><span data-line="1169">
-</span><span data-line="1170">    <span class="c1"># 1. The generated map region of AGENTS.md: there, and current.</span>
-</span><span data-line="1171">    <span class="k">if</span> <span class="ow">not</span> <span class="n">pub</span><span class="o">.</span><span class="n">has_map_markers</span><span class="p">:</span>
-</span><span data-line="1172">        <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"AGENTS.md has no generated map region"</span><span class="p">)</span>
-</span><span data-line="1173">        <span class="n">suggestions</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
-</span><span data-line="1174">            <span class="s2">"Render the map into AGENTS.md: `quiresmith map` (map.yaml is its source)"</span>
-</span><span data-line="1175">        <span class="p">)</span>
-</span><span data-line="1176">    <span class="k">elif</span> <span class="s2">"map-stale"</span> <span class="ow">in</span> <span class="n">rules_hit</span><span class="p">:</span>
-</span><span data-line="1177">        <span class="n">total</span> <span class="o">+=</span> <span class="n">_PUB_MAP_STALE</span>
-</span><span data-line="1178">        <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"The map region of AGENTS.md is stale"</span><span class="p">)</span>
-</span><span data-line="1179">        <span class="n">suggestions</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"Regenerate the map region of AGENTS.md: `quiresmith map`"</span><span class="p">)</span>
-</span><span data-line="1180">    <span class="k">else</span><span class="p">:</span>
-</span><span data-line="1181">        <span class="n">total</span> <span class="o">+=</span> <span class="n">_PUB_MAP_MAX</span>
-</span><span data-line="1182">        <span class="k">if</span> <span class="ow">not</span> <span class="n">map_checked</span><span class="p">:</span>
-</span><span data-line="1183">            <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
-</span><span data-line="1184">                <span class="s2">"Map region present; currency not verified (quiresmith's `map --check` did not run)"</span>
-</span><span data-line="1185">            <span class="p">)</span>
-</span><span data-line="1186">
-</span><span data-line="1187">    <span class="c1"># 2. Rendered files: generated, not edited by hand. The checker's `hand-edit` also</span>
-</span><span data-line="1188">    <span class="c1"># names files with no stamp where a rendered file belongs ("foreign"): they count</span>
-</span><span data-line="1189">    <span class="c1"># against the share as well, and are named apart.</span>
-</span><span data-line="1190">    <span class="n">reported</span> <span class="o">=</span> <span class="p">{</span>
-</span><span data-line="1191">        <span class="n">f</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"file"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">found</span> <span class="ow">or</span> <span class="p">()</span> <span class="k">if</span> <span class="n">f</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"rule"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"hand-edit"</span>
-</span><span data-line="1192">    <span class="p">}</span> <span class="o">-</span> <span class="p">{</span><span class="s2">""</span><span class="p">}</span>
-</span><span data-line="1193">    <span class="n">edited</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span>
-</span><span data-line="1194">        <span class="p">{</span><span class="n">p</span> <span class="k">for</span> <span class="n">p</span><span class="p">,</span> <span class="n">status</span> <span class="ow">in</span> <span class="n">pub</span><span class="o">.</span><span class="n">generated</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">status</span> <span class="o">==</span> <span class="s2">"hand-edited"</span><span class="p">}</span>
-</span><span data-line="1195">        <span class="o">|</span> <span class="p">(</span><span class="n">reported</span> <span class="o">&amp;</span> <span class="nb">set</span><span class="p">(</span><span class="n">pub</span><span class="o">.</span><span class="n">generated</span><span class="p">))</span>
-</span><span data-line="1196">    <span class="p">)</span>
-</span><span data-line="1197">    <span class="n">foreign</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">reported</span> <span class="o">-</span> <span class="nb">set</span><span class="p">(</span><span class="n">pub</span><span class="o">.</span><span class="n">generated</span><span class="p">))</span>
-</span><span data-line="1198">    <span class="n">expected</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">pub</span><span class="o">.</span><span class="n">generated</span><span class="p">)</span> <span class="o">+</span> <span class="nb">len</span><span class="p">(</span><span class="n">foreign</span><span class="p">)</span>
-</span><span data-line="1199">    <span class="k">if</span> <span class="ow">not</span> <span class="n">expected</span><span class="p">:</span>
-</span><span data-line="1200">        <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"No rendered agent or skill files"</span><span class="p">)</span>
-</span><span data-line="1201">        <span class="n">suggestions</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
-</span><span data-line="1202">            <span class="s2">"Render the team's agents and skills: `quiresmith team render`"</span>
-</span><span data-line="1203">        <span class="p">)</span>
-</span><span data-line="1204">    <span class="k">else</span><span class="p">:</span>
-</span><span data-line="1205">        <span class="n">ok</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">pub</span><span class="o">.</span><span class="n">generated</span><span class="p">)</span> <span class="o">-</span> <span class="nb">len</span><span class="p">(</span><span class="n">edited</span><span class="p">)</span>
-</span><span data-line="1206">        <span class="n">total</span> <span class="o">+=</span> <span class="nb">round</span><span class="p">(</span><span class="n">_PUB_RENDERED_MAX</span> <span class="o">*</span> <span class="n">ok</span> <span class="o">/</span> <span class="n">expected</span><span class="p">)</span>
-</span><span data-line="1207">        <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
-</span><span data-line="1208">            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">pub</span><span class="o">.</span><span class="n">generated</span><span class="p">)</span><span class="si">}</span><span class="s2"> rendered file(s), generated not hand-written"</span>
-</span><span data-line="1209">        <span class="p">)</span>
-</span><span data-line="1210">        <span class="k">if</span> <span class="n">edited</span><span class="p">:</span>
-</span><span data-line="1211">            <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Edited by hand: </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">edited</span><span class="p">[:</span><span class="mi">5</span><span class="p">])</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-</span><span data-line="1212">        <span class="k">if</span> <span class="n">foreign</span><span class="p">:</span>
-</span><span data-line="1213">            <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
-</span><span data-line="1214">                <span class="sa">f</span><span class="s2">"Hand-written where a rendered file belongs: </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">foreign</span><span class="p">[:</span><span class="mi">5</span><span class="p">])</span><span class="si">}</span><span class="s2">"</span>
-</span><span data-line="1215">            <span class="p">)</span>
-</span><span data-line="1216">        <span class="k">if</span> <span class="n">edited</span> <span class="ow">or</span> <span class="n">foreign</span><span class="p">:</span>
-</span><span data-line="1217">            <span class="n">suggestions</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
-</span><span data-line="1218">                <span class="s2">"Move hand edits of rendered files into team/overlays/, then "</span>
-</span><span data-line="1219">                <span class="s2">"`quiresmith team render`"</span>
-</span><span data-line="1220">            <span class="p">)</span>
-</span><span data-line="1221">
-</span><span data-line="1222">    <span class="c1"># 3. Map coverage: every top-level folder listed, every named rule file present.</span>
-</span><span data-line="1223">    <span class="n">listed</span> <span class="o">=</span> <span class="p">{</span><span class="n">a</span><span class="o">.</span><span class="n">rstrip</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">pub</span><span class="o">.</span><span class="n">areas</span><span class="p">}</span>
-</span><span data-line="1224">    <span class="k">if</span> <span class="n">map_checked</span><span class="p">:</span>
-</span><span data-line="1225">        <span class="n">unlisted</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span>
-</span><span data-line="1226">            <span class="n">f</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"message"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">found</span> <span class="k">if</span> <span class="n">f</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"rule"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"map-unlisted"</span>
-</span><span data-line="1227">        <span class="p">)</span>
-</span><span data-line="1228">        <span class="n">n_unlisted</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">unlisted</span><span class="p">)</span>
-</span><span data-line="1229">    <span class="k">else</span><span class="p">:</span>
-</span><span data-line="1230">        <span class="n">unlisted</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">d</span> <span class="k">for</span> <span class="n">d</span> <span class="ow">in</span> <span class="n">pub</span><span class="o">.</span><span class="n">top_level_dirs</span> <span class="k">if</span> <span class="n">d</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">listed</span><span class="p">)</span>
-</span><span data-line="1231">        <span class="n">n_unlisted</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">unlisted</span><span class="p">)</span>
-</span><span data-line="1232">    <span class="n">n_dirs</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">pub</span><span class="o">.</span><span class="n">top_level_dirs</span><span class="p">),</span> <span class="mi">1</span><span class="p">)</span>
-</span><span data-line="1233">    <span class="n">total</span> <span class="o">+=</span> <span class="nb">round</span><span class="p">(</span><span class="n">_PUB_LISTED_MAX</span> <span class="o">*</span> <span class="nb">max</span><span class="p">(</span><span class="n">n_dirs</span> <span class="o">-</span> <span class="n">n_unlisted</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span> <span class="o">/</span> <span class="n">n_dirs</span><span class="p">)</span>
-</span><span data-line="1234">    <span class="k">if</span> <span class="n">n_unlisted</span><span class="p">:</span>
-</span><span data-line="1235">        <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">n_unlisted</span><span class="si">}</span><span class="s2"> top-level folder(s) not in map.yaml"</span><span class="p">)</span>
-</span><span data-line="1236">        <span class="n">suggestions</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"List every top-level folder in map.yaml"</span><span class="p">)</span>
-</span><span data-line="1237">    <span class="n">named</span> <span class="o">=</span> <span class="p">{</span><span class="n">r</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">pub</span><span class="o">.</span><span class="n">areas</span><span class="o">.</span><span class="n">values</span><span class="p">()</span> <span class="k">if</span> <span class="n">r</span><span class="p">}</span>
-</span><span data-line="1238">    <span class="k">if</span> <span class="n">named</span><span class="p">:</span>
-</span><span data-line="1239">        <span class="n">total</span> <span class="o">+=</span> <span class="nb">round</span><span class="p">(</span>
-</span><span data-line="1240">            <span class="n">_PUB_RULES_MAX</span> <span class="o">*</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">named</span><span class="p">)</span> <span class="o">-</span> <span class="nb">len</span><span class="p">(</span><span class="n">pub</span><span class="o">.</span><span class="n">missing_rules</span><span class="p">))</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">named</span><span class="p">)</span>
-</span><span data-line="1241">        <span class="p">)</span>
-</span><span data-line="1242">        <span class="k">if</span> <span class="n">pub</span><span class="o">.</span><span class="n">missing_rules</span><span class="p">:</span>
-</span><span data-line="1243">            <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
-</span><span data-line="1244">                <span class="sa">f</span><span class="s2">"Rule files named in map.yaml but missing: </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">pub</span><span class="o">.</span><span class="n">missing_rules</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
-</span><span data-line="1245">            <span class="p">)</span>
-</span><span data-line="1246">            <span class="n">suggestions</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
-</span><span data-line="1247">                <span class="s2">"Create the rule files map.yaml names, or drop the names"</span>
-</span><span data-line="1248">            <span class="p">)</span>
-</span><span data-line="1249">    <span class="k">else</span><span class="p">:</span>
-</span><span data-line="1250">        <span class="n">total</span> <span class="o">+=</span> <span class="n">_PUB_RULES_MAX</span>  <span class="c1"># none named, none owed</span>
-</span><span data-line="1251">
-</span><span data-line="1252">    <span class="c1"># 4. The verifier and its write guard.</span>
-</span><span data-line="1253">    <span class="k">if</span> <span class="n">pub</span><span class="o">.</span><span class="n">verifier</span><span class="p">:</span>
-</span><span data-line="1254">        <span class="n">total</span> <span class="o">+=</span> <span class="n">_PUB_VERIFIER_MAX</span>
-</span><span data-line="1255">        <span class="k">if</span> <span class="n">pub</span><span class="o">.</span><span class="n">verifier_guarded</span><span class="p">:</span>
-</span><span data-line="1256">            <span class="n">total</span> <span class="o">+=</span> <span class="n">_PUB_GUARD_MAX</span>
-</span><span data-line="1257">        <span class="k">else</span><span class="p">:</span>
-</span><span data-line="1258">            <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">pub</span><span class="o">.</span><span class="n">verifier</span><span class="si">}</span><span class="s2"> has no PreToolUse write guard"</span><span class="p">)</span>
-</span><span data-line="1259">            <span class="n">suggestions</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
-</span><span data-line="1260">                <span class="s2">"Guard the verifier's writes to claims/ with a PreToolUse hook"</span>
-</span><span data-line="1261">            <span class="p">)</span>
+</span><span data-line="1134">        <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"No rules defined"</span><span class="p">)</span>
+</span><span data-line="1135">
+</span><span data-line="1136">    <span class="c1"># Agents (up to 35) — credit each *name* once, when it carries a description.</span>
+</span><span data-line="1137">    <span class="k">if</span> <span class="n">sr</span><span class="o">.</span><span class="n">agents</span><span class="p">:</span>
+</span><span data-line="1138">        <span class="n">by_name</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">list</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+</span><span data-line="1139">        <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">sr</span><span class="o">.</span><span class="n">agents</span><span class="p">:</span>
+</span><span data-line="1140">            <span class="n">by_name</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">a</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="p">[])</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">a</span><span class="p">)</span>
+</span><span data-line="1141">        <span class="n">described</span> <span class="o">=</span> <span class="p">[</span>
+</span><span data-line="1142">            <span class="n">n</span>
+</span><span data-line="1143">            <span class="k">for</span> <span class="n">n</span><span class="p">,</span> <span class="n">group</span> <span class="ow">in</span> <span class="n">by_name</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+</span><span data-line="1144">            <span class="k">if</span> <span class="nb">any</span><span class="p">(</span><span class="n">a</span><span class="o">.</span><span class="n">description</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">group</span><span class="p">)</span>
+</span><span data-line="1145">        <span class="p">]</span>
+</span><span data-line="1146">        <span class="n">total</span> <span class="o">+=</span> <span class="nb">min</span><span class="p">(</span><span class="n">_SETUP_AGENTS_MAX</span><span class="p">,</span> <span class="n">_SETUP_PER_ARTIFACT</span> <span class="o">*</span> <span class="nb">len</span><span class="p">(</span><span class="n">described</span><span class="p">))</span>
+</span><span data-line="1147">        <span class="k">for</span> <span class="n">n</span><span class="p">,</span> <span class="n">group</span> <span class="ow">in</span> <span class="n">by_name</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+</span><span data-line="1148">            <span class="k">if</span> <span class="ow">not</span> <span class="nb">any</span><span class="p">(</span><span class="n">a</span><span class="o">.</span><span class="n">description</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">group</span><span class="p">):</span>
+</span><span data-line="1149">                <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s1">'Agent "</span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s1">": no description'</span><span class="p">)</span>
+</span><span data-line="1150">            <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">group</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">:</span>
+</span><span data-line="1151">                <span class="n">files</span> <span class="o">=</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">_rel_to</span><span class="p">(</span><span class="n">a</span><span class="o">.</span><span class="n">path</span><span class="p">,</span> <span class="n">sr</span><span class="o">.</span><span class="n">project_root</span><span class="p">)</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">group</span><span class="p">)</span>
+</span><span data-line="1152">                <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+</span><span data-line="1153">                    <span class="sa">f</span><span class="s1">'Agent "</span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s1">": defined </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">group</span><span class="p">)</span><span class="si">}</span><span class="s1"> times (</span><span class="si">{</span><span class="n">files</span><span class="si">}</span><span class="s1">) — Claude Code loads only one of them'</span>
+</span><span data-line="1154">                <span class="p">)</span>
+</span><span data-line="1155">                <span class="n">suggestions</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+</span><span data-line="1156">                    <span class="sa">f</span><span class="s1">'Rename or remove the duplicate agent definitions of "</span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s1">" — only one is loaded'</span>
+</span><span data-line="1157">                <span class="p">)</span>
+</span><span data-line="1158">    <span class="k">else</span><span class="p">:</span>
+</span><span data-line="1159">        <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"No agents defined"</span><span class="p">)</span>
+</span><span data-line="1160">    <span class="n">rendered</span> <span class="o">=</span> <span class="n">_rendered</span><span class="p">(</span><span class="n">sr</span><span class="p">,</span> <span class="p">[</span><span class="n">a</span><span class="o">.</span><span class="n">path</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">sr</span><span class="o">.</span><span class="n">agents</span><span class="p">])</span>
+</span><span data-line="1161">    <span class="k">if</span> <span class="n">rendered</span><span class="p">:</span>
+</span><span data-line="1162">        <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+</span><span data-line="1163">            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">rendered</span><span class="si">}</span><span class="s2"> agent(s) rendered from team/overlays/ (generated, not hand-written)"</span>
+</span><span data-line="1164">        <span class="p">)</span>
+</span><span data-line="1165">
+</span><span data-line="1166">    <span class="c1"># Skills reused as subagents (ADR 0009): report the twins, no points either way.</span>
+</span><span data-line="1167">    <span class="n">twins</span> <span class="o">=</span> <span class="n">twin_summary</span><span class="p">(</span><span class="n">sr</span><span class="p">)</span>
+</span><span data-line="1168">    <span class="k">if</span> <span class="n">twins</span><span class="p">:</span>
+</span><span data-line="1169">        <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+</span><span data-line="1170">            <span class="s2">"Skill/subagent twins: "</span>
+</span><span data-line="1171">            <span class="o">+</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">state</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">state</span><span class="p">,</span> <span class="n">n</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">twins</span><span class="o">.</span><span class="n">items</span><span class="p">()))</span>
+</span><span data-line="1172">        <span class="p">)</span>
+</span><span data-line="1173">        <span class="k">if</span> <span class="nb">any</span><span class="p">(</span><span class="n">twins</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">k</span><span class="p">)</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"missing"</span><span class="p">,</span> <span class="s2">"stale"</span><span class="p">,</span> <span class="s2">"invalid"</span><span class="p">,</span> <span class="s2">"duplicate"</span><span class="p">)):</span>
+</span><span data-line="1174">            <span class="n">suggestions</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+</span><span data-line="1175">                <span class="s2">"Fix or regenerate the subagent twins declared by skills — "</span>
+</span><span data-line="1176">                <span class="s2">"`opsward maintain` lists them under [subagent_twin]"</span>
+</span><span data-line="1177">            <span class="p">)</span>
+</span><span data-line="1178">
+</span><span data-line="1179">    <span class="c1"># Hooks (30) — score validity, not mere presence (issue #6).</span>
+</span><span data-line="1180">    <span class="k">if</span> <span class="n">sr</span><span class="o">.</span><span class="n">hooks_config</span><span class="p">:</span>
+</span><span data-line="1181">        <span class="n">violations</span> <span class="o">=</span> <span class="n">_validate_hooks_config</span><span class="p">(</span><span class="n">sr</span><span class="o">.</span><span class="n">hooks_config</span><span class="p">)</span>
+</span><span data-line="1182">        <span class="k">if</span> <span class="ow">not</span> <span class="n">violations</span><span class="p">:</span>
+</span><span data-line="1183">            <span class="n">total</span> <span class="o">+=</span> <span class="n">_SETUP_HOOKS_MAX</span>
+</span><span data-line="1184">        <span class="k">else</span><span class="p">:</span>
+</span><span data-line="1185">            <span class="n">total</span> <span class="o">+=</span> <span class="n">_SETUP_HOOKS_MAX</span> <span class="o">//</span> <span class="mi">3</span>  <span class="c1"># partial: configured but won't fire</span>
+</span><span data-line="1186">            <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Hooks config invalid: </span><span class="si">{</span><span class="n">violations</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span data-line="1187">            <span class="n">suggestions</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+</span><span data-line="1188">                <span class="sa">f</span><span class="s2">"Fix the hooks config in .claude/</span><span class="si">{</span><span class="n">_hooks_file_name</span><span class="p">(</span><span class="n">sr</span><span class="p">)</span><span class="si">}</span><span class="s2"> — "</span>
+</span><span data-line="1189">                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">violations</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s2"> (an invalid hook silently never fires)"</span>
+</span><span data-line="1190">            <span class="p">)</span>
+</span><span data-line="1191">    <span class="k">else</span><span class="p">:</span>
+</span><span data-line="1192">        <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"No hooks configured"</span><span class="p">)</span>
+</span><span data-line="1193">        <span class="n">suggestions</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+</span><span data-line="1194">            <span class="s2">"Add hooks in .claude/hooks.json — run `opsward generate --hooks` "</span>
+</span><span data-line="1195">            <span class="s2">"for starter templates (auto-format on PostToolUse, session context on SessionStart)"</span>
+</span><span data-line="1196">        <span class="p">)</span>
+</span><span data-line="1197">
+</span><span data-line="1198">    <span class="k">return</span> <span class="n">ComponentScore</span><span class="p">(</span>
+</span><span data-line="1199">        <span class="n">name</span><span class="o">=</span><span class="s2">"Setup (rules/agents/hooks)"</span><span class="p">,</span> <span class="n">score</span><span class="o">=</span><span class="nb">min</span><span class="p">(</span><span class="n">total</span><span class="p">,</span> <span class="mi">100</span><span class="p">),</span> <span class="n">notes</span><span class="o">=</span><span class="n">notes</span>
+</span><span data-line="1200">    <span class="p">)</span>
+</span><span data-line="1201">
+</span><span data-line="1202">
+</span><span data-line="1203"><span class="c1"># ---------------------------------------------------------------------------</span>
+</span><span data-line="1204"><span class="c1"># Publication layout (0-100), publication projects only (opsward#114)</span>
+</span><span data-line="1205"><span class="c1"># ---------------------------------------------------------------------------</span>
+</span><span data-line="1206">
+</span><span data-line="1207">
+</span><span data-line="1208"><span class="k">def</span><span class="w"> </span><span class="nf">_score_publication</span><span class="p">(</span>
+</span><span data-line="1209">    <span class="n">pub</span><span class="p">:</span> <span class="n">PublicationInfo</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">suggestions</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span>
+</span><span data-line="1210"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ComponentScore</span><span class="p">:</span>
+</span><span data-line="1211"><span class="w">    </span><span class="sd">"""Score a publication project's layout: map, rendered files, coverage, verifier.</span>
+</span><span data-line="1212">
+</span><span data-line="1213"><span class="sd">    When the publication tool's own checks ran (``pub.checker_findings``), they decide</span>
+</span><span data-line="1214"><span class="sd">    staleness, hand edits and unlisted folders; otherwise the scanned files do.</span>
+</span><span data-line="1215">
+</span><span data-line="1216"><span class="sd">    &gt;&gt;&gt; s = _score_publication(PublicationInfo(), suggestions=[])</span>
+</span><span data-line="1217"><span class="sd">    &gt;&gt;&gt; s.name, s.score</span>
+</span><span data-line="1218"><span class="sd">    ('Publication', 25)</span>
+</span><span data-line="1219"><span class="sd">    """</span>
+</span><span data-line="1220">    <span class="n">notes</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span data-line="1221">    <span class="n">total</span> <span class="o">=</span> <span class="mi">0</span>
+</span><span data-line="1222">    <span class="n">found</span> <span class="o">=</span> <span class="n">pub</span><span class="o">.</span><span class="n">checker_findings</span>
+</span><span data-line="1223">    <span class="n">rules_hit</span> <span class="o">=</span> <span class="p">{</span><span class="n">f</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"rule"</span><span class="p">)</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">found</span> <span class="ow">or</span> <span class="p">()}</span>
+</span><span data-line="1224">    <span class="c1"># A check that failed decides nothing: its part falls back to the scanned files.</span>
+</span><span data-line="1225">    <span class="n">failed</span> <span class="o">=</span> <span class="p">{</span><span class="n">f</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"check"</span><span class="p">)</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">found</span> <span class="ow">or</span> <span class="p">()</span> <span class="k">if</span> <span class="n">f</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"rule"</span><span class="p">)</span> <span class="o">==</span> <span class="n">CHECK_FAILED</span><span class="p">}</span>
+</span><span data-line="1226">    <span class="n">map_checked</span> <span class="o">=</span> <span class="n">found</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="s2">"map"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">failed</span>
+</span><span data-line="1227">
+</span><span data-line="1228">    <span class="c1"># 1. The generated map region of AGENTS.md: there, and current.</span>
+</span><span data-line="1229">    <span class="k">if</span> <span class="ow">not</span> <span class="n">pub</span><span class="o">.</span><span class="n">has_map_markers</span><span class="p">:</span>
+</span><span data-line="1230">        <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"AGENTS.md has no generated map region"</span><span class="p">)</span>
+</span><span data-line="1231">        <span class="n">suggestions</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+</span><span data-line="1232">            <span class="s2">"Render the map into AGENTS.md: `quiresmith map` (map.yaml is its source)"</span>
+</span><span data-line="1233">        <span class="p">)</span>
+</span><span data-line="1234">    <span class="k">elif</span> <span class="s2">"map-stale"</span> <span class="ow">in</span> <span class="n">rules_hit</span><span class="p">:</span>
+</span><span data-line="1235">        <span class="n">total</span> <span class="o">+=</span> <span class="n">_PUB_MAP_STALE</span>
+</span><span data-line="1236">        <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"The map region of AGENTS.md is stale"</span><span class="p">)</span>
+</span><span data-line="1237">        <span class="n">suggestions</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"Regenerate the map region of AGENTS.md: `quiresmith map`"</span><span class="p">)</span>
+</span><span data-line="1238">    <span class="k">else</span><span class="p">:</span>
+</span><span data-line="1239">        <span class="n">total</span> <span class="o">+=</span> <span class="n">_PUB_MAP_MAX</span>
+</span><span data-line="1240">        <span class="k">if</span> <span class="ow">not</span> <span class="n">map_checked</span><span class="p">:</span>
+</span><span data-line="1241">            <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+</span><span data-line="1242">                <span class="s2">"Map region present; currency not verified (quiresmith's `map --check` did not run)"</span>
+</span><span data-line="1243">            <span class="p">)</span>
+</span><span data-line="1244">
+</span><span data-line="1245">    <span class="c1"># 2. Rendered files: generated, not edited by hand. The checker's `hand-edit` also</span>
+</span><span data-line="1246">    <span class="c1"># names files with no stamp where a rendered file belongs ("foreign"): they count</span>
+</span><span data-line="1247">    <span class="c1"># against the share as well, and are named apart.</span>
+</span><span data-line="1248">    <span class="n">reported</span> <span class="o">=</span> <span class="p">{</span>
+</span><span data-line="1249">        <span class="n">f</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"file"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">found</span> <span class="ow">or</span> <span class="p">()</span> <span class="k">if</span> <span class="n">f</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"rule"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"hand-edit"</span>
+</span><span data-line="1250">    <span class="p">}</span> <span class="o">-</span> <span class="p">{</span><span class="s2">""</span><span class="p">}</span>
+</span><span data-line="1251">    <span class="n">edited</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span>
+</span><span data-line="1252">        <span class="p">{</span><span class="n">p</span> <span class="k">for</span> <span class="n">p</span><span class="p">,</span> <span class="n">status</span> <span class="ow">in</span> <span class="n">pub</span><span class="o">.</span><span class="n">generated</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">status</span> <span class="o">==</span> <span class="s2">"hand-edited"</span><span class="p">}</span>
+</span><span data-line="1253">        <span class="o">|</span> <span class="p">(</span><span class="n">reported</span> <span class="o">&amp;</span> <span class="nb">set</span><span class="p">(</span><span class="n">pub</span><span class="o">.</span><span class="n">generated</span><span class="p">))</span>
+</span><span data-line="1254">    <span class="p">)</span>
+</span><span data-line="1255">    <span class="n">foreign</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">reported</span> <span class="o">-</span> <span class="nb">set</span><span class="p">(</span><span class="n">pub</span><span class="o">.</span><span class="n">generated</span><span class="p">))</span>
+</span><span data-line="1256">    <span class="n">expected</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">pub</span><span class="o">.</span><span class="n">generated</span><span class="p">)</span> <span class="o">+</span> <span class="nb">len</span><span class="p">(</span><span class="n">foreign</span><span class="p">)</span>
+</span><span data-line="1257">    <span class="k">if</span> <span class="ow">not</span> <span class="n">expected</span><span class="p">:</span>
+</span><span data-line="1258">        <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"No rendered agent or skill files"</span><span class="p">)</span>
+</span><span data-line="1259">        <span class="n">suggestions</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+</span><span data-line="1260">            <span class="s2">"Render the team's agents and skills: `quiresmith team render`"</span>
+</span><span data-line="1261">        <span class="p">)</span>
 </span><span data-line="1262">    <span class="k">else</span><span class="p">:</span>
-</span><span data-line="1263">        <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"No verifier agent: claims are checked by nobody independent"</span><span class="p">)</span>
-</span><span data-line="1264">        <span class="n">suggestions</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"Add a verifier role: `quiresmith team render`"</span><span class="p">)</span>
-</span><span data-line="1265">
-</span><span data-line="1266">    <span class="c1"># Reported, never scored: the roster, the ledgers, the tool's other warnings.</span>
-</span><span data-line="1267">    <span class="k">if</span> <span class="ow">not</span> <span class="n">pub</span><span class="o">.</span><span class="n">has_team_roster</span><span class="p">:</span>
-</span><span data-line="1268">        <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"No team/team.yaml roster"</span><span class="p">)</span>
-</span><span data-line="1269">    <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">pub</span><span class="o">.</span><span class="n">claim_ledgers</span><span class="p">)</span><span class="si">}</span><span class="s2"> claim ledger(s) under claims/"</span><span class="p">)</span>
-</span><span data-line="1270">    <span class="n">others</span> <span class="o">=</span> <span class="p">[</span>
-</span><span data-line="1271">        <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">f</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'rule'</span><span class="p">)</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">f</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'message'</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
-</span><span data-line="1272">        <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">found</span> <span class="ow">or</span> <span class="p">()</span>
-</span><span data-line="1273">        <span class="k">if</span> <span class="n">f</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"rule"</span><span class="p">)</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">{</span><span class="s2">"map-stale"</span><span class="p">,</span> <span class="s2">"hand-edit"</span><span class="p">,</span> <span class="s2">"map-unlisted"</span><span class="p">}</span>
-</span><span data-line="1274">    <span class="p">]</span>
-</span><span data-line="1275">    <span class="k">if</span> <span class="n">others</span><span class="p">:</span>
-</span><span data-line="1276">        <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
-</span><span data-line="1277">            <span class="sa">f</span><span class="s2">"quiresmith check: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">others</span><span class="p">)</span><span class="si">}</span><span class="s2"> other finding(s): "</span>
-</span><span data-line="1278">            <span class="o">+</span> <span class="s2">"; "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">others</span><span class="p">[:</span><span class="n">_PUB_NOTE_FINDINGS</span><span class="p">])</span>
-</span><span data-line="1279">        <span class="p">)</span>
-</span><span data-line="1280">
-</span><span data-line="1281">    <span class="k">return</span> <span class="n">ComponentScore</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"Publication"</span><span class="p">,</span> <span class="n">score</span><span class="o">=</span><span class="nb">min</span><span class="p">(</span><span class="n">total</span><span class="p">,</span> <span class="mi">100</span><span class="p">),</span> <span class="n">notes</span><span class="o">=</span><span class="n">notes</span><span class="p">)</span>
-</span><span data-line="1282">
-</span><span data-line="1283">
-</span><span data-line="1284"><span class="c1"># ---------------------------------------------------------------------------</span>
-</span><span data-line="1285"><span class="c1"># Cross-reference integrity (0-100)</span>
-</span><span data-line="1286"><span class="c1"># ---------------------------------------------------------------------------</span>
-</span><span data-line="1287">
-</span><span data-line="1288">
-</span><span data-line="1289"><span class="k">def</span><span class="w"> </span><span class="nf">_score_cross_references</span><span class="p">(</span>
-</span><span data-line="1290">    <span class="n">sr</span><span class="p">:</span> <span class="n">ScanResult</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">suggestions</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span>
-</span><span data-line="1291"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ComponentScore</span><span class="p">:</span>
-</span><span data-line="1292">    <span class="n">notes</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
-</span><span data-line="1293">
-</span><span data-line="1294">    <span class="k">if</span> <span class="ow">not</span> <span class="n">sr</span><span class="o">.</span><span class="n">claude_md_content</span><span class="p">:</span>
-</span><span data-line="1295">        <span class="k">return</span> <span class="n">ComponentScore</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"Cross-references"</span><span class="p">,</span> <span class="n">score</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">notes</span><span class="o">=</span><span class="p">[</span><span class="s2">"No CLAUDE.md"</span><span class="p">])</span>
-</span><span data-line="1296">
-</span><span data-line="1297">    <span class="n">paths</span> <span class="o">=</span> <span class="n">_extract_paths</span><span class="p">(</span><span class="n">sr</span><span class="o">.</span><span class="n">claude_md_content</span><span class="p">)</span>
-</span><span data-line="1298">    <span class="k">if</span> <span class="ow">not</span> <span class="n">paths</span><span class="p">:</span>
-</span><span data-line="1299">        <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"No file paths found in CLAUDE.md to validate"</span><span class="p">)</span>
-</span><span data-line="1300">        <span class="k">return</span> <span class="n">ComponentScore</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"Cross-references"</span><span class="p">,</span> <span class="n">score</span><span class="o">=</span><span class="mi">50</span><span class="p">,</span> <span class="n">notes</span><span class="o">=</span><span class="n">notes</span><span class="p">)</span>
-</span><span data-line="1301">
-</span><span data-line="1302">    <span class="n">existing</span> <span class="o">=</span> <span class="mi">0</span>
-</span><span data-line="1303">    <span class="n">broken</span> <span class="o">=</span> <span class="p">[]</span>
-</span><span data-line="1304">    <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">paths</span><span class="p">:</span>
-</span><span data-line="1305">        <span class="k">if</span> <span class="p">(</span><span class="n">sr</span><span class="o">.</span><span class="n">project_root</span> <span class="o">/</span> <span class="n">p</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
-</span><span data-line="1306">            <span class="n">existing</span> <span class="o">+=</span> <span class="mi">1</span>
-</span><span data-line="1307">        <span class="k">else</span><span class="p">:</span>
-</span><span data-line="1308">            <span class="n">broken</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">p</span><span class="p">)</span>
+</span><span data-line="1263">        <span class="n">ok</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">pub</span><span class="o">.</span><span class="n">generated</span><span class="p">)</span> <span class="o">-</span> <span class="nb">len</span><span class="p">(</span><span class="n">edited</span><span class="p">)</span>
+</span><span data-line="1264">        <span class="n">total</span> <span class="o">+=</span> <span class="nb">round</span><span class="p">(</span><span class="n">_PUB_RENDERED_MAX</span> <span class="o">*</span> <span class="n">ok</span> <span class="o">/</span> <span class="n">expected</span><span class="p">)</span>
+</span><span data-line="1265">        <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+</span><span data-line="1266">            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">pub</span><span class="o">.</span><span class="n">generated</span><span class="p">)</span><span class="si">}</span><span class="s2"> rendered file(s), generated not hand-written"</span>
+</span><span data-line="1267">        <span class="p">)</span>
+</span><span data-line="1268">        <span class="k">if</span> <span class="n">edited</span><span class="p">:</span>
+</span><span data-line="1269">            <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Edited by hand: </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">edited</span><span class="p">[:</span><span class="mi">5</span><span class="p">])</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span data-line="1270">        <span class="k">if</span> <span class="n">foreign</span><span class="p">:</span>
+</span><span data-line="1271">            <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+</span><span data-line="1272">                <span class="sa">f</span><span class="s2">"Hand-written where a rendered file belongs: </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">foreign</span><span class="p">[:</span><span class="mi">5</span><span class="p">])</span><span class="si">}</span><span class="s2">"</span>
+</span><span data-line="1273">            <span class="p">)</span>
+</span><span data-line="1274">        <span class="k">if</span> <span class="n">edited</span> <span class="ow">or</span> <span class="n">foreign</span><span class="p">:</span>
+</span><span data-line="1275">            <span class="n">suggestions</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+</span><span data-line="1276">                <span class="s2">"Move hand edits of rendered files into team/overlays/, then "</span>
+</span><span data-line="1277">                <span class="s2">"`quiresmith team render`"</span>
+</span><span data-line="1278">            <span class="p">)</span>
+</span><span data-line="1279">
+</span><span data-line="1280">    <span class="c1"># 3. Map coverage: every top-level folder listed, every named rule file present.</span>
+</span><span data-line="1281">    <span class="n">listed</span> <span class="o">=</span> <span class="p">{</span><span class="n">a</span><span class="o">.</span><span class="n">rstrip</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">pub</span><span class="o">.</span><span class="n">areas</span><span class="p">}</span>
+</span><span data-line="1282">    <span class="k">if</span> <span class="n">map_checked</span><span class="p">:</span>
+</span><span data-line="1283">        <span class="n">unlisted</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span>
+</span><span data-line="1284">            <span class="n">f</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"message"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">found</span> <span class="k">if</span> <span class="n">f</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"rule"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"map-unlisted"</span>
+</span><span data-line="1285">        <span class="p">)</span>
+</span><span data-line="1286">        <span class="n">n_unlisted</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">unlisted</span><span class="p">)</span>
+</span><span data-line="1287">    <span class="k">else</span><span class="p">:</span>
+</span><span data-line="1288">        <span class="n">unlisted</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">d</span> <span class="k">for</span> <span class="n">d</span> <span class="ow">in</span> <span class="n">pub</span><span class="o">.</span><span class="n">top_level_dirs</span> <span class="k">if</span> <span class="n">d</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">listed</span><span class="p">)</span>
+</span><span data-line="1289">        <span class="n">n_unlisted</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">unlisted</span><span class="p">)</span>
+</span><span data-line="1290">    <span class="n">n_dirs</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">pub</span><span class="o">.</span><span class="n">top_level_dirs</span><span class="p">),</span> <span class="mi">1</span><span class="p">)</span>
+</span><span data-line="1291">    <span class="n">total</span> <span class="o">+=</span> <span class="nb">round</span><span class="p">(</span><span class="n">_PUB_LISTED_MAX</span> <span class="o">*</span> <span class="nb">max</span><span class="p">(</span><span class="n">n_dirs</span> <span class="o">-</span> <span class="n">n_unlisted</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span> <span class="o">/</span> <span class="n">n_dirs</span><span class="p">)</span>
+</span><span data-line="1292">    <span class="k">if</span> <span class="n">n_unlisted</span><span class="p">:</span>
+</span><span data-line="1293">        <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">n_unlisted</span><span class="si">}</span><span class="s2"> top-level folder(s) not in map.yaml"</span><span class="p">)</span>
+</span><span data-line="1294">        <span class="n">suggestions</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"List every top-level folder in map.yaml"</span><span class="p">)</span>
+</span><span data-line="1295">    <span class="n">named</span> <span class="o">=</span> <span class="p">{</span><span class="n">r</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">pub</span><span class="o">.</span><span class="n">areas</span><span class="o">.</span><span class="n">values</span><span class="p">()</span> <span class="k">if</span> <span class="n">r</span><span class="p">}</span>
+</span><span data-line="1296">    <span class="k">if</span> <span class="n">named</span><span class="p">:</span>
+</span><span data-line="1297">        <span class="n">total</span> <span class="o">+=</span> <span class="nb">round</span><span class="p">(</span>
+</span><span data-line="1298">            <span class="n">_PUB_RULES_MAX</span> <span class="o">*</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">named</span><span class="p">)</span> <span class="o">-</span> <span class="nb">len</span><span class="p">(</span><span class="n">pub</span><span class="o">.</span><span class="n">missing_rules</span><span class="p">))</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">named</span><span class="p">)</span>
+</span><span data-line="1299">        <span class="p">)</span>
+</span><span data-line="1300">        <span class="k">if</span> <span class="n">pub</span><span class="o">.</span><span class="n">missing_rules</span><span class="p">:</span>
+</span><span data-line="1301">            <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+</span><span data-line="1302">                <span class="sa">f</span><span class="s2">"Rule files named in map.yaml but missing: </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">pub</span><span class="o">.</span><span class="n">missing_rules</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
+</span><span data-line="1303">            <span class="p">)</span>
+</span><span data-line="1304">            <span class="n">suggestions</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+</span><span data-line="1305">                <span class="s2">"Create the rule files map.yaml names, or drop the names"</span>
+</span><span data-line="1306">            <span class="p">)</span>
+</span><span data-line="1307">    <span class="k">else</span><span class="p">:</span>
+</span><span data-line="1308">        <span class="n">total</span> <span class="o">+=</span> <span class="n">_PUB_RULES_MAX</span>  <span class="c1"># none named, none owed</span>
 </span><span data-line="1309">
-</span><span data-line="1310">    <span class="k">if</span> <span class="n">broken</span><span class="p">:</span>
-</span><span data-line="1311">        <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Broken references: </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">broken</span><span class="p">[:</span><span class="mi">5</span><span class="p">])</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-</span><span data-line="1312">        <span class="n">suggestions</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"Fix broken path references in CLAUDE.md"</span><span class="p">)</span>
-</span><span data-line="1313">
-</span><span data-line="1314">    <span class="n">ratio</span> <span class="o">=</span> <span class="n">existing</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">paths</span><span class="p">)</span>
-</span><span data-line="1315">    <span class="n">score</span> <span class="o">=</span> <span class="nb">round</span><span class="p">(</span><span class="mi">100</span> <span class="o">*</span> <span class="n">ratio</span><span class="p">)</span>
-</span><span data-line="1316">    <span class="k">return</span> <span class="n">ComponentScore</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"Cross-references"</span><span class="p">,</span> <span class="n">score</span><span class="o">=</span><span class="n">score</span><span class="p">,</span> <span class="n">notes</span><span class="o">=</span><span class="n">notes</span><span class="p">)</span>
-</span><span data-line="1317">
-</span><span data-line="1318">
-</span><span data-line="1319"><span class="c1"># ---------------------------------------------------------------------------</span>
-</span><span data-line="1320"><span class="c1"># Helpers</span>
-</span><span data-line="1321"><span class="c1"># ---------------------------------------------------------------------------</span>
-</span><span data-line="1322">
+</span><span data-line="1310">    <span class="c1"># 4. The verifier and its write guard.</span>
+</span><span data-line="1311">    <span class="k">if</span> <span class="n">pub</span><span class="o">.</span><span class="n">verifier</span><span class="p">:</span>
+</span><span data-line="1312">        <span class="n">total</span> <span class="o">+=</span> <span class="n">_PUB_VERIFIER_MAX</span>
+</span><span data-line="1313">        <span class="k">if</span> <span class="n">pub</span><span class="o">.</span><span class="n">verifier_guarded</span><span class="p">:</span>
+</span><span data-line="1314">            <span class="n">total</span> <span class="o">+=</span> <span class="n">_PUB_GUARD_MAX</span>
+</span><span data-line="1315">        <span class="k">else</span><span class="p">:</span>
+</span><span data-line="1316">            <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">pub</span><span class="o">.</span><span class="n">verifier</span><span class="si">}</span><span class="s2"> has no PreToolUse write guard"</span><span class="p">)</span>
+</span><span data-line="1317">            <span class="n">suggestions</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+</span><span data-line="1318">                <span class="s2">"Guard the verifier's writes to claims/ with a PreToolUse hook"</span>
+</span><span data-line="1319">            <span class="p">)</span>
+</span><span data-line="1320">    <span class="k">else</span><span class="p">:</span>
+</span><span data-line="1321">        <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"No verifier agent: claims are checked by nobody independent"</span><span class="p">)</span>
+</span><span data-line="1322">        <span class="n">suggestions</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"Add a verifier role: `quiresmith team render`"</span><span class="p">)</span>
 </span><span data-line="1323">
-</span><span data-line="1324"><span class="k">def</span><span class="w"> </span><span class="nf">_score_portability</span><span class="p">(</span>
-</span><span data-line="1325">    <span class="n">report</span><span class="p">:</span> <span class="s2">"PortabilityReport"</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">applies</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span>
-</span><span data-line="1326"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ComponentScore</span><span class="p">:</span>
-</span><span data-line="1327"><span class="w">    </span><span class="sd">"""100 minus a fixed penalty per drift finding.</span>
-</span><span data-line="1328">
-</span><span data-line="1329"><span class="sd">    A repo is never scored on how many hosts it covers. Without an AGENTS.md</span>
-</span><span data-line="1330"><span class="sd">    (``applies=False``) nothing can drift: the component shows 100 and ``diagnose``</span>
-</span><span data-line="1331"><span class="sd">    moves its weight to ``_PORTABILITY_FALLBACK``, so a Claude-only repo is neither</span>
-</span><span data-line="1332"><span class="sd">    penalised nor rewarded (ADR 0012).</span>
-</span><span data-line="1333">
-</span><span data-line="1334"><span class="sd">    &gt;&gt;&gt; from opsward.portability import DriftFinding, PortabilityReport</span>
-</span><span data-line="1335"><span class="sd">    &gt;&gt;&gt; _score_portability(PortabilityReport()).score</span>
-</span><span data-line="1336"><span class="sd">    100</span>
-</span><span data-line="1337"><span class="sd">    &gt;&gt;&gt; drift = [DriftFinding("stale", "CLAUDE.md", s) for s in "abc"]</span>
-</span><span data-line="1338"><span class="sd">    &gt;&gt;&gt; s = _score_portability(PortabilityReport(findings=drift))</span>
-</span><span data-line="1339"><span class="sd">    &gt;&gt;&gt; s.score, s.notes</span>
-</span><span data-line="1340"><span class="sd">    (70, ['CLAUDE.md: 3 section(s) drift from AGENTS.md (stale 3) → run `opsward portability` for the list'])</span>
-</span><span data-line="1341"><span class="sd">    """</span>
-</span><span data-line="1342">    <span class="kn">from</span><span class="w"> </span><span class="nn">opsward.portability</span><span class="w"> </span><span class="kn">import</span> <span class="n">DRIFT_KINDS</span>
-</span><span data-line="1343">
-</span><span data-line="1344">    <span class="k">if</span> <span class="ow">not</span> <span class="n">applies</span><span class="p">:</span>
-</span><span data-line="1345">        <span class="k">return</span> <span class="n">ComponentScore</span><span class="p">(</span>
-</span><span data-line="1346">            <span class="n">name</span><span class="o">=</span><span class="s2">"Portability"</span><span class="p">,</span>
-</span><span data-line="1347">            <span class="n">score</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span>
-</span><span data-line="1348">            <span class="n">notes</span><span class="o">=</span><span class="p">[</span>
-</span><span data-line="1349">                <span class="sa">f</span><span class="s2">"No AGENTS.md: not scored, its weight counts towards </span><span class="si">{</span><span class="n">_PORTABILITY_FALLBACK</span><span class="si">}</span><span class="s2">"</span>
-</span><span data-line="1350">            <span class="p">],</span>
-</span><span data-line="1351">        <span class="p">)</span>
-</span><span data-line="1352">    <span class="n">by_path</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{}</span>
-</span><span data-line="1353">    <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">report</span><span class="o">.</span><span class="n">findings</span><span class="p">:</span>
-</span><span data-line="1354">        <span class="k">if</span> <span class="n">f</span><span class="o">.</span><span class="n">kind</span> <span class="ow">in</span> <span class="n">DRIFT_KINDS</span><span class="p">:</span>
-</span><span data-line="1355">            <span class="n">by_path</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">f</span><span class="o">.</span><span class="n">path</span><span class="p">,</span> <span class="p">[])</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">f</span><span class="o">.</span><span class="n">kind</span><span class="p">)</span>
-</span><span data-line="1356">    <span class="n">notes</span> <span class="o">=</span> <span class="p">[</span>
-</span><span data-line="1357">        <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">kinds</span><span class="p">)</span><span class="si">}</span><span class="s2"> section(s) drift from AGENTS.md ("</span>
-</span><span data-line="1358">        <span class="o">+</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span>
-</span><span data-line="1359">            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">k</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s1">'_'</span><span class="p">,</span><span class="w"> </span><span class="s1">'-'</span><span class="p">)</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">kinds</span><span class="o">.</span><span class="n">count</span><span class="p">(</span><span class="n">k</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">DRIFT_KINDS</span> <span class="k">if</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">kinds</span>
-</span><span data-line="1360">        <span class="p">)</span>
-</span><span data-line="1361">        <span class="o">+</span> <span class="s2">") → run `opsward portability` for the list"</span>
-</span><span data-line="1362">        <span class="k">for</span> <span class="n">path</span><span class="p">,</span> <span class="n">kinds</span> <span class="ow">in</span> <span class="n">by_path</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
-</span><span data-line="1363">    <span class="p">]</span>
-</span><span data-line="1364">    <span class="n">drift</span> <span class="o">=</span> <span class="p">[</span><span class="n">f</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">report</span><span class="o">.</span><span class="n">findings</span> <span class="k">if</span> <span class="n">f</span><span class="o">.</span><span class="n">kind</span> <span class="ow">in</span> <span class="n">DRIFT_KINDS</span><span class="p">]</span>
-</span><span data-line="1365">    <span class="n">score</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">100</span> <span class="o">-</span> <span class="n">_PORTABILITY_DRIFT_PENALTY</span> <span class="o">*</span> <span class="nb">len</span><span class="p">(</span><span class="n">drift</span><span class="p">))</span>
-</span><span data-line="1366">    <span class="k">return</span> <span class="n">ComponentScore</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"Portability"</span><span class="p">,</span> <span class="n">score</span><span class="o">=</span><span class="n">score</span><span class="p">,</span> <span class="n">notes</span><span class="o">=</span><span class="n">notes</span><span class="p">)</span>
+</span><span data-line="1324">    <span class="c1"># Reported, never scored: the roster, the ledgers, the tool's other warnings.</span>
+</span><span data-line="1325">    <span class="k">if</span> <span class="ow">not</span> <span class="n">pub</span><span class="o">.</span><span class="n">has_team_roster</span><span class="p">:</span>
+</span><span data-line="1326">        <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"No team/team.yaml roster"</span><span class="p">)</span>
+</span><span data-line="1327">    <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">pub</span><span class="o">.</span><span class="n">claim_ledgers</span><span class="p">)</span><span class="si">}</span><span class="s2"> claim ledger(s) under claims/"</span><span class="p">)</span>
+</span><span data-line="1328">    <span class="n">others</span> <span class="o">=</span> <span class="p">[</span>
+</span><span data-line="1329">        <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">f</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'rule'</span><span class="p">)</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">f</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'message'</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
+</span><span data-line="1330">        <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">found</span> <span class="ow">or</span> <span class="p">()</span>
+</span><span data-line="1331">        <span class="k">if</span> <span class="n">f</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"rule"</span><span class="p">)</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">{</span><span class="s2">"map-stale"</span><span class="p">,</span> <span class="s2">"hand-edit"</span><span class="p">,</span> <span class="s2">"map-unlisted"</span><span class="p">}</span>
+</span><span data-line="1332">    <span class="p">]</span>
+</span><span data-line="1333">    <span class="k">if</span> <span class="n">others</span><span class="p">:</span>
+</span><span data-line="1334">        <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+</span><span data-line="1335">            <span class="sa">f</span><span class="s2">"quiresmith check: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">others</span><span class="p">)</span><span class="si">}</span><span class="s2"> other finding(s): "</span>
+</span><span data-line="1336">            <span class="o">+</span> <span class="s2">"; "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">others</span><span class="p">[:</span><span class="n">_PUB_NOTE_FINDINGS</span><span class="p">])</span>
+</span><span data-line="1337">        <span class="p">)</span>
+</span><span data-line="1338">
+</span><span data-line="1339">    <span class="k">return</span> <span class="n">ComponentScore</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"Publication"</span><span class="p">,</span> <span class="n">score</span><span class="o">=</span><span class="nb">min</span><span class="p">(</span><span class="n">total</span><span class="p">,</span> <span class="mi">100</span><span class="p">),</span> <span class="n">notes</span><span class="o">=</span><span class="n">notes</span><span class="p">)</span>
+</span><span data-line="1340">
+</span><span data-line="1341">
+</span><span data-line="1342"><span class="c1"># ---------------------------------------------------------------------------</span>
+</span><span data-line="1343"><span class="c1"># Cross-reference integrity (0-100)</span>
+</span><span data-line="1344"><span class="c1"># ---------------------------------------------------------------------------</span>
+</span><span data-line="1345">
+</span><span data-line="1346">
+</span><span data-line="1347"><span class="k">def</span><span class="w"> </span><span class="nf">_score_cross_references</span><span class="p">(</span>
+</span><span data-line="1348">    <span class="n">sr</span><span class="p">:</span> <span class="n">ScanResult</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">suggestions</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span>
+</span><span data-line="1349"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ComponentScore</span><span class="p">:</span>
+</span><span data-line="1350">    <span class="n">notes</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span data-line="1351">
+</span><span data-line="1352">    <span class="k">if</span> <span class="ow">not</span> <span class="n">sr</span><span class="o">.</span><span class="n">claude_md_content</span><span class="p">:</span>
+</span><span data-line="1353">        <span class="k">return</span> <span class="n">ComponentScore</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"Cross-references"</span><span class="p">,</span> <span class="n">score</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">notes</span><span class="o">=</span><span class="p">[</span><span class="s2">"No CLAUDE.md"</span><span class="p">])</span>
+</span><span data-line="1354">
+</span><span data-line="1355">    <span class="n">paths</span> <span class="o">=</span> <span class="n">_extract_paths</span><span class="p">(</span><span class="n">sr</span><span class="o">.</span><span class="n">claude_md_content</span><span class="p">)</span>
+</span><span data-line="1356">    <span class="k">if</span> <span class="ow">not</span> <span class="n">paths</span><span class="p">:</span>
+</span><span data-line="1357">        <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"No file paths found in CLAUDE.md to validate"</span><span class="p">)</span>
+</span><span data-line="1358">        <span class="k">return</span> <span class="n">ComponentScore</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"Cross-references"</span><span class="p">,</span> <span class="n">score</span><span class="o">=</span><span class="mi">50</span><span class="p">,</span> <span class="n">notes</span><span class="o">=</span><span class="n">notes</span><span class="p">)</span>
+</span><span data-line="1359">
+</span><span data-line="1360">    <span class="n">existing</span> <span class="o">=</span> <span class="mi">0</span>
+</span><span data-line="1361">    <span class="n">broken</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span data-line="1362">    <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">paths</span><span class="p">:</span>
+</span><span data-line="1363">        <span class="k">if</span> <span class="p">(</span><span class="n">sr</span><span class="o">.</span><span class="n">project_root</span> <span class="o">/</span> <span class="n">p</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+</span><span data-line="1364">            <span class="n">existing</span> <span class="o">+=</span> <span class="mi">1</span>
+</span><span data-line="1365">        <span class="k">else</span><span class="p">:</span>
+</span><span data-line="1366">            <span class="n">broken</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">p</span><span class="p">)</span>
 </span><span data-line="1367">
-</span><span data-line="1368">
-</span><span data-line="1369"><span class="k">def</span><span class="w"> </span><span class="nf">_check_agents_md</span><span class="p">(</span>
-</span><span data-line="1370">    <span class="n">sr</span><span class="p">:</span> <span class="n">ScanResult</span><span class="p">,</span> <span class="n">report</span><span class="p">:</span> <span class="s2">"PortabilityReport"</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">suggestions</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span>
-</span><span data-line="1371"><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="1372"><span class="w">    </span><span class="sd">"""Advisory check for AGENTS.md (cross-platform agent instructions)."""</span>
-</span><span data-line="1373">    <span class="kn">from</span><span class="w"> </span><span class="nn">opsward.portability</span><span class="w"> </span><span class="kn">import</span> <span class="n">has_canonical</span>
-</span><span data-line="1374">
-</span><span data-line="1375">    <span class="k">if</span> <span class="ow">not</span> <span class="n">has_canonical</span><span class="p">(</span><span class="n">sr</span><span class="o">.</span><span class="n">agents_md_content</span><span class="p">):</span>
-</span><span data-line="1376">        <span class="k">if</span> <span class="n">sr</span><span class="o">.</span><span class="n">claude_md_content</span><span class="p">:</span>
-</span><span data-line="1377">            <span class="n">suggestions</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
-</span><span data-line="1378">                <span class="s2">"No AGENTS.md found — run `opsward generate --agents-md` to create "</span>
-</span><span data-line="1379">                <span class="s2">"cross-platform agent instructions (supported by 60,000+ projects)"</span>
-</span><span data-line="1380">            <span class="p">)</span>
-</span><span data-line="1381">        <span class="k">return</span>
-</span><span data-line="1382">
-</span><span data-line="1383">    <span class="c1"># Canonical↔render drift across every host's file (opsward#15)</span>
-</span><span data-line="1384">    <span class="kn">from</span><span class="w"> </span><span class="nn">opsward.portability</span><span class="w"> </span><span class="kn">import</span> <span class="n">canonical_import</span><span class="p">,</span> <span class="n">claude_md_relpath</span><span class="p">,</span> <span class="n">summarize</span>
-</span><span data-line="1385">
-</span><span data-line="1386">    <span class="n">claude_path</span> <span class="o">=</span> <span class="n">claude_md_relpath</span><span class="p">(</span><span class="n">sr</span><span class="p">)</span>
-</span><span data-line="1387">    <span class="n">claude</span> <span class="o">=</span> <span class="n">sr</span><span class="o">.</span><span class="n">host_files</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">claude_path</span><span class="p">)</span>
-</span><span data-line="1388">    <span class="k">if</span> <span class="n">claude</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">claude</span><span class="o">.</span><span class="n">relation</span> <span class="o">==</span> <span class="s2">"copy"</span><span class="p">:</span>
-</span><span data-line="1389">        <span class="n">shim</span> <span class="o">=</span> <span class="n">canonical_import</span><span class="p">(</span><span class="n">claude_path</span><span class="p">)</span>
-</span><span data-line="1390">        <span class="n">suggestions</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
-</span><span data-line="1391">            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">claude_path</span><span class="si">}</span><span class="s2"> does not import AGENTS.md — make it a thin shim "</span>
-</span><span data-line="1392">            <span class="sa">f</span><span class="s2">"(`</span><span class="si">{</span><span class="n">shim</span><span class="si">}</span><span class="s2">` plus Claude-only deltas) so the two cannot drift"</span>
-</span><span data-line="1393">        <span class="p">)</span>
-</span><span data-line="1394">    <span class="n">suggestions</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">summarize</span><span class="p">(</span><span class="n">report</span><span class="p">))</span>
-</span><span data-line="1395">
-</span><span data-line="1396">
-</span><span data-line="1397"><span class="k">def</span><span class="w"> </span><span class="nf">_find_section</span><span class="p">(</span><span class="n">content</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">heading_keywords</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-</span><span data-line="1398"><span class="w">    </span><span class="sd">"""Extract the first section whose heading matches any keyword."""</span>
-</span><span data-line="1399">    <span class="n">lines</span> <span class="o">=</span> <span class="n">content</span><span class="o">.</span><span class="n">splitlines</span><span class="p">()</span>
-</span><span data-line="1400">    <span class="n">start</span> <span class="o">=</span> <span class="kc">None</span>
-</span><span data-line="1401">    <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">line</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">lines</span><span class="p">):</span>
-</span><span data-line="1402">        <span class="k">if</span> <span class="n">line</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"#"</span><span class="p">):</span>
-</span><span data-line="1403">            <span class="n">heading_lower</span> <span class="o">=</span> <span class="n">line</span><span class="o">.</span><span class="n">lstrip</span><span class="p">(</span><span class="s2">"#"</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
-</span><span data-line="1404">            <span class="k">if</span> <span class="nb">any</span><span class="p">(</span><span class="n">kw</span> <span class="ow">in</span> <span class="n">heading_lower</span> <span class="k">for</span> <span class="n">kw</span> <span class="ow">in</span> <span class="n">heading_keywords</span><span class="p">):</span>
-</span><span data-line="1405">                <span class="n">start</span> <span class="o">=</span> <span class="n">i</span> <span class="o">+</span> <span class="mi">1</span>
-</span><span data-line="1406">                <span class="k">continue</span>
-</span><span data-line="1407">            <span class="k">if</span> <span class="n">start</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="1408">                <span class="c1"># Hit next heading — return what we collected</span>
-</span><span data-line="1409">                <span class="k">return</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">lines</span><span class="p">[</span><span class="n">start</span><span class="p">:</span><span class="n">i</span><span class="p">])</span>
-</span><span data-line="1410">    <span class="k">if</span> <span class="n">start</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="1411">        <span class="k">return</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">lines</span><span class="p">[</span><span class="n">start</span><span class="p">:])</span>
-</span><span data-line="1412">    <span class="k">return</span> <span class="s2">""</span>
-</span><span data-line="1413">
-</span><span data-line="1414">
-</span><span data-line="1415"><span class="k">def</span><span class="w"> </span><span class="nf">_extract_paths</span><span class="p">(</span><span class="n">content</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
-</span><span data-line="1416"><span class="w">    </span><span class="sd">"""The shared path extractor (honours ``opsward: ignore-path``); see ``util.extract_paths``."""</span>
-</span><span data-line="1417">    <span class="kn">from</span><span class="w"> </span><span class="nn">opsward.util</span><span class="w"> </span><span class="kn">import</span> <span class="n">extract_paths</span>
-</span><span data-line="1418">
-</span><span data-line="1419">    <span class="k">return</span> <span class="n">extract_paths</span><span class="p">(</span><span class="n">content</span><span class="p">)</span>
+</span><span data-line="1368">    <span class="k">if</span> <span class="n">broken</span><span class="p">:</span>
+</span><span data-line="1369">        <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Broken references: </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">broken</span><span class="p">[:</span><span class="mi">5</span><span class="p">])</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span data-line="1370">        <span class="n">suggestions</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"Fix broken path references in CLAUDE.md"</span><span class="p">)</span>
+</span><span data-line="1371">
+</span><span data-line="1372">    <span class="n">ratio</span> <span class="o">=</span> <span class="n">existing</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">paths</span><span class="p">)</span>
+</span><span data-line="1373">    <span class="n">score</span> <span class="o">=</span> <span class="nb">round</span><span class="p">(</span><span class="mi">100</span> <span class="o">*</span> <span class="n">ratio</span><span class="p">)</span>
+</span><span data-line="1374">    <span class="k">return</span> <span class="n">ComponentScore</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"Cross-references"</span><span class="p">,</span> <span class="n">score</span><span class="o">=</span><span class="n">score</span><span class="p">,</span> <span class="n">notes</span><span class="o">=</span><span class="n">notes</span><span class="p">)</span>
+</span><span data-line="1375">
+</span><span data-line="1376">
+</span><span data-line="1377"><span class="c1"># ---------------------------------------------------------------------------</span>
+</span><span data-line="1378"><span class="c1"># Helpers</span>
+</span><span data-line="1379"><span class="c1"># ---------------------------------------------------------------------------</span>
+</span><span data-line="1380">
+</span><span data-line="1381">
+</span><span data-line="1382"><span class="k">def</span><span class="w"> </span><span class="nf">_score_portability</span><span class="p">(</span>
+</span><span data-line="1383">    <span class="n">report</span><span class="p">:</span> <span class="s2">"PortabilityReport"</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">applies</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span>
+</span><span data-line="1384"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ComponentScore</span><span class="p">:</span>
+</span><span data-line="1385"><span class="w">    </span><span class="sd">"""100 minus a fixed penalty per drift finding.</span>
+</span><span data-line="1386">
+</span><span data-line="1387"><span class="sd">    A repo is never scored on how many hosts it covers. Without an AGENTS.md</span>
+</span><span data-line="1388"><span class="sd">    (``applies=False``) nothing can drift: the component shows 100 and ``diagnose``</span>
+</span><span data-line="1389"><span class="sd">    moves its weight to ``_PORTABILITY_FALLBACK``, so a Claude-only repo is neither</span>
+</span><span data-line="1390"><span class="sd">    penalised nor rewarded (ADR 0012).</span>
+</span><span data-line="1391">
+</span><span data-line="1392"><span class="sd">    &gt;&gt;&gt; from opsward.portability import DriftFinding, PortabilityReport</span>
+</span><span data-line="1393"><span class="sd">    &gt;&gt;&gt; _score_portability(PortabilityReport()).score</span>
+</span><span data-line="1394"><span class="sd">    100</span>
+</span><span data-line="1395"><span class="sd">    &gt;&gt;&gt; drift = [DriftFinding("stale", "CLAUDE.md", s) for s in "abc"]</span>
+</span><span data-line="1396"><span class="sd">    &gt;&gt;&gt; s = _score_portability(PortabilityReport(findings=drift))</span>
+</span><span data-line="1397"><span class="sd">    &gt;&gt;&gt; s.score, s.notes</span>
+</span><span data-line="1398"><span class="sd">    (70, ['CLAUDE.md: 3 section(s) drift from AGENTS.md (stale 3) → run `opsward portability` for the list'])</span>
+</span><span data-line="1399"><span class="sd">    """</span>
+</span><span data-line="1400">    <span class="kn">from</span><span class="w"> </span><span class="nn">opsward.portability</span><span class="w"> </span><span class="kn">import</span> <span class="n">DRIFT_KINDS</span>
+</span><span data-line="1401">
+</span><span data-line="1402">    <span class="k">if</span> <span class="ow">not</span> <span class="n">applies</span><span class="p">:</span>
+</span><span data-line="1403">        <span class="k">return</span> <span class="n">ComponentScore</span><span class="p">(</span>
+</span><span data-line="1404">            <span class="n">name</span><span class="o">=</span><span class="s2">"Portability"</span><span class="p">,</span>
+</span><span data-line="1405">            <span class="n">score</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span>
+</span><span data-line="1406">            <span class="n">notes</span><span class="o">=</span><span class="p">[</span>
+</span><span data-line="1407">                <span class="sa">f</span><span class="s2">"No AGENTS.md: not scored, its weight counts towards </span><span class="si">{</span><span class="n">_PORTABILITY_FALLBACK</span><span class="si">}</span><span class="s2">"</span>
+</span><span data-line="1408">            <span class="p">],</span>
+</span><span data-line="1409">        <span class="p">)</span>
+</span><span data-line="1410">    <span class="n">by_path</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{}</span>
+</span><span data-line="1411">    <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">report</span><span class="o">.</span><span class="n">findings</span><span class="p">:</span>
+</span><span data-line="1412">        <span class="k">if</span> <span class="n">f</span><span class="o">.</span><span class="n">kind</span> <span class="ow">in</span> <span class="n">DRIFT_KINDS</span><span class="p">:</span>
+</span><span data-line="1413">            <span class="n">by_path</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">f</span><span class="o">.</span><span class="n">path</span><span class="p">,</span> <span class="p">[])</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">f</span><span class="o">.</span><span class="n">kind</span><span class="p">)</span>
+</span><span data-line="1414">    <span class="n">notes</span> <span class="o">=</span> <span class="p">[</span>
+</span><span data-line="1415">        <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">kinds</span><span class="p">)</span><span class="si">}</span><span class="s2"> section(s) drift from AGENTS.md ("</span>
+</span><span data-line="1416">        <span class="o">+</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span>
+</span><span data-line="1417">            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">k</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s1">'_'</span><span class="p">,</span><span class="w"> </span><span class="s1">'-'</span><span class="p">)</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">kinds</span><span class="o">.</span><span class="n">count</span><span class="p">(</span><span class="n">k</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">DRIFT_KINDS</span> <span class="k">if</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">kinds</span>
+</span><span data-line="1418">        <span class="p">)</span>
+</span><span data-line="1419">        <span class="o">+</span> <span class="s2">") → run `opsward portability` for the list"</span>
+</span><span data-line="1420">        <span class="k">for</span> <span class="n">path</span><span class="p">,</span> <span class="n">kinds</span> <span class="ow">in</span> <span class="n">by_path</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+</span><span data-line="1421">    <span class="p">]</span>
+</span><span data-line="1422">    <span class="n">drift</span> <span class="o">=</span> <span class="p">[</span><span class="n">f</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">report</span><span class="o">.</span><span class="n">findings</span> <span class="k">if</span> <span class="n">f</span><span class="o">.</span><span class="n">kind</span> <span class="ow">in</span> <span class="n">DRIFT_KINDS</span><span class="p">]</span>
+</span><span data-line="1423">    <span class="n">score</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">100</span> <span class="o">-</span> <span class="n">_PORTABILITY_DRIFT_PENALTY</span> <span class="o">*</span> <span class="nb">len</span><span class="p">(</span><span class="n">drift</span><span class="p">))</span>
+</span><span data-line="1424">    <span class="k">return</span> <span class="n">ComponentScore</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"Portability"</span><span class="p">,</span> <span class="n">score</span><span class="o">=</span><span class="n">score</span><span class="p">,</span> <span class="n">notes</span><span class="o">=</span><span class="n">notes</span><span class="p">)</span>
+</span><span data-line="1425">
+</span><span data-line="1426">
+</span><span data-line="1427"><span class="k">def</span><span class="w"> </span><span class="nf">_check_agents_md</span><span class="p">(</span>
+</span><span data-line="1428">    <span class="n">sr</span><span class="p">:</span> <span class="n">ScanResult</span><span class="p">,</span> <span class="n">report</span><span class="p">:</span> <span class="s2">"PortabilityReport"</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">suggestions</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span>
+</span><span data-line="1429"><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="1430"><span class="w">    </span><span class="sd">"""Advisory check for AGENTS.md (cross-platform agent instructions)."""</span>
+</span><span data-line="1431">    <span class="kn">from</span><span class="w"> </span><span class="nn">opsward.portability</span><span class="w"> </span><span class="kn">import</span> <span class="n">has_canonical</span>
+</span><span data-line="1432">
+</span><span data-line="1433">    <span class="k">if</span> <span class="ow">not</span> <span class="n">has_canonical</span><span class="p">(</span><span class="n">sr</span><span class="o">.</span><span class="n">agents_md_content</span><span class="p">):</span>
+</span><span data-line="1434">        <span class="k">if</span> <span class="n">sr</span><span class="o">.</span><span class="n">claude_md_content</span><span class="p">:</span>
+</span><span data-line="1435">            <span class="n">suggestions</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+</span><span data-line="1436">                <span class="s2">"No AGENTS.md found — run `opsward generate --agents-md` to create "</span>
+</span><span data-line="1437">                <span class="s2">"cross-platform agent instructions (supported by 60,000+ projects)"</span>
+</span><span data-line="1438">            <span class="p">)</span>
+</span><span data-line="1439">        <span class="k">return</span>
+</span><span data-line="1440">
+</span><span data-line="1441">    <span class="c1"># Canonical↔render drift across every host's file (opsward#15)</span>
+</span><span data-line="1442">    <span class="kn">from</span><span class="w"> </span><span class="nn">opsward.portability</span><span class="w"> </span><span class="kn">import</span> <span class="n">canonical_import</span><span class="p">,</span> <span class="n">claude_md_relpath</span><span class="p">,</span> <span class="n">summarize</span>
+</span><span data-line="1443">
+</span><span data-line="1444">    <span class="n">claude_path</span> <span class="o">=</span> <span class="n">claude_md_relpath</span><span class="p">(</span><span class="n">sr</span><span class="p">)</span>
+</span><span data-line="1445">    <span class="n">claude</span> <span class="o">=</span> <span class="n">sr</span><span class="o">.</span><span class="n">host_files</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">claude_path</span><span class="p">)</span>
+</span><span data-line="1446">    <span class="k">if</span> <span class="n">claude</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">claude</span><span class="o">.</span><span class="n">relation</span> <span class="o">==</span> <span class="s2">"copy"</span><span class="p">:</span>
+</span><span data-line="1447">        <span class="n">shim</span> <span class="o">=</span> <span class="n">canonical_import</span><span class="p">(</span><span class="n">claude_path</span><span class="p">)</span>
+</span><span data-line="1448">        <span class="n">suggestions</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+</span><span data-line="1449">            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">claude_path</span><span class="si">}</span><span class="s2"> does not import AGENTS.md — make it a thin shim "</span>
+</span><span data-line="1450">            <span class="sa">f</span><span class="s2">"(`</span><span class="si">{</span><span class="n">shim</span><span class="si">}</span><span class="s2">` plus Claude-only deltas) so the two cannot drift"</span>
+</span><span data-line="1451">        <span class="p">)</span>
+</span><span data-line="1452">    <span class="n">suggestions</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">summarize</span><span class="p">(</span><span class="n">report</span><span class="p">))</span>
+</span><span data-line="1453">
+</span><span data-line="1454">
+</span><span data-line="1455"><span class="n">_HEADING</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"(#{1,6})(?:\s+(.*?))?\s*$"</span><span class="p">)</span>
+</span><span data-line="1456"><span class="n">_FENCE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">" {0,3}(`{3,}|~{3,})(.*)$"</span><span class="p">)</span>
+</span><span data-line="1457">
+</span><span data-line="1458">
+</span><span data-line="1459"><span class="k">def</span><span class="w"> </span><span class="nf">_headings</span><span class="p">(</span><span class="n">lines</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">]]:</span>
+</span><span data-line="1460"><span class="w">    </span><span class="sd">"""``(line index, level, text)`` of every markdown heading outside code fences."""</span>
+</span><span data-line="1461">    <span class="n">fence</span><span class="p">,</span> <span class="n">fence_indent</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span> <span class="mi">0</span>  <span class="c1"># the marker that opened the current code block</span>
+</span><span data-line="1462">    <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">line</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">lines</span><span class="p">):</span>
+</span><span data-line="1463">        <span class="n">marker</span> <span class="o">=</span> <span class="n">_FENCE</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">line</span><span class="p">)</span>
+</span><span data-line="1464">        <span class="k">if</span> <span class="n">fence</span><span class="p">:</span>
+</span><span data-line="1465">            <span class="c1"># It may close a little deeper than it opened (in a list item); a fence</span>
+</span><span data-line="1466">            <span class="c1"># further in is part of the code.</span>
+</span><span data-line="1467">            <span class="n">closing</span> <span class="o">=</span> <span class="n">line</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+</span><span data-line="1468">            <span class="n">indent</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">line</span><span class="p">)</span> <span class="o">-</span> <span class="nb">len</span><span class="p">(</span><span class="n">line</span><span class="o">.</span><span class="n">lstrip</span><span class="p">())</span>
+</span><span data-line="1469">            <span class="n">is_marker</span> <span class="o">=</span> <span class="n">closing</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="n">fence</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">closing</span><span class="o">.</span><span class="n">strip</span><span class="p">(</span><span class="n">fence</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+</span><span data-line="1470">            <span class="k">if</span> <span class="n">is_marker</span> <span class="ow">and</span> <span class="n">indent</span> <span class="o">&lt;=</span> <span class="n">fence_indent</span> <span class="o">+</span> <span class="mi">3</span><span class="p">:</span>
+</span><span data-line="1471">                <span class="n">fence</span> <span class="o">=</span> <span class="s2">""</span>
+</span><span data-line="1472">        <span class="k">elif</span> <span class="n">marker</span> <span class="ow">and</span> <span class="ow">not</span> <span class="p">(</span><span class="n">marker</span><span class="p">[</span><span class="mi">1</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"`"</span> <span class="ow">and</span> <span class="s2">"`"</span> <span class="ow">in</span> <span class="n">marker</span><span class="p">[</span><span class="mi">2</span><span class="p">]):</span>
+</span><span data-line="1473">            <span class="n">fence</span><span class="p">,</span> <span class="n">fence_indent</span> <span class="o">=</span> <span class="n">marker</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">marker</span><span class="o">.</span><span class="n">start</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+</span><span data-line="1474">        <span class="k">elif</span> <span class="n">heading</span> <span class="o">:=</span> <span class="n">_HEADING</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">line</span><span class="p">):</span>
+</span><span data-line="1475">            <span class="k">yield</span> <span class="n">i</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">heading</span><span class="p">[</span><span class="mi">1</span><span class="p">]),</span> <span class="n">heading</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span> <span class="ow">or</span> <span class="s2">""</span>
+</span><span data-line="1476">
+</span><span data-line="1477">
+</span><span data-line="1478"><span class="k">def</span><span class="w"> </span><span class="nf">_find_section</span><span class="p">(</span><span class="n">content</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">heading_keywords</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span data-line="1479"><span class="w">    </span><span class="sd">"""The text of the sections whose heading matches any keyword.</span>
+</span><span data-line="1480">
+</span><span data-line="1481"><span class="sd">    A section runs to the next heading of the same or a higher level, so its</span>
+</span><span data-line="1482"><span class="sd">    sub-headings are part of it. A ``#`` line in a code fence is not a heading. The document's</span>
+</span><span data-line="1483"><span class="sd">    title stands above every section: it counts only when no other heading matches,</span>
+</span><span data-line="1484"><span class="sd">    and then for the text before the first section.</span>
+</span><span data-line="1485">
+</span><span data-line="1486"><span class="sd">    &gt;&gt;&gt; _find_section("# My app\\n## Structure\\n### Core\\n`a/b.py`\\n## Next", ["structure"])</span>
+</span><span data-line="1487"><span class="sd">    '### Core\\n`a/b.py`'</span>
+</span><span data-line="1488"><span class="sd">    """</span>
+</span><span data-line="1489">    <span class="n">lines</span> <span class="o">=</span> <span class="n">content</span><span class="o">.</span><span class="n">splitlines</span><span class="p">()</span>
+</span><span data-line="1490">    <span class="n">headings</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">_headings</span><span class="p">(</span><span class="n">lines</span><span class="p">))</span>
+</span><span data-line="1491">    <span class="n">top_level</span> <span class="o">=</span> <span class="p">[</span><span class="n">h</span> <span class="k">for</span> <span class="n">h</span> <span class="ow">in</span> <span class="n">headings</span> <span class="k">if</span> <span class="n">h</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">==</span> <span class="mi">1</span><span class="p">]</span>
+</span><span data-line="1492">    <span class="n">title</span> <span class="o">=</span> <span class="n">headings</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">if</span> <span class="n">headings</span> <span class="ow">and</span> <span class="n">top_level</span> <span class="o">==</span> <span class="n">headings</span><span class="p">[:</span><span class="mi">1</span><span class="p">]</span> <span class="k">else</span> <span class="kc">None</span>
+</span><span data-line="1493">
+</span><span data-line="1494">    <span class="k">def</span><span class="w"> </span><span class="nf">matches</span><span class="p">(</span><span class="n">heading</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+</span><span data-line="1495">        <span class="k">return</span> <span class="nb">any</span><span class="p">(</span><span class="n">kw</span> <span class="ow">in</span> <span class="n">heading</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="k">for</span> <span class="n">kw</span> <span class="ow">in</span> <span class="n">heading_keywords</span><span class="p">)</span>
+</span><span data-line="1496">
+</span><span data-line="1497">    <span class="k">def</span><span class="w"> </span><span class="nf">end_of</span><span class="p">(</span><span class="n">heading</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+</span><span data-line="1498">        <span class="n">start</span><span class="p">,</span> <span class="n">level</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">heading</span>
+</span><span data-line="1499">        <span class="n">later</span> <span class="o">=</span> <span class="p">(</span><span class="n">h</span> <span class="k">for</span> <span class="n">h</span> <span class="ow">in</span> <span class="n">headings</span> <span class="k">if</span> <span class="n">h</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">&gt;</span> <span class="n">start</span><span class="p">)</span>
+</span><span data-line="1500">        <span class="n">ends</span> <span class="o">=</span> <span class="p">(</span><span class="n">i</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">lv</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">later</span> <span class="k">if</span> <span class="n">heading</span> <span class="o">==</span> <span class="n">title</span> <span class="ow">or</span> <span class="n">lv</span> <span class="o">&lt;=</span> <span class="n">level</span><span class="p">)</span>
+</span><span data-line="1501">        <span class="k">return</span> <span class="nb">next</span><span class="p">(</span><span class="n">ends</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">lines</span><span class="p">))</span>
+</span><span data-line="1502">
+</span><span data-line="1503">    <span class="n">found</span> <span class="o">=</span> <span class="p">[</span><span class="n">h</span> <span class="k">for</span> <span class="n">h</span> <span class="ow">in</span> <span class="n">headings</span> <span class="k">if</span> <span class="n">h</span> <span class="o">!=</span> <span class="n">title</span> <span class="ow">and</span> <span class="n">matches</span><span class="p">(</span><span class="n">h</span><span class="p">)]</span>
+</span><span data-line="1504">    <span class="k">if</span> <span class="ow">not</span> <span class="n">found</span> <span class="ow">and</span> <span class="n">title</span> <span class="ow">and</span> <span class="n">matches</span><span class="p">(</span><span class="n">title</span><span class="p">):</span>
+</span><span data-line="1505">        <span class="n">found</span> <span class="o">=</span> <span class="p">[</span><span class="n">title</span><span class="p">]</span>
+</span><span data-line="1506">    <span class="n">texts</span><span class="p">,</span> <span class="n">end</span> <span class="o">=</span> <span class="p">[],</span> <span class="mi">0</span>
+</span><span data-line="1507">    <span class="k">for</span> <span class="n">heading</span> <span class="ow">in</span> <span class="n">found</span><span class="p">:</span>
+</span><span data-line="1508">        <span class="k">if</span> <span class="n">heading</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">&gt;=</span> <span class="n">end</span><span class="p">:</span>  <span class="c1"># else a sub-heading of the one before</span>
+</span><span data-line="1509">            <span class="n">end</span> <span class="o">=</span> <span class="n">end_of</span><span class="p">(</span><span class="n">heading</span><span class="p">)</span>
+</span><span data-line="1510">            <span class="n">texts</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">lines</span><span class="p">[</span><span class="n">heading</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">+</span> <span class="mi">1</span> <span class="p">:</span> <span class="n">end</span><span class="p">]))</span>
+</span><span data-line="1511">    <span class="k">return</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">texts</span><span class="p">)</span>
+</span><span data-line="1512">
+</span><span data-line="1513">
+</span><span data-line="1514"><span class="k">def</span><span class="w"> </span><span class="nf">_extract_paths</span><span class="p">(</span><span class="n">content</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+</span><span data-line="1515"><span class="w">    </span><span class="sd">"""The shared path extractor (honours ``opsward: ignore-path``); see ``util.extract_paths``."""</span>
+</span><span data-line="1516">    <span class="kn">from</span><span class="w"> </span><span class="nn">opsward.util</span><span class="w"> </span><span class="kn">import</span> <span class="n">extract_paths</span>
+</span><span data-line="1517">
+</span><span data-line="1518">    <span class="k">return</span> <span class="n">extract_paths</span><span class="p">(</span><span class="n">content</span><span class="p">)</span>
 </span></pre></div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
@@ -1616,7 +1715,7 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </footer>
-      <script src="../../_static/documentation_options.js?v=461c1127"></script>
+      <script src="../../_static/documentation_options.js?v=e264953e"></script>
       <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>

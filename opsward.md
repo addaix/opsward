@@ -1,4 +1,4 @@
-> built 2026-12-22 17:13 UTC from dad98e7 (main) · opsward 0.0.76. Details: build_info.json
+> built 2026-12-23 18:00 UTC from e23a2c1 (main) · opsward 0.0.77. Details: build_info.json
 
 # index.html.md
 
@@ -178,7 +178,7 @@ opsward cards check                           # every card behind ~/.claude's sk
 opsward cards ls --format json
 ```
 
-`check` exits 1 when a card fails: `stale` (the primitive’s description, headings or docstring changed since the last `ack`), `unreviewed`, `unrendered` (the SVG is missing or was drawn from other JSON), `missing-source`, `duplicate-name` or `invalid` (the JSON breaks `opsward/data/card.schema.json`); `re-render` (an older renderer drew it) and `re-ack` (an older fingerprint algorithm) are advice. Prose edits do not flag a card. `--source FILE` limits the check to the cards that list FILE, which is what an editor hook asks after an edit. In Python, `opsward.svgcard.render_card(card)` draws one, and a drawing that should look like the same family builds on `opsward.svgkit` (`KIND_COLOURS`, `TOKENS`, a scoped `style_block`, text measuring and wrapping, icons, chips). Decision record: [0013](misc/docs/decisions/0013-primitive-cards.md).
+`check` exits 1 when a card fails: `stale` (the primitive’s description, headings or docstring changed since the last `ack`), `unreviewed`, `unrendered` (the SVG is missing or was drawn from other JSON), `missing-source`, `duplicate-name` or `invalid` (the JSON breaks `opsward/data/card.schema.json`); `re-render` (an older renderer drew it) and `re-ack` (an older fingerprint algorithm) are advice. Prose edits do not flag a card. `--source FILE` limits the check to the cards that list FILE, which is what an editor hook asks after an edit. In Python, `opsward.svgcard.render_card(card)` draws one, and a drawing that should look like the same family builds on `opsward.svgkit` (`KIND_COLOURS`, `TOKENS`, a scoped `style_block`, text measuring and wrapping, icons, chips). Decision record: [0013]().
 
 ### Output Formats
 
@@ -3548,8 +3548,9 @@ Validate a hooks config against Claude Code’s expected shape.
 
 Returns a list of human-readable violation strings (empty = valid). Catches
 the silent-failure traps: a non-string `matcher`, an unknown event name,
-or an entry with no runnable `command` hook — none of which Claude Code
-honors, so the hook never fires even though the file “looks” configured.
+or an entry with no runnable hook (an unknown `type`, or one without the
+field it runs) — none of which Claude Code honors, so the hook never fires
+even though the file “looks” configured.
 
 ```pycon
 >>> validate_hooks_config({'hooks': {'PostToolUse': [
@@ -5627,7 +5628,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-22 17:13 UTC** from commit dad98e7 on branch main, for **opsward 0.0.76** (from pyproject.toml).
+This documentation was built on **2026-12-23 18:00 UTC** from commit e23a2c1 on branch main, for **opsward 0.0.77** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -5636,7 +5637,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | dad98e7914d6171e82500703e01511a6749fff00 |
+| Commit              | e23a2c184b4739f8d0641e842facb0e08e65a1d1 |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -5647,15 +5648,15 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/opsward                                                                |
-| Run          | 51119334947                                                                   |
+| Run          | 51400727650                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | dad98e7914d6171e82500703e01511a6749fff00 (in the history of the built commit) |
+| Event commit | e23a2c184b4739f8d0641e842facb0e08e65a1d1 (in the history of the built commit) |
 
 ## Tools
 
 |          |         |
 |----------|---------|
-| epythet  | 0.2.26  |
+| epythet  | 0.2.32  |
 | Sphinx   | 9.1.1   |
 | docutils | 0.22.4  |
 | Python   | 3.12.16 |
@@ -5674,14 +5675,14 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.76, the same as the documented version.
+Latest release: 0.0.77, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/opsward && cd opsward
-git checkout dad98e7914d6171e82500703e01511a6749fff00
-pip install "epythet==0.2.26"
+git checkout e23a2c184b4739f8d0641e842facb0e08e65a1d1
+pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
 

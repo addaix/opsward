@@ -1,6 +1,6 @@
 # About this build
 
-This documentation was built on **2026-12-22 17:13 UTC** from commit dad98e7 on branch main, for **opsward 0.0.76** (from pyproject.toml).
+This documentation was built on **2026-12-23 18:00 UTC** from commit e23a2c1 on branch main, for **opsward 0.0.77** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -9,7 +9,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | dad98e7914d6171e82500703e01511a6749fff00 |
+| Commit              | e23a2c184b4739f8d0641e842facb0e08e65a1d1 |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -20,15 +20,15 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/opsward                                                                |
-| Run          | 51119334947                                                                   |
+| Run          | 51400727650                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | dad98e7914d6171e82500703e01511a6749fff00 (in the history of the built commit) |
+| Event commit | e23a2c184b4739f8d0641e842facb0e08e65a1d1 (in the history of the built commit) |
 
 ## Tools
 
 |          |         |
 |----------|---------|
-| epythet  | 0.2.26  |
+| epythet  | 0.2.32  |
 | Sphinx   | 9.1.1   |
 | docutils | 0.22.4  |
 | Python   | 3.12.16 |
@@ -47,14 +47,14 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.76, the same as the documented version.
+Latest release: 0.0.77, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/opsward && cd opsward
-git checkout dad98e7914d6171e82500703e01511a6749fff00
-pip install "epythet==0.2.26"
+git checkout e23a2c184b4739f8d0641e842facb0e08e65a1d1
+pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
 
