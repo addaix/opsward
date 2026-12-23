@@ -199,7 +199,8 @@ class TestHookGeneration:
         settings.write_text('{"model": "opus"}')
         cli.generate(str(tmp_path), write=True, hooks=True)
         assert settings.read_text() == '{"model": "opus"}'
-        assert "SKIP .claude/settings.json" in capsys.readouterr().out
+        out = capsys.readouterr().out
+        assert "SKIP .claude/settings.json  (already exists; add a `hooks` key" in out
 
 
 # ---------------------------------------------------------------------------
