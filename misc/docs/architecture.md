@@ -23,7 +23,7 @@ Target Project ──► scan.py ──► ScanResult ──► score.py ──�
    - CLAUDE.md content and location
    - `.claude/skills/`, `.claude/agents/` (subfolders included, agents identified by their `name:`), `.claude/rules/` inventories (each skill entry also records whether it is a symlink bridge and whether a canonical `skills/<name>` or `<pkg>/data/skills/<name>` twin exists)
    - The user's global skill scope (`$CLAUDE_CONFIG_DIR/skills`, default `~/.claude/skills`), through the `claude_config_dir` keyword seam; `None` reads nothing outside the target
-   - Hooks configuration (`.claude/hooks.json` or `settings.local.json`)
+   - Hooks configuration (the first of `.claude/settings.json`, `settings.local.json` and `hooks.json` that holds hooks)
    - Docs directory contents and `docs_guide.md` if present
 2. `score.py` evaluates the scan results against rubrics:
    - CLAUDE.md quality (6 dimensions, 0-100)

@@ -4,7 +4,7 @@ All functions are pure — same input, same output.
 """
 
 import re
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Optional
@@ -961,19 +961,57 @@ _SETUP_PER_ARTIFACT = 15  # per rule / agent, capped at the section max
 _RULE_MIN_CHARS = 40
 
 # Hook event names Claude Code recognizes (anything else silently never fires).
+# Source: the "Hook lifecycle" table of https://code.claude.com/docs/en/hooks
+# (2026-12-23), in its order.
 _KNOWN_HOOK_EVENTS = frozenset(
     {
-        "PreToolUse",
-        "PostToolUse",
-        "UserPromptSubmit",
-        "Notification",
-        "Stop",
-        "SubagentStop",
         "SessionStart",
-        "SessionEnd",
+        "Setup",
+        "UserPromptSubmit",
+        "UserPromptExpansion",
+        "PreSkillShellCommand",
+        "PreToolUse",
+        "PermissionRequest",
+        "PermissionDenied",
+        "PostToolUse",
+        "PostToolUseFailure",
+        "PostToolBatch",
+        "Notification",
+        "MessageDisplay",
+        "SubagentStart",
+        "SubagentStop",
+        "TaskCreated",
+        "TaskCompleted",
+        "Stop",
+        "StopFailure",
+        "Interrupt",
+        "TeammateIdle",
+        "InstructionsLoaded",
+        "ConfigChange",
+        "CwdChanged",
+        "DirectoryAdded",
+        "FileChanged",
+        "WorktreeCreate",
+        "WorktreeRemove",
         "PreCompact",
+        "PostCompact",
+        "PreModelSwitch",
+        "PostModelSwitch",
+        "Elicitation",
+        "ElicitationResult",
+        "SessionEnd",
     }
 )
+
+# Hook handler types, each with the fields it cannot run without (same page,
+# "Hook handler fields").
+_HOOK_HANDLER_FIELDS = {
+    "command": ("command",),
+    "http": ("url",),
+    "mcp_tool": ("server", "tool"),
+    "prompt": ("prompt",),
+    "agent": ("prompt",),
+}
 
 
 def _rendered(sr: ScanResult, paths) -> int:
@@ -995,8 +1033,9 @@ def validate_hooks_config(cfg: object) -> list[str]:
 
     Returns a list of human-readable violation strings (empty = valid). Catches
     the silent-failure traps: a non-string ``matcher``, an unknown event name,
-    or an entry with no runnable ``command`` hook — none of which Claude Code
-    honors, so the hook never fires even though the file "looks" configured.
+    or an entry with no runnable hook (an unknown ``type``, or one without the
+    field it runs) — none of which Claude Code honors, so the hook never fires
+    even though the file "looks" configured.
 
     >>> validate_hooks_config({'hooks': {'PostToolUse': [
     ...     {'matcher': 'Edit', 'hooks': [{'type': 'command', 'command': 'x'}]}]}})
@@ -1046,15 +1085,34 @@ def _validate_hooks_config(cfg: object) -> list[str]:
                 )
                 continue
             for h in hook_list:
-                if (
-                    not isinstance(h, dict)
-                    or h.get("type") != "command"
-                    or not h.get("command")
-                ):
-                    violations.append(
-                        f"event {event!r}: each hook needs `type: command` and a `command`"
-                    )
+                problem = _hook_handler_problem(h)
+                if problem:
+                    violations.append(f"event {event!r}: {problem}")
     return violations
+
+
+def _hook_handler_problem(handler: object) -> str:
+    """Why Claude Code cannot run this hook handler, or ``""`` when it can.
+
+    >>> _hook_handler_problem({"type": "prompt", "prompt": "Is it done?"})
+    ''
+    >>> _hook_handler_problem({"type": "http"})
+    'a hook of `type: http` needs a `url`'
+    """
+    kind = handler.get("type") if isinstance(handler, dict) else None
+    if kind == "command" and not handler.get("command") or not isinstance(kind, str):
+        return "each hook needs `type: command` and a `command`"
+    if kind not in _HOOK_HANDLER_FIELDS:
+        return f"unknown hook type {kind!r}"
+    missing = [f"`{f}`" for f in _HOOK_HANDLER_FIELDS[kind] if not handler.get(f)]
+    if missing:
+        return f"a hook of `type: {kind}` needs a {' and a '.join(missing)}"
+    return ""
+
+
+def _hooks_file_name(sr: ScanResult) -> str:
+    """The file under ``.claude/`` the scanned hooks came from."""
+    return sr.hooks_path.name if sr.hooks_path is not None else "hooks.json"
 
 
 def _score_setup(sr: ScanResult, *, suggestions: list[str]) -> ComponentScore:
@@ -1127,7 +1185,7 @@ def _score_setup(sr: ScanResult, *, suggestions: list[str]) -> ComponentScore:
             total += _SETUP_HOOKS_MAX // 3  # partial: configured but won't fire
             notes.append(f"Hooks config invalid: {violations[0]}")
             suggestions.append(
-                "Fix the hooks config in .claude/hooks.json — "
+                f"Fix the hooks config in .claude/{_hooks_file_name(sr)} — "
                 f"{violations[0]} (an invalid hook silently never fires)"
             )
     else:
@@ -1394,22 +1452,63 @@ def _check_agents_md(
     suggestions.extend(summarize(report))
 
 
-def _find_section(content: str, heading_keywords: Sequence[str]) -> str:
-    """Extract the first section whose heading matches any keyword."""
-    lines = content.splitlines()
-    start = None
+_HEADING = re.compile(r"(#{1,6})(?:\s+(.*?))?\s*$")
+_FENCE = re.compile(r" {0,3}(`{3,}|~{3,})(.*)$")
+
+
+def _headings(lines: Sequence[str]) -> Iterator[tuple[int, int, str]]:
+    """``(line index, level, text)`` of every markdown heading outside code fences."""
+    fence, fence_indent = "", 0  # the marker that opened the current code block
     for i, line in enumerate(lines):
-        if line.startswith("#"):
-            heading_lower = line.lstrip("#").strip().lower()
-            if any(kw in heading_lower for kw in heading_keywords):
-                start = i + 1
-                continue
-            if start is not None:
-                # Hit next heading — return what we collected
-                return "\n".join(lines[start:i])
-    if start is not None:
-        return "\n".join(lines[start:])
-    return ""
+        marker = _FENCE.match(line)
+        if fence:
+            # It may close a little deeper than it opened (in a list item); a fence
+            # further in is part of the code.
+            closing = line.strip()
+            indent = len(line) - len(line.lstrip())
+            is_marker = closing.startswith(fence) and not closing.strip(fence[0])
+            if is_marker and indent <= fence_indent + 3:
+                fence = ""
+        elif marker and not (marker[1][0] == "`" and "`" in marker[2]):
+            fence, fence_indent = marker[1], marker.start(1)
+        elif heading := _HEADING.match(line):
+            yield i, len(heading[1]), heading[2] or ""
+
+
+def _find_section(content: str, heading_keywords: Sequence[str]) -> str:
+    """The text of the sections whose heading matches any keyword.
+
+    A section runs to the next heading of the same or a higher level, so its
+    sub-headings are part of it. A ``#`` line in a code fence is not a heading. The document's
+    title stands above every section: it counts only when no other heading matches,
+    and then for the text before the first section.
+
+    >>> _find_section("# My app\\n## Structure\\n### Core\\n`a/b.py`\\n## Next", ["structure"])
+    '### Core\\n`a/b.py`'
+    """
+    lines = content.splitlines()
+    headings = list(_headings(lines))
+    top_level = [h for h in headings if h[1] == 1]
+    title = headings[0] if headings and top_level == headings[:1] else None
+
+    def matches(heading) -> bool:
+        return any(kw in heading[2].lower() for kw in heading_keywords)
+
+    def end_of(heading) -> int:
+        start, level, _ = heading
+        later = (h for h in headings if h[0] > start)
+        ends = (i for i, lv, _ in later if heading == title or lv <= level)
+        return next(ends, len(lines))
+
+    found = [h for h in headings if h != title and matches(h)]
+    if not found and title and matches(title):
+        found = [title]
+    texts, end = [], 0
+    for heading in found:
+        if heading[0] >= end:  # else a sub-heading of the one before
+            end = end_of(heading)
+            texts.append("\n".join(lines[heading[0] + 1 : end]))
+    return "\n".join(texts)
 
 
 def _extract_paths(content: str) -> list[str]:

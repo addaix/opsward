@@ -320,22 +320,24 @@ def _scan_rules(rules_dir: Path):
 
 
 def _find_hooks(claude_dir: Path) -> tuple[Path | None, dict | None]:
-    # hooks.json takes priority, then settings.local.json
-    for name in ("hooks.json", "settings.local.json"):
+    # Claude Code reads hooks from the two settings files; hooks.json comes last, for
+    # projects that still keep theirs there. A settings file without hooks is skipped.
+    for name in ("settings.json", "settings.local.json", "hooks.json"):
         candidate = claude_dir / name
         if candidate.is_file():
             data = read_json_safe(candidate)
-            if data is not None:
+            holds_hooks = isinstance(data, dict) and bool(data.get("hooks"))
+            if holds_hooks or (name == "hooks.json" and data is not None):
                 return candidate, data
     return None, None
 
 
 def _docs_dir(root: Path) -> Optional[Path]:
-    """``docs/`` if present, else ``misc/docs/``, else ``None``."""
-    for cand in (root / "docs", root / "misc" / "docs"):
-        if cand.is_dir():
-            return cand
-    return None
+    """The one of ``docs/`` and ``misc/docs/`` that holds a ``docs_guide.md``, else the
+    first that exists, else ``None``."""
+    found = [d for d in (root / "docs", root / "misc" / "docs") if d.is_dir()]
+    guided = [d for d in found if (d / "docs_guide.md").is_file()]
+    return next(iter(guided + found), None)
 
 
 def docs_dir_for(

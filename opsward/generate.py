@@ -50,16 +50,8 @@ def generate(
     True
     """
     sr = scan_result
-    variables = _build_variables(sr)
-    docs_path = _docs_path(sr.project_type)
-    if sr.publication is not None:  # into the docs folder the map already lists
-        from opsward.scan import docs_dir_for  # lazy, as in maintain and cli
-
-        docs_path = (
-            docs_dir_for(sr.project_root, sr.project_type, sr.docs_guide_path)
-            .relative_to(sr.project_root)
-            .as_posix()
-        )
+    variables = _project_variables(sr)
+    docs_path = variables["docs_path"]
     existing_docs = {d.name for d in sr.docs}
     existing_skills = {s.name for s in sr.skills}
     existing_agents = {a.name for a in sr.agents}
@@ -215,7 +207,7 @@ def generate_skills(
     >>> any('opsward-diagnose' in str(f.target_path) for f in files)
     True
     """
-    variables = _build_variables(scan_result) if scan_result is not None else {}
+    variables = _project_variables(scan_result) if scan_result is not None else {}
     files: list[GeneratedFile] = []
 
     for skill_name in _SKILL_NAMES:
@@ -247,18 +239,22 @@ def generate_skills(
 # ---------------------------------------------------------------------------
 
 
+def _project_variables(sr: ScanResult) -> dict[str, str]:
+    """The template variables, with the docs folder this project really has."""
+    return {**_build_variables(sr), "docs_path": _project_docs_path(sr)}
+
+
 def _build_variables(sr: ScanResult) -> dict[str, str]:
-    """Extract template variables from a ScanResult."""
+    """Extract template variables from a ScanResult (``docs_path``: the convention's)."""
     root = sr.project_root
     project_name = _detect_project_name(sr)
     project_description = _detect_description(sr)
-    docs_path = _docs_path(sr.project_type)
 
     return {
         "project_name": project_name,
         "project_description": project_description,
         "project_type": sr.project_type.value,
-        "docs_path": docs_path,
+        "docs_path": _docs_path(sr.project_type),
         "tech_stack": _detect_tech_stack(sr),
         "module_map": _detect_module_map(sr),
         "commands": _detect_commands(sr),
@@ -278,7 +274,16 @@ def _build_variables(sr: ScanResult) -> dict[str, str]:
     }
 
 
+def _project_docs_path(sr: ScanResult) -> str:
+    """The docs folder the project has, relative to its root, else the convention's."""
+    from opsward.scan import docs_dir_for  # lazy, as in maintain and cli
+
+    docs_dir = docs_dir_for(sr.project_root, sr.project_type, sr.docs_guide_path)
+    return docs_dir.relative_to(sr.project_root).as_posix()
+
+
 def _docs_path(project_type: ProjectType) -> str:
+    """The folder a project without docs gets."""
     if project_type == ProjectType.jsts:
         return "docs"
     return "misc/docs"
