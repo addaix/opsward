@@ -1284,7 +1284,7 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="1112">
 </span><span data-line="1113"><span class="k">def</span><span class="w"> </span><span class="nf">_hooks_file_name</span><span class="p">(</span><span class="n">sr</span><span class="p">:</span> <span class="n">ScanResult</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
 </span><span data-line="1114"><span class="w">    </span><span class="sd">"""The file under ``.claude/`` the scanned hooks came from."""</span>
-</span><span data-line="1115">    <span class="k">return</span> <span class="n">sr</span><span class="o">.</span><span class="n">hooks_path</span><span class="o">.</span><span class="n">name</span> <span class="k">if</span> <span class="n">sr</span><span class="o">.</span><span class="n">hooks_path</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="s2">"hooks.json"</span>
+</span><span data-line="1115">    <span class="k">return</span> <span class="n">sr</span><span class="o">.</span><span class="n">hooks_path</span><span class="o">.</span><span class="n">name</span> <span class="k">if</span> <span class="n">sr</span><span class="o">.</span><span class="n">hooks_path</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="s2">"settings.json"</span>
 </span><span data-line="1116">
 </span><span data-line="1117">
 </span><span data-line="1118"><span class="k">def</span><span class="w"> </span><span class="nf">_score_setup</span><span class="p">(</span><span class="n">sr</span><span class="p">:</span> <span class="n">ScanResult</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">suggestions</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">ComponentScore</span><span class="p">:</span>
@@ -1363,7 +1363,7 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="1191">    <span class="k">else</span><span class="p">:</span>
 </span><span data-line="1192">        <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"No hooks configured"</span><span class="p">)</span>
 </span><span data-line="1193">        <span class="n">suggestions</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
-</span><span data-line="1194">            <span class="s2">"Add hooks in .claude/hooks.json — run `opsward generate --hooks` "</span>
+</span><span data-line="1194">            <span class="s2">"Add hooks in .claude/settings.json — run `opsward generate --hooks` "</span>
 </span><span data-line="1195">            <span class="s2">"for starter templates (auto-format on PostToolUse, session context on SessionStart)"</span>
 </span><span data-line="1196">        <span class="p">)</span>
 </span><span data-line="1197">
@@ -1715,7 +1715,7 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </footer>
-      <script src="../../_static/documentation_options.js?v=e264953e"></script>
+      <script src="../../_static/documentation_options.js?v=0a7e36fc"></script>
       <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>

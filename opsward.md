@@ -1,4 +1,4 @@
-> built 2026-12-23 18:00 UTC from e23a2c1 (main) · opsward 0.0.77. Details: build_info.json
+> built 2026-12-23 18:31 UTC from b1e0af6 (main) · opsward 0.0.78. Details: build_info.json
 
 # index.html.md
 
@@ -53,7 +53,7 @@ Missing:
 
 Suggestions:
   1. Create a docs_guide.md to index your documentation
-  2. Consider adding hooks in .claude/hooks.json
+  2. Consider adding hooks in .claude/settings.json
 ```
 
 ### Generate
@@ -2124,14 +2124,14 @@ can pass any mapping of name to validator instead.
 
 ### Module Attributes
 
-| [`DFLT_VALIDATORS`](_autosummary/opsward.lint.html.md#opsward.lint.DFLT_VALIDATORS)         | these names, each when it is available.                                             |
-|--------------------------------------------------------------------------|-------------------------------------------------------------------------------------|
-| [`EXTERNAL_FINDING_LEVELS`](_autosummary/opsward.lint.html.md#opsward.lint.EXTERNAL_FINDING_LEVELS) | Diagnostic levels of an external linter that count as findings (`info` does not).   |
-| [`DFLT_EXTERNAL_TIMEOUT`](_autosummary/opsward.lint.html.md#opsward.lint.DFLT_EXTERNAL_TIMEOUT)   | Seconds an external linter may take on one skill.                                   |
-| [`VALIDATORS`](_autosummary/opsward.lint.html.md#opsward.lint.VALIDATORS)              | name -> (validator, is-it-available).                                               |
-| [`AUTO_VALIDATORS`](_autosummary/opsward.lint.html.md#opsward.lint.AUTO_VALIDATORS)         | the same set on every machine.                                                      |
-| [`INSTALL_HINTS`](_autosummary/opsward.lint.html.md#opsward.lint.INSTALL_HINTS)           | How to install each optional validator (named in the "not installed" error).        |
-| [`HOOKS_FILES`](_autosummary/opsward.lint.html.md#opsward.lint.HOOKS_FILES)             | Where Claude Code reads hooks from; a settings file holds hooks only under `hooks`. |
+| [`DFLT_VALIDATORS`](_autosummary/opsward.lint.html.md#opsward.lint.DFLT_VALIDATORS)         | these names, each when it is available.                                           |
+|--------------------------------------------------------------------------|-----------------------------------------------------------------------------------|
+| [`EXTERNAL_FINDING_LEVELS`](_autosummary/opsward.lint.html.md#opsward.lint.EXTERNAL_FINDING_LEVELS) | Diagnostic levels of an external linter that count as findings (`info` does not). |
+| [`DFLT_EXTERNAL_TIMEOUT`](_autosummary/opsward.lint.html.md#opsward.lint.DFLT_EXTERNAL_TIMEOUT)   | Seconds an external linter may take on one skill.                                 |
+| [`VALIDATORS`](_autosummary/opsward.lint.html.md#opsward.lint.VALIDATORS)              | name -> (validator, is-it-available).                                             |
+| [`AUTO_VALIDATORS`](_autosummary/opsward.lint.html.md#opsward.lint.AUTO_VALIDATORS)         | the same set on every machine.                                                    |
+| [`INSTALL_HINTS`](_autosummary/opsward.lint.html.md#opsward.lint.INSTALL_HINTS)           | How to install each optional validator (named in the "not installed" error).      |
+| [`HOOKS_FILES`](_autosummary/opsward.lint.html.md#opsward.lint.HOOKS_FILES)             | Files checked for hooks.                                                          |
 
 ### Functions
 
@@ -2173,7 +2173,8 @@ Diagnostic levels of an external linter that count as findings (`info` does not)
 
 ### opsward.lint.HOOKS_FILES *= ('hooks.json', 'settings.json', 'settings.local.json')*
 
-Where Claude Code reads hooks from; a settings file holds hooks only under `hooks`.
+Files checked for hooks. Claude Code reads the settings files, which hold hooks only
+under `hooks`; `hooks.json` is checked because projects still have one.
 
 ### opsward.lint.INSTALL_HINTS *= {'agnix': 'npm install -g agnix', 'skill': "pip install 'opsward[lint]'", 'skillcheck': 'pip install skillcheck', 'skillsaw': 'pip install skillsaw'}*
 
@@ -5628,7 +5629,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-23 18:00 UTC** from commit e23a2c1 on branch main, for **opsward 0.0.77** (from pyproject.toml).
+This documentation was built on **2026-12-23 18:31 UTC** from commit b1e0af6 on branch main, for **opsward 0.0.78** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -5637,7 +5638,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | e23a2c184b4739f8d0641e842facb0e08e65a1d1 |
+| Commit              | b1e0af67548a89634731579767ee8a089536d99e |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -5648,9 +5649,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/opsward                                                                |
-| Run          | 51400727650                                                                   |
+| Run          | 51407101199                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | e23a2c184b4739f8d0641e842facb0e08e65a1d1 (in the history of the built commit) |
+| Event commit | b1e0af67548a89634731579767ee8a089536d99e (in the history of the built commit) |
 
 ## Tools
 
@@ -5675,13 +5676,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.77, the same as the documented version.
+Latest release: 0.0.78, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/opsward && cd opsward
-git checkout e23a2c184b4739f8d0641e842facb0e08e65a1d1
+git checkout b1e0af67548a89634731579767ee8a089536d99e
 pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

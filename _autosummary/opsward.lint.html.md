@@ -31,14 +31,14 @@ can pass any mapping of name to validator instead.
 
 ### Module Attributes
 
-| [`DFLT_VALIDATORS`](#opsward.lint.DFLT_VALIDATORS)         | these names, each when it is available.                                             |
-|--------------------------------------------------------------------------|-------------------------------------------------------------------------------------|
-| [`EXTERNAL_FINDING_LEVELS`](#opsward.lint.EXTERNAL_FINDING_LEVELS) | Diagnostic levels of an external linter that count as findings (`info` does not).   |
-| [`DFLT_EXTERNAL_TIMEOUT`](#opsward.lint.DFLT_EXTERNAL_TIMEOUT)   | Seconds an external linter may take on one skill.                                   |
-| [`VALIDATORS`](#opsward.lint.VALIDATORS)              | name -> (validator, is-it-available).                                               |
-| [`AUTO_VALIDATORS`](#opsward.lint.AUTO_VALIDATORS)         | the same set on every machine.                                                      |
-| [`INSTALL_HINTS`](#opsward.lint.INSTALL_HINTS)           | How to install each optional validator (named in the "not installed" error).        |
-| [`HOOKS_FILES`](#opsward.lint.HOOKS_FILES)             | Where Claude Code reads hooks from; a settings file holds hooks only under `hooks`. |
+| [`DFLT_VALIDATORS`](#opsward.lint.DFLT_VALIDATORS)         | these names, each when it is available.                                           |
+|--------------------------------------------------------------------------|-----------------------------------------------------------------------------------|
+| [`EXTERNAL_FINDING_LEVELS`](#opsward.lint.EXTERNAL_FINDING_LEVELS) | Diagnostic levels of an external linter that count as findings (`info` does not). |
+| [`DFLT_EXTERNAL_TIMEOUT`](#opsward.lint.DFLT_EXTERNAL_TIMEOUT)   | Seconds an external linter may take on one skill.                                 |
+| [`VALIDATORS`](#opsward.lint.VALIDATORS)              | name -> (validator, is-it-available).                                             |
+| [`AUTO_VALIDATORS`](#opsward.lint.AUTO_VALIDATORS)         | the same set on every machine.                                                    |
+| [`INSTALL_HINTS`](#opsward.lint.INSTALL_HINTS)           | How to install each optional validator (named in the "not installed" error).      |
+| [`HOOKS_FILES`](#opsward.lint.HOOKS_FILES)             | Files checked for hooks.                                                          |
 
 ### Functions
 
@@ -80,7 +80,8 @@ Diagnostic levels of an external linter that count as findings (`info` does not)
 
 ### opsward.lint.HOOKS_FILES *= ('hooks.json', 'settings.json', 'settings.local.json')*
 
-Where Claude Code reads hooks from; a settings file holds hooks only under `hooks`.
+Files checked for hooks. Claude Code reads the settings files, which hold hooks only
+under `hooks`; `hooks.json` is checked because projects still have one.
 
 ### opsward.lint.INSTALL_HINTS *= {'agnix': 'npm install -g agnix', 'skill': "pip install 'opsward[lint]'", 'skillcheck': 'pip install skillcheck', 'skillsaw': 'pip install skillsaw'}*
 

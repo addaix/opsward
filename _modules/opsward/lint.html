@@ -446,28 +446,29 @@ data-aria-dark="Switch to auto color mode">
 
 </span><span data-line="275">
 </span><span data-line="276">
-</span><span data-line="277"><span class="c1">#: Where Claude Code reads hooks from; a settings file holds hooks only under ``hooks``.</span>
-</span><span data-line="278"><span class="n">HOOKS_FILES</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"hooks.json"</span><span class="p">,</span> <span class="s2">"settings.json"</span><span class="p">,</span> <span class="s2">"settings.local.json"</span><span class="p">)</span>
-</span><span data-line="279">
+</span><span data-line="277"><span class="c1">#: Files checked for hooks. Claude Code reads the settings files, which hold hooks only</span>
+</span><span data-line="278"><span class="c1">#: under ``hooks``; ``hooks.json`` is checked because projects still have one.</span>
+</span><span data-line="279"><span class="n">HOOKS_FILES</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"hooks.json"</span><span class="p">,</span> <span class="s2">"settings.json"</span><span class="p">,</span> <span class="s2">"settings.local.json"</span><span class="p">)</span>
 </span><span data-line="280">
-</span><span data-line="281"><span class="k">def</span><span class="w"> </span><span class="nf">_hooks_findings</span><span class="p">(</span><span class="n">root</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="n">LintFinding</span><span class="p">]:</span>
-</span><span data-line="282"><span class="w">    </span><span class="sd">"""Every hooks-bearing file under ``.claude/``: unparseable JSON, or a malformed ``hooks``."""</span>
-</span><span data-line="283">    <span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
-</span><span data-line="284">
-</span><span data-line="285">    <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">HOOKS_FILES</span><span class="p">:</span>
-</span><span data-line="286">        <span class="n">path</span> <span class="o">=</span> <span class="n">root</span> <span class="o">/</span> <span class="s2">".claude"</span> <span class="o">/</span> <span class="n">name</span>
-</span><span data-line="287">        <span class="k">if</span> <span class="ow">not</span> <span class="n">path</span><span class="o">.</span><span class="n">is_file</span><span class="p">():</span>
-</span><span data-line="288">            <span class="k">continue</span>
-</span><span data-line="289">        <span class="n">where</span> <span class="o">=</span> <span class="n">_rel</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">root</span><span class="p">)</span>
-</span><span data-line="290">        <span class="k">try</span><span class="p">:</span>
-</span><span data-line="291">            <span class="n">data</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">path</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">))</span>
-</span><span data-line="292">        <span class="k">except</span> <span class="p">(</span><span class="ne">OSError</span><span class="p">,</span> <span class="ne">UnicodeDecodeError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">)</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
-</span><span data-line="293">            <span class="k">yield</span> <span class="n">LintFinding</span><span class="p">(</span><span class="n">where</span><span class="p">,</span> <span class="s2">"opsward"</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"not valid JSON: </span><span class="si">{</span><span class="n">error</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-</span><span data-line="294">            <span class="k">continue</span>
-</span><span data-line="295">        <span class="k">if</span> <span class="n">name</span> <span class="o">!=</span> <span class="s2">"hooks.json"</span> <span class="ow">and</span> <span class="ow">not</span> <span class="p">(</span><span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="ow">and</span> <span class="s2">"hooks"</span> <span class="ow">in</span> <span class="n">data</span><span class="p">):</span>
-</span><span data-line="296">            <span class="k">continue</span>  <span class="c1"># a settings file without hooks is not a hooks config</span>
-</span><span data-line="297">        <span class="k">for</span> <span class="n">message</span> <span class="ow">in</span> <span class="n">validate_hooks_config</span><span class="p">(</span><span class="n">data</span><span class="p">):</span>
-</span><span data-line="298">            <span class="k">yield</span> <span class="n">LintFinding</span><span class="p">(</span><span class="n">where</span><span class="p">,</span> <span class="s2">"opsward"</span><span class="p">,</span> <span class="n">message</span><span class="p">)</span>
+</span><span data-line="281">
+</span><span data-line="282"><span class="k">def</span><span class="w"> </span><span class="nf">_hooks_findings</span><span class="p">(</span><span class="n">root</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="n">LintFinding</span><span class="p">]:</span>
+</span><span data-line="283"><span class="w">    </span><span class="sd">"""Every hooks-bearing file under ``.claude/``: unparseable JSON, or a malformed ``hooks``."""</span>
+</span><span data-line="284">    <span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+</span><span data-line="285">
+</span><span data-line="286">    <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">HOOKS_FILES</span><span class="p">:</span>
+</span><span data-line="287">        <span class="n">path</span> <span class="o">=</span> <span class="n">root</span> <span class="o">/</span> <span class="s2">".claude"</span> <span class="o">/</span> <span class="n">name</span>
+</span><span data-line="288">        <span class="k">if</span> <span class="ow">not</span> <span class="n">path</span><span class="o">.</span><span class="n">is_file</span><span class="p">():</span>
+</span><span data-line="289">            <span class="k">continue</span>
+</span><span data-line="290">        <span class="n">where</span> <span class="o">=</span> <span class="n">_rel</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">root</span><span class="p">)</span>
+</span><span data-line="291">        <span class="k">try</span><span class="p">:</span>
+</span><span data-line="292">            <span class="n">data</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">path</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">))</span>
+</span><span data-line="293">        <span class="k">except</span> <span class="p">(</span><span class="ne">OSError</span><span class="p">,</span> <span class="ne">UnicodeDecodeError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">)</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
+</span><span data-line="294">            <span class="k">yield</span> <span class="n">LintFinding</span><span class="p">(</span><span class="n">where</span><span class="p">,</span> <span class="s2">"opsward"</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"not valid JSON: </span><span class="si">{</span><span class="n">error</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span data-line="295">            <span class="k">continue</span>
+</span><span data-line="296">        <span class="k">if</span> <span class="n">name</span> <span class="o">!=</span> <span class="s2">"hooks.json"</span> <span class="ow">and</span> <span class="ow">not</span> <span class="p">(</span><span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="ow">and</span> <span class="s2">"hooks"</span> <span class="ow">in</span> <span class="n">data</span><span class="p">):</span>
+</span><span data-line="297">            <span class="k">continue</span>  <span class="c1"># a settings file without hooks is not a hooks config</span>
+</span><span data-line="298">        <span class="k">for</span> <span class="n">message</span> <span class="ow">in</span> <span class="n">validate_hooks_config</span><span class="p">(</span><span class="n">data</span><span class="p">):</span>
+</span><span data-line="299">            <span class="k">yield</span> <span class="n">LintFinding</span><span class="p">(</span><span class="n">where</span><span class="p">,</span> <span class="s2">"opsward"</span><span class="p">,</span> <span class="n">message</span><span class="p">)</span>
 </span></pre></div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
@@ -495,7 +496,7 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </footer>
-      <script src="../../_static/documentation_options.js?v=e264953e"></script>
+      <script src="../../_static/documentation_options.js?v=0a7e36fc"></script>
       <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>

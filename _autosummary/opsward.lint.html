@@ -220,7 +220,7 @@ can pass any mapping of name to validator instead.</p>
 <td><p>How to install each optional validator (named in the &quot;not installed&quot; error).</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#opsward.lint.HOOKS_FILES" title="opsward.lint.HOOKS_FILES"><code class="xref py py-obj docutils literal notranslate"><span class="pre">HOOKS_FILES</span></code></a></p></td>
-<td><p>Where Claude Code reads hooks from; a settings file holds hooks only under <code class="docutils literal notranslate"><span class="pre">hooks</span></code>.</p></td>
+<td><p>Files checked for hooks.</p></td>
 </tr>
 </tbody>
 </table>
@@ -300,7 +300,8 @@ can pass any mapping of name to validator instead.</p>
 <dl class="py data">
 <dt class="sig sig-object py" id="opsward.lint.HOOKS_FILES">
 <span class="sig-prename descclassname"><span class="pre">opsward.lint.</span></span><span class="sig-name descname"><span class="pre">HOOKS_FILES</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">('hooks.json',</span> <span class="pre">'settings.json',</span> <span class="pre">'settings.local.json')</span></span><a class="headerlink" href="#opsward.lint.HOOKS_FILES" title="Link to this definition">#</a></dt>
-<dd><p>Where Claude Code reads hooks from; a settings file holds hooks only under <code class="docutils literal notranslate"><span class="pre">hooks</span></code>.</p>
+<dd><p>Files checked for hooks. Claude Code reads the settings files, which hold hooks only
+under <code class="docutils literal notranslate"><span class="pre">hooks</span></code>; <code class="docutils literal notranslate"><span class="pre">hooks.json</span></code> is checked because projects still have one.</p>
 </dd></dl>
 
 <dl class="py data">
@@ -467,7 +468,7 @@ checkout never runs code that checkout supplies.</p>
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=e264953e"></script>
+      <script src="../_static/documentation_options.js?v=0a7e36fc"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
