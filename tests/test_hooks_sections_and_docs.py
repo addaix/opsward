@@ -249,3 +249,9 @@ def test_of_two_docs_folders_the_guide_s_is_used(tmp_path):
     assert _docs_dir(tmp_path) == tmp_path / "docs"
     (tmp_path / "misc/docs/docs_guide.md").write_text("# Guide\n")
     assert _docs_dir(tmp_path) == tmp_path / "misc/docs"
+
+
+@pytest.mark.parametrize("opening", ["```md", "```python"])
+def test_a_fence_further_in_does_not_close_the_code_block(opening):
+    text = f"{opening}\n- item\n\n    ```\n    ls\n    ```\n```\n\n## Structure\n`a.py`\n"
+    assert _find_section(text, ["structure"]) == "`a.py`"

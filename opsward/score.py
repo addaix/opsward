@@ -1458,16 +1458,19 @@ _FENCE = re.compile(r" {0,3}(`{3,}|~{3,})(.*)$")
 
 def _headings(lines: Sequence[str]) -> Iterator[tuple[int, int, str]]:
     """``(line index, level, text)`` of every markdown heading outside code fences."""
-    fence = ""  # the marker that opened the current code block
+    fence, fence_indent = "", 0  # the marker that opened the current code block
     for i, line in enumerate(lines):
         marker = _FENCE.match(line)
         if fence:
-            # closed at any indent: a fence in a list item may sit deeper than it opened
+            # It may close a little deeper than it opened (in a list item); a fence
+            # further in is part of the code.
             closing = line.strip()
-            if closing.startswith(fence) and not closing.strip(fence[0]):
+            indent = len(line) - len(line.lstrip())
+            is_marker = closing.startswith(fence) and not closing.strip(fence[0])
+            if is_marker and indent <= fence_indent + 3:
                 fence = ""
         elif marker and not (marker[1][0] == "`" and "`" in marker[2]):
-            fence = marker[1]
+            fence, fence_indent = marker[1], marker.start(1)
         elif heading := _HEADING.match(line):
             yield i, len(heading[1]), heading[2] or ""
 
