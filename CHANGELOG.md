@@ -6,6 +6,10 @@ The format is inspired by [Keep a Changelog](https://keepachangelog.com/);
 each section corresponds to a git version tag (which is also the release
 published to PyPI). Entries are commit subjects and PR titles, verbatim.
 
+## [0.0.79] - 2026-12-23
+
+- generate --hooks writes .claude/settings.json ([#144](https://github.com/addaix/opsward/pull/144))
+
 ## [0.0.78] - 2026-12-23
 
 - Today's hooks, sections with sub-headings, and docs in the folder the project has ([#143](https://github.com/addaix/opsward/pull/143))
