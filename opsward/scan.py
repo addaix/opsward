@@ -326,17 +326,18 @@ def _find_hooks(claude_dir: Path) -> tuple[Path | None, dict | None]:
         candidate = claude_dir / name
         if candidate.is_file():
             data = read_json_safe(candidate)
-            if data is not None and (name == "hooks.json" or "hooks" in data):
+            holds_hooks = isinstance(data, dict) and bool(data.get("hooks"))
+            if holds_hooks or (name == "hooks.json" and data is not None):
                 return candidate, data
     return None, None
 
 
 def _docs_dir(root: Path) -> Optional[Path]:
-    """``docs/`` if present, else ``misc/docs/``, else ``None``."""
-    for cand in (root / "docs", root / "misc" / "docs"):
-        if cand.is_dir():
-            return cand
-    return None
+    """The one of ``docs/`` and ``misc/docs/`` that holds a ``docs_guide.md``, else the
+    first that exists, else ``None``."""
+    found = [d for d in (root / "docs", root / "misc" / "docs") if d.is_dir()]
+    guided = [d for d in found if (d / "docs_guide.md").is_file()]
+    return next(iter(guided + found), None)
 
 
 def docs_dir_for(

@@ -1462,7 +1462,9 @@ def _headings(lines: Sequence[str]) -> Iterator[tuple[int, int, str]]:
     for i, line in enumerate(lines):
         marker = _FENCE.match(line)
         if fence:
-            if marker and marker[1].startswith(fence) and not marker[2].strip():
+            # closed at any indent: a fence in a list item may sit deeper than it opened
+            closing = line.strip()
+            if closing.startswith(fence) and not closing.strip(fence[0]):
                 fence = ""
         elif marker and not (marker[1][0] == "`" and "`" in marker[2]):
             fence = marker[1]
@@ -1471,10 +1473,10 @@ def _headings(lines: Sequence[str]) -> Iterator[tuple[int, int, str]]:
 
 
 def _find_section(content: str, heading_keywords: Sequence[str]) -> str:
-    """Extract the first section whose heading matches any keyword.
+    """The text of the sections whose heading matches any keyword.
 
-    It runs to the next heading of the same or a higher level, so its sub-headings
-    are part of it. A ``#`` line in a code fence is not a heading. The document's
+    A section runs to the next heading of the same or a higher level, so its
+    sub-headings are part of it. A ``#`` line in a code fence is not a heading. The document's
     title stands above every section: it counts only when no other heading matches,
     and then for the text before the first section.
 
@@ -1489,16 +1491,21 @@ def _find_section(content: str, heading_keywords: Sequence[str]) -> str:
     def matches(heading) -> bool:
         return any(kw in heading[2].lower() for kw in heading_keywords)
 
-    # sorted is stable: the title goes last, the others keep their order
-    candidates = sorted(filter(matches, headings), key=lambda h: h == title)
-    if not candidates:
-        return ""
-    found = start, level, _ = candidates[0]
-    end = next(
-        (i for i, lv, _ in headings if i > start and (found == title or lv <= level)),
-        len(lines),
-    )
-    return "\n".join(lines[start + 1 : end])
+    def end_of(heading) -> int:
+        start, level, _ = heading
+        later = (h for h in headings if h[0] > start)
+        ends = (i for i, lv, _ in later if heading == title or lv <= level)
+        return next(ends, len(lines))
+
+    found = [h for h in headings if h != title and matches(h)]
+    if not found and title and matches(title):
+        found = [title]
+    texts, end = [], 0
+    for heading in found:
+        if heading[0] >= end:  # else a sub-heading of the one before
+            end = end_of(heading)
+            texts.append("\n".join(lines[heading[0] + 1 : end]))
+    return "\n".join(texts)
 
 
 def _extract_paths(content: str) -> list[str]:

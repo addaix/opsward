@@ -6,7 +6,7 @@ import pytest
 
 from opsward.generate import generate, generate_skills
 from opsward.lint import lint
-from opsward.scan import docs_dir_for, scan
+from opsward.scan import _docs_dir, docs_dir_for, scan
 from opsward.score import (
     _dim_architecture,
     _dim_conventions,
@@ -222,3 +222,30 @@ def test_lint_reads_the_new_handlers(tmp_path):
     _write(tmp_path, "settings.json", _config("SubagentStart", {"type": "prompt", "prompt": "x"}))
     findings = list(lint(scan(tmp_path, claude_config_dir=None), validators="opsward"))
     assert findings == []
+
+
+@pytest.mark.parametrize("data", [{"hooks": {}}, {"hooks": None}, 5, True, "hooks", ["hooks"]])
+def test_settings_that_hold_nothing_do_not_hide_the_hooks(tmp_path, data):
+    hooks = _config("Stop", {"type": "command", "command": "true"})
+    _write(tmp_path, "settings.json", data)
+    _write(tmp_path, "settings.local.json", hooks)
+    assert scan(tmp_path).hooks_path.name == "settings.local.json"
+
+
+def test_every_section_that_matches_is_read():
+    text = "# App\n## Architecture\n### Structure\n`a.py`\n## Notes\nno\n## Module map\n`b.py`\n"
+    section = _find_section(text, ["architecture", "structure", "module map"])
+    assert section == "### Structure\n`a.py`\n`b.py`"
+
+
+def test_a_fence_may_close_deeper_than_it_opened():
+    text = "## Setup\n   ```sh\n   # x\n    ```\n## Structure\n`a.py`"
+    assert _find_section(text, ["structure"]) == "`a.py`"
+
+
+def test_of_two_docs_folders_the_guide_s_is_used(tmp_path):
+    for folder in ("docs", "misc/docs"):
+        (tmp_path / folder).mkdir(parents=True)
+    assert _docs_dir(tmp_path) == tmp_path / "docs"
+    (tmp_path / "misc/docs/docs_guide.md").write_text("# Guide\n")
+    assert _docs_dir(tmp_path) == tmp_path / "misc/docs"
