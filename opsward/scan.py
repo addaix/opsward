@@ -320,12 +320,13 @@ def _scan_rules(rules_dir: Path):
 
 
 def _find_hooks(claude_dir: Path) -> tuple[Path | None, dict | None]:
-    # hooks.json takes priority, then settings.local.json
-    for name in ("hooks.json", "settings.local.json"):
+    # Claude Code reads hooks from the two settings files; hooks.json comes last, for
+    # projects that still keep theirs there. A settings file without hooks is skipped.
+    for name in ("settings.json", "settings.local.json", "hooks.json"):
         candidate = claude_dir / name
         if candidate.is_file():
             data = read_json_safe(candidate)
-            if data is not None:
+            if data is not None and (name == "hooks.json" or "hooks" in data):
                 return candidate, data
     return None, None
 
