@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 
+from opsward import cli
 from opsward.base import ProjectType, ScanResult, SkillInfo
 from opsward.generate import generate
 from opsward.recommend import recommend_skills
@@ -157,21 +158,21 @@ class TestHookGeneration:
         with tempfile.TemporaryDirectory() as tmpdir:
             sr = ScanResult(project_root=Path(tmpdir))
             files = generate(sr, hooks=True)
-            hook_files = [f for f in files if "hooks.json" in f.target_path.name]
+            hook_files = [f for f in files if f.target_path.name == "settings.json"]
             assert len(hook_files) == 1
 
     def test_hooks_not_generated_by_default(self):
         with tempfile.TemporaryDirectory() as tmpdir:
             sr = ScanResult(project_root=Path(tmpdir))
             files = generate(sr)
-            hook_files = [f for f in files if "hooks.json" in f.target_path.name]
+            hook_files = [f for f in files if f.target_path.name == "settings.json"]
             assert len(hook_files) == 0
 
     def test_hooks_json_is_valid(self):
         with tempfile.TemporaryDirectory() as tmpdir:
             sr = ScanResult(project_root=Path(tmpdir))
             files = generate(sr, hooks=True)
-            hook_file = next(f for f in files if "hooks.json" in f.target_path.name)
+            hook_file = next(f for f in files if f.target_path.name == "settings.json")
             data = json.loads(hook_file.content)
             assert "hooks" in data
             assert "PostToolUse" in data["hooks"]
@@ -183,8 +184,23 @@ class TestHookGeneration:
             hooks_config={"hooks": {}},
         )
         files = generate(sr, hooks=True)
-        hook_files = [f for f in files if "hooks.json" in f.target_path.name]
+        hook_files = [f for f in files if f.target_path.name == "settings.json"]
         assert len(hook_files) == 0
+
+    def test_written_hooks_are_found_and_count(self, tmp_path):
+        cli.generate(str(tmp_path), write=True, hooks=True)
+        sr = scan(tmp_path, claude_config_dir=None)
+        assert sr.hooks_path == tmp_path / ".claude" / "settings.json"
+        assert not any("hooks" in s.lower() for s in diagnose(sr).suggestions)
+
+    def test_an_existing_settings_file_is_left_alone(self, tmp_path, capsys):
+        settings = tmp_path / ".claude" / "settings.json"
+        settings.parent.mkdir()
+        settings.write_text('{"model": "opus"}')
+        cli.generate(str(tmp_path), write=True, hooks=True)
+        assert settings.read_text() == '{"model": "opus"}'
+        out = capsys.readouterr().out
+        assert "SKIP .claude/settings.json  (already exists; add a `hooks` key" in out
 
 
 # ---------------------------------------------------------------------------

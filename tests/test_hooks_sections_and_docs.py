@@ -117,7 +117,7 @@ def test_the_suggestion_names_the_file_the_hooks_are_in(tmp_path):
 def test_starter_hooks_are_not_offered_beside_hooks_in_settings(tmp_path):
     _write(tmp_path, "settings.json", _config("Stop", COMMAND))
     files = generate(scan(tmp_path, claude_config_dir=None), hooks=True)
-    assert not [f for f in files if f.target_path.name == "hooks.json"]
+    assert not [f for f in files if f.target_path.name == "settings.json"]
 
 
 # -- sections --

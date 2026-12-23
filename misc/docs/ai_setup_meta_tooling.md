@@ -201,7 +201,7 @@ Scans one or more project roots and produces a report card:
 2. **Skills** (`.claude/skills/`) — inventory, frontmatter validity, description quality, size (<500 lines)
 3. **Subagents** (`.claude/agents/`) — inventory, tool permissions, model routing
 4. **Rules** (`.claude/rules/`) — inventory, size (target 20-80 lines per file) [10]
-5. **Hooks** (`.claude/hooks.json` or `settings.local.json`) — any configured?
+5. **Hooks** (`.claude/settings.json` or `settings.local.json`) — any configured?
 6. **Docs directory** — exists? which docs present? `docs_guide.md` as entry point?
 7. **Cross-references** — does CLAUDE.md point to docs? do skills reference docs? stale paths?
 8. **Project type detection** — Python vs JS/TS vs mixed → determines expected doc location

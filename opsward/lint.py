@@ -274,7 +274,8 @@ def lint(
     yield from _hooks_findings(root)
 
 
-#: Where Claude Code reads hooks from; a settings file holds hooks only under ``hooks``.
+#: Files checked for hooks. Claude Code reads the settings files, which hold hooks only
+#: under ``hooks``; ``hooks.json`` is checked because projects still have one.
 HOOKS_FILES = ("hooks.json", "settings.json", "settings.local.json")
 
 

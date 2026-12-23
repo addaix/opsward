@@ -1112,7 +1112,7 @@ def _hook_handler_problem(handler: object) -> str:
 
 def _hooks_file_name(sr: ScanResult) -> str:
     """The file under ``.claude/`` the scanned hooks came from."""
-    return sr.hooks_path.name if sr.hooks_path is not None else "hooks.json"
+    return sr.hooks_path.name if sr.hooks_path is not None else "settings.json"
 
 
 def _score_setup(sr: ScanResult, *, suggestions: list[str]) -> ComponentScore:
@@ -1191,7 +1191,7 @@ def _score_setup(sr: ScanResult, *, suggestions: list[str]) -> ComponentScore:
     else:
         notes.append("No hooks configured")
         suggestions.append(
-            "Add hooks in .claude/hooks.json — run `opsward generate --hooks` "
+            "Add hooks in .claude/settings.json — run `opsward generate --hooks` "
             "for starter templates (auto-format on PostToolUse, session context on SessionStart)"
         )
 

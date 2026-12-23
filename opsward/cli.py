@@ -118,7 +118,9 @@ def generate(
             rel = _relative_path(gf.target_path, root)
             exists = gf.target_path.exists()
             if exists:
-                print(f"  SKIP {rel}  (already exists)")
+                holds_hooks = gf.target_path.name == "settings.json"
+                todo = "; add a `hooks` key to it by hand" if holds_hooks else ""
+                print(f"  SKIP {rel}  (already exists{todo})")
             else:
                 print(f"  {action} {rel}")
 
