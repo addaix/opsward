@@ -49,7 +49,7 @@ Missing:
 
 Suggestions:
   1. Create a docs_guide.md to index your documentation
-  2. Consider adding hooks in .claude/hooks.json
+  2. Consider adding hooks in .claude/settings.json
 ```
 
 ### Generate

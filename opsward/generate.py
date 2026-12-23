@@ -150,14 +150,14 @@ def generate(
 
     # ---- Hook scaffolding ----
     if hooks and sr.hooks_config is None:
-        hooks_file = sr.project_root / ".claude" / "hooks.json"
-        if not hooks_file.exists():
-            files.append(
-                GeneratedFile(
-                    target_path=hooks_file,
-                    content=_build_starter_hooks(),
-                )
+        # Claude Code reads a project's hooks from its settings file. An existing one is
+        # not overwritten: the command shows it as skipped.
+        files.append(
+            GeneratedFile(
+                target_path=sr.project_root / ".claude" / "settings.json",
+                content=_build_starter_hooks(),
             )
+        )
 
     return files
 
@@ -622,7 +622,7 @@ def _has_tests(sr: ScanResult) -> bool:
 
 
 def _build_starter_hooks() -> str:
-    """Build a starter hooks.json with common hook patterns."""
+    """Build the starter ``settings.json``: common hook patterns."""
     import json
 
     # NOTE: `matcher` must be a STRING regex matching tool names (e.g. "Edit|Write"),
