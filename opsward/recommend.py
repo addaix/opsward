@@ -8,6 +8,7 @@ import ast
 import configparser
 import json
 import re
+import shlex
 import warnings
 from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass
@@ -232,7 +233,7 @@ def _required(specs: object) -> Iterator[str]:
 
     >>> list(_required(["FastAPI[all]>=0.1", "x @ https://x.io", "# no", "-r y.txt", {"a": 1}]))
     ['FastAPI', 'x']
-    >>> list(_required(["-e git+ssh://git@h.io/o/r#egg=y", "git+https://h.io/o/z.git@main"]))
+    >>> list(_required(["-e git+ssh://git@h.io/o/r#egg=y", "git+https://h.io/o/z.git@a/b"]))
     ['y', 'z']
     """
     for spec in specs if isinstance(specs, list) else ():
@@ -240,9 +241,11 @@ def _required(specs: object) -> Iterator[str]:
             continue
         spec = re.sub(r"^\s*(-e|--editable)[\s=]+", "", spec).strip()
         if re.match(r"[A-Za-z][\w+.-]*://", spec):
-            egg = re.search(r"[#&]egg=([\w.-]+)", spec)
-            last = re.split(r"\.git\b|[@#?\s]", spec.rpartition("/")[2])[0]
-            yield egg.group(1) if egg else last
+            url = spec.split()[0]
+            egg = re.search(r"[#&]egg=([\w.-]+)", url)
+            path = re.split(r"[#?]", url)[0].split("://", 1)[1].partition("/")[2]
+            path = re.split(r"\.git(?=[@/]|$)|@", path)[0]  # without the branch or tag
+            yield egg.group(1) if egg else path.rpartition("/")[2]
         elif m := re.match(r"[A-Za-z0-9][\w.-]*", spec):
             yield m.group()
 
@@ -340,40 +343,80 @@ def _in_package_json(text: str) -> Iterator[str]:
             yield from _programs(script)
 
 
-#: What stands before the program a script runs.
-_RUNNERS = {"npx", "pnpx", "bunx", "bun", "pnpm", "yarn", "dlx", "exec", "cross-env", "env"}  # fmt: skip
+#: What stands before the program a script runs, and their options that take a value.
+_RUNNERS = {
+    "npx", "pnpx", "bunx", "bun", "pnpm", "yarn", "run", "dlx", "exec",
+    "cross-env", "dotenv", "env", "sudo", "time",
+}  # fmt: skip
+_VALUED = {"--filter", "-F", "--cwd", "-C", "--prefix", "-p", "--package", "-e"}
 
 
 def _programs(script: str) -> Iterator[str]:
-    """The program each command of a script runs, also a quoted one; not its arguments.
+    """The program each command of a script runs, not its arguments; an argument that is a
+    command itself (``concurrently "next dev"``, ``sh -c "next dev"``) is read as one.
 
     >>> list(_programs('CI=1 next build && npx wrangler@latest deploy; echo "next: docker"'))
-    ['next', 'wrangler']
+    ['next', 'wrangler', 'echo']
     >>> list(_programs("concurrently 'next dev' 'stripe listen' && npm publish --tag next"))
     ['concurrently', 'next', 'stripe', 'npm']
     """
-    script = re.sub(r"""\becho\b(?:"[^"]*"|'[^']*'|[^;&|"'])*""", "", script)
-    for command in re.split(r"""[;&|()"'\n]+|\s--\s""", script):
-        for word in command.split():
-            if word in _RUNNERS or word.startswith("-") or "=" in word:
-                continue
-            if not word.startswith("@"):
-                word = word.rpartition("/")[2]
-            yield re.sub(r"(?<=.)@.*", "", word)
-            break
+    lexer = shlex.shlex(script, posix=True, punctuation_chars=";&|()")
+    lexer.whitespace_split, lexer.commenters = True, ""
+    try:
+        tokens = list(lexer)
+    except ValueError:  # a quote that is never closed
+        return
+    commands: list[list[str]] = [[]]
+    for token in tokens:
+        if token.strip(";&|()"):
+            commands[-1].append(token)
+        else:
+            commands.append([])
+    for words in commands:
+        if words[:2] == ["npm", "exec"]:
+            del words[0]
+        while words and (
+            words[0] in _RUNNERS or words[0].startswith("-") or "=" in words[0]
+        ):
+            del words[: 2 if words[0] in _VALUED else 1]
+        if not words:
+            continue
+        program, *arguments = words
+        if not program.startswith("@"):
+            program = program.rpartition("/")[2]
+        yield re.sub(r"(?<=.)@.*", "", program)
+        if program in ("concurrently", "sh", "bash"):
+            for argument in arguments:
+                if " " in argument:
+                    yield from _programs(argument)
 
 
 def _in_container_file(text: str) -> Iterator[str]:
+    """``docker``, and the images: without registry and tag, and no earlier stage's name.
+
+    >>> list(_in_container_file("FROM reg.io:443/a/b:1 AS Base\\nFROM base\\nfrom x import y"))
+    ['docker', 'a/b']
+    """
     yield "docker"
-    stages = set()  # a stage's name is not an image
-    for m in re.finditer(
-        r"""(?im)^[ \t]*(?:-[ \t]+)?(?:FROM|image:)[ \t]+(?:--\S+[ \t]+)*["']?([\w./-]+)[^\s"']*["']?"""
-        r"""[ \t]*(?:AS[ \t]+(\S+)[ \t]*)?(?:\#.*)?$""",
-        text,
-    ):
-        if m[1] not in stages:
-            yield m[1]
-        stages.add(m[2])
+    stages: set[str] = set()
+    for line in text.splitlines():
+        words = line.partition(" #")[0].split()
+        if words[:1] == ["-"]:
+            del words[0]
+        if not words or words[0].lower() not in ("from", "image:"):
+            continue
+        image, *stage = [word for word in words[1:] if not word.startswith("--")] or [
+            ""
+        ]
+        if stage and (stage[0].lower() != "as" or len(stage) != 2):
+            continue  # a line of a script in the file
+        parts = image.strip("\"'").split("/")
+        if len(parts) > 1 and re.search("[.:]", parts[0]):
+            del parts[0]
+        parts[-1] = re.split("[:@]", parts[-1])[0]
+        if image.lower() not in stages:
+            yield "/".join(parts)
+        stages.update(name.lower() for name in stage[1:])
 
 
 _MANIFESTS = {

@@ -28,8 +28,8 @@ Names are read from where a manifest declares them, so a description, a keyword,
 
 - **A word of a name, not the exact name.** `react-dom`, `flask-cors` and `langchain-anthropic` are meant to count, so any package with such a word in its name does (`next-auth`, `docker` the Python client).
 - **Declared, not used.** An optional or development dependency counts like any other.
-- **`setup.py` is read, not run.** Requirements it computes, or reads from another file, are not seen.
-- **Not read:** `[build-system]` requirements, Flit and Pixi tables, `npm:` aliases, a `pip install` inside a Dockerfile, and image names built from a variable.
+- **`setup.py` is read, not run.** Requirements it computes, adds with `append`, assigns to a key (`kw["install_requires"] = …`) or reads from another file are not seen.
+- **Not read:** `[build-system]` requirements, Flit and Pixi tables, `npm:` aliases, local paths (`-e ./libs/x`), the name behind an archive URL (`…/x/archive/main.zip`), a `pip install` inside a Dockerfile, and image names built from a variable.
 - **Root only.** Only files at `project_root` are read, and a `-r other.txt` line is not followed. A monorepo's per-package manifests (which `scan.py` does detect, as `monorepo_packages`) are not consulted, and neither are lockfiles or `requirements/*.txt` variants.
 - **Name-based dedup.** "Already installed" means a skill directory with exactly the recommendation's `name`. A differently named skill covering the same tool does not suppress the recommendation.
 

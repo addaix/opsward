@@ -32,7 +32,8 @@ def _recommended(tmp_path, **files):
         {"requirements": "# django is gone\n-r flask.txt\nnumpy  # was stripe\npreact\n"},
         {"package": {"name": "next-thing", "description": "react to stripe", "keywords": ["vercel"],
                      "dependencies": {"preact": "1", "context": "1"},
-                     "scripts": {"a": "echo Built with claude", "b": "npm publish --tag next", "c": "node next.js"}}},
+                     "scripts": {"a": "echo Built with claude", "b": "npm publish --tag next", "c": "node next.js",
+                                 "d": "git commit -m \"next release\"", "e": "npm test -- react", "f": "next 'dev"}}},
     ],
 )  # fmt: skip
 def test_a_word_in_the_prose_of_a_manifest_is_no_dependency(tmp_path, files):
@@ -73,6 +74,15 @@ def test_a_word_in_the_prose_of_a_manifest_is_no_dependency(tmp_path, files):
          ["stripe", "django", "flask"]),
         ({"requirements": "-e git+https://x.io/o/a.git#egg=django\ngit+https://x.io/o/flask.git@v1\n"
                           "https://x.io/w/stripe-1.0-py3-none-any.whl\n"}, ["stripe", "django", "flask"]),
+        ({"requirements": "git+https://x.io/django/django.git@stable/4.2.x\n"
+                          "git+https://x.io/o/stripe.git#subdirectory=src/x\ngit+https://x.io/o/z.git@fix/flask # a/b\n"},
+         ["stripe", "django"]),
+        ({"package": {"scripts": {"a": "yarn run next dev", "b": "npm exec -- wrangler deploy",
+                                  "c": "pnpm --filter web prisma generate", "d": "concurrently \"echo hi\" \"stripe listen\"",
+                                  "e": "dotenv -e .env -- sudo docker build ."}}},
+         ["stripe", "cloudflare-workers", "prisma", "docker", "nextjs"]),
+        ({"compose": "services:\n  a:\n    image: 'reg.io:443/supabase/postgres:15' # flask\n"}, ["supabase", "docker"]),
+        ({"Dockerfile": "FROM localhost:5000/supabase/x@sha256:ab AS Next\nFROM next\n"}, ["supabase", "docker"]),
         ({"setup_cfg": "[options]\ninstall-requires = django\nzip_safe = 1\nzip_safe = 1\n"}, ["django"]),
         ({"pyproject": "[tool.hatch.envs.dev]\ndependencies = ['flask']\n"}, ["flask"]),
         ({"compose": "services:\n  db:\n    image: supabase/postgres:15\n"}, ["supabase", "docker"]),
@@ -109,7 +119,9 @@ def test_every_signal_can_match():
 
 
 def test_reading_a_manifest_is_quick_and_quiet(tmp_path, recwarn):
-    """20,000 blank lines took ten seconds with a pattern that read them again from each one."""
+    """20,000 blank lines, or one word as long, took seconds with a pattern that went back over them."""
     start = time.perf_counter()
-    assert _recommended(tmp_path, Dockerfile="FROM x\n" + "\n" * 20_000, setup_py="p = '\\d'\n") == ["docker"]
+    long = "FROM x\n" + "\n" * 20_000 + "FROM " + "a" * 40_000 + " b c\nFROM " + ":" * 40_000 + "/\n"
+    script = {"scripts": {"a": "x" * 40_000 + " " + "@" * 40_000 + "&" * 40_000}}
+    assert _recommended(tmp_path, Dockerfile=long, setup_py="p = '\\d'\n", package=script) == ["docker"]
     assert time.perf_counter() - start < 3 and not recwarn.list
