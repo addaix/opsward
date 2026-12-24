@@ -60,6 +60,8 @@ def test_a_subagent_costs_but_is_set_off_by_nobody():
 def test_units_are_weighted_and_the_weights_are_an_argument():
     one = c.Usage(messages=[_message("a", 1, tokens=(100_000, 200_000, 1_000_000, 10_000))])
     assert _series(one)["cost_units"].points[WEEK] == 0.5
+    hour = c.Usage(messages=[_message("a", 1, tokens=(100_000, 200_000, 1_000_000, 10_000, 200_000))])
+    assert _series(hour)["cost_units"].points[WEEK] == 0.65  # all of the cache write was kept an hour
     flat = {**c.WEIGHTS, "cache_read": 1.0, "output": 1.0}
     assert _series(one, weights=flat)["cost_units"].points[WEEK] == 1.36
 

@@ -29,11 +29,12 @@ from dataclasses import dataclass, field
 
 from opsward.trend import MIN_CASES, VERDICT_WEEKS, Series, week_of
 
-#: What a token of each kind costs beside a new input token. A cache write kept for an hour
-#: costs 2, not 1.25; astern's row does not say which it was, though the transcript does.
+#: What a token of each kind costs beside a new input token. A cache write costs
+#: more when it is kept for an hour than for five minutes.
 WEIGHTS: Mapping[str, float] = {
     "input": 1.0,
     "cache_write": 1.25,
+    "cache_write_hour": 2.0,
     "cache_read": 0.1,
     "output": 5.0,
 }
@@ -64,7 +65,7 @@ _NOT_MONEY = (
 @dataclass(frozen=True)
 class Usage:
     """What one transcript spent: astern's ``messages`` rows (``[time, id, model, effort, input,
-    cache write, cache read, output]``) and ``prompts`` rows (``[time, id, writer, characters]``)."""
+    cache write, cache read, output, cache write kept an hour]``) and ``prompts`` rows (``[time, id, writer, characters]``)."""
 
     messages: Sequence[Sequence] = ()
     prompts: Sequence[Sequence] = ()
@@ -74,9 +75,24 @@ class Usage:
 
 
 def units(message: Sequence, weights: Mapping[str, float] = WEIGHTS) -> float:
-    """The tokens of one ``messages`` row, weighted."""
-    kinds = ("input", "cache_write", "cache_read", "output")
-    return float(sum(weights[k] * n for k, n in zip(kinds, message[4:8], strict=True)))
+    """The tokens of one ``messages`` row, weighted. Its last column is the part of the cache write
+    kept for an hour, which a row of an older index does not have: it is then counted as none, as it
+    is when ``weights`` has no ``cache_write_hour``.
+
+    >>> row = ["", "", "", "", 0, 100, 0, 0]
+    >>> units(row), units([*row, 60]), units([*row, 60], {**WEIGHTS, "cache_write_hour": 1.25})
+    (125.0, 170.0, 125.0)
+    """
+    new, write, read, out, *more = message[4:]
+    hour = min(more[0], write) if more and "cache_write_hour" in weights else 0
+    kinds = {
+        "input": new,
+        "cache_write": write - hour,
+        "cache_write_hour": hour,
+        "cache_read": read,
+        "output": out,
+    }
+    return float(sum(weights[k] * n for k, n in kinds.items() if n))
 
 
 def model_family(model: str) -> str:
@@ -206,8 +222,8 @@ def cost_series(
                 "The oldest weeks may read low: a transcript deleted before it was indexed is missing, so part of "
                 "a rise may be only that. Work on a machine not read is missing too.",
                 "Every transcript counts, subagents and the sessions a program started too.",
-                "A cache write kept for an hour costs 2 and is counted as 1.25, since the index does not say which "
-                "it was. Main sessions often keep theirs for an hour, subagents rarely, so main sessions may read low.",
+                "A cache write kept for an hour costs 2, one kept five minutes 1.25. The index has not always "
+                "told them apart: one of a transcript deleted before that is counted as 1.25.",
             ],
         ),
         *models.shares(weeks, key="cost_model", title="Share of token units by model family", misleads=[
