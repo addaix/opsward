@@ -17,6 +17,8 @@ How a past week differs from [`opsward.weekly.weekly()`](opsward.weekly.html.md#
 - “skills used” looks back 30 days from the end of the week, and a skill counts as
   installed from the first time a session was shown it to, when it is not installed now, the
   last ([`retired_skills()`](#opsward.trend.retired_skills)), so that retiring skills does not change the past;
+- “corrections that held” looks back 30 days too, and has no value while that reaches before the
+  first event of the hook’s log;
 - a session a program started (`claude -p`) is left out, as [`opsward.weekly.weekly()`](opsward.weekly.html.md#opsward.weekly.weekly) does;
 - a package counts for “CLAUDE.md before edit” only from the day its `CLAUDE.md` was committed.
 
@@ -93,7 +95,7 @@ made since then are missing from it, so the old and the new count are both kept.
 * **Type:**
   What “a fleet search” meant when the number was first defined
 
-### opsward.trend.FIVE *= ('search_before_write', 'skill_use', 'claude_md_before_edit', 'component_issues', 'corrections')*
+### opsward.trend.FIVE *= ('search_before_write', 'skill_use', 'claude_md_before_edit', 'component_issues', 'corrections_held')*
 
 The five numbers, in order; everything else on the page is context.
 
@@ -124,14 +126,14 @@ How many sessions skill use is also counted at, so that a busier month is not a 
 
 Where a number comes from, as its figure says it.
 
-### *class* opsward.trend.Series(key, label, better, points, cases=dict(), share=True, source='transcripts', until='', verdict=None, since_start=None)
+### *class* opsward.trend.Series(key, label, better, points, cases=dict(), share=True, source='transcripts', until='', uneven=list(), verdict=None, since_start=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 One number over the weeks: `points` is `{week: value or None}`, `cases` how many
 things each value was counted over.
 
-### *class* opsward.trend.Sources(sessions, listings, issues, events, installed, retired=list(), imports=list(), own=list(), leave_out=list())
+### *class* opsward.trend.Sources(sessions, listings, issues, events, installed, retired=list(), imports=list(), own=list(), leave_out=list(), opened=dict())
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -155,7 +157,7 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 `better`, `worse`, `no change` or `cannot tell`, and the two means it rests on.
 
-### opsward.trend.WINDOWED *= ('skill_use', 'skill_use_same', 'skills_used', 'skills_same')*
+### opsward.trend.WINDOWED *= ('skill_use', 'skill_use_same', 'skills_used', 'skills_same', 'corrections_held')*
 
 The numbers whose every point looks back over `USE_DAYS`.
 

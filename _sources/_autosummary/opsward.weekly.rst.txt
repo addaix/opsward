@@ -15,11 +15,13 @@ opsward.weekly
       CORRECTIONS_BASIS
       MIXED_BASIS
       Session
+      ASK_NOTHING
       MAX_PAGES
       SCRATCH
       CENSUS_THRESHOLD
       RECURRENCE_AFTER_DAYS
       BUILDER_SPAN
+      OPENING_SECONDS
       Call
    
    .. rubric:: Functions
@@ -36,6 +38,7 @@ opsward.weekly
       components_reused
       corrections
       corrections_basis
+      corrections_held
       corrections_recurred
       gh_closed_components
       gh_component_issues
@@ -43,6 +46,7 @@ opsward.weekly
       installed_skills
       is_headless
       new_source_files
+      opened_at
       package_first_edits
       propose
       read_events

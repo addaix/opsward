@@ -54,6 +54,7 @@ Config (JSON; `$OPSWARD_WEEKLY_CONFIG` or `~/.config/opsward/weekly.json`):
 | [`MAX_LISTED`](#opsward.scheduled.MAX_LISTED)      | How many stranded rules the standing issue lists by name.                  |
 |------------------------------------------------------------------|----------------------------------------------------------------------------|
 | [`DFLT_THRESHOLDS`](#opsward.scheduled.DFLT_THRESHOLDS) | it must stay at or above; `max`: at or below.                              |
+| [`MIN_FOLDERS`](#opsward.scheduled.MIN_FOLDERS)     | a low share is then on the weekly page only.                               |
 | [`PERHAPS_SAID`](#opsward.scheduled.PERHAPS_SAID)    | Said beside a stranded rule that a line of its owner matches by its words. |
 
 ### Functions
@@ -75,7 +76,7 @@ Config (JSON; `$OPSWARD_WEEKLY_CONFIG` or `~/.config/opsward/weekly.json`):
 | [`Trip`](#opsward.scheduled.Trip)(key, value, bound, limit)   | One number on the wrong side of its bound.   |
 |-----------------------------------------------------------------------------------|----------------------------------------------|
 
-### opsward.scheduled.DFLT_THRESHOLDS *: [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [float](https://docs.python.org/3/builtins/functions.html#float)]]* *= {'claude_md_before_edit': {'min': 0.5}, 'component_issues': {'min': 0.5}, 'corrections': {'min': 0.5}, 'search_before_write': {'min': 0.5}, 'skill_use': {'min': 0.5}, 'stranded_rules': {'max': 5}}*
+### opsward.scheduled.DFLT_THRESHOLDS *: [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [float](https://docs.python.org/3/builtins/functions.html#float)]]* *= {'claude_md_before_edit': {'min': 0.5}, 'component_issues': {'min': 0.5}, 'corrections_held': {'min': 0.8}, 'search_before_write': {'min': 0.5}, 'skill_use': {'min': 0.5}, 'stranded_rules': {'max': 5}}*
 
 it must stay at or above;
 `max`: at or below. `stranded_rules` comes from the memory audit.
@@ -86,6 +87,14 @@ it must stay at or above;
 ### opsward.scheduled.MAX_LISTED *= 30*
 
 How many stranded rules the standing issue lists by name.
+
+### opsward.scheduled.MIN_FOLDERS *= 5*
+
+a low
+share is then on the weekly page only.
+
+* **Type:**
+  With fewer folders than this, one corrected again is enough to cross the default line
 
 ### opsward.scheduled.PERHAPS_SAID *= 'perhaps said there already: compare first'*
 
@@ -154,7 +163,7 @@ that number, and `{}` switches the number off.
 * **Return type:**
   [`int`](https://docs.python.org/3/builtins/functions.html#int)
 
-### opsward.scheduled.news(result, reported, thresholds={'claude_md_before_edit': {'min': 0.5}, 'component_issues': {'min': 0.5}, 'corrections': {'min': 0.5}, 'search_before_write': {'min': 0.5}, 'skill_use': {'min': 0.5}, 'stranded_rules': {'max': 5}})
+### opsward.scheduled.news(result, reported, thresholds={'claude_md_before_edit': {'min': 0.5}, 'component_issues': {'min': 0.5}, 'corrections_held': {'min': 0.8}, 'search_before_write': {'min': 0.5}, 'skill_use': {'min': 0.5}, 'stranded_rules': {'max': 5}})
 
 The trips not yet reported, or worse than when they were (`reported`: key to value).
 
@@ -176,11 +185,15 @@ One scheduled run: `{"spoke": bool, "news": [keys], "issue": url or None}`.
 
 The run is saved to the history only after its report went out (or when there was
 nothing to report), with `reported`: what the standing issue currently says, and
-`reported_basis`: the basis a reported corrections ratio was counted on. A
-[`MIXED_BASIS`](opsward.weekly.html.md#opsward.weekly.MIXED_BASIS) ratio counts prompts that may be weak, so it reads
+`reported_basis` (`corrections`) and `held_reported_basis` (`corrections_held`):
+the basis a reported corrections share was counted on. A
+[`MIXED_BASIS`](opsward.weekly.html.md#opsward.weekly.MIXED_BASIS) share counts prompts that may be weak, so it reads
 low: below a reported resolvable one it is news only when it would be with every such
-prompt left out (`_may_reach()`), and once the window turns
-resolvable the reported mixed ratio gives way to the current one, news or not.
+prompt left out (`_may_reach()`, `_held_may_reach()`), and once the window turns
+resolvable the reported mixed share gives way to the current one, news or not.
+
+The share of corrections written back is a guard of the weekly look; it is judged here only
+when the config gives `corrections` a threshold.
 
 The stranded rules are listed by name in the standing issue only when its repository is
 private (`is_private(repo)`, default [`opsward.candidates.repo_is_private()`](opsward.candidates.html.md#opsward.candidates.repo_is_private)). When a
@@ -210,7 +223,7 @@ Fleet-wide, non-stub auto-memories over `homes`, until each is moved or deleted.
 * **Return type:**
   [`int`](https://docs.python.org/3/builtins/functions.html#int)
 
-### opsward.scheduled.trips(result, thresholds={'claude_md_before_edit': {'min': 0.5}, 'component_issues': {'min': 0.5}, 'corrections': {'min': 0.5}, 'search_before_write': {'min': 0.5}, 'skill_use': {'min': 0.5}, 'stranded_rules': {'max': 5}})
+### opsward.scheduled.trips(result, thresholds={'claude_md_before_edit': {'min': 0.5}, 'component_issues': {'min': 0.5}, 'corrections_held': {'min': 0.8}, 'search_before_write': {'min': 0.5}, 'skill_use': {'min': 0.5}, 'stranded_rules': {'max': 5}})
 
 The numbers of `result` (its `numbers` mapping) past their bounds.
 

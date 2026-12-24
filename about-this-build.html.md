@@ -1,17 +1,15 @@
 # About this build
 
-This documentation was built on **2026-12-24 14:10 UTC** from commit 2c36c10 on branch main, for **opsward 0.0.80** (from pyproject.toml).
+This documentation was built on **2026-12-24 14:46 UTC** from commit b539e7f on branch main, for **opsward 0.0.81** (from pyproject.toml).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.0.80) is behind the latest release on PyPI (0.0.81): `pip install opsward` gives newer code than these docs describe.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 2c36c10583ca44bf09d5ae0338a3007eb3c61bc3 |
+| Commit              | b539e7f505092d10f35fec8347359e064924186d |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -22,9 +20,9 @@ The documentation and the package may be misaligned:
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/opsward                                                                |
-| Run          | 51601379434                                                                   |
+| Run          | 51607340624                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 2c36c10583ca44bf09d5ae0338a3007eb3c61bc3 (in the history of the built commit) |
+| Event commit | b539e7f505092d10f35fec8347359e064924186d (in the history of the built commit) |
 
 ## Tools
 
@@ -49,13 +47,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: 0.0.81, newer than the documented version (0.0.80).
+Latest release: 0.0.81, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/opsward && cd opsward
-git checkout 2c36c10583ca44bf09d5ae0338a3007eb3c61bc3
+git checkout b539e7f505092d10f35fec8347359e064924186d
 pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
