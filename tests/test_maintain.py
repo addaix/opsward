@@ -201,3 +201,59 @@ def test_contract_test_check_is_silent_without_a_map(tmp_path):
     from opsward.maintain import _check_contract_tests
 
     assert list(_check_contract_tests(ScanResult(project_root=tmp_path))) == []
+
+
+# -- CLAUDE.md as Claude reads it: an AGENTS.md import is followed --
+
+
+def _stale_in(tmp_path, files):
+    for name, text in files.items():
+        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / name).write_text(text, encoding='utf-8')
+    found = maintain(scan(tmp_path, claude_config_dir=None))
+    return [s.description for s in found if s.category == 'stale_path']
+
+
+@pytest.mark.parametrize(
+    'claude_md, shim',
+    [
+        ('CLAUDE.md', '@AGENTS.md\n'),
+        ('CLAUDE.md', '\ufeff@AGENTS.md\n'),
+        ('CLAUDE.md', 'The rules are in @AGENTS.md, read them.\n'),
+        ('.claude/CLAUDE.md', '@../AGENTS.md\n'),
+    ],
+)
+def test_a_stale_path_in_an_imported_agents_md_is_found_there(tmp_path, claude_md, shim):
+    files = {
+        claude_md: shim + '\nSee `src/old.py`.\n',
+        'AGENTS.md': 'Core: `src/gone.py`, `src/here.py`.\n',
+        'src/here.py': '',
+    }
+    assert _stale_in(tmp_path, files) == [
+        'CLAUDE.md references `src/old.py` but it does not exist',
+        'AGENTS.md references `src/gone.py` but it does not exist',
+    ]
+
+
+@pytest.mark.parametrize(
+    'claude_md, text',
+    [
+        ('CLAUDE.md', 'Nothing imported.\n'),
+        ('.claude/CLAUDE.md', '@AGENTS.md\n'),  # resolves to .claude/AGENTS.md: not read
+        ('CLAUDE.md', '```\n@AGENTS.md\n```\n'),
+    ],
+)
+def test_an_agents_md_that_is_not_imported_is_not_judged(tmp_path, claude_md, text):
+    files = {claude_md: text, 'AGENTS.md': 'Core: `src/gone.py`.\n'}
+    assert _stale_in(tmp_path, files) == []
+
+
+def test_each_file_keeps_its_own_ignore_markers(tmp_path):
+    files = {
+        # the marker covers the line after it in its own file, not the first one imported
+        'CLAUDE.md': 'x\n<!-- opsward: ignore-path -->\n@AGENTS.md\n',
+        'AGENTS.md': '`src/gone.py`\n`src/spared.py` <!-- opsward: ignore-path -->\n',
+    }
+    assert _stale_in(tmp_path, files) == [
+        'AGENTS.md references `src/gone.py` but it does not exist'
+    ]
