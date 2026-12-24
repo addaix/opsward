@@ -1204,6 +1204,12 @@ def test_a_file_read_below_the_session_loads_the_claude_md_of_its_package(cwd):
     assert _loaded_first(("Write", "/w/pkg/sub/a.py", cwd), edit) == {"/w/pkg/sub": False, "/w/pkg": True}
 
 
+def test_a_file_below_the_folder_the_session_started_in_counts_after_it_moved():
+    calls = [("Bash", "", "/w"), ("Read", "/w/pkg/a.py", "/w/other"), ("Edit", "/w/pkg/a.py", "/w/other")]
+    assert _loaded_first(*calls) == {"/w/pkg": True}
+    assert _loaded_first(*calls[1:]) == {"/w/pkg": False}
+
+
 def test_a_claude_md_stays_loaded_when_the_session_moves():
     assert _loaded_first(("Read", "/w/pkg/a.py", "/w"), ("Edit", "/w/pkg/b.py", "/else")) == {"/w/pkg": True}
 
@@ -1217,6 +1223,7 @@ def test_a_claude_md_stays_loaded_when_the_session_moves():
         [("Read", "/w/pkg/a.py", "/else")],  # not below the session's folder
         [("Read", "/w/pkg/a.py", "/w/pk")],
         [("Read", "/w/pkg/a.py", "")],
+        [("Read", "/w/pkg/../other/a.py", "/w")],
     ],
 )
 def test_what_loads_no_claude_md_of_the_package_does_not_count(calls):

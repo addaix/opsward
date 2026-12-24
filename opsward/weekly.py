@@ -49,7 +49,7 @@ import subprocess
 from collections import Counter
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from dataclasses import dataclass
-from functools import partial
+from functools import lru_cache, partial
 from datetime import datetime, timedelta, timezone
 from pathlib import Path, PurePath, PurePosixPath
 
@@ -824,15 +824,16 @@ def _nearest_claude_md(
     return None
 
 
-def _folders_down_to(path: str, cwd: str) -> list[Path]:
-    """The folders between ``cwd`` and the file at ``path``, ``cwd`` left out; none if the file
-    is not below it.
+@lru_cache(maxsize=4096)
+def _folders_down_to(folder: str, cwd: str) -> tuple[Path, ...]:
+    """The folders from ``folder`` up to ``cwd``, ``cwd`` left out; none if it is not below it.
 
-    >>> [p.as_posix() for p in _folders_down_to("/w/pkg/sub/a.py", "/w")], _folders_down_to("/x/a.py", "/w")
-    (['/w/pkg/sub', '/w/pkg'], [])
+    >>> [p.as_posix() for p in _folders_down_to("/w/pkg/sub", "/w")], _folders_down_to("/x", "/w")
+    (['/w/pkg/sub', '/w/pkg'], ())
     """
-    parents = list(Path(path).parents)
-    return parents[: parents.index(Path(cwd))] if cwd and Path(cwd) in parents else []
+    path, top = Path(os.path.normpath(folder)), Path(os.path.normpath(cwd or "."))
+    chain = (path, *path.parents)
+    return chain[: chain.index(top)] if top in chain else ()
 
 
 def package_first_edits(
@@ -842,14 +843,17 @@ def package_first_edits(
     its CLAUDE.md was loaded before)``. ``root_of`` says which folder holds a file's nearest
     ``CLAUDE.md`` (``None``: none does).
 
-    Loaded: the session's cwd is inside the package, the session read the file, or it had read
-    or edited another file below its cwd in the package, which is when Claude Code loads the
-    CLAUDE.md of each folder on the way down. A file read through Bash (``cat``) loads it too
-    and is not seen here."""
+    Loaded: the session's cwd is inside the package, the session read the file, or it had made
+    a file call in the package, below the folder it started in or its cwd: Claude Code then loads
+    the CLAUDE.md of each folder on the way down. The read of a file before its edit is such a
+    call. Not seen here: a file read through Bash (``cat``), which loads it too, and a compaction,
+    after which it is gone until the next file call there."""
     read, done = set(), set()
     # the folders whose CLAUDE.md a file call below cwd loaded
     entered: set[Path] = set()
+    start = ""  # the cwd of the first call
     for use in timed_tool_uses(records):
+        start = start or use.cwd
         path = str(use.args.get("file_path") or use.args.get("notebook_path") or "")
         if not path:
             continue
@@ -864,7 +868,8 @@ def package_first_edits(
             )
             opened = (root / "CLAUDE.md").as_posix() in read
             yield use, root, inside or opened or root in entered
-        entered.update(_folders_down_to(path, use.cwd))
+        for top in {start, use.cwd}:
+            entered.update(_folders_down_to(os.path.dirname(path), top))
 
 
 def claude_md_before_edit(
