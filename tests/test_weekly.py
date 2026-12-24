@@ -1182,3 +1182,50 @@ def test_scratch_files_need_no_search_and_are_not_counted():
     assert r["new_source_files"] == 2
     old = {"search_before_write": {"ratio": 0.3}, "numbers": {"search_before_write": 0.3}}
     assert w.comparable(old)["numbers"] == {}  # counted otherwise: not compared
+
+
+def _loaded_first(*calls):
+    """Per package, whether its CLAUDE.md was loaded before the session's first edit in it."""
+    have = {"/w/pkg", "/w/pkg/sub", "/w/other"}
+    root_of = lambda path: w._nearest_claude_md(  # noqa: E731
+        path, is_file=lambda p: p.parent.as_posix() in have, stop=Path("/nowhere")
+    )
+    records = [{**_use(name, file_path=path), "cwd": cwd} for name, path, cwd in calls]
+    return {root.as_posix(): loaded for _, root, loaded in w.package_first_edits(records, root_of=root_of)}
+
+
+@pytest.mark.parametrize("cwd", ["/w", "/"])
+def test_a_file_read_below_the_session_loads_the_claude_md_of_its_package(cwd):
+    edit = ("Edit", "/w/pkg/b.py", cwd)
+    assert _loaded_first(("Read", "/w/pkg/a.py", cwd), edit) == {"/w/pkg": True}
+    assert _loaded_first(("Read", "/w/pkg/deep/er/a.py", cwd), edit) == {"/w/pkg": True}
+    # one read loads every CLAUDE.md on the way down, and so does an edit, for what comes after it
+    assert _loaded_first(("Read", "/w/pkg/sub/a.py", cwd), edit) == {"/w/pkg": True}
+    assert _loaded_first(("Write", "/w/pkg/sub/a.py", cwd), edit) == {"/w/pkg/sub": False, "/w/pkg": True}
+
+
+def test_a_claude_md_stays_loaded_when_the_session_moves():
+    assert _loaded_first(("Read", "/w/pkg/a.py", "/w"), ("Edit", "/w/pkg/b.py", "/else")) == {"/w/pkg": True}
+
+
+@pytest.mark.parametrize(
+    "calls",
+    [
+        [],  # the edit itself loads it too late
+        [("Read", "/w/other/a.py", "/w")],
+        [("Read", "/w/a.py", "/w")],
+        [("Read", "/w/pkg/a.py", "/else")],  # not below the session's folder
+        [("Read", "/w/pkg/a.py", "/w/pk")],
+        [("Read", "/w/pkg/a.py", "")],
+    ],
+)
+def test_what_loads_no_claude_md_of_the_package_does_not_count(calls):
+    assert _loaded_first(*calls, ("Edit", "/w/pkg/b.py", "/w")) == {"/w/pkg": False}
+
+
+def test_a_value_from_before_nested_loads_counted_is_not_compared():
+    old = {"claude_md_before_edit": {"ratio": 0.3}, "numbers": {"claude_md_before_edit": 0.3, "x": 1},
+           "reported": {"claude_md_before_edit": 0.3}}  # fmt: skip
+    assert w.comparable(old)["numbers"] == {"x": 1} and w.comparable(old)["reported"] == {}
+    new = {**old, "claude_md_before_edit": w.claude_md_before_edit([])}
+    assert w.comparable(new)["numbers"] == old["numbers"]

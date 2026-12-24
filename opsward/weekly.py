@@ -824,30 +824,47 @@ def _nearest_claude_md(
     return None
 
 
+def _folders_down_to(path: str, cwd: str) -> list[Path]:
+    """The folders between ``cwd`` and the file at ``path``, ``cwd`` left out; none if the file
+    is not below it.
+
+    >>> [p.as_posix() for p in _folders_down_to("/w/pkg/sub/a.py", "/w")], _folders_down_to("/x/a.py", "/w")
+    (['/w/pkg/sub', '/w/pkg'], [])
+    """
+    parents = list(Path(path).parents)
+    return parents[: parents.index(Path(cwd))] if cwd and Path(cwd) in parents else []
+
+
 def package_first_edits(
     records: Iterable[Mapping], *, root_of: Callable[[str], Path | None]
 ) -> Iterator[tuple[Use, Path, bool]]:
     """The first edit one session makes in each package: ``(the edit, the package's folder,
     its CLAUDE.md was loaded before)``. ``root_of`` says which folder holds a file's nearest
-    ``CLAUDE.md`` (``None``: none does)."""
+    ``CLAUDE.md`` (``None``: none does).
+
+    Loaded: the session's cwd is inside the package, the session read the file, or it had read
+    or edited another file below its cwd in the package, which is when Claude Code loads the
+    CLAUDE.md of each folder on the way down. A file read through Bash (``cat``) loads it too
+    and is not seen here."""
     read, done = set(), set()
+    # the folders whose CLAUDE.md a file call below cwd loaded
+    entered: set[Path] = set()
     for use in timed_tool_uses(records):
         path = str(use.args.get("file_path") or use.args.get("notebook_path") or "")
         if not path:
             continue
         if use.name == "Read":
             read.add(PurePath(path).as_posix())
+        elif use.name not in EDIT_TOOLS:
             continue
-        if use.name not in EDIT_TOOLS:
-            continue
-        root = root_of(path)
-        if root is None or root in done:
-            continue
-        done.add(root)
-        inside = bool(use.cwd) and (
-            Path(use.cwd) == root or root in Path(use.cwd).parents
-        )
-        yield use, root, inside or (root / "CLAUDE.md").as_posix() in read
+        elif (root := root_of(path)) is not None and root not in done:
+            done.add(root)
+            inside = bool(use.cwd) and (
+                Path(use.cwd) == root or root in Path(use.cwd).parents
+            )
+            opened = (root / "CLAUDE.md").as_posix() in read
+            yield use, root, inside or opened or root in entered
+        entered.update(_folders_down_to(path, use.cwd))
 
 
 def claude_md_before_edit(
@@ -858,8 +875,8 @@ def claude_md_before_edit(
 ) -> dict:
     """Number 3: (session, package) pairs whose nearest ``CLAUDE.md`` was loaded before the first edit.
 
-    Loaded means the session's cwd is inside the package (Claude Code loads it), or the session
-    read the file. ``stop`` is where the search for a ``CLAUDE.md`` ends (default: home).
+    Loaded as :func:`package_first_edits` says. ``stop`` is where the search for a ``CLAUDE.md``
+    ends (default: home).
     """
     stop = Path(stop).expanduser()
     is_file = is_file or Path.is_file
@@ -875,7 +892,10 @@ def claude_md_before_edit(
         for _, _, loaded in package_first_edits(records, root_of=root_of):
             n += 1
             k += loaded
-    return {"packages_edited": n, "claude_md_first": k, "ratio": _ratio(k, n)}
+    return {
+        "packages_edited": n, "claude_md_first": k, "ratio": _ratio(k, n),
+        "nested": "counted",  # tells this record from an older version's
+    }  # fmt: skip
 
 
 def component_issues(
@@ -950,8 +970,8 @@ def comparable(
     is posted again only below what the last run held it to. It is left out only for a record from before the
     basis was recorded. ``current`` ``None`` stands for a
     run on :data:`CORRECTIONS_BASIS`. A record of a version whose skill number was the share
-    *never* invoked, whose component number was a count per week, or whose search number counted scratch files,
-    loses that number too.
+    *never* invoked, whose component number was a count per week, whose search number counted scratch files,
+    or whose CLAUDE.md number did not count a nested one loaded by a file call, loses that number too.
 
     >>> comparable({"numbers": {"corrections": 0.2, "x": 1}, "reported": {"corrections": 0.2}})
     {'numbers': {'x': 1}, 'reported': {}}
@@ -981,6 +1001,12 @@ def comparable(
         drop += [
             ("numbers", "search_before_write"),
             ("reported", "search_before_write"),
+        ]
+    if "nested" not in (previous.get("claude_md_before_edit") or {"nested": None}):
+        # an older version did not count a CLAUDE.md that a file call below cwd loaded
+        drop += [
+            ("numbers", "claude_md_before_edit"),
+            ("reported", "claude_md_before_edit"),
         ]
     if "resolved_share" not in (previous.get("component_issues") or {}):
         # nor a count per week with a share
