@@ -134,7 +134,7 @@ def merged_prs(
         found.append(
             MergedPR(
                 repo.name, int((squashed or merged)[1]), commit,
-                datetime.fromisoformat(at).astimezone(timezone.utc), title, says_fix(title, body),
+                datetime.fromisoformat(at.replace("Z", "+00:00")).astimezone(timezone.utc), title, says_fix(title, body),
                 frozenset(filter(None, files.strip().splitlines())),
             )
         )  # fmt: skip
