@@ -99,6 +99,23 @@ def test_a_week_in_which_most_is_not_recorded_has_no_value():
     assert r["cost_model_opus"].points[WEEK] == 1.0
 
 
+def test_what_was_not_recorded_in_weeks_without_a_value_takes_no_line():
+    old, new = {"": 900}, {"opus-1": 4, "fable-1": 3, "sonnet-1": 2, "haiku-1": 1}
+    days, usage = _month(old, old, old, new, new, new)
+    models = [s.label for s in c.cost_series([usage], days) if s.key.startswith("cost_model")]
+    assert models == ["Opus", "Fable", "Sonnet", "Haiku"]
+
+
+def test_rows_in_any_order_and_messages_without_an_id():
+    late, early = _message("late", 9, tokens=(1000, 0, 0, 0)), _ten("m", 1)
+    nameless = [["", *_message("", 1)[1:]], *[_message("", 2) for _ in range(9)]]
+    usage = c.Usage(messages=[late, *early, *nameless], prompts=[_prompt(8, "task"), _prompt(0, "person"), ["", "p", "session", 1]])
+    r = _series(usage)
+    assert r["cost_units"].cases[WEEK] == 20  # the one without a time is in no week
+    assert (r["cost_set_off_the_person"].points[WEEK], r["cost_set_off_a_finished_background_task"].points[WEEK]) == (0.95, 0.05)
+    assert r["session_run"].points == {"2026-11-09": None, WEEK: 0}
+
+
 def test_names_of_any_shape_have_keys_of_their_own():
     names = ["very.high", "\u00e9lev\u00e9", "very high", 'x"y', 3, "other", "low"]
     rows = [m for i, n in enumerate(names) for m in _ten(f"{n}", effort=n, tokens=(1000 * (9 - i), 0, 0, 0))]
@@ -155,6 +172,8 @@ def test_the_page_draws_them_under_a_heading_of_their_own_with_what_can_mislead(
     assert apart.count("<figure") == 5 == apart.count("What can mislead here")
     assert "a <b>caveat</b> of the caller" in apart and "better" not in apart
     assert "on models" in apart and "not at all" in apart and "<&>" not in page and 'id="cost_model"' in apart
+    drawn = apart.split('id="cost_set_off"')[1].split("</svg>")[0]
+    assert "Another session" in drawn.split("<svg")[1] and "A schedule" not in drawn.split("<svg")[1]
     assert "The person 40%" in apart and "A schedule 10% (not drawn)" in apart
     assert "<figure" in before and "Share of token units by model family: Opus" in page.replace("&lt;&amp;&gt;", "")  # the table of values
 

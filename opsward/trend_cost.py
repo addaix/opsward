@@ -82,12 +82,15 @@ def units(message: Sequence, weights: Mapping[str, float] = WEIGHTS) -> float:
 def model_family(model: str) -> str:
     """The family of a model id, whoever serves it; the id itself when it names none.
 
-    >>> [model_family(m) for m in ("us.anthropic.claude-opus-4-1-v1:0", "claude-2.1", "gpt5", "llama3.1:8b", "o3")]
+    >>> [model_family(m) for m in ("us.anthropic.claude-opus-4-1-v1:0", "claude-2.1", "gpt5", "us.meta.llama3-1-70b", "o3")]
     ['Opus', 'Claude', 'Gpt', 'Llama', 'o3']
     """
     name = model.lower().rsplit("/", 1)[-1]
     if not name or name.startswith("<"):  # "<synthetic>": no model answered
         return NOT_RECORDED
+    name = re.sub(
+        r"^(?:us|eu|apac|global)\.(?:[a-z0-9]+\.)?", "", name
+    )  # where it is served
     if "claude" in name:
         words = re.findall(r"[a-z]{2,}", name.split("claude", 1)[1])
         return (words or ["claude"])[0].capitalize()
@@ -114,11 +117,17 @@ class _Tally:
         First comes the name with the largest share, of the last weeks or of them all: so a new one
         shows as soon as it counts, and one that is gone still says what the others replaced. ``names`` are always given a series of their own.
         A week in which most is not recorded has no value."""
+        known = {
+            k for k in weeks
+            if self.cases[k] >= MIN_CASES
+            and self.by[k][NOT_RECORDED] <= sum(self.by[k].values()) / 2
+        }  # fmt: skip
+        ranking = known or set(weeks)  # no week has a value: the names are still listed
         total, lately = Counter(), Counter()
         for week in weeks:
-            total.update(self.by[week])
+            total.update(self.by[week] if week in ranking else ())
         for week in weeks[-VERDICT_WEEKS:]:
-            lately.update(self.by[week])
+            lately.update(self.by[week] if week in ranking else ())
         part = lambda of, name: of[name] / (sum(of.values()) or 1)
         size = lambda name: (-max(part(lately, name), part(total, name)), name)
         ranked = sorted((n for n in total if n not in names), key=size)
@@ -129,8 +138,7 @@ class _Tally:
 
         def share(week: str, of: Iterable[str]) -> float | None:
             spent = sum(self.by[week].values())
-            unsaid = self.by[week][NOT_RECORDED]
-            if self.cases[week] < MIN_CASES or not spent or unsaid > spent / 2:
+            if week not in known or not spent:
                 return None
             return round(sum(self.by[week][n] for n in of) / spent, 3)
 
@@ -195,11 +203,11 @@ def cost_series(
             section=SECTION, misleads=[
                 _NOT_MONEY,
                 "More units is not worse: a week with more work done costs more.",
-                "The oldest weeks read low. A transcript deleted before it was indexed is missing, and most "
-                "old ones are, so part of the rise is only that. Work on a machine not read is missing too.",
+                "The oldest weeks may read low: a transcript deleted before it was indexed is missing, so part of "
+                "a rise may be only that. Work on a machine not read is missing too.",
                 "Every transcript counts, subagents and the sessions a program started too.",
                 "A cache write kept for an hour costs 2 and is counted as 1.25, since the index does not say which "
-                "it was. Main sessions keep most of theirs for an hour, subagents hardly any: main sessions read low.",
+                "it was. Main sessions often keep theirs for an hour, subagents rarely, so main sessions may read low.",
             ],
         ),
         *models.shares(weeks, key="cost_model", title="Share of token units by model family", misleads=[
@@ -220,7 +228,7 @@ def cost_series(
                 "background tasks as soon as one of its tasks reports.",
                 "Subagents' own tokens are left out, and so are the sessions a program started.",
                 f'"{NOT_RECORDED}": who wrote the message is not known, or it came before any message, or a '
-                "program wrote it.",
+                "program wrote it. A week in which that is most of it has no value.",
             ],
         ),
         Series(
