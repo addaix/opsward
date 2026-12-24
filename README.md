@@ -118,7 +118,9 @@ Sessions a program started (`claude -p`, the SDK) are counted apart and left out
 from opsward import trend
 
 result = trend.trend(trend.load_sources(), since="2026-07-06")
-html = trend.render_page(result, marks=[{"date": "2026-10-03", "letter": "A", "label": "a new rule"}])
+html = trend.render_page(
+    result, marks=[{"date": "2026-10-03", "letter": "A", "label": "a new rule"}]
+)
 ```
 
 More sessions use more skills whatever the setup, so skill use is also counted at a fixed number of sessions, and is called better only when that rises too.
