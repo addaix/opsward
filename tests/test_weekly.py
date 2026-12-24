@@ -56,6 +56,7 @@ def test_the_five_numbers_and_the_history(tmp_path, monkeypatch):
         "search_before_write": 1.0, "skill_use": 0.5, "claude_md_before_edit": 0.5,
         "component_issues": 0.5, "corrections_held": None,
     }  # fmt: skip
+    assert first["guards"]["corrections"] == 0.5
     assert first["skill_use"]["never_invoked"] == ["unused"] and first["previous"] is None
     assert (history / "2026-11-22.json").is_file()
 
@@ -312,6 +313,24 @@ def test_a_prompt_that_opens_its_session_is_a_task_not_a_correction_again():
     assert later["opening_prompts"] == 0  # that session had begun before: the prompt is not its first
 
 
+@pytest.mark.parametrize("apart, same", [
+    ({"seconds": 5}, True), ({"seconds": 7}, False), ({"hours": 5, "minutes": 45}, True), ({"hours": -10}, True),
+    ({"minutes": 7}, False), ({"hours": 20}, False),
+])  # fmt: skip
+def test_the_same_moment_in_a_log_without_a_time_zone(apart, same):
+    at = datetime(2026, 11, 12, 10)
+    assert w._same_moment((at + timedelta(**apart)).isoformat(), f"{at.isoformat()}Z") is same
+
+
+def test_only_the_openings_that_would_have_counted_are_said():
+    ev = _held_events() + [
+        _event("2026-11-12T11:00:00", "trigger-prompt", "/nothing-written-back", strength="strong", session="s8"),
+        _event("2026-11-12T11:00:00", "trigger-prompt", "/held", strength="weak", session="s9"),
+    ]
+    opened = dict.fromkeys(("s3", "s8", "s9"), "2026-11-12T11:00:00Z")
+    assert w.corrections_held(ev, days=30, now=NOW, opened=opened)["opening_prompts"] == 1
+
+
 def test_unrated_prompts_are_said_apart_from_the_certain_ones():
     ev = _held_events() + [_event("2026-11-13T10:00:00", "trigger-prompt", "/held", session="s4")]
     out = w.corrections_held(ev, days=30, now=NOW)
@@ -321,15 +340,23 @@ def test_unrated_prompts_are_said_apart_from_the_certain_ones():
 def test_the_weekly_look_reads_when_each_session_opened(tmp_path):
     proj = tmp_path / "home" / "projects" / "-brief"
     proj.mkdir(parents=True)
-    hook = {"type": "user", "isMeta": True, "timestamp": "2026-11-12T09:58:00Z", "message": {"content": "PRIVATE"}}
+    # neither what the harness adds, nor a bare command, nor a tool's result opens a session
+    early = {"type": "user", "entrypoint": "cli", "timestamp": "2026-11-12T09:58:00Z"}
+    hook = {**early, "isMeta": True, "message": {"content": "PRIVATE"}}
+    clear = {**early, "message": {"content": "<command-name>/clear</command-name><command-args></command-args>"}}
+    result = {**early, "message": {"content": [{"type": "tool_result", "content": "PRIVATE"}]}}
     brief = {"type": "user", "timestamp": "2026-11-12T10:00:00Z", "message": {"content": "PRIVATE brief"}}
-    (proj / "s3.jsonl").write_text("\n".join(map(json.dumps, [hook, brief, _use("Read", file_path="/a")])))
+    (proj / "s3.jsonl").write_text("\n".join(map(json.dumps, [hook, clear, result, brief, _use("Read", file_path="/a")])))
+    ((_, records),) = w.transcripts(tmp_path / "home", days=9999)
+    assert "PRIVATE" not in json.dumps(records) and w.opened_at([("s3", records)]) == {"s3": brief["timestamp"]}
     r = w.weekly(home=str(tmp_path / "home"), days=9999, search=lambda **_: 0, events=_held_events(), save=False,
                  history=tmp_path / "none", now=NOW)  # fmt: skip
     assert r["corrections_held"]["opening_prompts"] == 1 and r["numbers"]["corrections_held"] == 0.667
     assert "corrections" not in r["numbers"] and r["guards"]["corrections"] == 0.75
     page = w.render(r)
-    assert "Corrected again: 1 of the 3 folders" in page and "PRIVATE" not in page + json.dumps(r)
+    assert "Corrected again: 1 of the 3 folders" in page and "opened a session, left out: 1." in page
+    r["corrections_held"]["again_for_certain"] = 0
+    assert "(1 only by unrated prompts, which may be weak)" in w.render(r)
 
 
 def test_a_stored_run_of_the_old_number_is_not_compared_with_the_new_one(tmp_path):
