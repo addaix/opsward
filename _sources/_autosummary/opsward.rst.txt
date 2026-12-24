@@ -28,6 +28,7 @@
    publication
    reach
    recommend
+   repairs
    roster
    scan
    scheduled

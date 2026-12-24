@@ -136,7 +136,7 @@ Fewer weeks with a value than this on a side, and nothing is said.
 
 How many sessions skill use is also counted at, so that a busier month is not a better one.
 
-### opsward.trend.SOURCES *= {'hook': 'the event log of the fix-at-source hook', 'issues': 'the dates of the issues on GitHub', 'transcripts': 'session transcripts, reduced to times, tools, paths and token counts'}*
+### opsward.trend.SOURCES *= {'git': 'the history of the local checkouts, as last fetched', 'hook': 'the event log of the fix-at-source hook', 'issues': 'the dates of the issues on GitHub', 'transcripts': 'session transcripts, reduced to times, tools, paths and token counts'}*
 
 Where a number comes from, as its figure says it.
 

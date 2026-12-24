@@ -1,4 +1,4 @@
-> built 2026-12-24 14:51 UTC from 6d5d1f4 (main) · opsward 0.0.82. Details: build_info.json
+> built 2026-12-24 15:06 UTC from 789ba20 (main) · opsward 0.0.83. Details: build_info.json
 
 # index.html.md
 
@@ -478,6 +478,7 @@ Diagnose, generate, and maintain the AI agent setup of your projects.
 | [`publication`](_autosummary/opsward.publication.html.md#module-opsward.publication)                             | Publication projects: a book or report repository run by agents (opsward#114).                                                                            |
 | [`reach`](_autosummary/opsward.reach.html.md#module-opsward.reach)                                         | Which user-level skills a session can get to from what it always sees, and which nothing names.                                                           |
 | [`recommend`](_autosummary/opsward.recommend.html.md#module-opsward.recommend)                                 | Recommend skills from the ecosystem based on project tech stack.                                                                                          |
+| [`repairs`](_autosummary/opsward.repairs.html.md#module-opsward.repairs)                                     | How much of the merged work had to be repaired: read from the history of local checkouts.                                                                 |
 | [`roster`](_autosummary/opsward.roster.html.md#module-opsward.roster)                                       | A team roster generated from `metadata.equerry` (opsward#82, part 1).                                                                                     |
 | [`scan`](_autosummary/opsward.scan.html.md#opsward.scan)(project_root, \*[, claude_config_dir, ...])      | Scan *project_root* and return a ScanResult.                                                                                                              |
 | [`scheduled`](_autosummary/opsward.scheduled.html.md#module-opsward.scheduled)                                 | `opsward weekly` and `memory-audit` as a scheduled job that speaks only when it must (opsward#95).                                                        |
@@ -3115,6 +3116,152 @@ Recommend ecosystem skills based on detected tech stack.
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`SkillRecommendation`](_autosummary/opsward.recommend.html.md#opsward.recommend.SkillRecommendation)]
 
 
+# _autosummary/opsward.repairs.html.md
+
+# opsward.repairs
+
+How much of the merged work had to be repaired: read from the history of local checkouts.
+
+Counting merged pull requests rewards splitting work, and hardly any title says “revert”. This
+module asks the history instead: a merged pull request **was repaired** when a file it changed was
+changed again within `WITHIN_DAYS` days by another one that says it fixes something.
+
+[`repairs()`](_autosummary/opsward.repairs.html.md#opsward.repairs.repairs) gives the pairs, for reading them; [`repair_rate()`](_autosummary/opsward.repairs.html.md#opsward.repairs.repair_rate) the share per week over a
+list of repositories. Everything comes from `git log`, so it costs no GitHub quota, and a
+checkout is only read.
+
+What counts, and what does not:
+
+- a *merged pull request* is a commit on the default branch’s first-parent line whose subject ends in
+  `(#12)`, or a `Merge pull request #12` commit. One merged by rebasing leaves no such trace and is
+  not counted; a direct commit whose subject ends in an issue’s number is;
+- it *says it fixes something* when the type of its title does (`fix:`), or a word of a title that has
+  no type ([`FIX_TITLE`](_autosummary/opsward.repairs.html.md#opsward.repairs.FIX_TITLE)), or one of its commits is a `fix:`. “Fixes #12” in a body only closes an
+  issue, and a looser word in one commit of many says little: neither counts;
+- a file that many pull requests change (a changelog, a version, a lock file) links nothing: it is left
+  out by name (`ROUTINE_FILES`) and by how often it is changed (`common_share`);
+- a file that was renamed in between is another file.
+
+**A checkout knows only what it last fetched.** A week is read from a checkout only when its default
+branch was fetched after the days a repair may take ([`known_until()`](_autosummary/opsward.repairs.html.md#opsward.repairs.known_until)), so an old one gives fewer
+cases, not a good share, but for three odd cases it names. Fetch the checkouts first.
+
+**It is not on the trend page, because most of what it flags is not a repair.** A file changed again
+by a fix is no proof that the first change was wrong: the fix is often about something else in the same
+file. In December 2026 one reader read 20 flagged pairs drawn at random, and 4 were true repairs. The
+rule was made stricter since and still flags 16 of them, the 4 true ones included: 10% to 49% of the
+pairs that both rules flag in those repositories, at 95%. Of 20 other pairs, whose fix also replaced a line the first one
+wrote, 7 were (18% to 57%): too few to say that this second rule is better. Read the pairs ([`repairs()`](_autosummary/opsward.repairs.html.md#opsward.repairs.repairs)) for
+what they are, and do not read the share as a rate of failure.
+
+```pycon
+>>> says_fix("fix(cli): the exit code"), says_fix("Fixing the clock"), says_fix("feat: a fixed prefix")
+(True, True, False)
+>>> says_fix("feat: a page", "* feat: a page\n* fix: its title"), says_fix("feat: x", "Fixes #12")
+(True, False)
+```
+
+### Module Attributes
+
+| [`COMMON_SHARE`](_autosummary/opsward.repairs.html.md#opsward.repairs.COMMON_SHARE)   | A file changed by more than this share of a repository's pull requests links nothing.   |
+|-----------------------------------------------------------------|-----------------------------------------------------------------------------------------|
+| [`COMMON_FROM`](_autosummary/opsward.repairs.html.md#opsward.repairs.COMMON_FROM)    | in a young one every file is changed often.                                             |
+| [`FIX_TITLE`](_autosummary/opsward.repairs.html.md#opsward.repairs.FIX_TITLE)      | What says "fix" in a title that has no conventional type.                               |
+
+### Functions
+
+| [`known_until`](_autosummary/opsward.repairs.html.md#opsward.repairs.known_until)(repo)                             | Up to when a checkout knows what was merged.                                                                                                                                     |
+|------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`merged_prs`](_autosummary/opsward.repairs.html.md#opsward.repairs.merged_prs)(repo, \*[, since, branch])         | The pull requests merged into `branch` (default: the remote's default branch as last fetched, else `HEAD`), oldest first; from the day `since` on, when it is given.             |
+| [`repair_rate`](_autosummary/opsward.repairs.html.md#opsward.repairs.repair_rate)(repos, \*, since[, now, ...])     | The share of each week's merged pull requests that were repaired, over `repos`, as a [`opsward.trend.Series`](_autosummary/opsward.trend.html.md#opsward.trend.Series). |
+| [`repairs`](_autosummary/opsward.repairs.html.md#opsward.repairs.repairs)(prs, \*[, within_days, common_share]) | Each pull request of one repository that was repaired, with the first one that did it.                                                                                           |
+| [`says_fix`](_autosummary/opsward.repairs.html.md#opsward.repairs.says_fix)(title[, commits])                    | Whether a pull request's title, or one of its commits, says that it fixes something.                                                                                             |
+
+### Classes
+
+| [`MergedPR`](_autosummary/opsward.repairs.html.md#opsward.repairs.MergedPR)(repo, number, commit, at, title, ...)   | One merged pull request, as the history shows it.           |
+|---------------------------------------------------------------------------------------------------|-------------------------------------------------------------|
+| [`Repair`](_autosummary/opsward.repairs.html.md#opsward.repairs.Repair)(first, fix, files)                        | `first` was repaired by `fix`, which changed `files` again. |
+
+### opsward.repairs.COMMON_FROM *= 20*
+
+in a young one every file is
+changed often.
+
+* **Type:**
+  … a repository with fewer of them counting as one of this size
+
+### opsward.repairs.COMMON_SHARE *= 0.2*
+
+A file changed by more than this share of a repository’s pull requests links nothing.
+
+### opsward.repairs.FIX_TITLE *= re.compile('\\\\b(hot|bug)?fix(e[sd]|ing|up)?\\\\b(?!-)|\\\\brevert(s|ed|ing)?\\\\b|^(correct|repair)(s|ed|ing)?\\\\b|^resolv(e[sd]?|ing)\\\\b(?!.\*\\\\bconflicts?\\\\b)', re.IGNORECASE)*
+
+What says “fix” in a title that has no conventional type.
+
+### *class* opsward.repairs.MergedPR(repo, number, commit, at, title, fixes, files)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+One merged pull request, as the history shows it.
+
+### *class* opsward.repairs.Repair(first, fix, files)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+`first` was repaired by `fix`, which changed `files` again.
+
+### opsward.repairs.known_until(repo)
+
+Up to when a checkout knows what was merged. None when it has no remote: it is the
+repository itself, and knows everything.
+
+That is when the branch that is read was last brought from its remote, or its last commit’s
+time when that is later or nothing better is known. `FETCH_HEAD` alone proves nothing: a fetch
+that failed writes it too, and so does one of another branch or another remote. A checkout whose
+remote is not called `origin`, and a bare one, never count.
+
+Three cases look current and are not: a new clone of a checkout that was itself behind, a remote
+whose default branch was renamed while the old one stayed (`git remote set-head origin -a`
+cures it), and a checkout copied without the times of its files.
+
+* **Return type:**
+  [`datetime`](https://docs.python.org/3/library/datetime.html#datetime.datetime) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+### opsward.repairs.merged_prs(repo, `*`, since='', branch=None)
+
+The pull requests merged into `branch` (default: the remote’s default branch as last
+fetched, else `HEAD`), oldest first; from the day `since` on, when it is given.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`MergedPR`](_autosummary/opsward.repairs.html.md#opsward.repairs.MergedPR)]
+
+### opsward.repairs.repair_rate(repos, \*, since, now=None, within_days=14, common_share=0.2, on_error=<function \_warn>)
+
+The share of each week’s merged pull requests that were repaired, over `repos`, as a
+[`opsward.trend.Series`](_autosummary/opsward.trend.html.md#opsward.trend.Series). A week has a value once `within_days` have passed since its
+end, and when it has enough of them ([`opsward.trend.MIN_CASES`](_autosummary/opsward.trend.html.md#opsward.trend.MIN_CASES)).
+
+A checkout counts in a week only when it knows of the repairs that week could have
+([`known_until()`](_autosummary/opsward.repairs.html.md#opsward.repairs.known_until)). A pull request found in several checkouts counts once. A folder that git
+cannot read is left out and given to `on_error` (default: a warning).
+
+### opsward.repairs.repairs(prs, `*`, within_days=14, common_share=0.2)
+
+Each pull request of one repository that was repaired, with the first one that did it.
+`prs` are in the order they were merged, which their times may not quite follow.
+
+* **Return type:**
+  [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`Repair`](_autosummary/opsward.repairs.html.md#opsward.repairs.Repair)]
+
+### opsward.repairs.says_fix(title, commits='')
+
+Whether a pull request’s title, or one of its commits, says that it fixes something.
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
+
+
 # _autosummary/opsward.roster.html.md
 
 # opsward.roster
@@ -4357,7 +4504,7 @@ Fewer weeks with a value than this on a side, and nothing is said.
 
 How many sessions skill use is also counted at, so that a busier month is not a better one.
 
-### opsward.trend.SOURCES *= {'hook': 'the event log of the fix-at-source hook', 'issues': 'the dates of the issues on GitHub', 'transcripts': 'session transcripts, reduced to times, tools, paths and token counts'}*
+### opsward.trend.SOURCES *= {'git': 'the history of the local checkouts, as last fetched', 'hook': 'the event log of the fix-at-source hook', 'issues': 'the dates of the issues on GitHub', 'transcripts': 'session transcripts, reduced to times, tools, paths and token counts'}*
 
 Where a number comes from, as its figure says it.
 
@@ -6247,7 +6394,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-24 14:51 UTC** from commit 6d5d1f4 on branch main, for **opsward 0.0.82** (from pyproject.toml).
+This documentation was built on **2026-12-24 15:06 UTC** from commit 789ba20 on branch main, for **opsward 0.0.83** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -6256,7 +6403,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 6d5d1f4e1584932326555f02af058e1366d8c995 |
+| Commit              | 789ba20a6f1f48566d2d319859d726e7b2fb09c3 |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -6267,9 +6414,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/opsward                                                                |
-| Run          | 51608234854                                                                   |
+| Run          | 51610724465                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 6d5d1f4e1584932326555f02af058e1366d8c995 (in the history of the built commit) |
+| Event commit | 789ba20a6f1f48566d2d319859d726e7b2fb09c3 (in the history of the built commit) |
 
 ## Tools
 
@@ -6294,13 +6441,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.82, the same as the documented version.
+Latest release: 0.0.83, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/opsward && cd opsward
-git checkout 6d5d1f4e1584932326555f02af058e1366d8c995
+git checkout 789ba20a6f1f48566d2d319859d726e7b2fb09c3
 pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

@@ -1,0 +1,31 @@
+opsward.repairs
+===============
+
+.. automodule:: opsward.repairs
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      COMMON_SHARE
+      COMMON_FROM
+      FIX_TITLE
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      known_until
+      merged_prs
+      repair_rate
+      repairs
+      says_fix
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      MergedPR
+      Repair
+   
