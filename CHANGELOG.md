@@ -6,6 +6,12 @@ The format is inspired by [Keep a Changelog](https://keepachangelog.com/);
 each section corresponds to a git version tag (which is also the release
 published to PyPI). Entries are commit subjects and PR titles, verbatim.
 
+## [0.0.86] - 2026-12-24
+
+### Fixed
+
+- fix(maintain): find stale paths in an AGENTS.md that CLAUDE.md imports ([#156](https://github.com/addaix/opsward/pull/156))
+
 ## [0.0.85] - 2026-12-24
 
 ### Added
