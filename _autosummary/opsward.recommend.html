@@ -120,6 +120,7 @@ data-aria-dark="Switch to auto color mode">
     </button>
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
 <li><a class="reference internal" href="#opsward.recommend.SkillRecommendation"><code class="docutils literal notranslate"><span class="pre">SkillRecommendation</span></code></a></li>
+<li><a class="reference internal" href="#opsward.recommend.dependency_names"><code class="docutils literal notranslate"><span class="pre">dependency_names()</span></code></a></li>
 <li><a class="reference internal" href="#opsward.recommend.recommend_skills"><code class="docutils literal notranslate"><span class="pre">recommend_skills()</span></code></a></li>
 </ul>
 </div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
@@ -162,12 +163,16 @@ data-aria-dark="Switch to auto color mode">
           <section id="module-opsward.recommend">
 <span id="opsward-recommend"></span><h1>opsward.recommend<a class="headerlink" href="#module-opsward.recommend" title="Link to this heading">#</a></h1>
 <p>Recommend skills from the ecosystem based on project tech stack.</p>
-<p>Maps detected dependencies and frameworks to curated skill sources.</p>
+<p>Maps detected dependencies and frameworks to curated skill sources. What a project depends on
+is read from where its manifests declare it (<a class="reference internal" href="#opsward.recommend.dependency_names" title="opsward.recommend.dependency_names"><code class="xref py py-func docutils literal notranslate"><span class="pre">dependency_names()</span></code></a>), never from their prose.</p>
 <p class="rubric">Functions</p>
 <div class="table-wrapper autosummary longtable docutils container">
 <table class="autosummary longtable docutils align-default">
 <tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.recommend.recommend_skills" title="opsward.recommend.recommend_skills"><code class="xref py py-obj docutils literal notranslate"><span class="pre">recommend_skills</span></code></a>(scan_result)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.recommend.dependency_names" title="opsward.recommend.dependency_names"><code class="xref py py-obj docutils literal notranslate"><span class="pre">dependency_names</span></code></a>(root)</p></td>
+<td><p>The names of what the manifests at <code class="docutils literal notranslate"><span class="pre">root</span></code> declare: packages, the programs that <code class="docutils literal notranslate"><span class="pre">package.json</span></code> scripts run, container images, and <code class="docutils literal notranslate"><span class="pre">docker</span></code> for a container file.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.recommend.recommend_skills" title="opsward.recommend.recommend_skills"><code class="xref py py-obj docutils literal notranslate"><span class="pre">recommend_skills</span></code></a>(scan_result)</p></td>
 <td><p>Recommend ecosystem skills based on detected tech stack.</p></td>
 </tr>
 </tbody>
@@ -189,6 +194,19 @@ data-aria-dark="Switch to auto color mode">
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
 <p>A recommended skill from the ecosystem.</p>
 <dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="opsward.recommend.dependency_names">
+<span class="sig-prename descclassname"><span class="pre">opsward.recommend.</span></span><span class="sig-name descname"><span class="pre">dependency_names</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">root</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/recommend.html#dependency_names"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.recommend.dependency_names" title="Link to this definition">#</a></dt>
+<dd><p>The names of what the manifests at <code class="docutils literal notranslate"><span class="pre">root</span></code> declare: packages, the programs that
+<code class="docutils literal notranslate"><span class="pre">package.json</span></code> scripts run, container images, and <code class="docutils literal notranslate"><span class="pre">docker</span></code> for a container file. A
+manifest that cannot be read declares nothing.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Iterator</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span></p>
+</dd>
 </dl>
 </dd></dl>
 
@@ -251,7 +269,7 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=339ea818"></script>
+      <script src="../_static/documentation_options.js?v=97e62c01"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

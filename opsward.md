@@ -1,4 +1,4 @@
-> built 2026-12-24 19:51 UTC from e7d0408 (main) · opsward 0.0.86. Details: build_info.json
+> built 2026-12-24 19:54 UTC from 161c459 (main) · opsward 0.0.87. Details: build_info.json
 
 # index.html.md
 
@@ -3083,12 +3083,14 @@ one winning.
 
 Recommend skills from the ecosystem based on project tech stack.
 
-Maps detected dependencies and frameworks to curated skill sources.
+Maps detected dependencies and frameworks to curated skill sources. What a project depends on
+is read from where its manifests declare it ([`dependency_names()`](_autosummary/opsward.recommend.html.md#opsward.recommend.dependency_names)), never from their prose.
 
 ### Functions
 
-| [`recommend_skills`](_autosummary/opsward.recommend.html.md#opsward.recommend.recommend_skills)(scan_result)   | Recommend ecosystem skills based on detected tech stack.   |
-|----------------------------------------------------------------------------------|------------------------------------------------------------|
+| [`dependency_names`](_autosummary/opsward.recommend.html.md#opsward.recommend.dependency_names)(root)        | The names of what the manifests at `root` declare: packages, the programs that `package.json` scripts run, container images, and `docker` for a container file.   |
+|--------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`recommend_skills`](_autosummary/opsward.recommend.html.md#opsward.recommend.recommend_skills)(scan_result) | Recommend ecosystem skills based on detected tech stack.                                                                                                          |
 
 ### Classes
 
@@ -3100,6 +3102,15 @@ Maps detected dependencies and frameworks to curated skill sources.
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 A recommended skill from the ecosystem.
+
+### opsward.recommend.dependency_names(root)
+
+The names of what the manifests at `root` declare: packages, the programs that
+`package.json` scripts run, container images, and `docker` for a container file. A
+manifest that cannot be read declares nothing.
+
+* **Return type:**
+  [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
 ### opsward.recommend.recommend_skills(scan_result)
 
@@ -6409,18 +6420,18 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-24 19:51 UTC** from commit e7d0408 on branch main, for **opsward 0.0.86** (from pyproject.toml).
+This documentation was built on **2026-12-24 19:54 UTC** from commit 161c459 on branch main, for **opsward 0.0.87** (from pyproject.toml).
 
 #### WARNING
 The documentation and the package may be misaligned:
 
-- The documented version (0.0.86) is behind the latest release on PyPI (0.0.87): `pip install opsward` gives newer code than these docs describe.
+- The documented version (0.0.87) is behind the latest release on PyPI (0.0.88): `pip install opsward` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | e7d0408d16841c54f858ad2003420137fb6c5282 |
+| Commit              | 161c459397beb9e01fba0cb3cae65536dbba3961 |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -6431,9 +6442,9 @@ The documentation and the package may be misaligned:
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/opsward                                                                |
-| Run          | 51656017187                                                                   |
+| Run          | 51656457161                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | e7d0408d16841c54f858ad2003420137fb6c5282 (in the history of the built commit) |
+| Event commit | 161c459397beb9e01fba0cb3cae65536dbba3961 (in the history of the built commit) |
 
 ## Tools
 
@@ -6458,13 +6469,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: 0.0.87, newer than the documented version (0.0.86).
+Latest release: 0.0.88, newer than the documented version (0.0.87).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/opsward && cd opsward
-git checkout e7d0408d16841c54f858ad2003420137fb6c5282
+git checkout 161c459397beb9e01fba0cb3cae65536dbba3961
 pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

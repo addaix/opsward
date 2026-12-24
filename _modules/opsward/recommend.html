@@ -151,208 +151,444 @@ data-aria-dark="Switch to auto color mode">
           <h1>Source code for opsward.recommend</h1><div class="highlight"><pre>
 <span></span><span data-line="1"><span class="sd">"""Recommend skills from the ecosystem based on project tech stack.</span>
 </span><span data-line="2">
-</span><span data-line="3"><span class="sd">Maps detected dependencies and frameworks to curated skill sources.</span>
-</span><span data-line="4"><span class="sd">"""</span>
-</span><span data-line="5">
-</span><span data-line="6"><span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Iterable</span>
-</span><span data-line="7"><span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span>
-</span><span data-line="8"><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
-</span><span data-line="9">
-</span><span data-line="10"><span class="kn">from</span><span class="w"> </span><span class="nn">opsward.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">ScanResult</span>
-</span><span data-line="11"><span class="kn">from</span><span class="w"> </span><span class="nn">opsward.util</span><span class="w"> </span><span class="kn">import</span> <span class="n">read_text_safe</span>
-</span><span data-line="12">
-</span><span data-line="13">
+</span><span data-line="3"><span class="sd">Maps detected dependencies and frameworks to curated skill sources. What a project depends on</span>
+</span><span data-line="4"><span class="sd">is read from where its manifests declare it (:func:`dependency_names`), never from their prose.</span>
+</span><span data-line="5"><span class="sd">"""</span>
+</span><span data-line="6">
+</span><span data-line="7"><span class="kn">import</span><span class="w"> </span><span class="nn">ast</span>
+</span><span data-line="8"><span class="kn">import</span><span class="w"> </span><span class="nn">configparser</span>
+</span><span data-line="9"><span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+</span><span data-line="10"><span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
+</span><span data-line="11"><span class="kn">import</span><span class="w"> </span><span class="nn">shlex</span>
+</span><span data-line="12"><span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
+</span><span data-line="13"><span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Iterable</span><span class="p">,</span> <span class="n">Iterator</span><span class="p">,</span> <span class="n">Mapping</span>
+</span><span data-line="14"><span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span>
+</span><span data-line="15"><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+</span><span data-line="16">
+</span><span data-line="17"><span class="kn">from</span><span class="w"> </span><span class="nn">opsward.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">ScanResult</span>
+</span><span data-line="18"><span class="kn">from</span><span class="w"> </span><span class="nn">opsward.util</span><span class="w"> </span><span class="kn">import</span> <span class="n">read_text_safe</span>
+</span><span data-line="19">
+</span><span data-line="20"><span class="k">try</span><span class="p">:</span>  <span class="c1"># Python 3.11+</span>
+</span><span data-line="21">    <span class="kn">import</span><span class="w"> </span><span class="nn">tomllib</span>
+</span><span data-line="22"><span class="k">except</span> <span class="ne">ModuleNotFoundError</span><span class="p">:</span>  <span class="c1"># pragma: no cover - 3.10 only</span>
+</span><span data-line="23">    <span class="kn">import</span><span class="w"> </span><span class="nn">tomli</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">tomllib</span>
+</span><span data-line="24">
+</span><span data-line="25">
 <div class="viewcode-block" id="SkillRecommendation">
 <a class="viewcode-back" href="../../_autosummary/opsward.recommend.html#opsward.recommend.SkillRecommendation">[docs]</a>
-</span><span data-line="14"><span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-</span><span data-line="15"><span class="k">class</span><span class="w"> </span><span class="nc">SkillRecommendation</span><span class="p">:</span>
-</span><span data-line="16"><span class="w">    </span><span class="sd">"""A recommended skill from the ecosystem."""</span>
-</span><span data-line="17">
-</span><span data-line="18">    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span>
-</span><span data-line="19">    <span class="n">reason</span><span class="p">:</span> <span class="nb">str</span>
-</span><span data-line="20">    <span class="n">source</span><span class="p">:</span> <span class="nb">str</span>  <span class="c1"># URL or repo reference</span></div>
+</span><span data-line="26"><span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span data-line="27"><span class="k">class</span><span class="w"> </span><span class="nc">SkillRecommendation</span><span class="p">:</span>
+</span><span data-line="28"><span class="w">    </span><span class="sd">"""A recommended skill from the ecosystem."""</span>
+</span><span data-line="29">
+</span><span data-line="30">    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span>
+</span><span data-line="31">    <span class="n">reason</span><span class="p">:</span> <span class="nb">str</span>
+</span><span data-line="32">    <span class="n">source</span><span class="p">:</span> <span class="nb">str</span>  <span class="c1"># URL or repo reference</span></div>
 
-</span><span data-line="21">
-</span><span data-line="22">
-</span><span data-line="23"><span class="c1"># ---------------------------------------------------------------------------</span>
-</span><span data-line="24"><span class="c1"># Curated mapping: dependency signals -&gt; skill recommendations</span>
-</span><span data-line="25"><span class="c1"># ---------------------------------------------------------------------------</span>
-</span><span data-line="26">
-</span><span data-line="27"><span class="c1"># Each entry: (signal_keywords, SkillRecommendation)</span>
-</span><span data-line="28"><span class="c1"># signal_keywords are checked against pyproject.toml/package.json content</span>
-</span><span data-line="29"><span class="n">_RECOMMENDATIONS</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="n">SkillRecommendation</span><span class="p">]]</span> <span class="o">=</span> <span class="p">[</span>
-</span><span data-line="30">    <span class="p">(</span>
-</span><span data-line="31">        <span class="p">(</span><span class="s2">"supabase"</span><span class="p">,),</span>
-</span><span data-line="32">        <span class="n">SkillRecommendation</span><span class="p">(</span>
-</span><span data-line="33">            <span class="n">name</span><span class="o">=</span><span class="s2">"supabase"</span><span class="p">,</span>
-</span><span data-line="34">            <span class="n">reason</span><span class="o">=</span><span class="s2">"Supabase dependency detected"</span><span class="p">,</span>
-</span><span data-line="35">            <span class="n">source</span><span class="o">=</span><span class="s2">"https://github.com/VoltAgent/awesome-agent-skills"</span><span class="p">,</span>
-</span><span data-line="36">        <span class="p">),</span>
-</span><span data-line="37">    <span class="p">),</span>
-</span><span data-line="38">    <span class="p">(</span>
-</span><span data-line="39">        <span class="p">(</span><span class="s2">"stripe"</span><span class="p">,),</span>
-</span><span data-line="40">        <span class="n">SkillRecommendation</span><span class="p">(</span>
-</span><span data-line="41">            <span class="n">name</span><span class="o">=</span><span class="s2">"stripe"</span><span class="p">,</span>
-</span><span data-line="42">            <span class="n">reason</span><span class="o">=</span><span class="s2">"Stripe dependency detected"</span><span class="p">,</span>
-</span><span data-line="43">            <span class="n">source</span><span class="o">=</span><span class="s2">"https://github.com/VoltAgent/awesome-agent-skills"</span><span class="p">,</span>
-</span><span data-line="44">        <span class="p">),</span>
-</span><span data-line="45">    <span class="p">),</span>
-</span><span data-line="46">    <span class="p">(</span>
-</span><span data-line="47">        <span class="p">(</span><span class="s2">"cloudflare"</span><span class="p">,</span> <span class="s2">"wrangler"</span><span class="p">),</span>
-</span><span data-line="48">        <span class="n">SkillRecommendation</span><span class="p">(</span>
-</span><span data-line="49">            <span class="n">name</span><span class="o">=</span><span class="s2">"cloudflare-workers"</span><span class="p">,</span>
-</span><span data-line="50">            <span class="n">reason</span><span class="o">=</span><span class="s2">"Cloudflare dependency detected"</span><span class="p">,</span>
-</span><span data-line="51">            <span class="n">source</span><span class="o">=</span><span class="s2">"https://github.com/VoltAgent/awesome-agent-skills"</span><span class="p">,</span>
-</span><span data-line="52">        <span class="p">),</span>
-</span><span data-line="53">    <span class="p">),</span>
-</span><span data-line="54">    <span class="p">(</span>
-</span><span data-line="55">        <span class="p">(</span><span class="s2">"firebase"</span><span class="p">,</span> <span class="s2">"firestore"</span><span class="p">),</span>
-</span><span data-line="56">        <span class="n">SkillRecommendation</span><span class="p">(</span>
-</span><span data-line="57">            <span class="n">name</span><span class="o">=</span><span class="s2">"firebase"</span><span class="p">,</span>
-</span><span data-line="58">            <span class="n">reason</span><span class="o">=</span><span class="s2">"Firebase dependency detected"</span><span class="p">,</span>
-</span><span data-line="59">            <span class="n">source</span><span class="o">=</span><span class="s2">"https://github.com/VoltAgent/awesome-agent-skills"</span><span class="p">,</span>
-</span><span data-line="60">        <span class="p">),</span>
-</span><span data-line="61">    <span class="p">),</span>
-</span><span data-line="62">    <span class="p">(</span>
-</span><span data-line="63">        <span class="p">(</span><span class="s2">"prisma"</span><span class="p">,),</span>
-</span><span data-line="64">        <span class="n">SkillRecommendation</span><span class="p">(</span>
-</span><span data-line="65">            <span class="n">name</span><span class="o">=</span><span class="s2">"prisma"</span><span class="p">,</span>
-</span><span data-line="66">            <span class="n">reason</span><span class="o">=</span><span class="s2">"Prisma ORM detected"</span><span class="p">,</span>
-</span><span data-line="67">            <span class="n">source</span><span class="o">=</span><span class="s2">"https://github.com/VoltAgent/awesome-agent-skills"</span><span class="p">,</span>
-</span><span data-line="68">        <span class="p">),</span>
-</span><span data-line="69">    <span class="p">),</span>
-</span><span data-line="70">    <span class="p">(</span>
-</span><span data-line="71">        <span class="p">(</span><span class="s2">"docker"</span><span class="p">,</span> <span class="s2">"Dockerfile"</span><span class="p">),</span>
-</span><span data-line="72">        <span class="n">SkillRecommendation</span><span class="p">(</span>
-</span><span data-line="73">            <span class="n">name</span><span class="o">=</span><span class="s2">"docker"</span><span class="p">,</span>
-</span><span data-line="74">            <span class="n">reason</span><span class="o">=</span><span class="s2">"Docker usage detected"</span><span class="p">,</span>
-</span><span data-line="75">            <span class="n">source</span><span class="o">=</span><span class="s2">"https://github.com/VoltAgent/awesome-agent-skills"</span><span class="p">,</span>
-</span><span data-line="76">        <span class="p">),</span>
-</span><span data-line="77">    <span class="p">),</span>
-</span><span data-line="78">    <span class="p">(</span>
-</span><span data-line="79">        <span class="p">(</span><span class="s2">"terraform"</span><span class="p">,),</span>
-</span><span data-line="80">        <span class="n">SkillRecommendation</span><span class="p">(</span>
-</span><span data-line="81">            <span class="n">name</span><span class="o">=</span><span class="s2">"terraform"</span><span class="p">,</span>
-</span><span data-line="82">            <span class="n">reason</span><span class="o">=</span><span class="s2">"Terraform dependency detected"</span><span class="p">,</span>
-</span><span data-line="83">            <span class="n">source</span><span class="o">=</span><span class="s2">"https://github.com/VoltAgent/awesome-agent-skills"</span><span class="p">,</span>
-</span><span data-line="84">        <span class="p">),</span>
-</span><span data-line="85">    <span class="p">),</span>
-</span><span data-line="86">    <span class="p">(</span>
-</span><span data-line="87">        <span class="p">(</span><span class="s2">"fastapi"</span><span class="p">,),</span>
-</span><span data-line="88">        <span class="n">SkillRecommendation</span><span class="p">(</span>
-</span><span data-line="89">            <span class="n">name</span><span class="o">=</span><span class="s2">"fastapi"</span><span class="p">,</span>
-</span><span data-line="90">            <span class="n">reason</span><span class="o">=</span><span class="s2">"FastAPI framework detected"</span><span class="p">,</span>
-</span><span data-line="91">            <span class="n">source</span><span class="o">=</span><span class="s2">"https://github.com/VoltAgent/awesome-agent-skills"</span><span class="p">,</span>
-</span><span data-line="92">        <span class="p">),</span>
-</span><span data-line="93">    <span class="p">),</span>
-</span><span data-line="94">    <span class="p">(</span>
-</span><span data-line="95">        <span class="p">(</span><span class="s2">"django"</span><span class="p">,),</span>
-</span><span data-line="96">        <span class="n">SkillRecommendation</span><span class="p">(</span>
-</span><span data-line="97">            <span class="n">name</span><span class="o">=</span><span class="s2">"django"</span><span class="p">,</span>
-</span><span data-line="98">            <span class="n">reason</span><span class="o">=</span><span class="s2">"Django framework detected"</span><span class="p">,</span>
-</span><span data-line="99">            <span class="n">source</span><span class="o">=</span><span class="s2">"https://github.com/VoltAgent/awesome-agent-skills"</span><span class="p">,</span>
-</span><span data-line="100">        <span class="p">),</span>
-</span><span data-line="101">    <span class="p">),</span>
-</span><span data-line="102">    <span class="p">(</span>
-</span><span data-line="103">        <span class="p">(</span><span class="s2">"flask"</span><span class="p">,),</span>
-</span><span data-line="104">        <span class="n">SkillRecommendation</span><span class="p">(</span>
-</span><span data-line="105">            <span class="n">name</span><span class="o">=</span><span class="s2">"flask"</span><span class="p">,</span>
-</span><span data-line="106">            <span class="n">reason</span><span class="o">=</span><span class="s2">"Flask framework detected"</span><span class="p">,</span>
-</span><span data-line="107">            <span class="n">source</span><span class="o">=</span><span class="s2">"https://github.com/VoltAgent/awesome-agent-skills"</span><span class="p">,</span>
-</span><span data-line="108">        <span class="p">),</span>
-</span><span data-line="109">    <span class="p">),</span>
-</span><span data-line="110">    <span class="p">(</span>
-</span><span data-line="111">        <span class="p">(</span><span class="s2">"react"</span><span class="p">,</span> <span class="s2">"next"</span><span class="p">,</span> <span class="s2">"nextjs"</span><span class="p">),</span>
-</span><span data-line="112">        <span class="n">SkillRecommendation</span><span class="p">(</span>
-</span><span data-line="113">            <span class="n">name</span><span class="o">=</span><span class="s2">"nextjs"</span><span class="p">,</span>
-</span><span data-line="114">            <span class="n">reason</span><span class="o">=</span><span class="s2">"React/Next.js dependency detected"</span><span class="p">,</span>
-</span><span data-line="115">            <span class="n">source</span><span class="o">=</span><span class="s2">"https://github.com/VoltAgent/awesome-agent-skills"</span><span class="p">,</span>
-</span><span data-line="116">        <span class="p">),</span>
-</span><span data-line="117">    <span class="p">),</span>
-</span><span data-line="118">    <span class="p">(</span>
-</span><span data-line="119">        <span class="p">(</span><span class="s2">"tailwindcss"</span><span class="p">,</span> <span class="s2">"tailwind"</span><span class="p">),</span>
-</span><span data-line="120">        <span class="n">SkillRecommendation</span><span class="p">(</span>
-</span><span data-line="121">            <span class="n">name</span><span class="o">=</span><span class="s2">"tailwindcss"</span><span class="p">,</span>
-</span><span data-line="122">            <span class="n">reason</span><span class="o">=</span><span class="s2">"Tailwind CSS detected"</span><span class="p">,</span>
-</span><span data-line="123">            <span class="n">source</span><span class="o">=</span><span class="s2">"https://github.com/VoltAgent/awesome-agent-skills"</span><span class="p">,</span>
-</span><span data-line="124">        <span class="p">),</span>
-</span><span data-line="125">    <span class="p">),</span>
-</span><span data-line="126">    <span class="p">(</span>
-</span><span data-line="127">        <span class="p">(</span><span class="s2">"vercel"</span><span class="p">,),</span>
-</span><span data-line="128">        <span class="n">SkillRecommendation</span><span class="p">(</span>
-</span><span data-line="129">            <span class="n">name</span><span class="o">=</span><span class="s2">"vercel"</span><span class="p">,</span>
-</span><span data-line="130">            <span class="n">reason</span><span class="o">=</span><span class="s2">"Vercel deployment detected"</span><span class="p">,</span>
-</span><span data-line="131">            <span class="n">source</span><span class="o">=</span><span class="s2">"https://github.com/VoltAgent/awesome-agent-skills"</span><span class="p">,</span>
-</span><span data-line="132">        <span class="p">),</span>
-</span><span data-line="133">    <span class="p">),</span>
-</span><span data-line="134">    <span class="p">(</span>
-</span><span data-line="135">        <span class="p">(</span><span class="s2">"netlify"</span><span class="p">,),</span>
-</span><span data-line="136">        <span class="n">SkillRecommendation</span><span class="p">(</span>
-</span><span data-line="137">            <span class="n">name</span><span class="o">=</span><span class="s2">"netlify"</span><span class="p">,</span>
-</span><span data-line="138">            <span class="n">reason</span><span class="o">=</span><span class="s2">"Netlify deployment detected"</span><span class="p">,</span>
-</span><span data-line="139">            <span class="n">source</span><span class="o">=</span><span class="s2">"https://github.com/VoltAgent/awesome-agent-skills"</span><span class="p">,</span>
-</span><span data-line="140">        <span class="p">),</span>
-</span><span data-line="141">    <span class="p">),</span>
-</span><span data-line="142">    <span class="p">(</span>
-</span><span data-line="143">        <span class="p">(</span><span class="s2">"anthropic"</span><span class="p">,</span> <span class="s2">"claude"</span><span class="p">),</span>
-</span><span data-line="144">        <span class="n">SkillRecommendation</span><span class="p">(</span>
-</span><span data-line="145">            <span class="n">name</span><span class="o">=</span><span class="s2">"anthropic-sdk"</span><span class="p">,</span>
-</span><span data-line="146">            <span class="n">reason</span><span class="o">=</span><span class="s2">"Anthropic/Claude dependency detected"</span><span class="p">,</span>
-</span><span data-line="147">            <span class="n">source</span><span class="o">=</span><span class="s2">"https://github.com/VoltAgent/awesome-agent-skills"</span><span class="p">,</span>
-</span><span data-line="148">        <span class="p">),</span>
-</span><span data-line="149">    <span class="p">),</span>
-</span><span data-line="150"><span class="p">]</span>
-</span><span data-line="151">
-</span><span data-line="152">
+</span><span data-line="33">
+</span><span data-line="34">
+</span><span data-line="35"><span class="c1"># ---------------------------------------------------------------------------</span>
+</span><span data-line="36"><span class="c1"># Curated mapping: dependency signals -&gt; skill recommendations</span>
+</span><span data-line="37"><span class="c1"># ---------------------------------------------------------------------------</span>
+</span><span data-line="38">
+</span><span data-line="39"><span class="c1"># Each entry: (signals, SkillRecommendation)</span>
+</span><span data-line="40"><span class="c1"># A signal is one lower-case word of a dependency's name: "react" is in "react-dom", not in "preact"</span>
+</span><span data-line="41"><span class="n">_RECOMMENDATIONS</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="n">SkillRecommendation</span><span class="p">]]</span> <span class="o">=</span> <span class="p">[</span>
+</span><span data-line="42">    <span class="p">(</span>
+</span><span data-line="43">        <span class="p">(</span><span class="s2">"supabase"</span><span class="p">,),</span>
+</span><span data-line="44">        <span class="n">SkillRecommendation</span><span class="p">(</span>
+</span><span data-line="45">            <span class="n">name</span><span class="o">=</span><span class="s2">"supabase"</span><span class="p">,</span>
+</span><span data-line="46">            <span class="n">reason</span><span class="o">=</span><span class="s2">"Supabase dependency detected"</span><span class="p">,</span>
+</span><span data-line="47">            <span class="n">source</span><span class="o">=</span><span class="s2">"https://github.com/VoltAgent/awesome-agent-skills"</span><span class="p">,</span>
+</span><span data-line="48">        <span class="p">),</span>
+</span><span data-line="49">    <span class="p">),</span>
+</span><span data-line="50">    <span class="p">(</span>
+</span><span data-line="51">        <span class="p">(</span><span class="s2">"stripe"</span><span class="p">,),</span>
+</span><span data-line="52">        <span class="n">SkillRecommendation</span><span class="p">(</span>
+</span><span data-line="53">            <span class="n">name</span><span class="o">=</span><span class="s2">"stripe"</span><span class="p">,</span>
+</span><span data-line="54">            <span class="n">reason</span><span class="o">=</span><span class="s2">"Stripe dependency detected"</span><span class="p">,</span>
+</span><span data-line="55">            <span class="n">source</span><span class="o">=</span><span class="s2">"https://github.com/VoltAgent/awesome-agent-skills"</span><span class="p">,</span>
+</span><span data-line="56">        <span class="p">),</span>
+</span><span data-line="57">    <span class="p">),</span>
+</span><span data-line="58">    <span class="p">(</span>
+</span><span data-line="59">        <span class="p">(</span><span class="s2">"cloudflare"</span><span class="p">,</span> <span class="s2">"wrangler"</span><span class="p">),</span>
+</span><span data-line="60">        <span class="n">SkillRecommendation</span><span class="p">(</span>
+</span><span data-line="61">            <span class="n">name</span><span class="o">=</span><span class="s2">"cloudflare-workers"</span><span class="p">,</span>
+</span><span data-line="62">            <span class="n">reason</span><span class="o">=</span><span class="s2">"Cloudflare dependency detected"</span><span class="p">,</span>
+</span><span data-line="63">            <span class="n">source</span><span class="o">=</span><span class="s2">"https://github.com/VoltAgent/awesome-agent-skills"</span><span class="p">,</span>
+</span><span data-line="64">        <span class="p">),</span>
+</span><span data-line="65">    <span class="p">),</span>
+</span><span data-line="66">    <span class="p">(</span>
+</span><span data-line="67">        <span class="p">(</span><span class="s2">"firebase"</span><span class="p">,</span> <span class="s2">"firestore"</span><span class="p">),</span>
+</span><span data-line="68">        <span class="n">SkillRecommendation</span><span class="p">(</span>
+</span><span data-line="69">            <span class="n">name</span><span class="o">=</span><span class="s2">"firebase"</span><span class="p">,</span>
+</span><span data-line="70">            <span class="n">reason</span><span class="o">=</span><span class="s2">"Firebase dependency detected"</span><span class="p">,</span>
+</span><span data-line="71">            <span class="n">source</span><span class="o">=</span><span class="s2">"https://github.com/VoltAgent/awesome-agent-skills"</span><span class="p">,</span>
+</span><span data-line="72">        <span class="p">),</span>
+</span><span data-line="73">    <span class="p">),</span>
+</span><span data-line="74">    <span class="p">(</span>
+</span><span data-line="75">        <span class="p">(</span><span class="s2">"prisma"</span><span class="p">,),</span>
+</span><span data-line="76">        <span class="n">SkillRecommendation</span><span class="p">(</span>
+</span><span data-line="77">            <span class="n">name</span><span class="o">=</span><span class="s2">"prisma"</span><span class="p">,</span>
+</span><span data-line="78">            <span class="n">reason</span><span class="o">=</span><span class="s2">"Prisma ORM detected"</span><span class="p">,</span>
+</span><span data-line="79">            <span class="n">source</span><span class="o">=</span><span class="s2">"https://github.com/VoltAgent/awesome-agent-skills"</span><span class="p">,</span>
+</span><span data-line="80">        <span class="p">),</span>
+</span><span data-line="81">    <span class="p">),</span>
+</span><span data-line="82">    <span class="p">(</span>
+</span><span data-line="83">        <span class="p">(</span><span class="s2">"docker"</span><span class="p">,),</span>
+</span><span data-line="84">        <span class="n">SkillRecommendation</span><span class="p">(</span>
+</span><span data-line="85">            <span class="n">name</span><span class="o">=</span><span class="s2">"docker"</span><span class="p">,</span>
+</span><span data-line="86">            <span class="n">reason</span><span class="o">=</span><span class="s2">"Docker usage detected"</span><span class="p">,</span>
+</span><span data-line="87">            <span class="n">source</span><span class="o">=</span><span class="s2">"https://github.com/VoltAgent/awesome-agent-skills"</span><span class="p">,</span>
+</span><span data-line="88">        <span class="p">),</span>
+</span><span data-line="89">    <span class="p">),</span>
+</span><span data-line="90">    <span class="p">(</span>
+</span><span data-line="91">        <span class="p">(</span><span class="s2">"terraform"</span><span class="p">,),</span>
+</span><span data-line="92">        <span class="n">SkillRecommendation</span><span class="p">(</span>
+</span><span data-line="93">            <span class="n">name</span><span class="o">=</span><span class="s2">"terraform"</span><span class="p">,</span>
+</span><span data-line="94">            <span class="n">reason</span><span class="o">=</span><span class="s2">"Terraform dependency detected"</span><span class="p">,</span>
+</span><span data-line="95">            <span class="n">source</span><span class="o">=</span><span class="s2">"https://github.com/VoltAgent/awesome-agent-skills"</span><span class="p">,</span>
+</span><span data-line="96">        <span class="p">),</span>
+</span><span data-line="97">    <span class="p">),</span>
+</span><span data-line="98">    <span class="p">(</span>
+</span><span data-line="99">        <span class="p">(</span><span class="s2">"fastapi"</span><span class="p">,),</span>
+</span><span data-line="100">        <span class="n">SkillRecommendation</span><span class="p">(</span>
+</span><span data-line="101">            <span class="n">name</span><span class="o">=</span><span class="s2">"fastapi"</span><span class="p">,</span>
+</span><span data-line="102">            <span class="n">reason</span><span class="o">=</span><span class="s2">"FastAPI framework detected"</span><span class="p">,</span>
+</span><span data-line="103">            <span class="n">source</span><span class="o">=</span><span class="s2">"https://github.com/VoltAgent/awesome-agent-skills"</span><span class="p">,</span>
+</span><span data-line="104">        <span class="p">),</span>
+</span><span data-line="105">    <span class="p">),</span>
+</span><span data-line="106">    <span class="p">(</span>
+</span><span data-line="107">        <span class="p">(</span><span class="s2">"django"</span><span class="p">,</span> <span class="s2">"djangorestframework"</span><span class="p">),</span>
+</span><span data-line="108">        <span class="n">SkillRecommendation</span><span class="p">(</span>
+</span><span data-line="109">            <span class="n">name</span><span class="o">=</span><span class="s2">"django"</span><span class="p">,</span>
+</span><span data-line="110">            <span class="n">reason</span><span class="o">=</span><span class="s2">"Django framework detected"</span><span class="p">,</span>
+</span><span data-line="111">            <span class="n">source</span><span class="o">=</span><span class="s2">"https://github.com/VoltAgent/awesome-agent-skills"</span><span class="p">,</span>
+</span><span data-line="112">        <span class="p">),</span>
+</span><span data-line="113">    <span class="p">),</span>
+</span><span data-line="114">    <span class="p">(</span>
+</span><span data-line="115">        <span class="p">(</span><span class="s2">"flask"</span><span class="p">,),</span>
+</span><span data-line="116">        <span class="n">SkillRecommendation</span><span class="p">(</span>
+</span><span data-line="117">            <span class="n">name</span><span class="o">=</span><span class="s2">"flask"</span><span class="p">,</span>
+</span><span data-line="118">            <span class="n">reason</span><span class="o">=</span><span class="s2">"Flask framework detected"</span><span class="p">,</span>
+</span><span data-line="119">            <span class="n">source</span><span class="o">=</span><span class="s2">"https://github.com/VoltAgent/awesome-agent-skills"</span><span class="p">,</span>
+</span><span data-line="120">        <span class="p">),</span>
+</span><span data-line="121">    <span class="p">),</span>
+</span><span data-line="122">    <span class="p">(</span>
+</span><span data-line="123">        <span class="p">(</span><span class="s2">"react"</span><span class="p">,</span> <span class="s2">"next"</span><span class="p">,</span> <span class="s2">"nextjs"</span><span class="p">),</span>
+</span><span data-line="124">        <span class="n">SkillRecommendation</span><span class="p">(</span>
+</span><span data-line="125">            <span class="n">name</span><span class="o">=</span><span class="s2">"nextjs"</span><span class="p">,</span>
+</span><span data-line="126">            <span class="n">reason</span><span class="o">=</span><span class="s2">"React/Next.js dependency detected"</span><span class="p">,</span>
+</span><span data-line="127">            <span class="n">source</span><span class="o">=</span><span class="s2">"https://github.com/VoltAgent/awesome-agent-skills"</span><span class="p">,</span>
+</span><span data-line="128">        <span class="p">),</span>
+</span><span data-line="129">    <span class="p">),</span>
+</span><span data-line="130">    <span class="p">(</span>
+</span><span data-line="131">        <span class="p">(</span><span class="s2">"tailwindcss"</span><span class="p">,</span> <span class="s2">"tailwind"</span><span class="p">),</span>
+</span><span data-line="132">        <span class="n">SkillRecommendation</span><span class="p">(</span>
+</span><span data-line="133">            <span class="n">name</span><span class="o">=</span><span class="s2">"tailwindcss"</span><span class="p">,</span>
+</span><span data-line="134">            <span class="n">reason</span><span class="o">=</span><span class="s2">"Tailwind CSS detected"</span><span class="p">,</span>
+</span><span data-line="135">            <span class="n">source</span><span class="o">=</span><span class="s2">"https://github.com/VoltAgent/awesome-agent-skills"</span><span class="p">,</span>
+</span><span data-line="136">        <span class="p">),</span>
+</span><span data-line="137">    <span class="p">),</span>
+</span><span data-line="138">    <span class="p">(</span>
+</span><span data-line="139">        <span class="p">(</span><span class="s2">"vercel"</span><span class="p">,),</span>
+</span><span data-line="140">        <span class="n">SkillRecommendation</span><span class="p">(</span>
+</span><span data-line="141">            <span class="n">name</span><span class="o">=</span><span class="s2">"vercel"</span><span class="p">,</span>
+</span><span data-line="142">            <span class="n">reason</span><span class="o">=</span><span class="s2">"Vercel deployment detected"</span><span class="p">,</span>
+</span><span data-line="143">            <span class="n">source</span><span class="o">=</span><span class="s2">"https://github.com/VoltAgent/awesome-agent-skills"</span><span class="p">,</span>
+</span><span data-line="144">        <span class="p">),</span>
+</span><span data-line="145">    <span class="p">),</span>
+</span><span data-line="146">    <span class="p">(</span>
+</span><span data-line="147">        <span class="p">(</span><span class="s2">"netlify"</span><span class="p">,),</span>
+</span><span data-line="148">        <span class="n">SkillRecommendation</span><span class="p">(</span>
+</span><span data-line="149">            <span class="n">name</span><span class="o">=</span><span class="s2">"netlify"</span><span class="p">,</span>
+</span><span data-line="150">            <span class="n">reason</span><span class="o">=</span><span class="s2">"Netlify deployment detected"</span><span class="p">,</span>
+</span><span data-line="151">            <span class="n">source</span><span class="o">=</span><span class="s2">"https://github.com/VoltAgent/awesome-agent-skills"</span><span class="p">,</span>
+</span><span data-line="152">        <span class="p">),</span>
+</span><span data-line="153">    <span class="p">),</span>
+</span><span data-line="154">    <span class="p">(</span>
+</span><span data-line="155">        <span class="p">(</span><span class="s2">"anthropic"</span><span class="p">,</span> <span class="s2">"claude"</span><span class="p">),</span>
+</span><span data-line="156">        <span class="n">SkillRecommendation</span><span class="p">(</span>
+</span><span data-line="157">            <span class="n">name</span><span class="o">=</span><span class="s2">"anthropic-sdk"</span><span class="p">,</span>
+</span><span data-line="158">            <span class="n">reason</span><span class="o">=</span><span class="s2">"Anthropic/Claude dependency detected"</span><span class="p">,</span>
+</span><span data-line="159">            <span class="n">source</span><span class="o">=</span><span class="s2">"https://github.com/VoltAgent/awesome-agent-skills"</span><span class="p">,</span>
+</span><span data-line="160">        <span class="p">),</span>
+</span><span data-line="161">    <span class="p">),</span>
+</span><span data-line="162"><span class="p">]</span>
+</span><span data-line="163">
+</span><span data-line="164">
 <div class="viewcode-block" id="recommend_skills">
 <a class="viewcode-back" href="../../_autosummary/opsward.recommend.html#opsward.recommend.recommend_skills">[docs]</a>
-</span><span data-line="153"><span class="k">def</span><span class="w"> </span><span class="nf">recommend_skills</span><span class="p">(</span><span class="n">scan_result</span><span class="p">:</span> <span class="n">ScanResult</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">SkillRecommendation</span><span class="p">]:</span>
-</span><span data-line="154"><span class="w">    </span><span class="sd">"""Recommend ecosystem skills based on detected tech stack.</span>
-</span><span data-line="155">
-</span><span data-line="156"><span class="sd">    &gt;&gt;&gt; from pathlib import Path</span>
-</span><span data-line="157"><span class="sd">    &gt;&gt;&gt; from opsward.base import ScanResult</span>
-</span><span data-line="158"><span class="sd">    &gt;&gt;&gt; recommend_skills(ScanResult(project_root=Path('/tmp/empty')))</span>
-</span><span data-line="159"><span class="sd">    []</span>
-</span><span data-line="160"><span class="sd">    """</span>
-</span><span data-line="161">    <span class="k">return</span> <span class="nb">list</span><span class="p">(</span><span class="n">_iter_recommendations</span><span class="p">(</span><span class="n">scan_result</span><span class="p">))</span></div>
+</span><span data-line="165"><span class="k">def</span><span class="w"> </span><span class="nf">recommend_skills</span><span class="p">(</span><span class="n">scan_result</span><span class="p">:</span> <span class="n">ScanResult</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">SkillRecommendation</span><span class="p">]:</span>
+</span><span data-line="166"><span class="w">    </span><span class="sd">"""Recommend ecosystem skills based on detected tech stack.</span>
+</span><span data-line="167">
+</span><span data-line="168"><span class="sd">    &gt;&gt;&gt; from pathlib import Path</span>
+</span><span data-line="169"><span class="sd">    &gt;&gt;&gt; from opsward.base import ScanResult</span>
+</span><span data-line="170"><span class="sd">    &gt;&gt;&gt; recommend_skills(ScanResult(project_root=Path('/tmp/empty')))</span>
+</span><span data-line="171"><span class="sd">    []</span>
+</span><span data-line="172"><span class="sd">    """</span>
+</span><span data-line="173">    <span class="k">return</span> <span class="nb">list</span><span class="p">(</span><span class="n">_iter_recommendations</span><span class="p">(</span><span class="n">scan_result</span><span class="p">))</span></div>
 
-</span><span data-line="162">
-</span><span data-line="163">
-</span><span data-line="164"><span class="k">def</span><span class="w"> </span><span class="nf">_iter_recommendations</span><span class="p">(</span><span class="n">sr</span><span class="p">:</span> <span class="n">ScanResult</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Iterable</span><span class="p">[</span><span class="n">SkillRecommendation</span><span class="p">]:</span>
-</span><span data-line="165"><span class="w">    </span><span class="sd">"""Yield skill recommendations matching the project's dependency signals."""</span>
-</span><span data-line="166">    <span class="n">corpus</span> <span class="o">=</span> <span class="n">_build_signal_corpus</span><span class="p">(</span><span class="n">sr</span><span class="p">)</span>
-</span><span data-line="167">    <span class="k">if</span> <span class="ow">not</span> <span class="n">corpus</span><span class="p">:</span>
-</span><span data-line="168">        <span class="k">return</span>
-</span><span data-line="169">
-</span><span data-line="170">    <span class="n">existing_skills</span> <span class="o">=</span> <span class="p">{</span><span class="n">s</span><span class="o">.</span><span class="n">name</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">sr</span><span class="o">.</span><span class="n">skills</span><span class="p">}</span>
-</span><span data-line="171">    <span class="n">seen_names</span><span class="p">:</span> <span class="nb">set</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
-</span><span data-line="172">
-</span><span data-line="173">    <span class="k">for</span> <span class="n">signals</span><span class="p">,</span> <span class="n">rec</span> <span class="ow">in</span> <span class="n">_RECOMMENDATIONS</span><span class="p">:</span>
-</span><span data-line="174">        <span class="k">if</span> <span class="n">rec</span><span class="o">.</span><span class="n">name</span> <span class="ow">in</span> <span class="n">existing_skills</span> <span class="ow">or</span> <span class="n">rec</span><span class="o">.</span><span class="n">name</span> <span class="ow">in</span> <span class="n">seen_names</span><span class="p">:</span>
-</span><span data-line="175">            <span class="k">continue</span>
-</span><span data-line="176">        <span class="k">if</span> <span class="nb">any</span><span class="p">(</span><span class="n">signal</span> <span class="ow">in</span> <span class="n">corpus</span> <span class="k">for</span> <span class="n">signal</span> <span class="ow">in</span> <span class="n">signals</span><span class="p">):</span>
-</span><span data-line="177">            <span class="n">seen_names</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">rec</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
-</span><span data-line="178">            <span class="k">yield</span> <span class="n">rec</span>
-</span><span data-line="179">
-</span><span data-line="180">
-</span><span data-line="181"><span class="k">def</span><span class="w"> </span><span class="nf">_build_signal_corpus</span><span class="p">(</span><span class="n">sr</span><span class="p">:</span> <span class="n">ScanResult</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-</span><span data-line="182"><span class="w">    </span><span class="sd">"""Build a lowercase text corpus from dependency files for signal matching."""</span>
-</span><span data-line="183">    <span class="n">root</span> <span class="o">=</span> <span class="n">sr</span><span class="o">.</span><span class="n">project_root</span>
-</span><span data-line="184">    <span class="n">parts</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
-</span><span data-line="185">    <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="p">(</span>
-</span><span data-line="186">        <span class="s2">"pyproject.toml"</span><span class="p">,</span>
-</span><span data-line="187">        <span class="s2">"setup.py"</span><span class="p">,</span>
-</span><span data-line="188">        <span class="s2">"setup.cfg"</span><span class="p">,</span>
-</span><span data-line="189">        <span class="s2">"requirements.txt"</span><span class="p">,</span>
-</span><span data-line="190">        <span class="s2">"package.json"</span><span class="p">,</span>
-</span><span data-line="191">        <span class="s2">"Dockerfile"</span><span class="p">,</span>
-</span><span data-line="192">        <span class="s2">"docker-compose.yml"</span><span class="p">,</span>
-</span><span data-line="193">        <span class="s2">"docker-compose.yaml"</span><span class="p">,</span>
-</span><span data-line="194">    <span class="p">):</span>
-</span><span data-line="195">        <span class="n">text</span> <span class="o">=</span> <span class="n">read_text_safe</span><span class="p">(</span><span class="n">root</span> <span class="o">/</span> <span class="n">name</span><span class="p">)</span>
-</span><span data-line="196">        <span class="k">if</span> <span class="n">text</span><span class="p">:</span>
-</span><span data-line="197">            <span class="n">parts</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">text</span><span class="o">.</span><span class="n">lower</span><span class="p">())</span>
-</span><span data-line="198">    <span class="k">return</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">parts</span><span class="p">)</span>
+</span><span data-line="174">
+</span><span data-line="175">
+</span><span data-line="176"><span class="k">def</span><span class="w"> </span><span class="nf">_iter_recommendations</span><span class="p">(</span><span class="n">sr</span><span class="p">:</span> <span class="n">ScanResult</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Iterable</span><span class="p">[</span><span class="n">SkillRecommendation</span><span class="p">]:</span>
+</span><span data-line="177"><span class="w">    </span><span class="sd">"""Yield skill recommendations matching the project's dependency signals."""</span>
+</span><span data-line="178">    <span class="n">words</span> <span class="o">=</span> <span class="p">{</span>
+</span><span data-line="179">        <span class="n">word</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">dependency_names</span><span class="p">(</span><span class="n">sr</span><span class="o">.</span><span class="n">project_root</span><span class="p">)</span> <span class="k">for</span> <span class="n">word</span> <span class="ow">in</span> <span class="n">_words</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
+</span><span data-line="180">    <span class="p">}</span>
+</span><span data-line="181">    <span class="n">existing_skills</span> <span class="o">=</span> <span class="p">{</span><span class="n">s</span><span class="o">.</span><span class="n">name</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">sr</span><span class="o">.</span><span class="n">skills</span><span class="p">}</span>
+</span><span data-line="182">    <span class="n">seen_names</span><span class="p">:</span> <span class="nb">set</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
+</span><span data-line="183">
+</span><span data-line="184">    <span class="k">for</span> <span class="n">signals</span><span class="p">,</span> <span class="n">rec</span> <span class="ow">in</span> <span class="n">_RECOMMENDATIONS</span><span class="p">:</span>
+</span><span data-line="185">        <span class="k">if</span> <span class="n">rec</span><span class="o">.</span><span class="n">name</span> <span class="ow">in</span> <span class="n">existing_skills</span> <span class="ow">or</span> <span class="n">rec</span><span class="o">.</span><span class="n">name</span> <span class="ow">in</span> <span class="n">seen_names</span><span class="p">:</span>
+</span><span data-line="186">            <span class="k">continue</span>
+</span><span data-line="187">        <span class="k">if</span> <span class="ow">not</span> <span class="n">words</span><span class="o">.</span><span class="n">isdisjoint</span><span class="p">(</span><span class="n">signals</span><span class="p">):</span>
+</span><span data-line="188">            <span class="n">seen_names</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">rec</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
+</span><span data-line="189">            <span class="k">yield</span> <span class="n">rec</span>
+</span><span data-line="190">
+</span><span data-line="191">
+</span><span data-line="192"><span class="k">def</span><span class="w"> </span><span class="nf">_words</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">set</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+</span><span data-line="193"><span class="w">    </span><span class="sd">"""The words of a package's name.</span>
+</span><span data-line="194">
+</span><span data-line="195"><span class="sd">    &gt;&gt;&gt; sorted(_words("@supabase/supabase-js")), sorted(_words("Flask_Login"))</span>
+</span><span data-line="196"><span class="sd">    (['js', 'supabase'], ['flask', 'login'])</span>
+</span><span data-line="197"><span class="sd">    """</span>
+</span><span data-line="198">    <span class="k">return</span> <span class="nb">set</span><span class="p">(</span><span class="n">re</span><span class="o">.</span><span class="n">findall</span><span class="p">(</span><span class="sa">r</span><span class="s2">"[a-z0-9]+"</span><span class="p">,</span> <span class="n">name</span><span class="o">.</span><span class="n">lower</span><span class="p">()))</span>
+</span><span data-line="199">
+</span><span data-line="200">
+</span><span data-line="201"><span class="c1"># ---------------------------------------------------------------------------</span>
+</span><span data-line="202"><span class="c1"># What a project depends on</span>
+</span><span data-line="203"><span class="c1"># ---------------------------------------------------------------------------</span>
+</span><span data-line="204">
+</span><span data-line="205">
+</span><span data-line="206"><span class="c1">#: What reading a malformed manifest raises (``ast.parse`` runs out of memory on deep nesting).</span>
+</span><span data-line="207"><span class="n">_UNREADABLE</span> <span class="o">=</span> <span class="p">(</span><span class="ne">ValueError</span><span class="p">,</span> <span class="ne">SyntaxError</span><span class="p">,</span> <span class="ne">RecursionError</span><span class="p">,</span> <span class="ne">MemoryError</span><span class="p">,</span> <span class="n">configparser</span><span class="o">.</span><span class="n">Error</span><span class="p">)</span>
+</span><span data-line="208">
+</span><span data-line="209">
+<div class="viewcode-block" id="dependency_names">
+<a class="viewcode-back" href="../../_autosummary/opsward.recommend.html#opsward.recommend.dependency_names">[docs]</a>
+</span><span data-line="210"><span class="k">def</span><span class="w"> </span><span class="nf">dependency_names</span><span class="p">(</span><span class="n">root</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+</span><span data-line="211"><span class="w">    </span><span class="sd">"""The names of what the manifests at ``root`` declare: packages, the programs that</span>
+</span><span data-line="212"><span class="sd">    ``package.json`` scripts run, container images, and ``docker`` for a container file. A</span>
+</span><span data-line="213"><span class="sd">    manifest that cannot be read declares nothing."""</span>
+</span><span data-line="214">    <span class="k">for</span> <span class="n">filename</span><span class="p">,</span> <span class="n">declared</span> <span class="ow">in</span> <span class="n">_MANIFESTS</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+</span><span data-line="215">        <span class="n">text</span> <span class="o">=</span> <span class="n">read_text_safe</span><span class="p">(</span><span class="n">root</span> <span class="o">/</span> <span class="n">filename</span><span class="p">)</span><span class="o">.</span><span class="n">lstrip</span><span class="p">(</span><span class="s2">"</span><span class="se">\ufeff</span><span class="s2">"</span><span class="p">)</span>
+</span><span data-line="216">        <span class="k">if</span> <span class="ow">not</span> <span class="n">text</span><span class="p">:</span>
+</span><span data-line="217">            <span class="k">continue</span>
+</span><span data-line="218">        <span class="k">try</span><span class="p">:</span>
+</span><span data-line="219">            <span class="k">yield from</span> <span class="n">declared</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>
+</span><span data-line="220">        <span class="k">except</span> <span class="n">_UNREADABLE</span><span class="p">:</span>
+</span><span data-line="221">            <span class="k">continue</span></div>
+
+</span><span data-line="222">
+</span><span data-line="223">
+</span><span data-line="224"><span class="k">def</span><span class="w"> </span><span class="nf">_table</span><span class="p">(</span><span class="n">data</span><span class="p">:</span> <span class="nb">object</span><span class="p">,</span> <span class="o">*</span><span class="n">keys</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Mapping</span><span class="p">:</span>
+</span><span data-line="225"><span class="w">    </span><span class="sd">"""The table at ``keys`` in ``data``, empty when there is none."""</span>
+</span><span data-line="226">    <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">keys</span><span class="p">:</span>
+</span><span data-line="227">        <span class="n">data</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">)</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">Mapping</span><span class="p">)</span> <span class="k">else</span> <span class="kc">None</span>
+</span><span data-line="228">    <span class="k">return</span> <span class="n">data</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">Mapping</span><span class="p">)</span> <span class="k">else</span> <span class="p">{}</span>
+</span><span data-line="229">
+</span><span data-line="230">
+</span><span data-line="231"><span class="k">def</span><span class="w"> </span><span class="nf">_required</span><span class="p">(</span><span class="n">specs</span><span class="p">:</span> <span class="nb">object</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+</span><span data-line="232"><span class="w">    </span><span class="sd">"""The package named by each requirement of a list; for a bare URL, its ``#egg=`` or file.</span>
+</span><span data-line="233">
+</span><span data-line="234"><span class="sd">    &gt;&gt;&gt; list(_required(["FastAPI[all]&gt;=0.1", "x @ https://x.io", "# no", "-r y.txt", {"a": 1}]))</span>
+</span><span data-line="235"><span class="sd">    ['FastAPI', 'x']</span>
+</span><span data-line="236"><span class="sd">    &gt;&gt;&gt; list(_required(["-e git+ssh://git@h.io/o/r#egg=y", "git+https://h.io/o/z.git@a/b"]))</span>
+</span><span data-line="237"><span class="sd">    ['y', 'z']</span>
+</span><span data-line="238"><span class="sd">    """</span>
+</span><span data-line="239">    <span class="k">for</span> <span class="n">spec</span> <span class="ow">in</span> <span class="n">specs</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">specs</span><span class="p">,</span> <span class="nb">list</span><span class="p">)</span> <span class="k">else</span> <span class="p">():</span>
+</span><span data-line="240">        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">spec</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+</span><span data-line="241">            <span class="k">continue</span>
+</span><span data-line="242">        <span class="n">spec</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s2">"^\s*(-e|--editable)[\s=]+"</span><span class="p">,</span> <span class="s2">""</span><span class="p">,</span> <span class="n">spec</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+</span><span data-line="243">        <span class="k">if</span> <span class="n">re</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="sa">r</span><span class="s2">"[A-Za-z][\w+.-]*://"</span><span class="p">,</span> <span class="n">spec</span><span class="p">):</span>
+</span><span data-line="244">            <span class="n">url</span> <span class="o">=</span> <span class="n">spec</span><span class="o">.</span><span class="n">split</span><span class="p">()[</span><span class="mi">0</span><span class="p">]</span>
+</span><span data-line="245">            <span class="n">egg</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="sa">r</span><span class="s2">"[#&amp;]egg=([\w.-]+)"</span><span class="p">,</span> <span class="n">url</span><span class="p">)</span>
+</span><span data-line="246">            <span class="n">path</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="sa">r</span><span class="s2">"[#?]"</span><span class="p">,</span> <span class="n">url</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"://"</span><span class="p">,</span> <span class="mi">1</span><span class="p">)[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">partition</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)[</span><span class="mi">2</span><span class="p">]</span>
+</span><span data-line="247">            <span class="n">path</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="sa">r</span><span class="s2">"\.git(?=[@/]|$)|@"</span><span class="p">,</span> <span class="n">path</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>  <span class="c1"># without the branch or tag</span>
+</span><span data-line="248">            <span class="k">yield</span> <span class="n">egg</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span> <span class="k">if</span> <span class="n">egg</span> <span class="k">else</span> <span class="n">path</span><span class="o">.</span><span class="n">rpartition</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)[</span><span class="mi">2</span><span class="p">]</span>
+</span><span data-line="249">        <span class="k">elif</span> <span class="n">m</span> <span class="o">:=</span> <span class="n">re</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="sa">r</span><span class="s2">"[A-Za-z0-9][\w.-]*"</span><span class="p">,</span> <span class="n">spec</span><span class="p">):</span>
+</span><span data-line="250">            <span class="k">yield</span> <span class="n">m</span><span class="o">.</span><span class="n">group</span><span class="p">()</span>
+</span><span data-line="251">
+</span><span data-line="252">
+</span><span data-line="253"><span class="k">def</span><span class="w"> </span><span class="nf">_in_pyproject</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+</span><span data-line="254">    <span class="n">data</span> <span class="o">=</span> <span class="n">tomllib</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>
+</span><span data-line="255">    <span class="k">yield from</span> <span class="n">_required</span><span class="p">(</span><span class="n">_table</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="s2">"project"</span><span class="p">)</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"dependencies"</span><span class="p">))</span>
+</span><span data-line="256">    <span class="k">for</span> <span class="n">group</span> <span class="ow">in</span> <span class="p">(</span>
+</span><span data-line="257">        <span class="o">*</span><span class="n">_table</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="s2">"project"</span><span class="p">,</span> <span class="s2">"optional-dependencies"</span><span class="p">)</span><span class="o">.</span><span class="n">values</span><span class="p">(),</span>
+</span><span data-line="258">        <span class="o">*</span><span class="n">_table</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="s2">"dependency-groups"</span><span class="p">)</span><span class="o">.</span><span class="n">values</span><span class="p">(),</span>
+</span><span data-line="259">        <span class="o">*</span><span class="n">_table</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="s2">"tool"</span><span class="p">,</span> <span class="s2">"pdm"</span><span class="p">,</span> <span class="s2">"dev-dependencies"</span><span class="p">)</span><span class="o">.</span><span class="n">values</span><span class="p">(),</span>
+</span><span data-line="260">        <span class="n">_table</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="s2">"tool"</span><span class="p">,</span> <span class="s2">"uv"</span><span class="p">)</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"dev-dependencies"</span><span class="p">),</span>
+</span><span data-line="261">        <span class="o">*</span><span class="p">(</span>
+</span><span data-line="262">            <span class="n">_table</span><span class="p">(</span><span class="n">env</span><span class="p">)</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">kind</span><span class="p">)</span>
+</span><span data-line="263">            <span class="k">for</span> <span class="n">env</span> <span class="ow">in</span> <span class="n">_table</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="s2">"tool"</span><span class="p">,</span> <span class="s2">"hatch"</span><span class="p">,</span> <span class="s2">"envs"</span><span class="p">)</span><span class="o">.</span><span class="n">values</span><span class="p">()</span>
+</span><span data-line="264">            <span class="k">for</span> <span class="n">kind</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"dependencies"</span><span class="p">,</span> <span class="s2">"extra-dependencies"</span><span class="p">)</span>
+</span><span data-line="265">        <span class="p">),</span>
+</span><span data-line="266">    <span class="p">):</span>
+</span><span data-line="267">        <span class="k">yield from</span> <span class="n">_required</span><span class="p">(</span><span class="n">group</span><span class="p">)</span>
+</span><span data-line="268">    <span class="n">poetry</span> <span class="o">=</span> <span class="n">_table</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="s2">"tool"</span><span class="p">,</span> <span class="s2">"poetry"</span><span class="p">)</span>
+</span><span data-line="269">    <span class="k">for</span> <span class="n">group</span> <span class="ow">in</span> <span class="p">(</span><span class="n">poetry</span><span class="p">,</span> <span class="o">*</span><span class="n">_table</span><span class="p">(</span><span class="n">poetry</span><span class="p">,</span> <span class="s2">"group"</span><span class="p">)</span><span class="o">.</span><span class="n">values</span><span class="p">()):</span>
+</span><span data-line="270">        <span class="k">yield from</span> <span class="n">_table</span><span class="p">(</span><span class="n">group</span><span class="p">,</span> <span class="s2">"dependencies"</span><span class="p">)</span>
+</span><span data-line="271">        <span class="k">yield from</span> <span class="n">_table</span><span class="p">(</span><span class="n">group</span><span class="p">,</span> <span class="s2">"dev-dependencies"</span><span class="p">)</span>
+</span><span data-line="272">
+</span><span data-line="273">
+</span><span data-line="274"><span class="k">def</span><span class="w"> </span><span class="nf">_in_setup_cfg</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+</span><span data-line="275">    <span class="n">parser</span> <span class="o">=</span> <span class="n">configparser</span><span class="o">.</span><span class="n">ConfigParser</span><span class="p">(</span><span class="n">interpolation</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</span><span data-line="276">    <span class="n">parser</span><span class="o">.</span><span class="n">optionxform</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">key</span><span class="p">:</span> <span class="n">key</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"-"</span><span class="p">,</span> <span class="s2">"_"</span><span class="p">)</span>
+</span><span data-line="277">    <span class="n">parser</span><span class="o">.</span><span class="n">read_string</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>
+</span><span data-line="278">    <span class="k">yield from</span> <span class="n">_required</span><span class="p">(</span>
+</span><span data-line="279">        <span class="n">parser</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"options"</span><span class="p">,</span> <span class="s2">"install_requires"</span><span class="p">,</span> <span class="n">fallback</span><span class="o">=</span><span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">splitlines</span><span class="p">()</span>
+</span><span data-line="280">    <span class="p">)</span>
+</span><span data-line="281">    <span class="k">if</span> <span class="n">parser</span><span class="o">.</span><span class="n">has_section</span><span class="p">(</span><span class="s2">"options.extras_require"</span><span class="p">):</span>
+</span><span data-line="282">        <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">group</span> <span class="ow">in</span> <span class="n">parser</span><span class="o">.</span><span class="n">items</span><span class="p">(</span><span class="s2">"options.extras_require"</span><span class="p">):</span>
+</span><span data-line="283">            <span class="k">yield from</span> <span class="n">_required</span><span class="p">(</span><span class="n">group</span><span class="o">.</span><span class="n">splitlines</span><span class="p">())</span>
+</span><span data-line="284">
+</span><span data-line="285">
+</span><span data-line="286"><span class="k">def</span><span class="w"> </span><span class="nf">_in_setup_py</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+</span><span data-line="287"><span class="w">    </span><span class="sd">"""The strings given to ``install_requires`` and ``extras_require``, as an argument or a key</span>
+</span><span data-line="288"><span class="sd">    of a dict, written there or in a name the file assigns; nothing is run."""</span>
+</span><span data-line="289">    <span class="k">with</span> <span class="n">warnings</span><span class="o">.</span><span class="n">catch_warnings</span><span class="p">():</span>
+</span><span data-line="290">        <span class="n">warnings</span><span class="o">.</span><span class="n">simplefilter</span><span class="p">(</span>
+</span><span data-line="291">            <span class="s2">"ignore"</span>
+</span><span data-line="292">        <span class="p">)</span>  <span class="c1"># an invalid escape in their file is not ours to report</span>
+</span><span data-line="293">        <span class="n">tree</span> <span class="o">=</span> <span class="n">ast</span><span class="o">.</span><span class="n">parse</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>
+</span><span data-line="294">    <span class="n">assigned</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">list</span><span class="p">[</span><span class="n">ast</span><span class="o">.</span><span class="n">AST</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{}</span>
+</span><span data-line="295">    <span class="n">given</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">ast</span><span class="o">.</span><span class="n">AST</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span data-line="296">    <span class="k">for</span> <span class="n">node</span> <span class="ow">in</span> <span class="n">ast</span><span class="o">.</span><span class="n">walk</span><span class="p">(</span><span class="n">tree</span><span class="p">):</span>
+</span><span data-line="297">        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">node</span><span class="p">,</span> <span class="p">(</span><span class="n">ast</span><span class="o">.</span><span class="n">Assign</span><span class="p">,</span> <span class="n">ast</span><span class="o">.</span><span class="n">AnnAssign</span><span class="p">,</span> <span class="n">ast</span><span class="o">.</span><span class="n">AugAssign</span><span class="p">))</span> <span class="ow">and</span> <span class="n">node</span><span class="o">.</span><span class="n">value</span><span class="p">:</span>
+</span><span data-line="298">            <span class="k">for</span> <span class="n">target</span> <span class="ow">in</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">node</span><span class="p">,</span> <span class="s2">"targets"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[</span><span class="n">node</span><span class="o">.</span><span class="n">target</span><span class="p">]:</span>
+</span><span data-line="299">                <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">target</span><span class="p">,</span> <span class="n">ast</span><span class="o">.</span><span class="n">Name</span><span class="p">):</span>
+</span><span data-line="300">                    <span class="n">assigned</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">target</span><span class="o">.</span><span class="n">id</span><span class="p">,</span> <span class="p">[])</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">value</span><span class="p">)</span>
+</span><span data-line="301">        <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">node</span><span class="p">,</span> <span class="n">ast</span><span class="o">.</span><span class="n">keyword</span><span class="p">)</span> <span class="ow">and</span> <span class="n">node</span><span class="o">.</span><span class="n">arg</span> <span class="ow">in</span> <span class="n">_SETUP_KEYS</span><span class="p">:</span>
+</span><span data-line="302">            <span class="n">given</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">value</span><span class="p">)</span>
+</span><span data-line="303">        <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">node</span><span class="p">,</span> <span class="n">ast</span><span class="o">.</span><span class="n">Dict</span><span class="p">):</span>
+</span><span data-line="304">            <span class="n">given</span> <span class="o">+=</span> <span class="p">[</span>
+</span><span data-line="305">                <span class="n">value</span>
+</span><span data-line="306">                <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">keys</span><span class="p">,</span> <span class="n">node</span><span class="o">.</span><span class="n">values</span><span class="p">)</span>
+</span><span data-line="307">                <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">ast</span><span class="o">.</span><span class="n">Constant</span><span class="p">)</span> <span class="ow">and</span> <span class="n">key</span><span class="o">.</span><span class="n">value</span> <span class="ow">in</span> <span class="n">_SETUP_KEYS</span>
+</span><span data-line="308">            <span class="p">]</span>
+</span><span data-line="309">
+</span><span data-line="310">    <span class="k">def</span><span class="w"> </span><span class="nf">strings</span><span class="p">(</span><span class="n">node</span><span class="p">:</span> <span class="n">ast</span><span class="o">.</span><span class="n">AST</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+</span><span data-line="311">        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">node</span><span class="p">,</span> <span class="n">ast</span><span class="o">.</span><span class="n">Constant</span><span class="p">):</span>
+</span><span data-line="312">            <span class="k">yield from</span> <span class="nb">str</span><span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">value</span><span class="p">)</span><span class="o">.</span><span class="n">splitlines</span><span class="p">()</span>
+</span><span data-line="313">        <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">node</span><span class="p">,</span> <span class="n">ast</span><span class="o">.</span><span class="n">Name</span><span class="p">):</span>
+</span><span data-line="314">            <span class="k">for</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">assigned</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">id</span><span class="p">,</span> <span class="p">()):</span>  <span class="c1"># once: a name may refer to itself</span>
+</span><span data-line="315">                <span class="k">yield from</span> <span class="n">strings</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+</span><span data-line="316">        <span class="k">else</span><span class="p">:</span>
+</span><span data-line="317">            <span class="c1"># the keys of extras_require are the names of the extras</span>
+</span><span data-line="318">            <span class="n">inside</span> <span class="o">=</span> <span class="p">(</span>
+</span><span data-line="319">                <span class="n">node</span><span class="o">.</span><span class="n">values</span>
+</span><span data-line="320">                <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">node</span><span class="p">,</span> <span class="n">ast</span><span class="o">.</span><span class="n">Dict</span><span class="p">)</span>
+</span><span data-line="321">                <span class="k">else</span> <span class="n">ast</span><span class="o">.</span><span class="n">iter_child_nodes</span><span class="p">(</span><span class="n">node</span><span class="p">)</span>
+</span><span data-line="322">            <span class="p">)</span>
+</span><span data-line="323">            <span class="k">for</span> <span class="n">child</span> <span class="ow">in</span> <span class="n">inside</span><span class="p">:</span>
+</span><span data-line="324">                <span class="k">yield from</span> <span class="n">strings</span><span class="p">(</span><span class="n">child</span><span class="p">)</span>
+</span><span data-line="325">
+</span><span data-line="326">    <span class="k">for</span> <span class="n">node</span> <span class="ow">in</span> <span class="n">given</span><span class="p">:</span>
+</span><span data-line="327">        <span class="k">yield from</span> <span class="n">_required</span><span class="p">(</span><span class="nb">list</span><span class="p">(</span><span class="n">strings</span><span class="p">(</span><span class="n">node</span><span class="p">)))</span>
+</span><span data-line="328">
+</span><span data-line="329">
+</span><span data-line="330"><span class="n">_SETUP_KEYS</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"install_requires"</span><span class="p">,</span> <span class="s2">"extras_require"</span><span class="p">)</span>
+</span><span data-line="331">
+</span><span data-line="332">
+</span><span data-line="333"><span class="k">def</span><span class="w"> </span><span class="nf">_in_requirements</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+</span><span data-line="334">    <span class="k">return</span> <span class="n">_required</span><span class="p">(</span><span class="n">text</span><span class="o">.</span><span class="n">splitlines</span><span class="p">())</span>
+</span><span data-line="335">
+</span><span data-line="336">
+</span><span data-line="337"><span class="k">def</span><span class="w"> </span><span class="nf">_in_package_json</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+</span><span data-line="338">    <span class="n">data</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>
+</span><span data-line="339">    <span class="k">for</span> <span class="n">kind</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">""</span><span class="p">,</span> <span class="s2">"dev"</span><span class="p">,</span> <span class="s2">"peer"</span><span class="p">,</span> <span class="s2">"optional"</span><span class="p">):</span>
+</span><span data-line="340">        <span class="k">yield from</span> <span class="n">_table</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">kind</span><span class="si">}</span><span class="s2">Dependencies"</span> <span class="k">if</span> <span class="n">kind</span> <span class="k">else</span> <span class="s2">"dependencies"</span><span class="p">)</span>
+</span><span data-line="341">    <span class="k">for</span> <span class="n">script</span> <span class="ow">in</span> <span class="n">_table</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="s2">"scripts"</span><span class="p">)</span><span class="o">.</span><span class="n">values</span><span class="p">():</span>
+</span><span data-line="342">        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">script</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+</span><span data-line="343">            <span class="k">yield from</span> <span class="n">_programs</span><span class="p">(</span><span class="n">script</span><span class="p">)</span>
+</span><span data-line="344">
+</span><span data-line="345">
+</span><span data-line="346"><span class="c1">#: What stands before the program a script runs, and their options that take a value.</span>
+</span><span data-line="347"><span class="n">_RUNNERS</span> <span class="o">=</span> <span class="p">{</span>
+</span><span data-line="348">    <span class="s2">"npx"</span><span class="p">,</span> <span class="s2">"pnpx"</span><span class="p">,</span> <span class="s2">"bunx"</span><span class="p">,</span> <span class="s2">"bun"</span><span class="p">,</span> <span class="s2">"pnpm"</span><span class="p">,</span> <span class="s2">"yarn"</span><span class="p">,</span> <span class="s2">"run"</span><span class="p">,</span> <span class="s2">"dlx"</span><span class="p">,</span> <span class="s2">"exec"</span><span class="p">,</span>
+</span><span data-line="349">    <span class="s2">"cross-env"</span><span class="p">,</span> <span class="s2">"dotenv"</span><span class="p">,</span> <span class="s2">"env"</span><span class="p">,</span> <span class="s2">"sudo"</span><span class="p">,</span> <span class="s2">"time"</span><span class="p">,</span>
+</span><span data-line="350"><span class="p">}</span>  <span class="c1"># fmt: skip</span>
+</span><span data-line="351"><span class="n">_VALUED</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"--filter"</span><span class="p">,</span> <span class="s2">"-F"</span><span class="p">,</span> <span class="s2">"--cwd"</span><span class="p">,</span> <span class="s2">"-C"</span><span class="p">,</span> <span class="s2">"--prefix"</span><span class="p">,</span> <span class="s2">"-p"</span><span class="p">,</span> <span class="s2">"--package"</span><span class="p">,</span> <span class="s2">"-e"</span><span class="p">}</span>
+</span><span data-line="352">
+</span><span data-line="353">
+</span><span data-line="354"><span class="k">def</span><span class="w"> </span><span class="nf">_programs</span><span class="p">(</span><span class="n">script</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+</span><span data-line="355"><span class="w">    </span><span class="sd">"""The program each command of a script runs, not its arguments; an argument that is a</span>
+</span><span data-line="356"><span class="sd">    command itself (``concurrently "next dev"``, ``sh -c "next dev"``) is read as one.</span>
+</span><span data-line="357">
+</span><span data-line="358"><span class="sd">    &gt;&gt;&gt; list(_programs('CI=1 next build &amp;&amp; npx wrangler@latest deploy; echo "next: docker"'))</span>
+</span><span data-line="359"><span class="sd">    ['next', 'wrangler', 'echo']</span>
+</span><span data-line="360"><span class="sd">    &gt;&gt;&gt; list(_programs("concurrently 'next dev' 'stripe listen' &amp;&amp; npm publish --tag next"))</span>
+</span><span data-line="361"><span class="sd">    ['concurrently', 'next', 'stripe', 'npm']</span>
+</span><span data-line="362"><span class="sd">    """</span>
+</span><span data-line="363">    <span class="n">lexer</span> <span class="o">=</span> <span class="n">shlex</span><span class="o">.</span><span class="n">shlex</span><span class="p">(</span><span class="n">script</span><span class="p">,</span> <span class="n">posix</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">punctuation_chars</span><span class="o">=</span><span class="s2">";&amp;|()"</span><span class="p">)</span>
+</span><span data-line="364">    <span class="n">lexer</span><span class="o">.</span><span class="n">whitespace_split</span><span class="p">,</span> <span class="n">lexer</span><span class="o">.</span><span class="n">commenters</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span> <span class="s2">""</span>
+</span><span data-line="365">    <span class="k">try</span><span class="p">:</span>
+</span><span data-line="366">        <span class="n">tokens</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">lexer</span><span class="p">)</span>
+</span><span data-line="367">    <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>  <span class="c1"># a quote that is never closed</span>
+</span><span data-line="368">        <span class="k">return</span>
+</span><span data-line="369">    <span class="n">commands</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]]</span> <span class="o">=</span> <span class="p">[[]]</span>
+</span><span data-line="370">    <span class="k">for</span> <span class="n">token</span> <span class="ow">in</span> <span class="n">tokens</span><span class="p">:</span>
+</span><span data-line="371">        <span class="k">if</span> <span class="n">token</span><span class="o">.</span><span class="n">strip</span><span class="p">(</span><span class="s2">";&amp;|()"</span><span class="p">):</span>
+</span><span data-line="372">            <span class="n">commands</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">token</span><span class="p">)</span>
+</span><span data-line="373">        <span class="k">else</span><span class="p">:</span>
+</span><span data-line="374">            <span class="n">commands</span><span class="o">.</span><span class="n">append</span><span class="p">([])</span>
+</span><span data-line="375">    <span class="k">for</span> <span class="n">words</span> <span class="ow">in</span> <span class="n">commands</span><span class="p">:</span>
+</span><span data-line="376">        <span class="k">if</span> <span class="n">words</span><span class="p">[:</span><span class="mi">2</span><span class="p">]</span> <span class="o">==</span> <span class="p">[</span><span class="s2">"npm"</span><span class="p">,</span> <span class="s2">"exec"</span><span class="p">]:</span>
+</span><span data-line="377">            <span class="k">del</span> <span class="n">words</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+</span><span data-line="378">        <span class="k">while</span> <span class="n">words</span> <span class="ow">and</span> <span class="p">(</span>
+</span><span data-line="379">            <span class="n">words</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="ow">in</span> <span class="n">_RUNNERS</span> <span class="ow">or</span> <span class="n">words</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"-"</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">"="</span> <span class="ow">in</span> <span class="n">words</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+</span><span data-line="380">        <span class="p">):</span>
+</span><span data-line="381">            <span class="k">del</span> <span class="n">words</span><span class="p">[:</span> <span class="mi">2</span> <span class="k">if</span> <span class="n">words</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="ow">in</span> <span class="n">_VALUED</span> <span class="k">else</span> <span class="mi">1</span><span class="p">]</span>
+</span><span data-line="382">        <span class="k">if</span> <span class="ow">not</span> <span class="n">words</span><span class="p">:</span>
+</span><span data-line="383">            <span class="k">continue</span>
+</span><span data-line="384">        <span class="n">program</span><span class="p">,</span> <span class="o">*</span><span class="n">arguments</span> <span class="o">=</span> <span class="n">words</span>
+</span><span data-line="385">        <span class="k">if</span> <span class="ow">not</span> <span class="n">program</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"@"</span><span class="p">):</span>
+</span><span data-line="386">            <span class="n">program</span> <span class="o">=</span> <span class="n">program</span><span class="o">.</span><span class="n">rpartition</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)[</span><span class="mi">2</span><span class="p">]</span>
+</span><span data-line="387">        <span class="k">yield</span> <span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s2">"(?&lt;=.)@.*"</span><span class="p">,</span> <span class="s2">""</span><span class="p">,</span> <span class="n">program</span><span class="p">)</span>
+</span><span data-line="388">        <span class="k">if</span> <span class="n">program</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"concurrently"</span><span class="p">,</span> <span class="s2">"sh"</span><span class="p">,</span> <span class="s2">"bash"</span><span class="p">):</span>
+</span><span data-line="389">            <span class="k">for</span> <span class="n">argument</span> <span class="ow">in</span> <span class="n">arguments</span><span class="p">:</span>
+</span><span data-line="390">                <span class="k">if</span> <span class="s2">" "</span> <span class="ow">in</span> <span class="n">argument</span><span class="p">:</span>
+</span><span data-line="391">                    <span class="k">yield from</span> <span class="n">_programs</span><span class="p">(</span><span class="n">argument</span><span class="p">)</span>
+</span><span data-line="392">
+</span><span data-line="393">
+</span><span data-line="394"><span class="k">def</span><span class="w"> </span><span class="nf">_in_container_file</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+</span><span data-line="395"><span class="w">    </span><span class="sd">"""``docker``, and the images: without registry and tag, and no earlier stage's name.</span>
+</span><span data-line="396">
+</span><span data-line="397"><span class="sd">    &gt;&gt;&gt; list(_in_container_file("FROM reg.io:443/a/b:1 AS Base\\nFROM base\\nfrom x import y"))</span>
+</span><span data-line="398"><span class="sd">    ['docker', 'a/b']</span>
+</span><span data-line="399"><span class="sd">    """</span>
+</span><span data-line="400">    <span class="k">yield</span> <span class="s2">"docker"</span>
+</span><span data-line="401">    <span class="n">stages</span><span class="p">:</span> <span class="nb">set</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
+</span><span data-line="402">    <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">text</span><span class="o">.</span><span class="n">splitlines</span><span class="p">():</span>
+</span><span data-line="403">        <span class="n">words</span> <span class="o">=</span> <span class="n">line</span><span class="o">.</span><span class="n">partition</span><span class="p">(</span><span class="s2">" #"</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">split</span><span class="p">()</span>
+</span><span data-line="404">        <span class="k">if</span> <span class="n">words</span><span class="p">[:</span><span class="mi">1</span><span class="p">]</span> <span class="o">==</span> <span class="p">[</span><span class="s2">"-"</span><span class="p">]:</span>
+</span><span data-line="405">            <span class="k">del</span> <span class="n">words</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+</span><span data-line="406">        <span class="k">if</span> <span class="ow">not</span> <span class="n">words</span> <span class="ow">or</span> <span class="n">words</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"from"</span><span class="p">,</span> <span class="s2">"image:"</span><span class="p">):</span>
+</span><span data-line="407">            <span class="k">continue</span>
+</span><span data-line="408">        <span class="n">image</span><span class="p">,</span> <span class="o">*</span><span class="n">stage</span> <span class="o">=</span> <span class="p">[</span><span class="n">word</span> <span class="k">for</span> <span class="n">word</span> <span class="ow">in</span> <span class="n">words</span><span class="p">[</span><span class="mi">1</span><span class="p">:]</span> <span class="k">if</span> <span class="ow">not</span> <span class="n">word</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"--"</span><span class="p">)]</span> <span class="ow">or</span> <span class="p">[</span>
+</span><span data-line="409">            <span class="s2">""</span>
+</span><span data-line="410">        <span class="p">]</span>
+</span><span data-line="411">        <span class="k">if</span> <span class="n">stage</span> <span class="ow">and</span> <span class="p">(</span><span class="n">stage</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="o">!=</span> <span class="s2">"as"</span> <span class="ow">or</span> <span class="nb">len</span><span class="p">(</span><span class="n">stage</span><span class="p">)</span> <span class="o">!=</span> <span class="mi">2</span><span class="p">):</span>
+</span><span data-line="412">            <span class="k">continue</span>  <span class="c1"># a line of a script in the file</span>
+</span><span data-line="413">        <span class="n">parts</span> <span class="o">=</span> <span class="n">image</span><span class="o">.</span><span class="n">strip</span><span class="p">(</span><span class="s2">"</span><span class="se">\"</span><span class="s2">'"</span><span class="p">)</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span>
+</span><span data-line="414">        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">parts</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span> <span class="ow">and</span> <span class="n">re</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="s2">"[.:]"</span><span class="p">,</span> <span class="n">parts</span><span class="p">[</span><span class="mi">0</span><span class="p">]):</span>
+</span><span data-line="415">            <span class="k">del</span> <span class="n">parts</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+</span><span data-line="416">        <span class="n">parts</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"[:@]"</span><span class="p">,</span> <span class="n">parts</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">])[</span><span class="mi">0</span><span class="p">]</span>
+</span><span data-line="417">        <span class="k">if</span> <span class="n">image</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">stages</span><span class="p">:</span>
+</span><span data-line="418">            <span class="k">yield</span> <span class="s2">"/"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">parts</span><span class="p">)</span>
+</span><span data-line="419">        <span class="n">stages</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">name</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">stage</span><span class="p">[</span><span class="mi">1</span><span class="p">:])</span>
+</span><span data-line="420">
+</span><span data-line="421">
+</span><span data-line="422"><span class="n">_MANIFESTS</span> <span class="o">=</span> <span class="p">{</span>
+</span><span data-line="423">    <span class="s2">"pyproject.toml"</span><span class="p">:</span> <span class="n">_in_pyproject</span><span class="p">,</span>
+</span><span data-line="424">    <span class="s2">"setup.py"</span><span class="p">:</span> <span class="n">_in_setup_py</span><span class="p">,</span>
+</span><span data-line="425">    <span class="s2">"setup.cfg"</span><span class="p">:</span> <span class="n">_in_setup_cfg</span><span class="p">,</span>
+</span><span data-line="426">    <span class="s2">"requirements.txt"</span><span class="p">:</span> <span class="n">_in_requirements</span><span class="p">,</span>
+</span><span data-line="427">    <span class="s2">"package.json"</span><span class="p">:</span> <span class="n">_in_package_json</span><span class="p">,</span>
+</span><span data-line="428">    <span class="s2">"Dockerfile"</span><span class="p">:</span> <span class="n">_in_container_file</span><span class="p">,</span>
+</span><span data-line="429">    <span class="s2">"docker-compose.yml"</span><span class="p">:</span> <span class="n">_in_container_file</span><span class="p">,</span>
+</span><span data-line="430">    <span class="s2">"docker-compose.yaml"</span><span class="p">:</span> <span class="n">_in_container_file</span><span class="p">,</span>
+</span><span data-line="431"><span class="p">}</span>
 </span></pre></div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
@@ -380,7 +616,7 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </footer>
-      <script src="../../_static/documentation_options.js?v=339ea818"></script>
+      <script src="../../_static/documentation_options.js?v=97e62c01"></script>
       <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>

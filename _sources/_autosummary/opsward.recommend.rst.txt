@@ -8,6 +8,7 @@ opsward.recommend
 
    .. autosummary::
    
+      dependency_names
       recommend_skills
    
    .. rubric:: Classes
