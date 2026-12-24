@@ -1,4 +1,4 @@
-> built 2026-12-23 18:31 UTC from b1e0af6 (main) · opsward 0.0.78. Details: build_info.json
+> built 2026-12-24 13:45 UTC from 0649fd0 (main) · opsward 0.0.79. Details: build_info.json
 
 # index.html.md
 
@@ -105,7 +105,7 @@ opsward fleet --manifest ~/.local/share/opsward/fleet.json   # re-run the rememb
 
 ### Weekly look
 
-Where `diagnose` scores a package’s static setup, `opsward weekly` reads how agents actually behaved, from this machine’s Claude Code transcripts, and prints five numbers over the last 30 days with last run’s values beside them: new source files written after a fleet search, skills never invoked, package CLAUDE.md loaded before edit, `Component:` issues filed per week (through `gh`; beside it, of those closed as completed, how many a later session imported, ran or loaded as a skill, and how many cannot be told), and corrections written back (the fix-at-source hook’s event log). It ends with one proposed target condition, the number that got worse the most. Report-only: you pick the change.
+Where `diagnose` scores a package’s static setup, `opsward weekly` reads how agents actually behaved, from this machine’s Claude Code transcripts, and prints five numbers over the last 30 days with last run’s values beside them, each a share that is better higher: new source files written after a fleet search, installed skills used, package CLAUDE.md loaded before edit, `Component:` issues a week old or more since resolved (through `gh`; beside it, how many are filed a week, and of those closed as completed, how many a later session imported, ran or loaded as a skill, and how many cannot be told), and corrections written back (the fix-at-source hook’s event log). It ends with one proposed target condition, the number that got worse the most. Report-only: you pick the change.
 
 ```bash
 opsward weekly                  # a markdown page; records this run under ~/.local/share/opsward/weekly
@@ -113,6 +113,19 @@ opsward weekly --days 7 --format json --no-save
 ```
 
 Only metadata is read (tool names, paths, skill names, times), never prompt or file text. In Python, `opsward.weekly.weekly(...)` takes every source as a keyword argument.
+
+Sessions a program started (`claude -p`, the SDK) are counted apart and left out of the numbers, so one batch of evals does not decide a week.
+
+**Week by week.** `opsward.trend` computes the same numbers for every past week, as far back as the transcripts go, and says of each whether it is better, worse, or cannot be told: a difference counts only when it is larger than the weeks differ among themselves. `refresh_page` draws the page (one chart per number, a letter where the setup changed) and hands it to your publisher. It reads [astern](https://github.com/addaix/astern)’s metadata-only index, so months of transcripts take seconds after the first scan (`pip install "opsward[trend]"`).
+
+```python
+from opsward import trend
+
+result = trend.trend(trend.load_sources(), since="2026-07-06")
+html = trend.render_page(result, marks=[{"date": "2026-10-03", "letter": "A", "label": "a new rule"}])
+```
+
+More sessions use more skills whatever the setup, so skill use is also counted at a fixed number of sessions, and is called better only when that rises too.
 
 **A team roster from the primitives.** `opsward roster PROJECT` writes `roster.yaml` from the `metadata.equerry` of the skills and agents under `.claude/` (a flow map: `equerry: {team: legal, class: mechanic, origin: agent, version: "2", status: active}`, plus optional `origin_ask`, `author_model`, `sources`), one entry per primitive with id `team/name`, so the roster is derived and never hand-kept. It writes nothing and exits 2 when a declaration is malformed; `--check` writes nothing either and exits 1 when the file on disk is not what the primitives declare. Part 2 of [#82](https://github.com/addaix/opsward/issues/82) (a with/without eval of one primitive) is not built.
 
@@ -122,6 +135,8 @@ Only metadata is read (tool names, paths, skill names, times), never prompt or f
 {"repo": "owner/name", "days": 30, "homes": ["~/.claude"],
  "thresholds": {"search_before_write": {"min": 0.6}, "stranded_rules": {"max": 3}}}
 ```
+
+With a `page` section the job also republishes the week-by-week page: `{"page": {"since": "2026-07-06", "publish": ["my-publisher", "{file}"], "marks": [...], "notes": {...}, "worry": {...}, "own_packages": ["my-lib", "~/my_packages.pth"], "appendix": "~/more.html"}}`, every key optional. `notes` says what can mislead in a number, `worry` how much it matters; with `own_packages` the page also shows how many new source files import a package of yours (not counting tests, scratch files and folders named in `leave_out`). `fixes` (beside `page`) maps a number to what to do about it, and the issue says it when that number crosses its line. Every threshold but `stranded_rules` is a `min`.
 
 In Python, `opsward.scheduled.run(update_issue=...)` takes the issue update as a seam, so a test or another tracker can stand in for `gh`.
 
@@ -467,6 +482,7 @@ Diagnose, generate, and maintain the AI agent setup of your projects.
 | [`subagents`](_autosummary/opsward.subagents.html.md#module-opsward.subagents)                                 | Reuse a skill as a subagent: declare it in the skill, generate the twin, check the sync.                                                     |
 | [`svgcard`](_autosummary/opsward.svgcard.html.md#module-opsward.svgcard)                                     | Draw a primitive card as one self-contained SVG, with [`opsward.svgkit`](_autosummary/opsward.svgkit.html.md#module-opsward.svgkit). |
 | [`svgkit`](_autosummary/opsward.svgkit.html.md#module-opsward.svgkit)                                       | A small kit for self-contained, phone-first SVG infographics, in light and dark.                                                             |
+| [`trend`](_autosummary/opsward.trend.html.md#module-opsward.trend)                                         | The weekly look's numbers, week by week, as far back as the transcripts go.                                                                  |
 | [`triage`](_autosummary/opsward.triage.html.md#module-opsward.triage)                                       | Skill triage: which skill should have caught a noted problem, and what to propose.                                                           |
 | [`triggers`](_autosummary/opsward.triggers.html.md#module-opsward.triggers)                                   | Trigger eval (opsward#130): does a skill load when it should, and stay unloaded otherwise?                                                   |
 | [`util`](_autosummary/opsward.util.html.md#module-opsward.util)                                           | Shared helpers for opsward.                                                                                                                  |
@@ -1317,8 +1333,8 @@ Prints note ids, never note text (a note may quote a client).
 
 Print the agent setup’s five numbers over the last DAYS, and one proposed change.
 
-Search before write, skills never invoked, package CLAUDE.md loaded before edit,
-component issues per week, corrections written back: read from this machine’s Claude
+Search before write, installed skills used, package CLAUDE.md loaded before edit,
+component issues resolved, corrections written back: read from this machine’s Claude
 Code transcripts, its skills folder, `gh` and the fix-at-source event log, compared
 with the last run (kept in ~/.local/share/opsward/weekly). Report-only: the change is
 yours to pick.
@@ -3246,6 +3262,10 @@ The scheduled job keeps its own history (`<history>/scheduled`), so a manual `op
 weekly` with another window or home never becomes its comparison point, and a run is
 recorded only after its report went out: a failed post is retried next week.
 
+1. with a `page` in the config, republishes the week-by-week page
+   ([`opsward.trend.refresh_page()`](_autosummary/opsward.trend.html.md#opsward.trend.refresh_page); needs `astern`), news or not. A page that fails does
+   not undo the run: it is recorded, and the job exits 1 saying why.
+
 The standing-issue update is the seam `update_issue(repo, marker, title, body) -> str`
 (default [`gh_update_issue()`](_autosummary/opsward.scheduled.html.md#opsward.scheduled.gh_update_issue), which calls `gh`); tests pass a fake.
 
@@ -3254,7 +3274,10 @@ Config (JSON; `$OPSWARD_WEEKLY_CONFIG` or `~/.config/opsward/weekly.json`):
 ```default
 {"repo": "owner/name", "days": 30, "homes": ["~/.claude"],
  "thresholds": {"search_before_write": {"min": 0.6}, "stranded_rules": {"max": 3}},
- "candidates": {"open_prs": false, "repo": "owner/private-name"}}
+ "candidates": {"open_prs": false, "repo": "owner/private-name"},
+ "fixes": {"search_before_write": "what the issue says to do when this number crosses its line"},
+ "page": {"since": "2026-07-06", "publish": ["my-publisher", "{file}"],
+          "marks": [{"date": "2026-10-03", "letter": "A", "label": "a new rule"}]}}
 ```
 
 `candidates.open_prs` (off by default) opens each stranded rule as an unmerged PR in
@@ -3276,7 +3299,7 @@ Config (JSON; `$OPSWARD_WEEKLY_CONFIG` or `~/.config/opsward/weekly.json`):
 
 | [`gh_update_issue`](_autosummary/opsward.scheduled.html.md#opsward.scheduled.gh_update_issue)(repo, marker, title, body)   | Create, or update and comment on, the one open issue of `repo` that this account opened and whose body holds `marker`; its URL.       |
 |-----------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------|
-| [`issue_body`](_autosummary/opsward.scheduled.html.md#opsward.scheduled.issue_body)(result, found[, names])           | The standing issue's body: the marker, what crossed, the stranded rules, then the weekly page.                                        |
+| [`issue_body`](_autosummary/opsward.scheduled.html.md#opsward.scheduled.issue_body)(result, found[, names, fixes])    | The standing issue's body: the marker, what crossed, the stranded rules, then the weekly page.                                        |
 | [`known_homes`](_autosummary/opsward.scheduled.html.md#opsward.scheduled.known_homes)()                                | Every Claude home astern knows, else `~/.claude`.                                                                                     |
 | [`load_config`](_autosummary/opsward.scheduled.html.md#opsward.scheduled.load_config)([path])                          | The config file, validated (missing: empty); a threshold in it replaces the default of that number, and `{}` switches the number off. |
 | [`main`](_autosummary/opsward.scheduled.html.md#opsward.scheduled.main)([argv])                                 | `python -m opsward.scheduled`: silent unless a number is news.                                                                        |
@@ -3291,7 +3314,7 @@ Config (JSON; `$OPSWARD_WEEKLY_CONFIG` or `~/.config/opsward/weekly.json`):
 | [`Trip`](_autosummary/opsward.scheduled.html.md#opsward.scheduled.Trip)(key, value, bound, limit)   | One number on the wrong side of its bound.   |
 |-----------------------------------------------------------------------------------|----------------------------------------------|
 
-### opsward.scheduled.DFLT_THRESHOLDS *: [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [float](https://docs.python.org/3/builtins/functions.html#float)]]* *= {'claude_md_before_edit': {'min': 0.5}, 'component_issues': {'min': 1}, 'corrections': {'min': 0.5}, 'search_before_write': {'min': 0.5}, 'skill_use': {'max': 0.5}, 'stranded_rules': {'max': 5}}*
+### opsward.scheduled.DFLT_THRESHOLDS *: [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [float](https://docs.python.org/3/builtins/functions.html#float)]]* *= {'claude_md_before_edit': {'min': 0.5}, 'component_issues': {'min': 0.5}, 'corrections': {'min': 0.5}, 'search_before_write': {'min': 0.5}, 'skill_use': {'min': 0.5}, 'stranded_rules': {'max': 5}}*
 
 it must stay at or above;
 `max`: at or below. `stranded_rules` comes from the memory audit.
@@ -3338,12 +3361,12 @@ and a comment with the same text (the notification).
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### opsward.scheduled.issue_body(result, found, names=())
+### opsward.scheduled.issue_body(result, found, names=(), `*`, fixes=None)
 
 The standing issue’s body: the marker, what crossed, the stranded rules, then the weekly page.
 
 `names` are the stranded-rule candidates to list; pass none unless the issue’s repository
-is private (a rule’s name can name a client).
+is private (a rule’s name can name a client). `fixes` says, for a number, what to do about it.
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
@@ -3370,7 +3393,7 @@ that number, and `{}` switches the number off.
 * **Return type:**
   [`int`](https://docs.python.org/3/builtins/functions.html#int)
 
-### opsward.scheduled.news(result, reported, thresholds={'claude_md_before_edit': {'min': 0.5}, 'component_issues': {'min': 1}, 'corrections': {'min': 0.5}, 'search_before_write': {'min': 0.5}, 'skill_use': {'max': 0.5}, 'stranded_rules': {'max': 5}})
+### opsward.scheduled.news(result, reported, thresholds={'claude_md_before_edit': {'min': 0.5}, 'component_issues': {'min': 0.5}, 'corrections': {'min': 0.5}, 'search_before_write': {'min': 0.5}, 'skill_use': {'min': 0.5}, 'stranded_rules': {'max': 5}})
 
 The trips not yet reported, or worse than when they were (`reported`: key to value).
 
@@ -3386,7 +3409,7 @@ The trips not yet reported, or worse than when they were (`reported`: key to val
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Trip`](_autosummary/opsward.scheduled.html.md#opsward.scheduled.Trip)]
 
-### opsward.scheduled.run(\*, config=None, homes=None, update_issue=<function gh_update_issue>, weekly_kwargs=None, open_candidates=None, is_private=None)
+### opsward.scheduled.run(\*, config=None, homes=None, update_issue=<function gh_update_issue>, weekly_kwargs=None, open_candidates=None, is_private=None, refresh_page=None)
 
 One scheduled run: `{"spoke": bool, "news": [keys], "issue": url or None}`.
 
@@ -3426,7 +3449,7 @@ Fleet-wide, non-stub auto-memories over `homes`, until each is moved or deleted.
 * **Return type:**
   [`int`](https://docs.python.org/3/builtins/functions.html#int)
 
-### opsward.scheduled.trips(result, thresholds={'claude_md_before_edit': {'min': 0.5}, 'component_issues': {'min': 1}, 'corrections': {'min': 0.5}, 'search_before_write': {'min': 0.5}, 'skill_use': {'max': 0.5}, 'stranded_rules': {'max': 5}})
+### opsward.scheduled.trips(result, thresholds={'claude_md_before_edit': {'min': 0.5}, 'component_issues': {'min': 0.5}, 'corrections': {'min': 0.5}, 'search_before_write': {'min': 0.5}, 'skill_use': {'min': 0.5}, 'stranded_rules': {'max': 5}})
 
 The numbers of `result` (its `numbers` mapping) past their bounds.
 
@@ -4170,6 +4193,338 @@ Wrap a monospace path list, breaking only after `/` or a space.
 ```pycon
 >>> wrap_path("a/b/c d/e", 1000, 10)
 ['a/b/c d/e']
+```
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+
+# _autosummary/opsward.trend.html.md
+
+# opsward.trend
+
+The weekly look’s numbers, week by week, as far back as the transcripts go.
+
+[`opsward.weekly`](_autosummary/opsward.weekly.html.md#module-opsward.weekly) answers “how are we doing now” over one window. This module answers “is
+it getting better”: it computes the same numbers, by the same definitions, for every past week,
+says of each whether it is **better, worse, or cannot be told**, and draws the page that shows it.
+
+It reads astern’s metadata-only index (`astern.facts`, an optional dependency, imported
+only here), so months of transcripts cost seconds, not a second read of them. Every source is
+an argument of [`trend()`](_autosummary/opsward.trend.html.md#opsward.trend.trend), so a test or another machine can give its own.
+
+How a past week differs from [`opsward.weekly.weekly()`](_autosummary/opsward.weekly.html.md#opsward.weekly.weekly)’s window:
+
+- a call belongs to the week it was made in, not to the last time its transcript changed, and a
+  call repeated in a resumed session’s transcript counts once;
+- “skills used” looks back 30 days from the end of the week, and a skill counts as
+  installed from the first time a session was shown it to, when it is not installed now, the
+  last ([`retired_skills()`](_autosummary/opsward.trend.html.md#opsward.trend.retired_skills)), so that retiring skills does not change the past;
+- a session a program started (`claude -p`) is left out, as [`opsward.weekly.weekly()`](_autosummary/opsward.weekly.html.md#opsward.weekly.weekly) does;
+- a package counts for “CLAUDE.md before edit” only from the day its `CLAUDE.md` was committed.
+
+```pycon
+>>> week_of("2026-12-24T12:00:00"), week_of("2026-12-21")
+('2026-12-21', '2026-12-21')
+>>> verdict([1, 2, 1, 2], [5, 6, 5, 6], better="higher").word
+'better'
+>>> verdict([1, 9, 1, 9], [5, 6, 5, 6], better="higher").word
+'cannot tell'
+```
+
+### Module Attributes
+
+| [`VERDICT_WEEKS`](_autosummary/opsward.trend.html.md#opsward.trend.VERDICT_WEEKS)       | the last ones that ended, against as many before them.                                                                         |
+|----------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------|
+| [`VERDICT_T`](_autosummary/opsward.trend.html.md#opsward.trend.VERDICT_T)           | A difference is told from week-to-week noise when it is this many standard errors (Student's t at 95% for two groups of four). |
+| [`MIN_SHIFT`](_autosummary/opsward.trend.html.md#opsward.trend.MIN_SHIFT)           | A share must also move by this much, a count by this share of itself, to be worth a word.                                      |
+| [`MIN_CASES`](_autosummary/opsward.trend.html.md#opsward.trend.MIN_CASES)           | A week with fewer cases than this gives a share too shaky to draw.                                                             |
+| [`MIN_WEEKS`](_autosummary/opsward.trend.html.md#opsward.trend.MIN_WEEKS)           | Fewer weeks with a value than this on a side, and nothing is said.                                                             |
+| [`SAME_SESSIONS`](_autosummary/opsward.trend.html.md#opsward.trend.SAME_SESSIONS)       | How many sessions skill use is also counted at, so that a busier month is not a better one.                                    |
+| [`WINDOWED`](_autosummary/opsward.trend.html.md#opsward.trend.WINDOWED)            | The numbers whose every point looks back over `USE_DAYS`.                                                                      |
+| [`CLOSED_WITHIN`](_autosummary/opsward.trend.html.md#opsward.trend.CLOSED_WITHIN)       | older ones had more time to be closed.                                                                                         |
+| [`FIRST_SEARCH_AGENTS`](_autosummary/opsward.trend.html.md#opsward.trend.FIRST_SEARCH_AGENTS) | the search agents and skills made since then are missing from it, so the old and the new count are both kept.                  |
+| [`GLYPHS`](_autosummary/opsward.trend.html.md#opsward.trend.GLYPHS)              | a glyph and its word, never a colour alone.                                                                                    |
+| [`FIVE`](_autosummary/opsward.trend.html.md#opsward.trend.FIVE)                | The five numbers, in order; everything else on the page is context.                                                            |
+| [`BESIDE`](_autosummary/opsward.trend.html.md#opsward.trend.BESIDE)              | Series drawn in another's chart.                                                                                               |
+| [`SOURCES`](_autosummary/opsward.trend.html.md#opsward.trend.SOURCES)             | Where a number comes from, as its figure says it.                                                                              |
+
+### Functions
+
+| [`chart`](_autosummary/opsward.trend.html.md#opsward.trend.chart)(result, key, \*[, marks])                    | One number over the weeks as an SVG: its own line, the ones beside it, and a labelled rule at each mark (`{"date", "letter"}`) inside its span.                                                                                                                        |
+|-----------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`committed_on`](_autosummary/opsward.trend.html.md#opsward.trend.committed_on)(path)                                 | The date a file entered its repository (`""`: not tracked, so taken as always there).                                                                                                                                                                                  |
+| [`expected_used`](_autosummary/opsward.trend.html.md#opsward.trend.expected_used)(sessions_using, sessions[, drawn])   | How many different skills `drawn` sessions picked at random from `sessions` are expected to use, given how many sessions used each (rarefaction, exact).                                                                                                               |
+| [`gh_issue_dates`](_autosummary/opsward.trend.html.md#opsward.trend.gh_issue_dates)(\*[, title])                        | The `gh` user's `title` issues: `{created, closed}` (dates, `""` when open).                                                                                                                                                                                           |
+| [`gh_weekly_counts`](_autosummary/opsward.trend.html.md#opsward.trend.gh_weekly_counts)(weeks, query)                     | How many issues or pull requests `query` finds in each week (`{since}`, `{until}`).                                                                                                                                                                                    |
+| [`headline`](_autosummary/opsward.trend.html.md#opsward.trend.headline)(result)                                   | The page's title and opening, said from the verdicts of the five numbers: what is better and worse than in the first weeks, then what moved lately.                                                                                                                    |
+| [`judge`](_autosummary/opsward.trend.html.md#opsward.trend.judge)(series, weeks)                               | Give `series` its two verdicts: the last [`VERDICT_WEEKS`](_autosummary/opsward.trend.html.md#opsward.trend.VERDICT_WEEKS) weeks against those just before, and against the first ones known.                                                                                             |
+| [`judge_windowed`](_autosummary/opsward.trend.html.md#opsward.trend.judge_windowed)(series, weeks, \*[, same])          | [`judge()`](_autosummary/opsward.trend.html.md#opsward.trend.judge) for a number whose every point looks back `USE_DAYS` days.                                                                                                                                                    |
+| [`load_sources`](_autosummary/opsward.trend.html.md#opsward.trend.load_sources)(\*[, db, skills_dirs, issues, ...])   | The default sources: astern's index (main sessions), GitHub, the hook's log, the homes' skills folders.                                                                                                                                                                |
+| [`own_packages`](_autosummary/opsward.trend.html.md#opsward.trend.own_packages)(given)                                | Package names, from names and files: a line of a file (a `.pth`, say) is a name or the path of a package's folder, whose last part is its name.                                                                                                                        |
+| [`refresh_page`](_autosummary/opsward.trend.html.md#opsward.trend.refresh_page)(page, folder, \*[, scan, ...])        | Bring the index up to date, compute the trend, write its page and values in `folder`, and publish it.                                                                                                                                                                  |
+| [`render_page`](_autosummary/opsward.trend.html.md#opsward.trend.render_page)(result, \*[, title, lead, marks, ...]) | The trend as one html page: the verdicts first, one chart per number, the values folded.                                                                                                                                                                               |
+| [`retired_skills`](_autosummary/opsward.trend.html.md#opsward.trend.retired_skills)(shown, \*, installed[, min_share])  | The skills a home had and has no more, told from the lists sessions were shown (`(project, listing row)`): not `installed`, not shown in the last two weeks, and shown in at least `min_share` of the projects that had a list between their first day and their last. |
+| [`trend`](_autosummary/opsward.trend.html.md#opsward.trend.trend)(sources, \*[, since, now, is_file, ...])     | The numbers for every week from `since` (default: the first call) to the last week that ended, each with its verdict.                                                                                                                                                  |
+| [`verdict`](_autosummary/opsward.trend.html.md#opsward.trend.verdict)(before, now, \*, better[, share])          | Whether the weeks `now` differ from the weeks `before` by more than weeks differ among themselves.                                                                                                                                                                     |
+| [`week_of`](_autosummary/opsward.trend.html.md#opsward.trend.week_of)(ts)                                        | The Monday (UTC, ISO date) of the week `ts` falls in.                                                                                                                                                                                                                  |
+| [`weeks_between`](_autosummary/opsward.trend.html.md#opsward.trend.weeks_between)(first, last)                         | Every week's Monday from `first`'s to `last`'s.                                                                                                                                                                                                                        |
+
+### Classes
+
+| [`Series`](_autosummary/opsward.trend.html.md#opsward.trend.Series)(key, label, better, points[, cases, ...])   | One number over the weeks: `points` is `{week: value or None}`, `cases` how many things each value was counted over.   |
+|-----------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------|
+| [`Sources`](_autosummary/opsward.trend.html.md#opsward.trend.Sources)(sessions, listings, issues, events, ...)   | Everything [`trend()`](_autosummary/opsward.trend.html.md#opsward.trend.trend) reads, already loaded.                             |
+| [`Verdict`](_autosummary/opsward.trend.html.md#opsward.trend.Verdict)(word[, before, now, weeks])                | `better`, `worse`, `no change` or `cannot tell`, and the two means it rests on.                                        |
+
+### opsward.trend.BESIDE *= {'search_before_write': ('search_before_write_first',), 'skill_use': ('skill_use_same',)}*
+
+Series drawn in another’s chart.
+
+### opsward.trend.CLOSED_WITHIN *= 14*
+
+older ones had more time to be closed.
+
+* **Type:**
+  Issues are compared by whether they were closed this soon
+
+### opsward.trend.FIRST_SEARCH_AGENTS *= ('Explore',)*
+
+the search agents and skills
+made since then are missing from it, so the old and the new count are both kept.
+
+* **Type:**
+  What “a fleet search” meant when the number was first defined
+
+### opsward.trend.FIVE *= ('search_before_write', 'skill_use', 'claude_md_before_edit', 'component_issues', 'corrections')*
+
+The five numbers, in order; everything else on the page is context.
+
+### opsward.trend.GLYPHS *= {'better': '▲', 'cannot tell': '?', 'down': '↓', 'no change': '=', 'up': '↑', 'worse': '▼'}*
+
+a glyph and its word, never a colour alone.
+
+* **Type:**
+  How a verdict is shown
+
+### opsward.trend.MIN_CASES *= 10*
+
+A week with fewer cases than this gives a share too shaky to draw.
+
+### opsward.trend.MIN_SHIFT *= 0.05*
+
+A share must also move by this much, a count by this share of itself, to be worth a word.
+
+### opsward.trend.MIN_WEEKS *= 3*
+
+Fewer weeks with a value than this on a side, and nothing is said.
+
+### opsward.trend.SAME_SESSIONS *= 60*
+
+How many sessions skill use is also counted at, so that a busier month is not a better one.
+
+### opsward.trend.SOURCES *= {'hook': 'the event log of the fix-at-source hook', 'issues': 'the dates of the issues on GitHub', 'transcripts': 'session transcripts, reduced to times, tools, paths and token counts'}*
+
+Where a number comes from, as its figure says it.
+
+### *class* opsward.trend.Series(key, label, better, points, cases=dict(), share=True, source='transcripts', until='', verdict=None, since_start=None)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+One number over the weeks: `points` is `{week: value or None}`, `cases` how many
+things each value was counted over.
+
+### *class* opsward.trend.Sources(sessions, listings, issues, events, installed, retired=list(), imports=list(), own=list(), leave_out=list())
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+Everything [`trend()`](_autosummary/opsward.trend.html.md#opsward.trend.trend) reads, already loaded.
+
+### opsward.trend.VERDICT_T *= 2.45*
+
+A difference is told from week-to-week noise when it is this many standard errors (Student’s
+t at 95% for two groups of four).
+
+### opsward.trend.VERDICT_WEEKS *= 4*
+
+the last ones that ended, against as many before them.
+
+* **Type:**
+  How many weeks a verdict compares
+
+### *class* opsward.trend.Verdict(word, before=None, now=None, weeks=(0, 0))
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+`better`, `worse`, `no change` or `cannot tell`, and the two means it rests on.
+
+### opsward.trend.WINDOWED *= ('skill_use', 'skill_use_same', 'skills_used', 'skills_same')*
+
+The numbers whose every point looks back over `USE_DAYS`.
+
+### opsward.trend.chart(result, key, `*`, marks=())
+
+One number over the weeks as an SVG: its own line, the ones beside it, and a labelled rule
+at each mark (`{"date", "letter"}`) inside its span.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### opsward.trend.committed_on(path)
+
+The date a file entered its repository (`""`: not tracked, so taken as always there).
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### opsward.trend.expected_used(sessions_using, sessions, drawn=60)
+
+How many different skills `drawn` sessions picked at random from `sessions` are
+expected to use, given how many sessions used each (rarefaction, exact). More sessions use
+more skills whatever the setup, so only a count at a fixed number of sessions says whether
+each session does. `None` when there are fewer sessions than that.
+
+```pycon
+>>> expected_used([10, 1], 10, drawn=1)
+1.1
+>>> expected_used([10, 1], 10, drawn=10), expected_used([3], 5, drawn=10)
+(2.0, None)
+```
+
+* **Return type:**
+  [`float`](https://docs.python.org/3/builtins/functions.html#float) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+### opsward.trend.gh_issue_dates(`*`, title='Component:')
+
+The `gh` user’s `title` issues: `{created, closed}` (dates, `""` when open).
+`RuntimeError` when GitHub did not give them all (its search answers at most 1000): a part
+of them would be drawn as if it were the whole.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
+
+### opsward.trend.gh_weekly_counts(weeks, query)
+
+How many issues or pull requests `query` finds in each week (`{since}`, `{until}`).
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`int`](https://docs.python.org/3/builtins/functions.html#int)]
+
+### opsward.trend.headline(result)
+
+The page’s title and opening, said from the verdicts of the five numbers: what is better
+and worse than in the first weeks, then what moved lately.
+
+* **Return type:**
+  [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+### opsward.trend.judge(series, weeks)
+
+Give `series` its two verdicts: the last [`VERDICT_WEEKS`](_autosummary/opsward.trend.html.md#opsward.trend.VERDICT_WEEKS) weeks against those just
+before, and against the first ones known.
+
+* **Return type:**
+  [`Series`](_autosummary/opsward.trend.html.md#opsward.trend.Series)
+
+### opsward.trend.judge_windowed(series, weeks, `*`, same=None)
+
+[`judge()`](_autosummary/opsward.trend.html.md#opsward.trend.judge) for a number whose every point looks back `USE_DAYS` days. Neighbouring
+points share most of their days, so weeks are no measure of its noise: the last window is
+compared with the last one that shares no day with it, and with the first. `same` is the
+number at a fixed number of sessions: when it does not move the same way, the change may be
+the number of sessions, and nothing can be told.
+
+* **Return type:**
+  [`Series`](_autosummary/opsward.trend.html.md#opsward.trend.Series)
+
+### opsward.trend.load_sources(\*, db=None, skills_dirs=None, issues=<function gh_issue_dates>, events=None, homes=None, own=(), leave_out=())
+
+The default sources: astern’s index (main sessions), GitHub, the hook’s log, the homes’
+skills folders. `homes` keeps only the sessions and skills of these (default: every one).
+`own` are the owner’s packages ([`own_packages()`](_autosummary/opsward.trend.html.md#opsward.trend.own_packages)), for the reuse number, which passes over the files under
+a folder named in `leave_out`.
+
+* **Return type:**
+  [`Sources`](_autosummary/opsward.trend.html.md#opsward.trend.Sources)
+
+### opsward.trend.own_packages(given)
+
+Package names, from names and files: a line of a file (a `.pth`, say) is a name or the
+path of a package’s folder, whose last part is its name.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+### opsward.trend.refresh_page(page, folder, \*, scan=None, sources=<function load_sources>, publish=None, now=None, homes=None, \*\*kwargs)
+
+Bring the index up to date, compute the trend, write its page and values in `folder`,
+and publish it. Returns the page’s path.
+
+`page` is the `page` section of the scheduled job’s config, every key optional: `since`
+(the first week), `marks`, `notes` and `worry` (see [`render_page()`](_autosummary/opsward.trend.html.md#opsward.trend.render_page)), `appendix`
+(the path of an html fragment) and `publish`, the command that republishes the page as a
+list of words, `{file}` standing for its path; `own_packages` (names, or files that list
+them) adds the share of new files that import one of them, but for the files under a folder named
+in `leave_out`. `homes` is given to `sources`.
+
+* **Return type:**
+  [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)
+
+### opsward.trend.render_page(result, `*`, title='', lead='', marks=(), notes=None, worry=None, appendix='')
+
+The trend as one html page: the verdicts first, one chart per number, the values folded.
+
+`marks` are the days the setup changed, `{"date", "letter", "label"}`; `notes` maps a
+number to what a reader must know about it (where it changed meaning), `worry` to how much
+it matters and what a good value is; `lead` and
+`appendix` are html of the caller’s. Without a `title`, title and lead say the verdicts
+([`headline()`](_autosummary/opsward.trend.html.md#opsward.trend.headline)).
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### opsward.trend.retired_skills(shown, `*`, installed, min_share=0.5)
+
+The skills a home had and has no more, told from the lists sessions were shown
+(`(project, listing row)`): not `installed`, not shown in the last two weeks, and shown in
+at least `min_share` of the projects that had a list between their first day and their last.
+A project’s own skill is shown in that project only. A skill that came with Claude Code and
+went cannot be told from one of the home’s.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+### opsward.trend.trend(sources, \*, since=None, now=None, is_file=<function Path.is_file>, born=<functools._lru_cache_wrapper object>, stop='~')
+
+The numbers for every week from `since` (default: the first call) to the last week that
+ended, each with its verdict.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
+
+### opsward.trend.verdict(before, now, `*`, better, share=True)
+
+Whether the weeks `now` differ from the weeks `before` by more than weeks differ among
+themselves. `better` is `"higher"`, `"lower"` or `""` (a number with no good side:
+then `up` or `down`). Fewer than three weeks on a side cannot be told.
+
+* **Return type:**
+  [`Verdict`](_autosummary/opsward.trend.html.md#opsward.trend.Verdict)
+
+### opsward.trend.week_of(ts)
+
+The Monday (UTC, ISO date) of the week `ts` falls in.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### opsward.trend.weeks_between(first, last)
+
+Every week’s Monday from `first`’s to `last`’s.
+
+```pycon
+>>> weeks_between("2026-12-01", "2026-12-15")
+['2026-11-30', '2026-12-07', '2026-12-14']
 ```
 
 * **Return type:**
@@ -4924,20 +5279,22 @@ The `setup-self-improvement` loop asks for one improvement a week, chosen from f
 and passed through a human gate. This module prints the numbers; the user picks the change.
 It only reads, and the only thing it writes is its own history (one JSON file per run).
 
-The five numbers, over the last `days` (30 by default):
+The five numbers, over the last `days` (30 by default), each a share whose good side is up:
 
 1. **Search before write**: of the new source files an agent wrote, the share written after
-   the session had searched what the fleet already has (an Explore agent, a search skill
+   the session had searched what the fleet already has (an Explore or prior-art agent, a search skill
    such as `fleet-protocol`, or `ir`/`projreg`/`priv find`/`gh search` in Bash).
    Local greps are counted beside it as context: agents run them in nearly every session.
    A file counts as new when the session writes it without having read or edited it first.
-2. **Skills never invoked**: the share of installed skills no session loaded, by the Skill
+2. **Installed skills used**: the share of installed skills a session loaded, by the Skill
    tool or by reading its SKILL.md (with the count per skill and per way). Never-invoked skills are candidates for name-only or
    deletion, not for a longer description.
 3. **CLAUDE.md before edit**: of the packages a session edited, the share whose nearest
    `CLAUDE.md` the session had loaded first (its cwd is inside the package, or it read the
    file before the first edit).
-4. **Component issues per week**: issues titled `Component: ...` the owner filed. Beside it,
+4. **Component issues resolved**: of the issues titled `Component: ...` the owner filed in the
+   window and at least a week old, the share since closed. How many are filed a week is its guard,
+   not the number: more of them can mean more gaps or better reporting. Beside it,
    [`components_reused()`](_autosummary/opsward.weekly.html.md#opsward.weekly.components_reused): of those closed as completed, how many a later session used.
 5. **Corrections written back**: `writeback-seen` events over the triggers that can be written
    back (`trigger-fix-commit`, and `trigger-prompt` unless the hook rated it `weak`) in the
@@ -4952,8 +5309,8 @@ matched and never stored. Never prompt or file text. Every source is a keyword a
 `events`, `history`), so a caller or a test can point it elsewhere.
 
 ```pycon
->>> NUMBERS[0].key, NUMBERS[1].better
-('search_before_write', 'lower')
+>>> NUMBERS[0].key, {n.better for n in NUMBERS}
+('search_before_write', {'higher'})
 ```
 
 ### Module Attributes
@@ -4967,6 +5324,7 @@ matched and never stored. Never prompt or file text. Every source is a keyword a
 | [`MIXED_BASIS`](_autosummary/opsward.weekly.html.md#opsward.weekly.MIXED_BASIS)           | some of them were weak, so its ratio is compared with no other window's (#126).                                                                                     |
 | [`Session`](_autosummary/opsward.weekly.html.md#opsward.weekly.Session)               | `(session_id, records)`.                                                                                                                                            |
 | [`MAX_PAGES`](_autosummary/opsward.weekly.html.md#opsward.weekly.MAX_PAGES)             | past it, the list says it was cut.                                                                                                                                  |
+| [`SCRATCH`](_autosummary/opsward.weekly.html.md#opsward.weekly.SCRATCH)               | A file under one of these folders is thrown away, not kept.                                                                                                         |
 | [`CENSUS_THRESHOLD`](_autosummary/opsward.weekly.html.md#opsward.weekly.CENSUS_THRESHOLD)      | A session that reads this many distinct SKILL.md files is an audit or census, not a use.                                                                            |
 | [`RECURRENCE_AFTER_DAYS`](_autosummary/opsward.weekly.html.md#opsward.weekly.RECURRENCE_AFTER_DAYS) | a recent one has had no time to recur.                                                                                                                              |
 | [`BUILDER_SPAN`](_autosummary/opsward.weekly.html.md#opsward.weekly.BUILDER_SPAN)          | its calls before then are not a reuse, its later ones are.                                                                                                          |
@@ -4980,8 +5338,8 @@ matched and never stored. Never prompt or file text. Every source is a keyword a
 | [`claude_md_before_edit`](_autosummary/opsward.weekly.html.md#opsward.weekly.claude_md_before_edit)(sessions, \*[, ...])         | Number 3: (session, package) pairs whose nearest `CLAUDE.md` was loaded before the first edit.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | [`comparable`](_autosummary/opsward.weekly.html.md#opsward.weekly.comparable)(previous[, current])                    | `previous` (a stored result) without what it counted on another basis (#117, #126).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | [`component_handles`](_autosummary/opsward.weekly.html.md#opsward.weekly.component_handles)(added)                           | How a later call would show it uses a component, from the files its pull request added (tests and hidden folders left out, but for `.claude/skills`), in two kinds.                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| [`component_issues`](_autosummary/opsward.weekly.html.md#opsward.weekly.component_issues)(\*, days, now[, search])          | Number 4: `Component:` issues filed in the window, and per week.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| [`component_issues_acted_on`](_autosummary/opsward.weekly.html.md#opsward.weekly.component_issues_acted_on)(\*, days, now[, search]) | Guard of number 4: of the `Component:` issues filed in the window and at least [`RECURRENCE_AFTER_DAYS`](_autosummary/opsward.weekly.html.md#opsward.weekly.RECURRENCE_AFTER_DAYS) old, the share since closed (completed, or closed as a duplicate or not planned because the component already existed).                                                                                                                                                                                                                                                                                                                                                             |
+| [`component_issues`](_autosummary/opsward.weekly.html.md#opsward.weekly.component_issues)(\*, days, now[, search])          | `Component:` issues filed in the window, and per week: the guard of number 4.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| [`component_issues_acted_on`](_autosummary/opsward.weekly.html.md#opsward.weekly.component_issues_acted_on)(\*, days, now[, search]) | Number 4: of the `Component:` issues filed in the window and at least [`RECURRENCE_AFTER_DAYS`](_autosummary/opsward.weekly.html.md#opsward.weekly.RECURRENCE_AFTER_DAYS) old, the share since closed (completed, or closed as a duplicate or not planned because the component already existed).                                                                                                                                                                                                                                                                                                                                                                      |
 | [`components_reused`](_autosummary/opsward.weekly.html.md#opsward.weekly.components_reused)(\*, days, now, sessions[, ...])  | Beside number 4: of the `Component:` issues closed as completed between `days` and [`RECURRENCE_AFTER_DAYS`](_autosummary/opsward.weekly.html.md#opsward.weekly.RECURRENCE_AFTER_DAYS) ago, how many a later session used: a tool call made after the close, in a session (with its subagents) ran or imported what the closing pull request added, or loaded the skill it added ([`component_handles()`](_autosummary/opsward.weekly.html.md#opsward.weekly.component_handles); a script only from its own repository, a SKILL.md only through it or an installed skills folder, and only read; read from Bash commands, Skill calls and SKILL.md reads in the transcripts of the homes read). |
 | [`corrections`](_autosummary/opsward.weekly.html.md#opsward.weekly.corrections)(events, \*, days, now)                 | Number 5: corrections written back (`writeback-seen`) over the triggers a write-back can resolve ([`resolvable()`](_autosummary/opsward.weekly.html.md#opsward.weekly.resolvable)), in the window.                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | [`corrections_basis`](_autosummary/opsward.weekly.html.md#opsward.weekly.corrections_basis)(result)                          | The basis `result`'s corrections were counted on; a window with unrated prompts is [`MIXED_BASIS`](_autosummary/opsward.weekly.html.md#opsward.weekly.MIXED_BASIS) whatever its label says (#121's records said `resolvable` for it).                                                                                                                                                                                                                                                                                                                                                                                                                        |
@@ -4990,6 +5348,9 @@ matched and never stored. Never prompt or file text. Every source is a keyword a
 | [`gh_component_issues`](_autosummary/opsward.weekly.html.md#opsward.weekly.gh_component_issues)(\*, since[, title, ...])       | How many issues the `gh` user filed since `since` (a date) whose title has `title`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | [`guard_values`](_autosummary/opsward.weekly.html.md#opsward.weekly.guard_values)(result[, previous])                   | Each guard's value in `result` (`None` when it cannot be computed), by guard key.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | [`installed_skills`](_autosummary/opsward.weekly.html.md#opsward.weekly.installed_skills)(dirs)                             | Skill names: the folders holding a `SKILL.md` directly under each of `dirs`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| [`is_headless`](_autosummary/opsward.weekly.html.md#opsward.weekly.is_headless)(records)                               | Whether a program started the session (`claude -p`, the SDK), not a person or another session: an exam, an eval or a job that starts hundreds of short runs would otherwise decide the week's numbers.                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| [`new_source_files`](_autosummary/opsward.weekly.html.md#opsward.weekly.new_source_files)(records, \*[, suffixes, kind_of]) | Each new source file one session writes: `(the Write, after a fleet search, after any search)`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| [`package_first_edits`](_autosummary/opsward.weekly.html.md#opsward.weekly.package_first_edits)(records, \*, root_of)          | The first edit one session makes in each package: `(the edit, the package's folder, its CLAUDE.md was loaded before)`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | [`propose`](_autosummary/opsward.weekly.html.md#opsward.weekly.propose)(result, previous)                          | One target condition: the number that got worse the most since last time.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | [`read_events`](_autosummary/opsward.weekly.html.md#opsward.weekly.read_events)([path])                                | The fix-at-source hook's events (`$FIX_AT_SOURCE_LOG`, else its default path).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | [`render`](_autosummary/opsward.weekly.html.md#opsward.weekly.render)(result)                                     | The weekly look as a markdown page: the numbers, the change since last time, one proposal.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
@@ -4997,6 +5358,7 @@ matched and never stored. Never prompt or file text. Every source is a keyword a
 | [`search_before_write`](_autosummary/opsward.weekly.html.md#opsward.weekly.search_before_write)(sessions, \*[, suffixes])      | Number 1: new source files written after a fleet search, over all new source files.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | [`skill_use`](_autosummary/opsward.weekly.html.md#opsward.weekly.skill_use)(sessions, \*, installed[, ...])          | Number 2: how each skill was loaded, and the installed skills no session loaded at all.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | [`subagent_transcripts`](_autosummary/opsward.weekly.html.md#opsward.weekly.subagent_transcripts)([home, days])                 | The subagents' transcripts under `home` (`projects/<project>/<session>/subagents/*.jsonl`) modified within `days`, each as `(parent session id, records)`; read apart from [`transcripts()`](_autosummary/opsward.weekly.html.md#opsward.weekly.transcripts), so the other numbers keep counting the main transcripts alone.                                                                                                                                                                                                                                                                                                                                 |
+| [`timed_tool_uses`](_autosummary/opsward.weekly.html.md#opsward.weekly.timed_tool_uses)(records)                           | Every tool call in a transcript, in order, with its time and id (`""` when absent).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | [`tool_uses`](_autosummary/opsward.weekly.html.md#opsward.weekly.tool_uses)(records)                                 | `(cwd, tool name, input)` for every tool call in a transcript, in order.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | [`transcript_counts`](_autosummary/opsward.weekly.html.md#opsward.weekly.transcript_counts)(sessions, \*[, ...])             | The default counts provider: one pass over the transcripts' tool calls.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | [`transcripts`](_autosummary/opsward.weekly.html.md#opsward.weekly.transcripts)([home, days])                          | Top-level Claude Code transcripts under `home` (default `~/.claude`) modified within `days`, as `(session_id, records)`; a session found twice is read once.                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
@@ -5009,6 +5371,7 @@ matched and never stored. Never prompt or file text. Every source is a keyword a
 | [`Listed`](_autosummary/opsward.weekly.html.md#opsward.weekly.Listed)([iterable])                              | A list that says whether its source cut it short (more issues, or a pull request's files, than were read).    |
 | [`Number`](_autosummary/opsward.weekly.html.md#opsward.weekly.Number)(key, label, field, better, target)       | One of the five: where its value is in the result, which way is better, and the change it suggests.           |
 | [`SkillCounts`](_autosummary/opsward.weekly.html.md#opsward.weekly.SkillCounts)(invoked, read[, census_sessions])   | What a counts provider returns: Skill-tool calls per skill, sessions that read each SKILL.md, audit sessions. |
+| [`Use`](_autosummary/opsward.weekly.html.md#opsward.weekly.Use)(ts, id, cwd, name, args)                    | One tool call: when (ISO, UTC), its id, the session's cwd, the tool, its input.                               |
 
 ### opsward.weekly.BUILDER_SPAN *= datetime.timedelta(days=1)*
 
@@ -5079,7 +5442,11 @@ a recent one has had no time to recur.
 * **Type:**
   A write-back is judged only when it is this old
 
-### opsward.weekly.SEARCH_AGENTS *= ('Explore',)*
+### opsward.weekly.SCRATCH *= re.compile('(^|[\\\\\\\\/])(tmp|temp|scratch|scratchpad)[\\\\\\\\/]|[\\\\\\\\/]var[\\\\\\\\/]folders[\\\\\\\\/]', re.IGNORECASE)*
+
+A file under one of these folders is thrown away, not kept.
+
+### opsward.weekly.SEARCH_AGENTS *= ('Explore', 'prior-art', 'pkg-gate', 'fleet-navigator', 'navigator')*
 
 an Explore agent, a
 search skill, or a fleet search command at the start of a Bash command (not after a pipe).
@@ -5108,6 +5475,12 @@ alias of [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 What a counts provider returns: Skill-tool calls per skill, sessions that read each SKILL.md, audit sessions.
+
+### *class* opsward.weekly.Use(ts, id, cwd, name, args)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+One tool call: when (ISO, UTC), its id, the session’s cwd, the tool, its input.
 
 ### opsward.weekly.WEAK *= 'weak'*
 
@@ -5167,7 +5540,9 @@ it turns resolvable (for the same events, unrated prompts only add to the denomi
 so a mixed ratio is never above the resolvable one); a basis that flips back and forth
 is posted again only below what the last run held it to. It is left out only for a record from before the
 basis was recorded. `current` `None` stands for a
-run on [`CORRECTIONS_BASIS`](_autosummary/opsward.weekly.html.md#opsward.weekly.CORRECTIONS_BASIS).
+run on [`CORRECTIONS_BASIS`](_autosummary/opsward.weekly.html.md#opsward.weekly.CORRECTIONS_BASIS). A record of a version whose skill number was the share
+*never* invoked, whose component number was a count per week, or whose search number counted scratch files,
+loses that number too.
 
 ```pycon
 >>> comparable({"numbers": {"corrections": 0.2, "x": 1}, "reported": {"corrections": 0.2}})
@@ -5214,18 +5589,17 @@ heredoc), or its package’s CLI verb `<package> <module>`.
 
 ### opsward.weekly.component_issues(\*, days, now, search=<function gh_component_issues>)
 
-Number 4: `Component:` issues filed in the window, and per week.
+`Component:` issues filed in the window, and per week: the guard of number 4.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
 ### opsward.weekly.component_issues_acted_on(\*, days, now, search=<function gh_component_issues>)
 
-Guard of number 4: of the `Component:` issues filed in the window and at least
+Number 4: of the `Component:` issues filed in the window and at least
 [`RECURRENCE_AFTER_DAYS`](_autosummary/opsward.weekly.html.md#opsward.weekly.RECURRENCE_AFTER_DAYS) old, the share since closed (completed, or closed as a
 duplicate or not planned because the component already existed).
 
-Filing many issues that nobody acts on raises the number and leaves this one at zero.
 `search` must take `state` and `until` as [`gh_component_issues()`](_autosummary/opsward.weekly.html.md#opsward.weekly.gh_component_issues) does.
 
 * **Return type:**
@@ -5327,9 +5701,9 @@ installed-skills change is only compared with a previous run over the same homes
 ```pycon
 >>> r = {"homes": ["/h"], "search_before_write": {"new_source_files": 8, "searched_first": 3, "local_first": 5},
 ...      "skill_use": {"installed": 8}, "claude_md_before_edit": {"packages_edited": 4},
-...      "component_issues_acted_on": {"ratio": 0.5}, "corrections_recurred": {"ratio": 0.0}}
+...      "component_issues": {"per_week": 3}, "corrections_recurred": {"ratio": 0.0}}
 >>> guard_values(r, {"homes": ["/h"], "skill_use": {"installed": 10}})
-{'local_only_share': 0.25, 'skills_installed_change': -2, 'packages_edited': 4, 'component_issues_acted_on': 0.5, 'corrections_recurred': 0.0}
+{'local_only_share': 0.25, 'skills_installed_change': -2, 'packages_edited': 4, 'component_issues_per_week': 3, 'corrections_recurred': 0.0}
 >>> guard_values(r, {"homes": ["/other"], "skill_use": {"installed": 10}})["skills_installed_change"] is None
 True
 ```
@@ -5343,6 +5717,39 @@ Skill names: the folders holding a `SKILL.md` directly under each of `dirs`.
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+### opsward.weekly.is_headless(records)
+
+Whether a program started the session (`claude -p`, the SDK), not a person or another
+session: an exam, an eval or a job that starts hundreds of short runs would otherwise decide
+the week’s numbers.
+
+```pycon
+>>> is_headless([{"type": "mode"}, {"type": "user", "entrypoint": "sdk-cli"}]), is_headless([{}])
+(True, False)
+```
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
+
+### opsward.weekly.new_source_files(records, \*, suffixes=('.py', '.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.rs', '.swift', '.go', '.kt', '.java', '.rb', '.sh', '.c', '.cc', '.cpp', '.h'), kind_of=<function \_search_kind>)
+
+Each new source file one session writes: `(the Write, after a fleet search, after any
+search)`. New: the session had not read or edited it. A scratch file ([`SCRATCH`](_autosummary/opsward.weekly.html.md#opsward.weekly.SCRATCH)) is not
+counted: it is thrown away, and needs no search. `kind_of` says which calls are a
+search.
+
+* **Return type:**
+  [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`Use`](_autosummary/opsward.weekly.html.md#opsward.weekly.Use), [`bool`](https://docs.python.org/3/builtins/functions.html#bool), [`bool`](https://docs.python.org/3/builtins/functions.html#bool)]]
+
+### opsward.weekly.package_first_edits(records, `*`, root_of)
+
+The first edit one session makes in each package: `(the edit, the package's folder,
+its CLAUDE.md was loaded before)`. `root_of` says which folder holds a file’s nearest
+`CLAUDE.md` (`None`: none does).
+
+* **Return type:**
+  [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`Use`](_autosummary/opsward.weekly.html.md#opsward.weekly.Use), [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path), [`bool`](https://docs.python.org/3/builtins/functions.html#bool)]]
 
 ### opsward.weekly.propose(result, previous)
 
@@ -5417,7 +5824,7 @@ Number 1: new source files written after a fleet search, over all new source fil
 >>> s = [use("Write", file_path="/a.py"), use("Grep", pattern="x"), use("Write", file_path="/b.py"),
 ...      use("Bash", command="projreg find x"), use("Write", file_path="/c.py"), use("Write", file_path="/c.py")]
 >>> search_before_write([("s", s)])
-{'new_source_files': 3, 'searched_first': 1, 'ratio': 0.333, 'local_first': 2}
+{'new_source_files': 3, 'searched_first': 1, 'ratio': 0.333, 'local_first': 2, 'scratch': 'left out'}
 ```
 
 * **Return type:**
@@ -5458,6 +5865,13 @@ other numbers keep counting the main transcripts alone.
 * **Return type:**
   [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)]]
 
+### opsward.weekly.timed_tool_uses(records)
+
+Every tool call in a transcript, in order, with its time and id (`""` when absent).
+
+* **Return type:**
+  [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`Use`](_autosummary/opsward.weekly.html.md#opsward.weekly.Use)]
+
 ### opsward.weekly.tool_uses(records)
 
 `(cwd, tool name, input)` for every tool call in a transcript, in order.
@@ -5490,7 +5904,8 @@ The default counts provider: one pass over the transcripts’ tool calls.
 ### opsward.weekly.transcripts(home=None, `*`, days=30)
 
 Top-level Claude Code transcripts under `home` (default `~/.claude`) modified within
-`days`, as `(session_id, records)`; a session found twice is read once.
+`days`, as `(session_id, records)`; a session found twice is read once. Of the records,
+only the tool calls are kept (`_tool_records()`).
 
 * **Return type:**
   [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)]]
@@ -5501,6 +5916,8 @@ The five numbers over the last `days`, last time’s values, and one proposed ch
 
 Saves this run’s numbers to `history` (`$OPSWARD_WEEKLY_DIR`, else
 `~/.local/share/opsward/weekly`) as `YYYY-MM-DD.json` unless `save=False`.
+
+Sessions a program started ([`is_headless()`](_autosummary/opsward.weekly.html.md#opsward.weekly.is_headless)) are counted apart and left out of the numbers.
 
 `homes` reads several Claude homes at once (transcripts and skills of each; a session
 found in two is read once), `"all"` every home astern knows ([`all_homes()`](_autosummary/opsward.weekly.html.md#opsward.weekly.all_homes)); `home` is the
@@ -5629,7 +6046,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-23 18:31 UTC** from commit b1e0af6 on branch main, for **opsward 0.0.78** (from pyproject.toml).
+This documentation was built on **2026-12-24 13:45 UTC** from commit 0649fd0 on branch main, for **opsward 0.0.79** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -5638,7 +6055,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | b1e0af67548a89634731579767ee8a089536d99e |
+| Commit              | 0649fd04565d36a2ec8af21781da8d34e5a0d74c |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -5649,9 +6066,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/opsward                                                                |
-| Run          | 51407101199                                                                   |
+| Run          | 51597311997                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | b1e0af67548a89634731579767ee8a089536d99e (in the history of the built commit) |
+| Event commit | 0649fd04565d36a2ec8af21781da8d34e5a0d74c (in the history of the built commit) |
 
 ## Tools
 
@@ -5676,13 +6093,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.78, the same as the documented version.
+Latest release: 0.0.79, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/opsward && cd opsward
-git checkout b1e0af67548a89634731579767ee8a089536d99e
+git checkout 0649fd04565d36a2ec8af21781da8d34e5a0d74c
 pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

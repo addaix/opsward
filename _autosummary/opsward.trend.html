@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="en" data-accent-color="crimson" data-content_root="../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>opsward.trend - opsward</title><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="opsward.triage" href="opsward.triage.html" /><link rel="prev" title="opsward.svgkit" href="opsward.svgkit.html" /><script>
+    function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
+    setColorMode(localStorage._theme||"auto");
+  </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=d88b86f9" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx_autodoc_typehints.css?v=057ac668" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+}
+</style>
+    
+  <meta property="og:type" content="website"/><meta property="og:title" content="opsward.trend"/>
+    <meta name="twitter:card" content="summary"/>
+  
+<link rel="alternate" type="text/markdown" href="opsward.trend.html.md">
+<link rel="describedby" href="../llms.txt" type="text/markdown">
+</head>
+<body><div class="sy-head">
+  <div class="sy-head-blur"></div>
+  <div class="sy-head-inner sy-container mx-auto">
+    <a class="sy-head-brand" href="../index.html">
+      
+      
+      <strong>opsward</strong>
+    </a>
+    <div class="sy-head-nav" id="head-nav">
+      <nav class="sy-head-links"></nav>
+      <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../search.html" method="get">
+  <input type="text" name="q" placeholder="Search" />
+  <kbd>/</kbd>
+</form><div class="sy-head-socials">
+  <a href="https://github.com/addaix/opsward" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div></div>
+    </div>
+    <div class="sy-head-actions flex items-center shrink-0 print:hidden"><button class="js-theme theme-switch flex items-center"
+data-aria-auto="Switch to light color mode"
+data-aria-light="Switch to dark color mode"
+data-aria-dark="Switch to auto color mode">
+<i class="i-lucide theme-icon"></i>
+</button><button class="md:hidden flex items-center js-menu" aria-label="Menu" type="button" aria-controls="head-nav" aria-expanded="false">
+        <div class="hamburger">
+          <span class="hamburger_1"></span>
+          <span class="hamburger_2"></span>
+          <span class="hamburger_3"></span>
+        </div>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="sy-page sy-container flex mx-auto">
+  <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
+    <div class="sy-lside-inner md:sticky">
+      <div class="sy-scrollbar p-6">
+        <div class="globaltoc" data-expand-depth="0"><ul class="current">
+<li class="toctree-l1 current"><a class="reference internal" href="../api.html">API reference</a><ul class="current">
+<li class="toctree-l2 current"><a class="reference internal" href="opsward.html">opsward</a><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="opsward.base.html">opsward.base</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.candidates.html">opsward.candidates</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.cards.html">opsward.cards</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.cli.html">opsward.cli</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.data.html">opsward.data</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="opsward.data.templates.html">opsward.data.templates</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.datarules.html">opsward.datarules</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.decisions.html">opsward.decisions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.discover.html">opsward.discover</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.evals.html">opsward.evals</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.fleet.html">opsward.fleet</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.generate.html">opsward.generate</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.lint.html">opsward.lint</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.maintain.html">opsward.maintain</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.memory_audit.html">opsward.memory_audit</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.portability.html">opsward.portability</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.publication.html">opsward.publication</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.reach.html">opsward.reach</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.recommend.html">opsward.recommend</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.roster.html">opsward.roster</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.scan.html">opsward.scan</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.scheduled.html">opsward.scheduled</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.score.html">opsward.score</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.security.html">opsward.security</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.subagents.html">opsward.subagents</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.svgcard.html">opsward.svgcard</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.svgkit.html">opsward.svgkit</a></li>
+<li class="toctree-l3 current"><a class="current reference internal" href="#">opsward.trend</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.triage.html">opsward.triage</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.triggers.html">opsward.triggers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.util.html">opsward.util</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.weekly.html">opsward.weekly</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../ai-agents.html">For AI agents</a></li>
+</ul>
+
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="lside-overlay js-menu" role="button" aria-label="Close left sidebar" aria-controls="lside" aria-expanded="false"></div>
+  <aside id="rside" class="sy-rside pb-3 w-64 shrink-0 order-last">
+    <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
+      <i class="i-lucide close"></i>
+    </button>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#opsward.trend.BESIDE"><code class="docutils literal notranslate"><span class="pre">BESIDE</span></code></a></li>
+<li><a class="reference internal" href="#opsward.trend.CLOSED_WITHIN"><code class="docutils literal notranslate"><span class="pre">CLOSED_WITHIN</span></code></a></li>
+<li><a class="reference internal" href="#opsward.trend.FIRST_SEARCH_AGENTS"><code class="docutils literal notranslate"><span class="pre">FIRST_SEARCH_AGENTS</span></code></a></li>
+<li><a class="reference internal" href="#opsward.trend.FIVE"><code class="docutils literal notranslate"><span class="pre">FIVE</span></code></a></li>
+<li><a class="reference internal" href="#opsward.trend.GLYPHS"><code class="docutils literal notranslate"><span class="pre">GLYPHS</span></code></a></li>
+<li><a class="reference internal" href="#opsward.trend.MIN_CASES"><code class="docutils literal notranslate"><span class="pre">MIN_CASES</span></code></a></li>
+<li><a class="reference internal" href="#opsward.trend.MIN_SHIFT"><code class="docutils literal notranslate"><span class="pre">MIN_SHIFT</span></code></a></li>
+<li><a class="reference internal" href="#opsward.trend.MIN_WEEKS"><code class="docutils literal notranslate"><span class="pre">MIN_WEEKS</span></code></a></li>
+<li><a class="reference internal" href="#opsward.trend.SAME_SESSIONS"><code class="docutils literal notranslate"><span class="pre">SAME_SESSIONS</span></code></a></li>
+<li><a class="reference internal" href="#opsward.trend.SOURCES"><code class="docutils literal notranslate"><span class="pre">SOURCES</span></code></a></li>
+<li><a class="reference internal" href="#opsward.trend.Series"><code class="docutils literal notranslate"><span class="pre">Series</span></code></a></li>
+<li><a class="reference internal" href="#opsward.trend.Sources"><code class="docutils literal notranslate"><span class="pre">Sources</span></code></a></li>
+<li><a class="reference internal" href="#opsward.trend.VERDICT_T"><code class="docutils literal notranslate"><span class="pre">VERDICT_T</span></code></a></li>
+<li><a class="reference internal" href="#opsward.trend.VERDICT_WEEKS"><code class="docutils literal notranslate"><span class="pre">VERDICT_WEEKS</span></code></a></li>
+<li><a class="reference internal" href="#opsward.trend.Verdict"><code class="docutils literal notranslate"><span class="pre">Verdict</span></code></a></li>
+<li><a class="reference internal" href="#opsward.trend.WINDOWED"><code class="docutils literal notranslate"><span class="pre">WINDOWED</span></code></a></li>
+<li><a class="reference internal" href="#opsward.trend.chart"><code class="docutils literal notranslate"><span class="pre">chart()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.trend.committed_on"><code class="docutils literal notranslate"><span class="pre">committed_on()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.trend.expected_used"><code class="docutils literal notranslate"><span class="pre">expected_used()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.trend.gh_issue_dates"><code class="docutils literal notranslate"><span class="pre">gh_issue_dates()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.trend.gh_weekly_counts"><code class="docutils literal notranslate"><span class="pre">gh_weekly_counts()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.trend.headline"><code class="docutils literal notranslate"><span class="pre">headline()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.trend.judge"><code class="docutils literal notranslate"><span class="pre">judge()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.trend.judge_windowed"><code class="docutils literal notranslate"><span class="pre">judge_windowed()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.trend.load_sources"><code class="docutils literal notranslate"><span class="pre">load_sources()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.trend.own_packages"><code class="docutils literal notranslate"><span class="pre">own_packages()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.trend.refresh_page"><code class="docutils literal notranslate"><span class="pre">refresh_page()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.trend.render_page"><code class="docutils literal notranslate"><span class="pre">render_page()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.trend.retired_skills"><code class="docutils literal notranslate"><span class="pre">retired_skills()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.trend.trend"><code class="docutils literal notranslate"><span class="pre">trend()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.trend.verdict"><code class="docutils literal notranslate"><span class="pre">verdict()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.trend.week_of"><code class="docutils literal notranslate"><span class="pre">week_of()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.trend.weeks_between"><code class="docutils literal notranslate"><span class="pre">weeks_between()</span></code></a></li>
+</ul>
+</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+  </aside>
+  <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
+  <main class="sy-main w-full max-sm:max-w-full print:pt-6">
+<div class="sy-breadcrumbs" role="navigation">
+  <div class="sy-breadcrumbs-inner flex items-center">
+    <div class="md:hidden mr-3">
+      <button class="js-menu" aria-label="Menu" type="button" aria-controls="lside" aria-expanded="false">
+        <i class="i-lucide menu"></i>
+      </button>
+    </div>
+    <ol class="flex-1" itemscope itemtype="https://schema.org/BreadcrumbList"><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../index.html"><span itemprop="name">opsward</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="1" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../api.html"><span itemprop="name">API reference</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="2" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="opsward.html"><span itemprop="name">opsward</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="3" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <strong itemprop="name">opsward.trend</strong>
+        <meta itemprop="position" content="4" />
+      </li></ol>
+    <div class="xl:hidden ml-1">
+      <button class="js-menu" aria-label="Show table of contents" type="button" aria-controls="rside"
+        aria-expanded="false">
+        <i class="i-lucide outdent"></i>
+      </button>
+    </div>
+  </div>
+</div><div class="flex flex-col break-words justify-between">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue dark-code" role="main">
+          <section id="module-opsward.trend">
+<span id="opsward-trend"></span><h1>opsward.trend<a class="headerlink" href="#module-opsward.trend" title="Link to this heading">#</a></h1>
+<p>The weekly look’s numbers, week by week, as far back as the transcripts go.</p>
+<p><a class="reference internal" href="opsward.weekly.html#module-opsward.weekly" title="opsward.weekly"><code class="xref py py-mod docutils literal notranslate"><span class="pre">opsward.weekly</span></code></a> answers “how are we doing now” over one window. This module answers “is
+it getting better”: it computes the same numbers, by the same definitions, for every past week,
+says of each whether it is <strong>better, worse, or cannot be told</strong>, and draws the page that shows it.</p>
+<p>It reads astern’s metadata-only index (<code class="xref py py-mod docutils literal notranslate"><span class="pre">astern.facts</span></code>, an optional dependency, imported
+only here), so months of transcripts cost seconds, not a second read of them. Every source is
+an argument of <a class="reference internal" href="#opsward.trend.trend" title="opsward.trend.trend"><code class="xref py py-func docutils literal notranslate"><span class="pre">trend()</span></code></a>, so a test or another machine can give its own.</p>
+<p>How a past week differs from <a class="reference internal" href="opsward.weekly.html#opsward.weekly.weekly" title="opsward.weekly.weekly"><code class="xref py py-func docutils literal notranslate"><span class="pre">opsward.weekly.weekly()</span></code></a>’s window:</p>
+<ul class="simple">
+<li><p>a call belongs to the week it was made in, not to the last time its transcript changed, and a
+call repeated in a resumed session’s transcript counts once;</p></li>
+<li><p>“skills used” looks back 30 days from the end of the week, and a skill counts as
+installed from the first time a session was shown it to, when it is not installed now, the
+last (<a class="reference internal" href="#opsward.trend.retired_skills" title="opsward.trend.retired_skills"><code class="xref py py-func docutils literal notranslate"><span class="pre">retired_skills()</span></code></a>), so that retiring skills does not change the past;</p></li>
+<li><p>a session a program started (<code class="docutils literal notranslate"><span class="pre">claude</span> <span class="pre">-p</span></code>) is left out, as <a class="reference internal" href="opsward.weekly.html#opsward.weekly.weekly" title="opsward.weekly.weekly"><code class="xref py py-func docutils literal notranslate"><span class="pre">opsward.weekly.weekly()</span></code></a> does;</p></li>
+<li><p>a package counts for “CLAUDE.md before edit” only from the day its <code class="docutils literal notranslate"><span class="pre">CLAUDE.md</span></code> was committed.</p></li>
+</ul>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">week_of</span><span class="p">(</span><span class="s2">"2026-12-24T12:00:00"</span><span class="p">),</span> <span class="n">week_of</span><span class="p">(</span><span class="s2">"2026-12-21"</span><span class="p">)</span>
+</span><span data-line="2"><span class="go">('2026-12-21', '2026-12-21')</span>
+</span><span data-line="3"><span class="gp">&gt;&gt;&gt; </span><span class="n">verdict</span><span class="p">([</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">],</span> <span class="p">[</span><span class="mi">5</span><span class="p">,</span> <span class="mi">6</span><span class="p">,</span> <span class="mi">5</span><span class="p">,</span> <span class="mi">6</span><span class="p">],</span> <span class="n">better</span><span class="o">=</span><span class="s2">"higher"</span><span class="p">)</span><span class="o">.</span><span class="n">word</span>
+</span><span data-line="4"><span class="go">'better'</span>
+</span><span data-line="5"><span class="gp">&gt;&gt;&gt; </span><span class="n">verdict</span><span class="p">([</span><span class="mi">1</span><span class="p">,</span> <span class="mi">9</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">9</span><span class="p">],</span> <span class="p">[</span><span class="mi">5</span><span class="p">,</span> <span class="mi">6</span><span class="p">,</span> <span class="mi">5</span><span class="p">,</span> <span class="mi">6</span><span class="p">],</span> <span class="n">better</span><span class="o">=</span><span class="s2">"higher"</span><span class="p">)</span><span class="o">.</span><span class="n">word</span>
+</span><span data-line="6"><span class="go">'cannot tell'</span>
+</span></pre></div>
+</div>
+<p class="rubric">Module Attributes</p>
+<div class="table-wrapper autosummary longtable docutils container">
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.trend.VERDICT_WEEKS" title="opsward.trend.VERDICT_WEEKS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">VERDICT_WEEKS</span></code></a></p></td>
+<td><p>the last ones that ended, against as many before them.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.trend.VERDICT_T" title="opsward.trend.VERDICT_T"><code class="xref py py-obj docutils literal notranslate"><span class="pre">VERDICT_T</span></code></a></p></td>
+<td><p>A difference is told from week-to-week noise when it is this many standard errors (Student's t at 95% for two groups of four).</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.trend.MIN_SHIFT" title="opsward.trend.MIN_SHIFT"><code class="xref py py-obj docutils literal notranslate"><span class="pre">MIN_SHIFT</span></code></a></p></td>
+<td><p>A share must also move by this much, a count by this share of itself, to be worth a word.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.trend.MIN_CASES" title="opsward.trend.MIN_CASES"><code class="xref py py-obj docutils literal notranslate"><span class="pre">MIN_CASES</span></code></a></p></td>
+<td><p>A week with fewer cases than this gives a share too shaky to draw.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.trend.MIN_WEEKS" title="opsward.trend.MIN_WEEKS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">MIN_WEEKS</span></code></a></p></td>
+<td><p>Fewer weeks with a value than this on a side, and nothing is said.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.trend.SAME_SESSIONS" title="opsward.trend.SAME_SESSIONS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SAME_SESSIONS</span></code></a></p></td>
+<td><p>How many sessions skill use is also counted at, so that a busier month is not a better one.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.trend.WINDOWED" title="opsward.trend.WINDOWED"><code class="xref py py-obj docutils literal notranslate"><span class="pre">WINDOWED</span></code></a></p></td>
+<td><p>The numbers whose every point looks back over <code class="xref py py-data docutils literal notranslate"><span class="pre">USE_DAYS</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.trend.CLOSED_WITHIN" title="opsward.trend.CLOSED_WITHIN"><code class="xref py py-obj docutils literal notranslate"><span class="pre">CLOSED_WITHIN</span></code></a></p></td>
+<td><p>older ones had more time to be closed.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.trend.FIRST_SEARCH_AGENTS" title="opsward.trend.FIRST_SEARCH_AGENTS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">FIRST_SEARCH_AGENTS</span></code></a></p></td>
+<td><p>the search agents and skills made since then are missing from it, so the old and the new count are both kept.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.trend.GLYPHS" title="opsward.trend.GLYPHS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">GLYPHS</span></code></a></p></td>
+<td><p>a glyph and its word, never a colour alone.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.trend.FIVE" title="opsward.trend.FIVE"><code class="xref py py-obj docutils literal notranslate"><span class="pre">FIVE</span></code></a></p></td>
+<td><p>The five numbers, in order; everything else on the page is context.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.trend.BESIDE" title="opsward.trend.BESIDE"><code class="xref py py-obj docutils literal notranslate"><span class="pre">BESIDE</span></code></a></p></td>
+<td><p>Series drawn in another's chart.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.trend.SOURCES" title="opsward.trend.SOURCES"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SOURCES</span></code></a></p></td>
+<td><p>Where a number comes from, as its figure says it.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p class="rubric">Functions</p>
+<div class="table-wrapper autosummary longtable docutils container">
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.trend.chart" title="opsward.trend.chart"><code class="xref py py-obj docutils literal notranslate"><span class="pre">chart</span></code></a>(result, key, *[, marks])</p></td>
+<td><p>One number over the weeks as an SVG: its own line, the ones beside it, and a labelled rule at each mark (<code class="docutils literal notranslate"><span class="pre">{&quot;date&quot;,</span> <span class="pre">&quot;letter&quot;}</span></code>) inside its span.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.trend.committed_on" title="opsward.trend.committed_on"><code class="xref py py-obj docutils literal notranslate"><span class="pre">committed_on</span></code></a>(path)</p></td>
+<td><p>The date a file entered its repository (<code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>: not tracked, so taken as always there).</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.trend.expected_used" title="opsward.trend.expected_used"><code class="xref py py-obj docutils literal notranslate"><span class="pre">expected_used</span></code></a>(sessions_using, sessions[, drawn])</p></td>
+<td><p>How many different skills <code class="docutils literal notranslate"><span class="pre">drawn</span></code> sessions picked at random from <code class="docutils literal notranslate"><span class="pre">sessions</span></code> are expected to use, given how many sessions used each (rarefaction, exact).</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.trend.gh_issue_dates" title="opsward.trend.gh_issue_dates"><code class="xref py py-obj docutils literal notranslate"><span class="pre">gh_issue_dates</span></code></a>(*[, title])</p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">gh</span></code> user's <code class="docutils literal notranslate"><span class="pre">title</span></code> issues: <code class="docutils literal notranslate"><span class="pre">{created,</span> <span class="pre">closed}</span></code> (dates, <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code> when open).</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.trend.gh_weekly_counts" title="opsward.trend.gh_weekly_counts"><code class="xref py py-obj docutils literal notranslate"><span class="pre">gh_weekly_counts</span></code></a>(weeks, query)</p></td>
+<td><p>How many issues or pull requests <code class="docutils literal notranslate"><span class="pre">query</span></code> finds in each week (<code class="docutils literal notranslate"><span class="pre">{since}</span></code>, <code class="docutils literal notranslate"><span class="pre">{until}</span></code>).</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.trend.headline" title="opsward.trend.headline"><code class="xref py py-obj docutils literal notranslate"><span class="pre">headline</span></code></a>(result)</p></td>
+<td><p>The page's title and opening, said from the verdicts of the five numbers: what is better and worse than in the first weeks, then what moved lately.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.trend.judge" title="opsward.trend.judge"><code class="xref py py-obj docutils literal notranslate"><span class="pre">judge</span></code></a>(series, weeks)</p></td>
+<td><p>Give <code class="docutils literal notranslate"><span class="pre">series</span></code> its two verdicts: the last <a class="reference internal" href="#opsward.trend.VERDICT_WEEKS" title="opsward.trend.VERDICT_WEEKS"><code class="xref py py-data docutils literal notranslate"><span class="pre">VERDICT_WEEKS</span></code></a> weeks against those just before, and against the first ones known.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.trend.judge_windowed" title="opsward.trend.judge_windowed"><code class="xref py py-obj docutils literal notranslate"><span class="pre">judge_windowed</span></code></a>(series, weeks, *[, same])</p></td>
+<td><p><a class="reference internal" href="#opsward.trend.judge" title="opsward.trend.judge"><code class="xref py py-func docutils literal notranslate"><span class="pre">judge()</span></code></a> for a number whose every point looks back <code class="xref py py-data docutils literal notranslate"><span class="pre">USE_DAYS</span></code> days.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.trend.load_sources" title="opsward.trend.load_sources"><code class="xref py py-obj docutils literal notranslate"><span class="pre">load_sources</span></code></a>(*[, db, skills_dirs, issues, ...])</p></td>
+<td><p>The default sources: astern's index (main sessions), GitHub, the hook's log, the homes' skills folders.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.trend.own_packages" title="opsward.trend.own_packages"><code class="xref py py-obj docutils literal notranslate"><span class="pre">own_packages</span></code></a>(given)</p></td>
+<td><p>Package names, from names and files: a line of a file (a <code class="docutils literal notranslate"><span class="pre">.pth</span></code>, say) is a name or the path of a package's folder, whose last part is its name.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.trend.refresh_page" title="opsward.trend.refresh_page"><code class="xref py py-obj docutils literal notranslate"><span class="pre">refresh_page</span></code></a>(page, folder, *[, scan, ...])</p></td>
+<td><p>Bring the index up to date, compute the trend, write its page and values in <code class="docutils literal notranslate"><span class="pre">folder</span></code>, and publish it.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.trend.render_page" title="opsward.trend.render_page"><code class="xref py py-obj docutils literal notranslate"><span class="pre">render_page</span></code></a>(result, *[, title, lead, marks, ...])</p></td>
+<td><p>The trend as one html page: the verdicts first, one chart per number, the values folded.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.trend.retired_skills" title="opsward.trend.retired_skills"><code class="xref py py-obj docutils literal notranslate"><span class="pre">retired_skills</span></code></a>(shown, *, installed[, min_share])</p></td>
+<td><p>The skills a home had and has no more, told from the lists sessions were shown (<code class="docutils literal notranslate"><span class="pre">(project,</span> <span class="pre">listing</span> <span class="pre">row)</span></code>): not <code class="docutils literal notranslate"><span class="pre">installed</span></code>, not shown in the last two weeks, and shown in at least <code class="docutils literal notranslate"><span class="pre">min_share</span></code> of the projects that had a list between their first day and their last.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.trend.trend" title="opsward.trend.trend"><code class="xref py py-obj docutils literal notranslate"><span class="pre">trend</span></code></a>(sources, *[, since, now, is_file, ...])</p></td>
+<td><p>The numbers for every week from <code class="docutils literal notranslate"><span class="pre">since</span></code> (default: the first call) to the last week that ended, each with its verdict.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.trend.verdict" title="opsward.trend.verdict"><code class="xref py py-obj docutils literal notranslate"><span class="pre">verdict</span></code></a>(before, now, *, better[, share])</p></td>
+<td><p>Whether the weeks <code class="docutils literal notranslate"><span class="pre">now</span></code> differ from the weeks <code class="docutils literal notranslate"><span class="pre">before</span></code> by more than weeks differ among themselves.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.trend.week_of" title="opsward.trend.week_of"><code class="xref py py-obj docutils literal notranslate"><span class="pre">week_of</span></code></a>(ts)</p></td>
+<td><p>The Monday (UTC, ISO date) of the week <code class="docutils literal notranslate"><span class="pre">ts</span></code> falls in.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.trend.weeks_between" title="opsward.trend.weeks_between"><code class="xref py py-obj docutils literal notranslate"><span class="pre">weeks_between</span></code></a>(first, last)</p></td>
+<td><p>Every week's Monday from <code class="docutils literal notranslate"><span class="pre">first</span></code>'s to <code class="docutils literal notranslate"><span class="pre">last</span></code>'s.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p class="rubric">Classes</p>
+<div class="table-wrapper autosummary longtable docutils container">
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.trend.Series" title="opsward.trend.Series"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Series</span></code></a>(key, label, better, points[, cases, ...])</p></td>
+<td><p>One number over the weeks: <code class="docutils literal notranslate"><span class="pre">points</span></code> is <code class="docutils literal notranslate"><span class="pre">{week:</span> <span class="pre">value</span> <span class="pre">or</span> <span class="pre">None}</span></code>, <code class="docutils literal notranslate"><span class="pre">cases</span></code> how many things each value was counted over.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.trend.Sources" title="opsward.trend.Sources"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Sources</span></code></a>(sessions, listings, issues, events, ...)</p></td>
+<td><p>Everything <a class="reference internal" href="#opsward.trend.trend" title="opsward.trend.trend"><code class="xref py py-func docutils literal notranslate"><span class="pre">trend()</span></code></a> reads, already loaded.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.trend.Verdict" title="opsward.trend.Verdict"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Verdict</span></code></a>(word[, before, now, weeks])</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">better</span></code>, <code class="docutils literal notranslate"><span class="pre">worse</span></code>, <code class="docutils literal notranslate"><span class="pre">no</span> <span class="pre">change</span></code> or <code class="docutils literal notranslate"><span class="pre">cannot</span> <span class="pre">tell</span></code>, and the two means it rests on.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<dl class="py data">
+<dt class="sig sig-object py" id="opsward.trend.BESIDE">
+<span class="sig-prename descclassname"><span class="pre">opsward.trend.</span></span><span class="sig-name descname"><span class="pre">BESIDE</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">{'search_before_write':</span> <span class="pre">('search_before_write_first',),</span> <span class="pre">'skill_use':</span> <span class="pre">('skill_use_same',)}</span></span><a class="headerlink" href="#opsward.trend.BESIDE" title="Link to this definition">#</a></dt>
+<dd><p>Series drawn in another’s chart.</p>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="opsward.trend.CLOSED_WITHIN">
+<span class="sig-prename descclassname"><span class="pre">opsward.trend.</span></span><span class="sig-name descname"><span class="pre">CLOSED_WITHIN</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">14</span></span><a class="headerlink" href="#opsward.trend.CLOSED_WITHIN" title="Link to this definition">#</a></dt>
+<dd><p>older ones had more time to be closed.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Issues are compared by whether they were closed this soon</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="opsward.trend.FIRST_SEARCH_AGENTS">
+<span class="sig-prename descclassname"><span class="pre">opsward.trend.</span></span><span class="sig-name descname"><span class="pre">FIRST_SEARCH_AGENTS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">('Explore',)</span></span><a class="headerlink" href="#opsward.trend.FIRST_SEARCH_AGENTS" title="Link to this definition">#</a></dt>
+<dd><p>the search agents and skills
+made since then are missing from it, so the old and the new count are both kept.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>What “a fleet search” meant when the number was first defined</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="opsward.trend.FIVE">
+<span class="sig-prename descclassname"><span class="pre">opsward.trend.</span></span><span class="sig-name descname"><span class="pre">FIVE</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">('search_before_write',</span> <span class="pre">'skill_use',</span> <span class="pre">'claude_md_before_edit',</span> <span class="pre">'component_issues',</span> <span class="pre">'corrections')</span></span><a class="headerlink" href="#opsward.trend.FIVE" title="Link to this definition">#</a></dt>
+<dd><p>The five numbers, in order; everything else on the page is context.</p>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="opsward.trend.GLYPHS">
+<span class="sig-prename descclassname"><span class="pre">opsward.trend.</span></span><span class="sig-name descname"><span class="pre">GLYPHS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">{'better':</span> <span class="pre">'▲',</span> <span class="pre">'cannot</span> <span class="pre">tell':</span> <span class="pre">'?',</span> <span class="pre">'down':</span> <span class="pre">'↓',</span> <span class="pre">'no</span> <span class="pre">change':</span> <span class="pre">'=',</span> <span class="pre">'up':</span> <span class="pre">'↑',</span> <span class="pre">'worse':</span> <span class="pre">'▼'}</span></span><a class="headerlink" href="#opsward.trend.GLYPHS" title="Link to this definition">#</a></dt>
+<dd><p>a glyph and its word, never a colour alone.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>How a verdict is shown</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="opsward.trend.MIN_CASES">
+<span class="sig-prename descclassname"><span class="pre">opsward.trend.</span></span><span class="sig-name descname"><span class="pre">MIN_CASES</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">10</span></span><a class="headerlink" href="#opsward.trend.MIN_CASES" title="Link to this definition">#</a></dt>
+<dd><p>A week with fewer cases than this gives a share too shaky to draw.</p>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="opsward.trend.MIN_SHIFT">
+<span class="sig-prename descclassname"><span class="pre">opsward.trend.</span></span><span class="sig-name descname"><span class="pre">MIN_SHIFT</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">0.05</span></span><a class="headerlink" href="#opsward.trend.MIN_SHIFT" title="Link to this definition">#</a></dt>
+<dd><p>A share must also move by this much, a count by this share of itself, to be worth a word.</p>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="opsward.trend.MIN_WEEKS">
+<span class="sig-prename descclassname"><span class="pre">opsward.trend.</span></span><span class="sig-name descname"><span class="pre">MIN_WEEKS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">3</span></span><a class="headerlink" href="#opsward.trend.MIN_WEEKS" title="Link to this definition">#</a></dt>
+<dd><p>Fewer weeks with a value than this on a side, and nothing is said.</p>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="opsward.trend.SAME_SESSIONS">
+<span class="sig-prename descclassname"><span class="pre">opsward.trend.</span></span><span class="sig-name descname"><span class="pre">SAME_SESSIONS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">60</span></span><a class="headerlink" href="#opsward.trend.SAME_SESSIONS" title="Link to this definition">#</a></dt>
+<dd><p>How many sessions skill use is also counted at, so that a busier month is not a better one.</p>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="opsward.trend.SOURCES">
+<span class="sig-prename descclassname"><span class="pre">opsward.trend.</span></span><span class="sig-name descname"><span class="pre">SOURCES</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">{'hook':</span> <span class="pre">'the</span> <span class="pre">event</span> <span class="pre">log</span> <span class="pre">of</span> <span class="pre">the</span> <span class="pre">fix-at-source</span> <span class="pre">hook',</span> <span class="pre">'issues':</span> <span class="pre">'the</span> <span class="pre">dates</span> <span class="pre">of</span> <span class="pre">the</span> <span class="pre">issues</span> <span class="pre">on</span> <span class="pre">GitHub',</span> <span class="pre">'transcripts':</span> <span class="pre">'session</span> <span class="pre">transcripts,</span> <span class="pre">reduced</span> <span class="pre">to</span> <span class="pre">times,</span> <span class="pre">tools,</span> <span class="pre">paths</span> <span class="pre">and</span> <span class="pre">token</span> <span class="pre">counts'}</span></span><a class="headerlink" href="#opsward.trend.SOURCES" title="Link to this definition">#</a></dt>
+<dd><p>Where a number comes from, as its figure says it.</p>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="opsward.trend.Series">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">opsward.trend.</span></span><span class="sig-name descname"><span class="pre">Series</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">key</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">label</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">better</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">points</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cases</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">dict()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">share</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">source</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'transcripts'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">until</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">verdict</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">since_start</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/trend.html#Series"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.trend.Series" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
+<p>One number over the weeks: <code class="docutils literal notranslate"><span class="pre">points</span></code> is <code class="docutils literal notranslate"><span class="pre">{week:</span> <span class="pre">value</span> <span class="pre">or</span> <span class="pre">None}</span></code>, <code class="docutils literal notranslate"><span class="pre">cases</span></code> how many
+things each value was counted over.</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="opsward.trend.Sources">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">opsward.trend.</span></span><span class="sig-name descname"><span class="pre">Sources</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">sessions</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">listings</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">issues</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">events</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">installed</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">retired</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">list()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">imports</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">list()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">own</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">list()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">leave_out</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">list()</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/trend.html#Sources"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.trend.Sources" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
+<p>Everything <a class="reference internal" href="#opsward.trend.trend" title="opsward.trend.trend"><code class="xref py py-func docutils literal notranslate"><span class="pre">trend()</span></code></a> reads, already loaded.</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="opsward.trend.VERDICT_T">
+<span class="sig-prename descclassname"><span class="pre">opsward.trend.</span></span><span class="sig-name descname"><span class="pre">VERDICT_T</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">2.45</span></span><a class="headerlink" href="#opsward.trend.VERDICT_T" title="Link to this definition">#</a></dt>
+<dd><p>A difference is told from week-to-week noise when it is this many standard errors (Student’s
+t at 95% for two groups of four).</p>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="opsward.trend.VERDICT_WEEKS">
+<span class="sig-prename descclassname"><span class="pre">opsward.trend.</span></span><span class="sig-name descname"><span class="pre">VERDICT_WEEKS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">4</span></span><a class="headerlink" href="#opsward.trend.VERDICT_WEEKS" title="Link to this definition">#</a></dt>
+<dd><p>the last ones that ended, against as many before them.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>How many weeks a verdict compares</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="opsward.trend.Verdict">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">opsward.trend.</span></span><span class="sig-name descname"><span class="pre">Verdict</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">word</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">before</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">now</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">weeks</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">(0,</span> <span class="pre">0)</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/trend.html#Verdict"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.trend.Verdict" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
+<p><code class="docutils literal notranslate"><span class="pre">better</span></code>, <code class="docutils literal notranslate"><span class="pre">worse</span></code>, <code class="docutils literal notranslate"><span class="pre">no</span> <span class="pre">change</span></code> or <code class="docutils literal notranslate"><span class="pre">cannot</span> <span class="pre">tell</span></code>, and the two means it rests on.</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="opsward.trend.WINDOWED">
+<span class="sig-prename descclassname"><span class="pre">opsward.trend.</span></span><span class="sig-name descname"><span class="pre">WINDOWED</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">('skill_use',</span> <span class="pre">'skill_use_same',</span> <span class="pre">'skills_used',</span> <span class="pre">'skills_same')</span></span><a class="headerlink" href="#opsward.trend.WINDOWED" title="Link to this definition">#</a></dt>
+<dd><p>The numbers whose every point looks back over <code class="xref py py-data docutils literal notranslate"><span class="pre">USE_DAYS</span></code>.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="opsward.trend.chart">
+<span class="sig-prename descclassname"><span class="pre">opsward.trend.</span></span><span class="sig-name descname"><span class="pre">chart</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">result</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">key</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">marks</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/trend.html#chart"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.trend.chart" title="Link to this definition">#</a></dt>
+<dd><p>One number over the weeks as an SVG: its own line, the ones beside it, and a labelled rule
+at each mark (<code class="docutils literal notranslate"><span class="pre">{&quot;date&quot;,</span> <span class="pre">&quot;letter&quot;}</span></code>) inside its span.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="opsward.trend.committed_on">
+<span class="sig-prename descclassname"><span class="pre">opsward.trend.</span></span><span class="sig-name descname"><span class="pre">committed_on</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/trend.html#committed_on"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.trend.committed_on" title="Link to this definition">#</a></dt>
+<dd><p>The date a file entered its repository (<code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>: not tracked, so taken as always there).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="opsward.trend.expected_used">
+<span class="sig-prename descclassname"><span class="pre">opsward.trend.</span></span><span class="sig-name descname"><span class="pre">expected_used</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">sessions_using</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sessions</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">drawn</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">60</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/trend.html#expected_used"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.trend.expected_used" title="Link to this definition">#</a></dt>
+<dd><p>How many different skills <code class="docutils literal notranslate"><span class="pre">drawn</span></code> sessions picked at random from <code class="docutils literal notranslate"><span class="pre">sessions</span></code> are
+expected to use, given how many sessions used each (rarefaction, exact). More sessions use
+more skills whatever the setup, so only a count at a fixed number of sessions says whether
+each session does. <code class="docutils literal notranslate"><span class="pre">None</span></code> when there are fewer sessions than that.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">expected_used</span><span class="p">([</span><span class="mi">10</span><span class="p">,</span> <span class="mi">1</span><span class="p">],</span> <span class="mi">10</span><span class="p">,</span> <span class="n">drawn</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+</span><span data-line="2"><span class="go">1.1</span>
+</span><span data-line="3"><span class="gp">&gt;&gt;&gt; </span><span class="n">expected_used</span><span class="p">([</span><span class="mi">10</span><span class="p">,</span> <span class="mi">1</span><span class="p">],</span> <span class="mi">10</span><span class="p">,</span> <span class="n">drawn</span><span class="o">=</span><span class="mi">10</span><span class="p">),</span> <span class="n">expected_used</span><span class="p">([</span><span class="mi">3</span><span class="p">],</span> <span class="mi">5</span><span class="p">,</span> <span class="n">drawn</span><span class="o">=</span><span class="mi">10</span><span class="p">)</span>
+</span><span data-line="4"><span class="go">(2.0, None)</span>
+</span></pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="opsward.trend.gh_issue_dates">
+<span class="sig-prename descclassname"><span class="pre">opsward.trend.</span></span><span class="sig-name descname"><span class="pre">gh_issue_dates</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">title</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'Component:'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/trend.html#gh_issue_dates"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.trend.gh_issue_dates" title="Link to this definition">#</a></dt>
+<dd><p>The <code class="docutils literal notranslate"><span class="pre">gh</span></code> user’s <code class="docutils literal notranslate"><span class="pre">title</span></code> issues: <code class="docutils literal notranslate"><span class="pre">{created,</span> <span class="pre">closed}</span></code> (dates, <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code> when open).
+<code class="docutils literal notranslate"><span class="pre">RuntimeError</span></code> when GitHub did not give them all (its search answers at most 1000): a part
+of them would be drawn as if it were the whole.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="opsward.trend.gh_weekly_counts">
+<span class="sig-prename descclassname"><span class="pre">opsward.trend.</span></span><span class="sig-name descname"><span class="pre">gh_weekly_counts</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">weeks</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">query</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/trend.html#gh_weekly_counts"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.trend.gh_weekly_counts" title="Link to this definition">#</a></dt>
+<dd><p>How many issues or pull requests <code class="docutils literal notranslate"><span class="pre">query</span></code> finds in each week (<code class="docutils literal notranslate"><span class="pre">{since}</span></code>, <code class="docutils literal notranslate"><span class="pre">{until}</span></code>).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="opsward.trend.headline">
+<span class="sig-prename descclassname"><span class="pre">opsward.trend.</span></span><span class="sig-name descname"><span class="pre">headline</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">result</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/trend.html#headline"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.trend.headline" title="Link to this definition">#</a></dt>
+<dd><p>The page’s title and opening, said from the verdicts of the five numbers: what is better
+and worse than in the first weeks, then what moved lately.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="opsward.trend.judge">
+<span class="sig-prename descclassname"><span class="pre">opsward.trend.</span></span><span class="sig-name descname"><span class="pre">judge</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">series</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">weeks</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/trend.html#judge"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.trend.judge" title="Link to this definition">#</a></dt>
+<dd><p>Give <code class="docutils literal notranslate"><span class="pre">series</span></code> its two verdicts: the last <a class="reference internal" href="#opsward.trend.VERDICT_WEEKS" title="opsward.trend.VERDICT_WEEKS"><code class="xref py py-data docutils literal notranslate"><span class="pre">VERDICT_WEEKS</span></code></a> weeks against those just
+before, and against the first ones known.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#opsward.trend.Series" title="opsward.trend.Series"><code class="xref py py-class docutils literal notranslate"><span class="pre">Series</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="opsward.trend.judge_windowed">
+<span class="sig-prename descclassname"><span class="pre">opsward.trend.</span></span><span class="sig-name descname"><span class="pre">judge_windowed</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">series</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">weeks</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">same</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/trend.html#judge_windowed"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.trend.judge_windowed" title="Link to this definition">#</a></dt>
+<dd><p><a class="reference internal" href="#opsward.trend.judge" title="opsward.trend.judge"><code class="xref py py-func docutils literal notranslate"><span class="pre">judge()</span></code></a> for a number whose every point looks back <code class="xref py py-data docutils literal notranslate"><span class="pre">USE_DAYS</span></code> days. Neighbouring
+points share most of their days, so weeks are no measure of its noise: the last window is
+compared with the last one that shares no day with it, and with the first. <code class="docutils literal notranslate"><span class="pre">same</span></code> is the
+number at a fixed number of sessions: when it does not move the same way, the change may be
+the number of sessions, and nothing can be told.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#opsward.trend.Series" title="opsward.trend.Series"><code class="xref py py-class docutils literal notranslate"><span class="pre">Series</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="opsward.trend.load_sources">
+<span class="sig-prename descclassname"><span class="pre">opsward.trend.</span></span><span class="sig-name descname"><span class="pre">load_sources</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">*</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">db</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">skills_dirs</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">issues</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;function</span> <span class="pre">gh_issue_dates&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">events</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">homes</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">own</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">leave_out</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/trend.html#load_sources"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.trend.load_sources" title="Link to this definition">#</a></dt>
+<dd><p>The default sources: astern’s index (main sessions), GitHub, the hook’s log, the homes’
+skills folders. <code class="docutils literal notranslate"><span class="pre">homes</span></code> keeps only the sessions and skills of these (default: every one).
+<code class="docutils literal notranslate"><span class="pre">own</span></code> are the owner’s packages (<a class="reference internal" href="#opsward.trend.own_packages" title="opsward.trend.own_packages"><code class="xref py py-func docutils literal notranslate"><span class="pre">own_packages()</span></code></a>), for the reuse number, which passes over the files under
+a folder named in <code class="docutils literal notranslate"><span class="pre">leave_out</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#opsward.trend.Sources" title="opsward.trend.Sources"><code class="xref py py-class docutils literal notranslate"><span class="pre">Sources</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="opsward.trend.own_packages">
+<span class="sig-prename descclassname"><span class="pre">opsward.trend.</span></span><span class="sig-name descname"><span class="pre">own_packages</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">given</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/trend.html#own_packages"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.trend.own_packages" title="Link to this definition">#</a></dt>
+<dd><p>Package names, from names and files: a line of a file (a <code class="docutils literal notranslate"><span class="pre">.pth</span></code>, say) is a name or the
+path of a package’s folder, whose last part is its name.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="opsward.trend.refresh_page">
+<span class="sig-prename descclassname"><span class="pre">opsward.trend.</span></span><span class="sig-name descname"><span class="pre">refresh_page</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">page</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">folder</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">*</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">scan</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sources</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;function</span> <span class="pre">load_sources&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">publish</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">now</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">homes</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">**kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/trend.html#refresh_page"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.trend.refresh_page" title="Link to this definition">#</a></dt>
+<dd><p>Bring the index up to date, compute the trend, write its page and values in <code class="docutils literal notranslate"><span class="pre">folder</span></code>,
+and publish it. Returns the page’s path.</p>
+<p><code class="docutils literal notranslate"><span class="pre">page</span></code> is the <code class="docutils literal notranslate"><span class="pre">page</span></code> section of the scheduled job’s config, every key optional: <code class="docutils literal notranslate"><span class="pre">since</span></code>
+(the first week), <code class="docutils literal notranslate"><span class="pre">marks</span></code>, <code class="docutils literal notranslate"><span class="pre">notes</span></code> and <code class="docutils literal notranslate"><span class="pre">worry</span></code> (see <a class="reference internal" href="#opsward.trend.render_page" title="opsward.trend.render_page"><code class="xref py py-func docutils literal notranslate"><span class="pre">render_page()</span></code></a>), <code class="docutils literal notranslate"><span class="pre">appendix</span></code>
+(the path of an html fragment) and <code class="docutils literal notranslate"><span class="pre">publish</span></code>, the command that republishes the page as a
+list of words, <code class="docutils literal notranslate"><span class="pre">{file}</span></code> standing for its path; <code class="docutils literal notranslate"><span class="pre">own_packages</span></code> (names, or files that list
+them) adds the share of new files that import one of them, but for the files under a folder named
+in <code class="docutils literal notranslate"><span class="pre">leave_out</span></code>. <code class="docutils literal notranslate"><span class="pre">homes</span></code> is given to <code class="docutils literal notranslate"><span class="pre">sources</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Path</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="opsward.trend.render_page">
+<span class="sig-prename descclassname"><span class="pre">opsward.trend.</span></span><span class="sig-name descname"><span class="pre">render_page</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">result</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">title</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">lead</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">marks</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">notes</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">worry</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">appendix</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/trend.html#render_page"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.trend.render_page" title="Link to this definition">#</a></dt>
+<dd><p>The trend as one html page: the verdicts first, one chart per number, the values folded.</p>
+<p><code class="docutils literal notranslate"><span class="pre">marks</span></code> are the days the setup changed, <code class="docutils literal notranslate"><span class="pre">{&quot;date&quot;,</span> <span class="pre">&quot;letter&quot;,</span> <span class="pre">&quot;label&quot;}</span></code>; <code class="docutils literal notranslate"><span class="pre">notes</span></code> maps a
+number to what a reader must know about it (where it changed meaning), <code class="docutils literal notranslate"><span class="pre">worry</span></code> to how much
+it matters and what a good value is; <code class="docutils literal notranslate"><span class="pre">lead</span></code> and
+<code class="docutils literal notranslate"><span class="pre">appendix</span></code> are html of the caller’s. Without a <code class="docutils literal notranslate"><span class="pre">title</span></code>, title and lead say the verdicts
+(<a class="reference internal" href="#opsward.trend.headline" title="opsward.trend.headline"><code class="xref py py-func docutils literal notranslate"><span class="pre">headline()</span></code></a>).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="opsward.trend.retired_skills">
+<span class="sig-prename descclassname"><span class="pre">opsward.trend.</span></span><span class="sig-name descname"><span class="pre">retired_skills</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">shown</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">installed</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_share</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.5</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/trend.html#retired_skills"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.trend.retired_skills" title="Link to this definition">#</a></dt>
+<dd><p>The skills a home had and has no more, told from the lists sessions were shown
+(<code class="docutils literal notranslate"><span class="pre">(project,</span> <span class="pre">listing</span> <span class="pre">row)</span></code>): not <code class="docutils literal notranslate"><span class="pre">installed</span></code>, not shown in the last two weeks, and shown in
+at least <code class="docutils literal notranslate"><span class="pre">min_share</span></code> of the projects that had a list between their first day and their last.
+A project’s own skill is shown in that project only. A skill that came with Claude Code and
+went cannot be told from one of the home’s.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="opsward.trend.trend">
+<span class="sig-prename descclassname"><span class="pre">opsward.trend.</span></span><span class="sig-name descname"><span class="pre">trend</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">sources</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">*</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">since</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">now</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">is_file</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;function</span> <span class="pre">Path.is_file&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">born</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;functools._lru_cache_wrapper</span> <span class="pre">object&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">stop</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'~'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/trend.html#trend"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.trend.trend" title="Link to this definition">#</a></dt>
+<dd><p>The numbers for every week from <code class="docutils literal notranslate"><span class="pre">since</span></code> (default: the first call) to the last week that
+ended, each with its verdict.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="opsward.trend.verdict">
+<span class="sig-prename descclassname"><span class="pre">opsward.trend.</span></span><span class="sig-name descname"><span class="pre">verdict</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">before</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">now</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">better</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">share</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/trend.html#verdict"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.trend.verdict" title="Link to this definition">#</a></dt>
+<dd><p>Whether the weeks <code class="docutils literal notranslate"><span class="pre">now</span></code> differ from the weeks <code class="docutils literal notranslate"><span class="pre">before</span></code> by more than weeks differ among
+themselves. <code class="docutils literal notranslate"><span class="pre">better</span></code> is <code class="docutils literal notranslate"><span class="pre">&quot;higher&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;lower&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code> (a number with no good side:
+then <code class="docutils literal notranslate"><span class="pre">up</span></code> or <code class="docutils literal notranslate"><span class="pre">down</span></code>). Fewer than three weeks on a side cannot be told.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#opsward.trend.Verdict" title="opsward.trend.Verdict"><code class="xref py py-class docutils literal notranslate"><span class="pre">Verdict</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="opsward.trend.week_of">
+<span class="sig-prename descclassname"><span class="pre">opsward.trend.</span></span><span class="sig-name descname"><span class="pre">week_of</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">ts</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/trend.html#week_of"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.trend.week_of" title="Link to this definition">#</a></dt>
+<dd><p>The Monday (UTC, ISO date) of the week <code class="docutils literal notranslate"><span class="pre">ts</span></code> falls in.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="opsward.trend.weeks_between">
+<span class="sig-prename descclassname"><span class="pre">opsward.trend.</span></span><span class="sig-name descname"><span class="pre">weeks_between</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">first</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">last</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/trend.html#weeks_between"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.trend.weeks_between" title="Link to this definition">#</a></dt>
+<dd><p>Every week’s Monday from <code class="docutils literal notranslate"><span class="pre">first</span></code>’s to <code class="docutils literal notranslate"><span class="pre">last</span></code>’s.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">weeks_between</span><span class="p">(</span><span class="s2">"2026-12-01"</span><span class="p">,</span> <span class="s2">"2026-12-15"</span><span class="p">)</span>
+</span><span data-line="2"><span class="go">['2026-11-30', '2026-12-07', '2026-12-14']</span>
+</span></pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
+
+        </article><button class="back-to-top" type="button">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+  </svg>
+  <span>Back to top</span>
+</button><div class="navigation flex print:hidden"><div class="navigation-prev">
+    <a href="opsward.svgkit.html">
+      <i class="i-lucide chevron-left"></i>
+      <div class="page-info">
+        <span>Previous</span><div class="title">opsward.svgkit</div></div>
+    </a>
+  </div><div class="navigation-next">
+    <a href="opsward.triage.html">
+      <div class="page-info">
+        <span>Next</span>
+        <div class="title">opsward.triage</div>
+      </div>
+      <i class="i-lucide chevron-right"></i>
+    </a>
+  </div></div></div>
+    </div>
+  </main>
+</div>
+<footer class="sy-foot">
+  <div class="sy-foot-inner sy-container mx-auto">
+    <div class="sy-foot-reserved md:flex justify-between items-center">
+      <div class="sy-foot-copyright">
+  <p>
+    Made with
+    
+    <a href="https://shibuya.lepture.com">Shibuya theme</a>.
+  </p>
+</div>
+      <div class="sy-foot-socials">
+  <a href="https://github.com/addaix/opsward" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
+    </div>
+  </div>
+</footer>
+      <script src="../_static/documentation_options.js?v=ae06b2e5"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../_static/copybutton.js?v=fd10adb8"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script></body>
+</html>

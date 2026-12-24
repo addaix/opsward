@@ -23,6 +23,10 @@ The scheduled job keeps its own history (`<history>/scheduled`), so a manual `op
 weekly` with another window or home never becomes its comparison point, and a run is
 recorded only after its report went out: a failed post is retried next week.
 
+1. with a `page` in the config, republishes the week-by-week page
+   ([`opsward.trend.refresh_page()`](opsward.trend.html.md#opsward.trend.refresh_page); needs `astern`), news or not. A page that fails does
+   not undo the run: it is recorded, and the job exits 1 saying why.
+
 The standing-issue update is the seam `update_issue(repo, marker, title, body) -> str`
 (default [`gh_update_issue()`](#opsward.scheduled.gh_update_issue), which calls `gh`); tests pass a fake.
 
@@ -31,7 +35,10 @@ Config (JSON; `$OPSWARD_WEEKLY_CONFIG` or `~/.config/opsward/weekly.json`):
 ```default
 {"repo": "owner/name", "days": 30, "homes": ["~/.claude"],
  "thresholds": {"search_before_write": {"min": 0.6}, "stranded_rules": {"max": 3}},
- "candidates": {"open_prs": false, "repo": "owner/private-name"}}
+ "candidates": {"open_prs": false, "repo": "owner/private-name"},
+ "fixes": {"search_before_write": "what the issue says to do when this number crosses its line"},
+ "page": {"since": "2026-07-06", "publish": ["my-publisher", "{file}"],
+          "marks": [{"date": "2026-10-03", "letter": "A", "label": "a new rule"}]}}
 ```
 
 `candidates.open_prs` (off by default) opens each stranded rule as an unmerged PR in
@@ -53,7 +60,7 @@ Config (JSON; `$OPSWARD_WEEKLY_CONFIG` or `~/.config/opsward/weekly.json`):
 
 | [`gh_update_issue`](#opsward.scheduled.gh_update_issue)(repo, marker, title, body)   | Create, or update and comment on, the one open issue of `repo` that this account opened and whose body holds `marker`; its URL.       |
 |-----------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------|
-| [`issue_body`](#opsward.scheduled.issue_body)(result, found[, names])           | The standing issue's body: the marker, what crossed, the stranded rules, then the weekly page.                                        |
+| [`issue_body`](#opsward.scheduled.issue_body)(result, found[, names, fixes])    | The standing issue's body: the marker, what crossed, the stranded rules, then the weekly page.                                        |
 | [`known_homes`](#opsward.scheduled.known_homes)()                                | Every Claude home astern knows, else `~/.claude`.                                                                                     |
 | [`load_config`](#opsward.scheduled.load_config)([path])                          | The config file, validated (missing: empty); a threshold in it replaces the default of that number, and `{}` switches the number off. |
 | [`main`](#opsward.scheduled.main)([argv])                                 | `python -m opsward.scheduled`: silent unless a number is news.                                                                        |
@@ -68,7 +75,7 @@ Config (JSON; `$OPSWARD_WEEKLY_CONFIG` or `~/.config/opsward/weekly.json`):
 | [`Trip`](#opsward.scheduled.Trip)(key, value, bound, limit)   | One number on the wrong side of its bound.   |
 |-----------------------------------------------------------------------------------|----------------------------------------------|
 
-### opsward.scheduled.DFLT_THRESHOLDS *: [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [float](https://docs.python.org/3/builtins/functions.html#float)]]* *= {'claude_md_before_edit': {'min': 0.5}, 'component_issues': {'min': 1}, 'corrections': {'min': 0.5}, 'search_before_write': {'min': 0.5}, 'skill_use': {'max': 0.5}, 'stranded_rules': {'max': 5}}*
+### opsward.scheduled.DFLT_THRESHOLDS *: [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [float](https://docs.python.org/3/builtins/functions.html#float)]]* *= {'claude_md_before_edit': {'min': 0.5}, 'component_issues': {'min': 0.5}, 'corrections': {'min': 0.5}, 'search_before_write': {'min': 0.5}, 'skill_use': {'min': 0.5}, 'stranded_rules': {'max': 5}}*
 
 it must stay at or above;
 `max`: at or below. `stranded_rules` comes from the memory audit.
@@ -115,12 +122,12 @@ and a comment with the same text (the notification).
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### opsward.scheduled.issue_body(result, found, names=())
+### opsward.scheduled.issue_body(result, found, names=(), `*`, fixes=None)
 
 The standing issue’s body: the marker, what crossed, the stranded rules, then the weekly page.
 
 `names` are the stranded-rule candidates to list; pass none unless the issue’s repository
-is private (a rule’s name can name a client).
+is private (a rule’s name can name a client). `fixes` says, for a number, what to do about it.
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
@@ -147,7 +154,7 @@ that number, and `{}` switches the number off.
 * **Return type:**
   [`int`](https://docs.python.org/3/builtins/functions.html#int)
 
-### opsward.scheduled.news(result, reported, thresholds={'claude_md_before_edit': {'min': 0.5}, 'component_issues': {'min': 1}, 'corrections': {'min': 0.5}, 'search_before_write': {'min': 0.5}, 'skill_use': {'max': 0.5}, 'stranded_rules': {'max': 5}})
+### opsward.scheduled.news(result, reported, thresholds={'claude_md_before_edit': {'min': 0.5}, 'component_issues': {'min': 0.5}, 'corrections': {'min': 0.5}, 'search_before_write': {'min': 0.5}, 'skill_use': {'min': 0.5}, 'stranded_rules': {'max': 5}})
 
 The trips not yet reported, or worse than when they were (`reported`: key to value).
 
@@ -163,7 +170,7 @@ The trips not yet reported, or worse than when they were (`reported`: key to val
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Trip`](#opsward.scheduled.Trip)]
 
-### opsward.scheduled.run(\*, config=None, homes=None, update_issue=<function gh_update_issue>, weekly_kwargs=None, open_candidates=None, is_private=None)
+### opsward.scheduled.run(\*, config=None, homes=None, update_issue=<function gh_update_issue>, weekly_kwargs=None, open_candidates=None, is_private=None, refresh_page=None)
 
 One scheduled run: `{"spoke": bool, "news": [keys], "issue": url or None}`.
 
@@ -203,7 +210,7 @@ Fleet-wide, non-stub auto-memories over `homes`, until each is moved or deleted.
 * **Return type:**
   [`int`](https://docs.python.org/3/builtins/functions.html#int)
 
-### opsward.scheduled.trips(result, thresholds={'claude_md_before_edit': {'min': 0.5}, 'component_issues': {'min': 1}, 'corrections': {'min': 0.5}, 'search_before_write': {'min': 0.5}, 'skill_use': {'max': 0.5}, 'stranded_rules': {'max': 5}})
+### opsward.scheduled.trips(result, thresholds={'claude_md_before_edit': {'min': 0.5}, 'component_issues': {'min': 0.5}, 'corrections': {'min': 0.5}, 'search_before_write': {'min': 0.5}, 'skill_use': {'min': 0.5}, 'stranded_rules': {'max': 5}})
 
 The numbers of `result` (its `numbers` mapping) past their bounds.
 

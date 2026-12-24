@@ -32,6 +32,7 @@
 - [opsward.subagents](opsward.subagents.html.md): Reuse a skill as a subagent: declare it in the skill, generate the twin, check the sync.
 - [opsward.svgcard](opsward.svgcard.html.md): Draw a primitive card as one self-contained SVG, with opsward.svgkit.
 - [opsward.svgkit](opsward.svgkit.html.md): A small kit for self-contained, phone-first SVG infographics, in light and dark.
+- [opsward.trend](opsward.trend.html.md): The weekly look’s numbers, week by week, as far back as the transcripts go.
 - [opsward.triage](opsward.triage.html.md): Skill triage: which skill should have caught a noted problem, and what to propose.
 - [opsward.triggers](opsward.triggers.html.md): Trigger eval (opsward#130): does a skill load when it should, and stay unloaded otherwise?
 - [opsward.util](opsward.util.html.md): Shared helpers for opsward.

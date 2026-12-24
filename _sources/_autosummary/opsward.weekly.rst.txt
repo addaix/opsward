@@ -16,6 +16,7 @@ opsward.weekly
       MIXED_BASIS
       Session
       MAX_PAGES
+      SCRATCH
       CENSUS_THRESHOLD
       RECURRENCE_AFTER_DAYS
       BUILDER_SPAN
@@ -40,6 +41,9 @@ opsward.weekly
       gh_component_issues
       guard_values
       installed_skills
+      is_headless
+      new_source_files
+      package_first_edits
       propose
       read_events
       render
@@ -47,6 +51,7 @@ opsward.weekly
       search_before_write
       skill_use
       subagent_transcripts
+      timed_tool_uses
       tool_uses
       transcript_counts
       transcripts
@@ -60,4 +65,5 @@ opsward.weekly
       Listed
       Number
       SkillCounts
+      Use
    

@@ -36,6 +36,7 @@
    subagents
    svgcard
    svgkit
+   trend
    triage
    triggers
    util

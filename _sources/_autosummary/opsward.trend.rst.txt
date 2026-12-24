@@ -1,0 +1,54 @@
+opsward.trend
+=============
+
+.. automodule:: opsward.trend
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      VERDICT_WEEKS
+      VERDICT_T
+      MIN_SHIFT
+      MIN_CASES
+      MIN_WEEKS
+      SAME_SESSIONS
+      WINDOWED
+      CLOSED_WITHIN
+      FIRST_SEARCH_AGENTS
+      GLYPHS
+      FIVE
+      BESIDE
+      SOURCES
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      chart
+      committed_on
+      expected_used
+      gh_issue_dates
+      gh_weekly_counts
+      headline
+      judge
+      judge_windowed
+      load_sources
+      own_packages
+      refresh_page
+      render_page
+      retired_skills
+      trend
+      verdict
+      week_of
+      weeks_between
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      Series
+      Sources
+      Verdict
+   
