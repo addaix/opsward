@@ -53,7 +53,7 @@ Generated artifacts include CLAUDE.md, docs, skills, agents, and rules, plus opt
 
 1. Takes a `ScanResult` and optionally a previous `DiagnosisReport`.
 2. Runs one `_check_*` generator per kind of drift (in `def maintain`, `maintain.py`):
-   - `stale_path`: paths referenced in CLAUDE.md that no longer exist
+   - `stale_path`: paths referenced in CLAUDE.md, or in the AGENTS.md it imports, that no longer exist
    - `claude_md_size`: CLAUDE.md over the size budget (the same finding `diagnose` scores)
    - `sync_issue`: `docs_guide.md` out of sync with the actual docs directory contents
    - `outdated_doc`: docs with no git commit in the last 90 days (skipped outside a git repo)

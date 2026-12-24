@@ -80,20 +80,32 @@ DFLT_TRIAGE: dict[str, str] = {
 
 
 def _check_stale_paths(sr: ScanResult) -> Iterable[MaintenanceSuggestion]:
-    """Find file paths referenced in CLAUDE.md that don't exist on disk."""
+    """Find file paths referenced in CLAUDE.md, or in the AGENTS.md it imports, that don't
+    exist on disk."""
+    for name, content in _files_claude_reads(sr):
+        for path_str in _extract_paths(content):
+            full = sr.project_root / path_str
+            if not full.exists():
+                yield MaintenanceSuggestion(
+                    category="stale_path",
+                    description=(
+                        f"{name} references `{path_str}` but it does not exist"
+                    ),
+                )
+
+
+def _files_claude_reads(sr: ScanResult) -> Iterable[tuple[str, str]]:
+    """``(name, text)`` of CLAUDE.md, and of AGENTS.md when CLAUDE.md imports it: apart, so a
+    finding names the file to edit and each file keeps its own ignore markers."""
+    from opsward.portability import claude_md_as_read
+
     if not sr.claude_md_content:
         return
-
-    paths = _extract_paths(sr.claude_md_content)
-    for path_str in paths:
-        full = sr.project_root / path_str
-        if not full.exists():
-            yield MaintenanceSuggestion(
-                category="stale_path",
-                description=(
-                    f"CLAUDE.md references `{path_str}` but it does not exist"
-                ),
-            )
+    yield "CLAUDE.md", sr.claude_md_content
+    if sr.claude_md_content == sr.agents_md_content:
+        return  # one a link to, or a copy of, the other: each path is reported once
+    if claude_md_as_read(sr) != sr.claude_md_content.lstrip("\ufeff"):
+        yield "AGENTS.md", sr.agents_md_content
 
 
 # ---------------------------------------------------------------------------
