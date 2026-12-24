@@ -415,6 +415,24 @@ def test_a_share_over_too_few_folders_crosses_no_line(tmp_path, monkeypatch):
     assert [len(f.calls) for f in fakes] == [0, 1] and last["numbers"]["corrections_held"] == 0.6
 
 
+def test_a_good_share_over_few_folders_clears_what_was_reported(tmp_path, monkeypatch):
+    fakes, last = _held_weeks(tmp_path, monkeypatch, _folders(10, 5), _folders(4, 1), _folders(4, 0))
+    assert [len(f.calls) for f in fakes] == [1, 0, 1] and "All clear" in fakes[2].calls[0][3]
+    assert last["reported"] == {}
+
+
+def test_a_number_no_longer_judged_is_remembered_until_the_rest_is_clear(tmp_path, monkeypatch):
+    history = tmp_path / "history" / "scheduled"
+    history.mkdir(parents=True)
+    old = {"at": "2026-11-15T12:00:00", "numbers": {}, "reported": {"corrections": 0.2, "corrections_held": 0.5},
+           "reported_basis": "resolvable", "held_reported_basis": "resolvable",
+           "corrections": {"basis": "resolvable"}}  # fmt: skip
+    (history / "2026-11-15.json").write_text(json.dumps(old))
+    fakes, last = _held_weeks(tmp_path, monkeypatch, _folders(10, 5), _folders(10, 0))
+    assert [len(f.calls) for f in fakes] == [0, 1] and "All clear" not in fakes[1].calls[0][3]
+    assert "`corrections`" in fakes[1].calls[0][3] and "dropped" not in last
+
+
 def test_a_week_without_a_value_keeps_the_basis_of_what_was_reported(tmp_path, monkeypatch):
     mixed = _folders(20, 0) + _folders(20, 10, rated=False)
     fakes, last = _held_weeks(tmp_path, monkeypatch, mixed, [], _folders(20, 8), _folders(20, 9))

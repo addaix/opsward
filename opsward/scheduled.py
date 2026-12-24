@@ -74,7 +74,7 @@ DFLT_THRESHOLDS: dict[str, dict[str, float]] = {
 }
 
 
-#: With fewer folders than this, one corrected again is enough to cross the default line: the
+#: With fewer folders than this, one corrected again is enough to cross the default line: a low
 #: share is then on the weekly page only.
 MIN_FOLDERS = 5
 
@@ -456,7 +456,8 @@ def run(
     kwargs["history"] = folder
     result = weekly(homes=chosen, save=False, **kwargs)
     result["numbers"]["corrections"] = result["corrections"]["ratio"]
-    if result["corrections_held"]["folders_with_writeback"] < MIN_FOLDERS:
+    few = result["corrections_held"]["folders_with_writeback"] < MIN_FOLDERS
+    if few and any(t.key == "corrections_held" for t in trips(result, thresholds)):
         result["numbers"]["corrections_held"] = None
     listing: list = []
     try:
@@ -477,6 +478,12 @@ def run(
         k: v for k, v in {**(stored.get("reported") or {}), **reported}.items()
         if thresholds.get(k) and result["numbers"].get(k) is None
     }  # fmt: skip
+    # reported, and nobody looks at it any more: said when the rest is clear
+    dropped = sorted(
+        k
+        for k in {*(stored.get("reported") or ()), *(stored.get("dropped") or ())}
+        if not thresholds.get(k)
+    )
     bases = dict.fromkeys(_SHARES, corrections_basis(result))
     for key, (basis_field, may_reach) in _SHARES.items():
         if key not in reported:
@@ -517,11 +524,8 @@ def run(
         (reported or stored.get("reported")) and not still and not unknown
     ):  # a report on another basis still stands
         out["spoke"], out["cleared"] = True, True
-        dropped = sorted(
-            k for k in stored.get("reported") or {} if not thresholds.get(k)
-        )
         body = f"{MARKER}\n\nAll clear: no number is past a threshold now.\n"
-        if dropped:  # it did not come back: nobody looks at it any more
+        if dropped:
             names = ", ".join(f"`{k}`" for k in dropped)
             body = (
                 f"{MARKER}\n\nNo number that has a threshold is past it now. Reported before and no "
@@ -531,10 +535,12 @@ def run(
             out["issue"] = update_issue(repo, MARKER, TITLE, body)
         else:
             out["report"] = body
-        reported = {}
+        reported, dropped = {}, []
     else:
         reported = {**unknown, **{k: v for k, v in reported.items() if k in still}}
     result["reported"] = reported
+    if dropped:
+        result["dropped"] = dropped
     for key, (basis_field, _) in _SHARES.items():
         if key in reported:
             result[basis_field] = bases[key]
