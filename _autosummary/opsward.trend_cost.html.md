@@ -42,8 +42,8 @@ messages of the one it goes on from, so a message id counts once, where it is me
 
 ### Classes
 
-| [`Usage`](#opsward.trend_cost.Usage)([messages, prompts, main, headless, ...])   | What one transcript spent: astern's `messages` rows (`[time, id, model, effort, input, cache write, cache read, output]`) and `prompts` rows (`[time, id, writer, characters]`).   |
-|----------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`Usage`](#opsward.trend_cost.Usage)([messages, prompts, main, headless, ...])   | What one transcript spent: astern's `messages` rows (`[time, id, model, effort, input, cache write, cache read, output, cache write kept an hour]`) and `prompts` rows (`[time, id, writer, characters]`).   |
+|----------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 
 ### opsward.trend_cost.GO_ON *= ('harness',)*
 
@@ -74,14 +74,15 @@ writing through an app.
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 What one transcript spent: astern’s `messages` rows (`[time, id, model, effort, input,
-cache write, cache read, output]`) and `prompts` rows (`[time, id, writer, characters]`).
+cache write, cache read, output, cache write kept an hour]`) and `prompts` rows
+(`[time, id, writer, characters]`).
 
-### opsward.trend_cost.WEIGHTS *: [Mapping](https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [float](https://docs.python.org/3/builtins/functions.html#float)]* *= {'cache_read': 0.1, 'cache_write': 1.25, 'input': 1.0, 'output': 5.0}*
+### opsward.trend_cost.WEIGHTS *: [Mapping](https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [float](https://docs.python.org/3/builtins/functions.html#float)]* *= {'cache_read': 0.1, 'cache_write': 1.25, 'cache_write_hour': 2.0, 'input': 1.0, 'output': 5.0}*
 
-What a token of each kind costs beside a new input token. A cache write kept for an hour
-costs 2, not 1.25; astern’s row does not say which it was, though the transcript does.
+What a token of each kind costs beside a new input token. A cache write costs
+more when it is kept for an hour than for five minutes.
 
-### opsward.trend_cost.cost_series(usage, weeks, `*`, weights={'cache_read': 0.1, 'cache_write': 1.25, 'input': 1.0, 'output': 5.0})
+### opsward.trend_cost.cost_series(usage, weeks, `*`, weights={'cache_read': 0.1, 'cache_write': 1.25, 'cache_write_hour': 2.0, 'input': 1.0, 'output': 5.0})
 
 The series of this module, for each of `weeks`. `usage` is read once, in its order.
 
@@ -100,9 +101,17 @@ The family of a model id, whoever serves it; the id itself when it names none.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### opsward.trend_cost.units(message, weights={'cache_read': 0.1, 'cache_write': 1.25, 'input': 1.0, 'output': 5.0})
+### opsward.trend_cost.units(message, weights={'cache_read': 0.1, 'cache_write': 1.25, 'cache_write_hour': 2.0, 'input': 1.0, 'output': 5.0})
 
-The tokens of one `messages` row, weighted.
+The tokens of one `messages` row, weighted. Its last column is the part of the cache write
+kept for an hour, which a row of an older index does not have: it is then counted as none, as it
+is when `weights` has no `cache_write_hour`.
+
+```pycon
+>>> row = ["", "", "", "", 0, 100, 0, 0]
+>>> units(row), units([*row, 60]), units([*row, 60], {**WEIGHTS, "cache_write_hour": 1.25})
+(125.0, 170.0, 125.0)
+```
 
 * **Return type:**
   [`float`](https://docs.python.org/3/builtins/functions.html#float)

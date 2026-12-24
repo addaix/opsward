@@ -1,4 +1,4 @@
-> built 2026-12-24 15:06 UTC from 789ba20 (main) · opsward 0.0.83. Details: build_info.json
+> built 2026-12-24 15:26 UTC from a8ad365 (main) · opsward 0.0.84. Details: build_info.json
 
 # index.html.md
 
@@ -4759,8 +4759,8 @@ messages of the one it goes on from, so a message id counts once, where it is me
 
 ### Classes
 
-| [`Usage`](_autosummary/opsward.trend_cost.html.md#opsward.trend_cost.Usage)([messages, prompts, main, headless, ...])   | What one transcript spent: astern's `messages` rows (`[time, id, model, effort, input, cache write, cache read, output]`) and `prompts` rows (`[time, id, writer, characters]`).   |
-|----------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`Usage`](_autosummary/opsward.trend_cost.html.md#opsward.trend_cost.Usage)([messages, prompts, main, headless, ...])   | What one transcript spent: astern's `messages` rows (`[time, id, model, effort, input, cache write, cache read, output, cache write kept an hour]`) and `prompts` rows (`[time, id, writer, characters]`).   |
+|----------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 
 ### opsward.trend_cost.GO_ON *= ('harness',)*
 
@@ -4791,14 +4791,15 @@ writing through an app.
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 What one transcript spent: astern’s `messages` rows (`[time, id, model, effort, input,
-cache write, cache read, output]`) and `prompts` rows (`[time, id, writer, characters]`).
+cache write, cache read, output, cache write kept an hour]`) and `prompts` rows
+(`[time, id, writer, characters]`).
 
-### opsward.trend_cost.WEIGHTS *: [Mapping](https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [float](https://docs.python.org/3/builtins/functions.html#float)]* *= {'cache_read': 0.1, 'cache_write': 1.25, 'input': 1.0, 'output': 5.0}*
+### opsward.trend_cost.WEIGHTS *: [Mapping](https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [float](https://docs.python.org/3/builtins/functions.html#float)]* *= {'cache_read': 0.1, 'cache_write': 1.25, 'cache_write_hour': 2.0, 'input': 1.0, 'output': 5.0}*
 
-What a token of each kind costs beside a new input token. A cache write kept for an hour
-costs 2, not 1.25; astern’s row does not say which it was, though the transcript does.
+What a token of each kind costs beside a new input token. A cache write costs
+more when it is kept for an hour than for five minutes.
 
-### opsward.trend_cost.cost_series(usage, weeks, `*`, weights={'cache_read': 0.1, 'cache_write': 1.25, 'input': 1.0, 'output': 5.0})
+### opsward.trend_cost.cost_series(usage, weeks, `*`, weights={'cache_read': 0.1, 'cache_write': 1.25, 'cache_write_hour': 2.0, 'input': 1.0, 'output': 5.0})
 
 The series of this module, for each of `weeks`. `usage` is read once, in its order.
 
@@ -4817,9 +4818,17 @@ The family of a model id, whoever serves it; the id itself when it names none.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### opsward.trend_cost.units(message, weights={'cache_read': 0.1, 'cache_write': 1.25, 'input': 1.0, 'output': 5.0})
+### opsward.trend_cost.units(message, weights={'cache_read': 0.1, 'cache_write': 1.25, 'cache_write_hour': 2.0, 'input': 1.0, 'output': 5.0})
 
-The tokens of one `messages` row, weighted.
+The tokens of one `messages` row, weighted. Its last column is the part of the cache write
+kept for an hour, which a row of an older index does not have: it is then counted as none, as it
+is when `weights` has no `cache_write_hour`.
+
+```pycon
+>>> row = ["", "", "", "", 0, 100, 0, 0]
+>>> units(row), units([*row, 60]), units([*row, 60], {**WEIGHTS, "cache_write_hour": 1.25})
+(125.0, 170.0, 125.0)
+```
 
 * **Return type:**
   [`float`](https://docs.python.org/3/builtins/functions.html#float)
@@ -6394,7 +6403,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-24 15:06 UTC** from commit 789ba20 on branch main, for **opsward 0.0.83** (from pyproject.toml).
+This documentation was built on **2026-12-24 15:26 UTC** from commit a8ad365 on branch main, for **opsward 0.0.84** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -6403,7 +6412,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 789ba20a6f1f48566d2d319859d726e7b2fb09c3 |
+| Commit              | a8ad365e2665411179ec1d854f896e1eae31b4aa |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -6414,9 +6423,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/opsward                                                                |
-| Run          | 51610724465                                                                   |
+| Run          | 51614137582                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 789ba20a6f1f48566d2d319859d726e7b2fb09c3 (in the history of the built commit) |
+| Event commit | a8ad365e2665411179ec1d854f896e1eae31b4aa (in the history of the built commit) |
 
 ## Tools
 
@@ -6441,13 +6450,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.83, the same as the documented version.
+Latest release: 0.0.84, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/opsward && cd opsward
-git checkout 789ba20a6f1f48566d2d319859d726e7b2fb09c3
+git checkout a8ad365e2665411179ec1d854f896e1eae31b4aa
 pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

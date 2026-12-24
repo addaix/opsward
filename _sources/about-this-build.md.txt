@@ -5,7 +5,7 @@ orphan: true
 
 # About this build
 
-This documentation was built on **2026-12-24 15:06 UTC** from commit <a href="https://github.com/addaix/opsward/commit/789ba20a6f1f48566d2d319859d726e7b2fb09c3"><code>789ba20</code></a> on branch <code>main</code>, for **opsward 0.0.83** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-24 15:26 UTC** from commit <a href="https://github.com/addaix/opsward/commit/a8ad365e2665411179ec1d854f896e1eae31b4aa"><code>a8ad365</code></a> on branch <code>main</code>, for **opsward 0.0.84** (from <code>pyproject.toml</code>).
 
 :::{note}
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -15,7 +15,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 | | |
 |---|---|
-| Commit | <a href="https://github.com/addaix/opsward/commit/789ba20a6f1f48566d2d319859d726e7b2fb09c3"><code>789ba20a6f1f48566d2d319859d726e7b2fb09c3</code></a> |
+| Commit | <a href="https://github.com/addaix/opsward/commit/a8ad365e2665411179ec1d854f896e1eae31b4aa"><code>a8ad365e2665411179ec1d854f896e1eae31b4aa</code></a> |
 | Branch | <code>main</code> |
 | Tags at this commit | none |
 | Working tree | clean |
@@ -26,9 +26,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 | | |
 |---|---|
 | Repository | <code>addaix/opsward</code> |
-| Run | <a href="https://github.com/addaix/opsward/actions/runs/51610724465">51610724465</a> |
+| Run | <a href="https://github.com/addaix/opsward/actions/runs/51614137582">51614137582</a> |
 | Ref | <code>refs/heads/main</code> |
-| Event commit | <code>789ba20a6f1f48566d2d319859d726e7b2fb09c3</code> (in the history of the built commit) |
+| Event commit | <code>a8ad365e2665411179ec1d854f896e1eae31b4aa</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -53,13 +53,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/opsward/0.0.83/">0.0.83</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/opsward/0.0.84/">0.0.84</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/opsward && cd opsward
-git checkout 789ba20a6f1f48566d2d319859d726e7b2fb09c3
+git checkout a8ad365e2665411179ec1d854f896e1eae31b4aa
 pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
