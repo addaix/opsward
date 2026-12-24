@@ -8,6 +8,7 @@ import ast
 import configparser
 import json
 import re
+import warnings
 from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -201,6 +202,10 @@ def _words(name: str) -> set[str]:
 # ---------------------------------------------------------------------------
 
 
+#: What reading a malformed manifest raises (``ast.parse`` runs out of memory on deep nesting).
+_UNREADABLE = (ValueError, SyntaxError, RecursionError, MemoryError, configparser.Error)
+
+
 def dependency_names(root: Path) -> Iterator[str]:
     """The names of what the manifests at ``root`` declare: packages, the programs that
     ``package.json`` scripts run, container images, and ``docker`` for a container file. A
@@ -211,7 +216,7 @@ def dependency_names(root: Path) -> Iterator[str]:
             continue
         try:
             yield from declared(text)
-        except (ValueError, SyntaxError, RecursionError, configparser.Error):
+        except _UNREADABLE:
             continue
 
 
@@ -223,14 +228,23 @@ def _table(data: object, *keys: str) -> Mapping:
 
 
 def _required(specs: object) -> Iterator[str]:
-    """The package named by each requirement of a list.
+    """The package named by each requirement of a list; for a bare URL, its ``#egg=`` or file.
 
     >>> list(_required(["FastAPI[all]>=0.1", "x @ https://x.io", "# no", "-r y.txt", {"a": 1}]))
     ['FastAPI', 'x']
+    >>> list(_required(["-e git+ssh://git@h.io/o/r#egg=y", "git+https://h.io/o/z.git@main"]))
+    ['y', 'z']
     """
     for spec in specs if isinstance(specs, list) else ():
-        if isinstance(spec, str) and (m := re.match(r"\s*([A-Za-z0-9][\w.-]*)", spec)):
-            yield m.group(1)
+        if not isinstance(spec, str):
+            continue
+        spec = re.sub(r"^\s*(-e|--editable)[\s=]+", "", spec).strip()
+        if re.match(r"[A-Za-z][\w+.-]*://", spec):
+            egg = re.search(r"[#&]egg=([\w.-]+)", spec)
+            last = re.split(r"\.git\b|[@#?\s]", spec.rpartition("/")[2])[0]
+            yield egg.group(1) if egg else last
+        elif m := re.match(r"[A-Za-z0-9][\w.-]*", spec):
+            yield m.group()
 
 
 def _in_pyproject(text: str) -> Iterator[str]:
@@ -241,6 +255,11 @@ def _in_pyproject(text: str) -> Iterator[str]:
         *_table(data, "dependency-groups").values(),
         *_table(data, "tool", "pdm", "dev-dependencies").values(),
         _table(data, "tool", "uv").get("dev-dependencies"),
+        *(
+            _table(env).get(kind)
+            for env in _table(data, "tool", "hatch", "envs").values()
+            for kind in ("dependencies", "extra-dependencies")
+        ),
     ):
         yield from _required(group)
     poetry = _table(data, "tool", "poetry")
@@ -250,7 +269,8 @@ def _in_pyproject(text: str) -> Iterator[str]:
 
 
 def _in_setup_cfg(text: str) -> Iterator[str]:
-    parser = configparser.ConfigParser(interpolation=None)
+    parser = configparser.ConfigParser(interpolation=None, strict=False)
+    parser.optionxform = lambda key: key.lower().replace("-", "_")
     parser.read_string(text)
     yield from _required(
         parser.get("options", "install_requires", fallback="").splitlines()
@@ -261,30 +281,50 @@ def _in_setup_cfg(text: str) -> Iterator[str]:
 
 
 def _in_setup_py(text: str) -> Iterator[str]:
-    """The strings of ``install_requires`` and ``extras_require``, written in the call or in a
-    name the module assigns; nothing is run."""
-    tree = ast.parse(text)
-    assigned = {
-        target.id: node.value
-        for node in tree.body
-        if isinstance(node, ast.Assign)
-        for target in node.targets
-        if isinstance(target, ast.Name)
-    }
-    resolved = lambda node: (
-        assigned.get(node.id, node) if isinstance(node, ast.Name) else node
-    )
+    """The strings given to ``install_requires`` and ``extras_require``, as an argument or a key
+    of a dict, written there or in a name the file assigns; nothing is run."""
+    with warnings.catch_warnings():
+        warnings.simplefilter(
+            "ignore"
+        )  # an invalid escape in their file is not ours to report
+        tree = ast.parse(text)
+    assigned: dict[str, list[ast.AST]] = {}
+    given: list[ast.AST] = []
     for node in ast.walk(tree):
-        if isinstance(node, ast.keyword) and node.arg in (
-            "install_requires",
-            "extras_require",
-        ):
-            value = resolved(node.value)
-            groups = value.values if isinstance(value, ast.Dict) else [value]
-            for group in map(resolved, groups):
-                yield from _required(
-                    [n.value for n in ast.walk(group) if isinstance(n, ast.Constant)]
-                )
+        if isinstance(node, (ast.Assign, ast.AnnAssign, ast.AugAssign)) and node.value:
+            for target in getattr(node, "targets", None) or [node.target]:
+                if isinstance(target, ast.Name):
+                    assigned.setdefault(target.id, []).append(node.value)
+        elif isinstance(node, ast.keyword) and node.arg in _SETUP_KEYS:
+            given.append(node.value)
+        elif isinstance(node, ast.Dict):
+            given += [
+                value
+                for key, value in zip(node.keys, node.values)
+                if isinstance(key, ast.Constant) and key.value in _SETUP_KEYS
+            ]
+
+    def strings(node: ast.AST) -> Iterator[str]:
+        if isinstance(node, ast.Constant):
+            yield from str(node.value).splitlines()
+        elif isinstance(node, ast.Name):
+            for value in assigned.pop(node.id, ()):  # once: a name may refer to itself
+                yield from strings(value)
+        else:
+            # the keys of extras_require are the names of the extras
+            inside = (
+                node.values
+                if isinstance(node, ast.Dict)
+                else ast.iter_child_nodes(node)
+            )
+            for child in inside:
+                yield from strings(child)
+
+    for node in given:
+        yield from _required(list(strings(node)))
+
+
+_SETUP_KEYS = ("install_requires", "extras_require")
 
 
 def _in_requirements(text: str) -> Iterator[str]:
@@ -295,16 +335,45 @@ def _in_package_json(text: str) -> Iterator[str]:
     data = json.loads(text)
     for kind in ("", "dev", "peer", "optional"):
         yield from _table(data, f"{kind}Dependencies" if kind else "dependencies")
-    for command in _table(data, "scripts").values():
-        if isinstance(command, str):  # a bare word: a program, not a path or an option
-            yield from re.findall(r"(?<!\S)[A-Za-z][\w-]*(?![^\s;&|])", command)
+    for script in _table(data, "scripts").values():
+        if isinstance(script, str):
+            yield from _programs(script)
+
+
+#: What stands before the program a script runs.
+_RUNNERS = {"npx", "pnpx", "bunx", "bun", "pnpm", "yarn", "dlx", "exec", "cross-env", "env"}  # fmt: skip
+
+
+def _programs(script: str) -> Iterator[str]:
+    """The program each command of a script runs, also a quoted one; not its arguments.
+
+    >>> list(_programs('CI=1 next build && npx wrangler@latest deploy; echo "next: docker"'))
+    ['next', 'wrangler']
+    >>> list(_programs("concurrently 'next dev' 'stripe listen' && npm publish --tag next"))
+    ['concurrently', 'next', 'stripe', 'npm']
+    """
+    script = re.sub(r"""\becho\b(?:"[^"]*"|'[^']*'|[^;&|"'])*""", "", script)
+    for command in re.split(r"""[;&|()"'\n]+|\s--\s""", script):
+        for word in command.split():
+            if word in _RUNNERS or word.startswith("-") or "=" in word:
+                continue
+            if not word.startswith("@"):
+                word = word.rpartition("/")[2]
+            yield re.sub(r"(?<=.)@.*", "", word)
+            break
 
 
 def _in_container_file(text: str) -> Iterator[str]:
     yield "docker"
-    yield from re.findall(
-        r"""(?im)^\s*(?:-\s+)?(?:FROM|image:)\s+(?:--\S+\s+)*["']?([\w./-]+)""", text
-    )
+    stages = set()  # a stage's name is not an image
+    for m in re.finditer(
+        r"""(?im)^[ \t]*(?:-[ \t]+)?(?:FROM|image:)[ \t]+(?:--\S+[ \t]+)*["']?([\w./-]+)[^\s"']*["']?"""
+        r"""[ \t]*(?:AS[ \t]+(\S+)[ \t]*)?(?:\#.*)?$""",
+        text,
+    ):
+        if m[1] not in stages:
+            yield m[1]
+        stages.add(m[2])
 
 
 _MANIFESTS = {

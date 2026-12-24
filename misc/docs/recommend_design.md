@@ -16,7 +16,7 @@
 
 `recommend_skills` materialises the generator `_iter_recommendations`, which does three things:
 
-1. **Read what the project depends on.** `dependency_names` parses the manifests at the project root (`_MANIFESTS`, one small reader per file) and yields names: the requirements in `pyproject.toml` (`[project]`, its extras, `[dependency-groups]`, and the Poetry, PDM and uv tables), `setup.cfg` and `requirements.txt`; the literals of `install_requires` and `extras_require` in `setup.py`, which is parsed and never run; the dependency tables of `package.json` and the programs its scripts run (`wrangler deploy`); and, for a `Dockerfile` or `docker-compose` file, the word `docker` and the images it names. A manifest that is missing or cannot be parsed declares nothing.
+1. **Read what the project depends on.** `dependency_names` parses the manifests at the project root (`_MANIFESTS`, one small reader per file) and yields names: the requirements in `pyproject.toml` (`[project]`, its extras, `[dependency-groups]`, and the Poetry, PDM, uv and Hatch tables), `setup.cfg` and `requirements.txt`; the strings given to `install_requires` and `extras_require` in `setup.py`, which is parsed and never run; the dependency tables of `package.json` and the programs its scripts run (`wrangler deploy`); and, for a `Dockerfile` or `docker-compose` file, the word `docker` and the images it names. A manifest that is missing or cannot be parsed declares nothing.
 2. **Match the curated table.** `_RECOMMENDATIONS` is an ordered list of `(signal_keywords, SkillRecommendation)` pairs (15 entries today: Supabase, Stripe, Cloudflare Workers, Firebase, Prisma, Docker, Terraform, FastAPI, Django, Flask, Next.js, Tailwind CSS, Vercel, Netlify, Anthropic SDK). An entry fires if **any** of its keywords is a **word of a dependency's name** (`_words`, split at `-`, `_`, `.`, `/` and `@`): `supabase` is in `@supabase/supabase-js`, `flask` in `Flask-Login`, and `next` is not in `nextflow`.
 3. **Deduplicate.** An entry is skipped if a skill of the same `name` is already in `sr.skills` (installed in `.claude/skills/`) or was already yielded in this run. Output order is table order.
 
@@ -29,6 +29,7 @@ Names are read from where a manifest declares them, so a description, a keyword,
 - **A word of a name, not the exact name.** `react-dom`, `flask-cors` and `langchain-anthropic` are meant to count, so any package with such a word in its name does (`next-auth`, `docker` the Python client).
 - **Declared, not used.** An optional or development dependency counts like any other.
 - **`setup.py` is read, not run.** Requirements it computes, or reads from another file, are not seen.
+- **Not read:** `[build-system]` requirements, Flit and Pixi tables, `npm:` aliases, a `pip install` inside a Dockerfile, and image names built from a variable.
 - **Root only.** Only files at `project_root` are read, and a `-r other.txt` line is not followed. A monorepo's per-package manifests (which `scan.py` does detect, as `monorepo_packages`) are not consulted, and neither are lockfiles or `requirements/*.txt` variants.
 - **Name-based dedup.** "Already installed" means a skill directory with exactly the recommendation's `name`. A differently named skill covering the same tool does not suppress the recommendation.
 
