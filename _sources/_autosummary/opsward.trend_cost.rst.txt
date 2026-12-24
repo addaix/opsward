@@ -1,0 +1,31 @@
+opsward.trend\_cost
+===================
+
+.. automodule:: opsward.trend_cost
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      WEIGHTS
+      SECTION
+      MAX_NAMED
+      SET_OFF
+      GO_ON
+      MAYBE_A_PERSON
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      cost_series
+      model_family
+      units
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      Usage
+   

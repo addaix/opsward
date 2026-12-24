@@ -1,4 +1,4 @@
-> built 2026-12-24 14:46 UTC from b539e7f (main) · opsward 0.0.81. Details: build_info.json
+> built 2026-12-24 14:51 UTC from 6d5d1f4 (main) · opsward 0.0.82. Details: build_info.json
 
 # index.html.md
 
@@ -128,6 +128,8 @@ html = trend.render_page(
 ```
 
 More sessions use more skills whatever the setup, so skill use is also counted at a fixed number of sessions, and is called better only when that rises too.
+
+Under a heading of its own the page says what the weeks cost (`opsward.trend_cost`): token units weighted by price, their share by model family and by effort, what set the main sessions’ work off (the person, a finished background task, another session, a schedule), and the longest run of messages from other sessions with no person in between. None of these has a good side, and each says what can mislead in it.
 
 **A team roster from the primitives.** `opsward roster PROJECT` writes `roster.yaml` from the `metadata.equerry` of the skills and agents under `.claude/` (a flow map: `equerry: {team: legal, class: mechanic, origin: agent, version: "2", status: active}`, plus optional `origin_ask`, `author_model`, `sources`), one entry per primitive with id `team/name`, so the roster is derived and never hand-kept. It writes nothing and exits 2 when a declaration is malformed; `--check` writes nothing either and exits 1 when the file on disk is not what the primitives declare. Part 2 of [#82](https://github.com/addaix/opsward/issues/82) (a with/without eval of one primitive) is not built.
 
@@ -457,38 +459,39 @@ Diagnose, generate, and maintain the AI agent setup of your projects.
 
 ### Modules
 
-| [`base`](_autosummary/opsward.base.html.md#module-opsward.base)                                           | All dataclasses and type definitions for opsward.                                                                                            |
-|---------------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------|
-| [`candidates`](_autosummary/opsward.candidates.html.md#module-opsward.candidates)                               | Improvement candidates, opened as unmerged pull requests for a human (opsward#95).                                                           |
-| [`cards`](_autosummary/opsward.cards.html.md#module-opsward.cards)                                         | Primitive cards: a visual one-page summary of one agent primitive, kept in sync with it.                                                     |
-| [`cli`](_autosummary/opsward.cli.html.md#module-opsward.cli)                                             | CLI dispatch for opsward.                                                                                                                    |
-| [`data`](_autosummary/opsward.data.html.md#module-opsward.data)                                           | Bundled package resources for opsward, accessed via `importlib.resources.files("opsward.data")`.                                             |
-| [`datarules`](_autosummary/opsward.datarules.html.md#module-opsward.datarules)                                 | Rules kept as data: patterns a person reads as sentences and examples, never as regexes.                                                     |
-| [`decisions`](_autosummary/opsward.decisions.html.md#module-opsward.decisions)                                 | Decision capture: numbered ADRs, the one-line decision log, and their drift.                                                                 |
-| [`discover`](_autosummary/opsward.discover.html.md#module-opsward.discover)                                   | Optional cross-repo asset discovery, delegating to the `toolery` package.                                                                    |
-| [`evals`](_autosummary/opsward.evals.html.md#module-opsward.evals)                                         | Eval harness (opsward#17, gap 3): opt-in, report-only quality signals beyond the rubric.                                                     |
-| [`fleet`](_autosummary/opsward.fleet.html.md#opsward.fleet)(roots, \*[, diagnose_root, check_dirs])        | Diagnose every root and aggregate.                                                                                                           |
-| [`generate`](_autosummary/opsward.generate.html.md#opsward.generate)(scan_result, \*[, agents_md, hooks])     | Determine which artifacts are missing, render templates, return files to create.                                                             |
-| [`lint`](_autosummary/opsward.lint.html.md#module-opsward.lint)                                           | Schema lint (opsward#17, gap 2): spec and config violations, pass or fail, no score.                                                         |
-| [`maintain`](_autosummary/opsward.maintain.html.md#opsward.maintain)(scan_result, \*[, previous_report, ...]) | Detect maintenance issues and return suggestions.                                                                                            |
-| [`memory_audit`](_autosummary/opsward.memory_audit.html.md#module-opsward.memory_audit)                           | Memory audit: fleet-wide rules stranded in project-local auto-memory, and who should own them.                                               |
-| [`portability`](_autosummary/opsward.portability.html.md#module-opsward.portability)                             | Multi-host portability: which agent hosts a repo satisfies, and canonical↔render drift.                                                      |
-| [`publication`](_autosummary/opsward.publication.html.md#module-opsward.publication)                             | Publication projects: a book or report repository run by agents (opsward#114).                                                               |
-| [`reach`](_autosummary/opsward.reach.html.md#module-opsward.reach)                                         | Which user-level skills a session can get to from what it always sees, and which nothing names.                                              |
-| [`recommend`](_autosummary/opsward.recommend.html.md#module-opsward.recommend)                                 | Recommend skills from the ecosystem based on project tech stack.                                                                             |
-| [`roster`](_autosummary/opsward.roster.html.md#module-opsward.roster)                                       | A team roster generated from `metadata.equerry` (opsward#82, part 1).                                                                        |
-| [`scan`](_autosummary/opsward.scan.html.md#opsward.scan)(project_root, \*[, claude_config_dir, ...])      | Scan *project_root* and return a ScanResult.                                                                                                 |
-| [`scheduled`](_autosummary/opsward.scheduled.html.md#module-opsward.scheduled)                                 | `opsward weekly` and `memory-audit` as a scheduled job that speaks only when it must (opsward#95).                                           |
-| [`score`](_autosummary/opsward.score.html.md#module-opsward.score)                                         | Pure scoring functions.                                                                                                                      |
-| [`security`](_autosummary/opsward.security.html.md#module-opsward.security)                                   | Security advisories (opsward#17, gap 5): "valid" is not "safe to ship".                                                                      |
-| [`subagents`](_autosummary/opsward.subagents.html.md#module-opsward.subagents)                                 | Reuse a skill as a subagent: declare it in the skill, generate the twin, check the sync.                                                     |
-| [`svgcard`](_autosummary/opsward.svgcard.html.md#module-opsward.svgcard)                                     | Draw a primitive card as one self-contained SVG, with [`opsward.svgkit`](_autosummary/opsward.svgkit.html.md#module-opsward.svgkit). |
-| [`svgkit`](_autosummary/opsward.svgkit.html.md#module-opsward.svgkit)                                       | A small kit for self-contained, phone-first SVG infographics, in light and dark.                                                             |
-| [`trend`](_autosummary/opsward.trend.html.md#module-opsward.trend)                                         | The weekly look's numbers, week by week, as far back as the transcripts go.                                                                  |
-| [`triage`](_autosummary/opsward.triage.html.md#module-opsward.triage)                                       | Skill triage: which skill should have caught a noted problem, and what to propose.                                                           |
-| [`triggers`](_autosummary/opsward.triggers.html.md#module-opsward.triggers)                                   | Trigger eval (opsward#130): does a skill load when it should, and stay unloaded otherwise?                                                   |
-| [`util`](_autosummary/opsward.util.html.md#module-opsward.util)                                           | Shared helpers for opsward.                                                                                                                  |
-| [`weekly`](_autosummary/opsward.weekly.html.md#module-opsward.weekly)                                       | The weekly look: the agent setup's five numbers, against last week, and one proposed change.                                                 |
+| [`base`](_autosummary/opsward.base.html.md#module-opsward.base)                                           | All dataclasses and type definitions for opsward.                                                                                                         |
+|---------------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`candidates`](_autosummary/opsward.candidates.html.md#module-opsward.candidates)                               | Improvement candidates, opened as unmerged pull requests for a human (opsward#95).                                                                        |
+| [`cards`](_autosummary/opsward.cards.html.md#module-opsward.cards)                                         | Primitive cards: a visual one-page summary of one agent primitive, kept in sync with it.                                                                  |
+| [`cli`](_autosummary/opsward.cli.html.md#module-opsward.cli)                                             | CLI dispatch for opsward.                                                                                                                                 |
+| [`data`](_autosummary/opsward.data.html.md#module-opsward.data)                                           | Bundled package resources for opsward, accessed via `importlib.resources.files("opsward.data")`.                                                          |
+| [`datarules`](_autosummary/opsward.datarules.html.md#module-opsward.datarules)                                 | Rules kept as data: patterns a person reads as sentences and examples, never as regexes.                                                                  |
+| [`decisions`](_autosummary/opsward.decisions.html.md#module-opsward.decisions)                                 | Decision capture: numbered ADRs, the one-line decision log, and their drift.                                                                              |
+| [`discover`](_autosummary/opsward.discover.html.md#module-opsward.discover)                                   | Optional cross-repo asset discovery, delegating to the `toolery` package.                                                                                 |
+| [`evals`](_autosummary/opsward.evals.html.md#module-opsward.evals)                                         | Eval harness (opsward#17, gap 3): opt-in, report-only quality signals beyond the rubric.                                                                  |
+| [`fleet`](_autosummary/opsward.fleet.html.md#opsward.fleet)(roots, \*[, diagnose_root, check_dirs])        | Diagnose every root and aggregate.                                                                                                                        |
+| [`generate`](_autosummary/opsward.generate.html.md#opsward.generate)(scan_result, \*[, agents_md, hooks])     | Determine which artifacts are missing, render templates, return files to create.                                                                          |
+| [`lint`](_autosummary/opsward.lint.html.md#module-opsward.lint)                                           | Schema lint (opsward#17, gap 2): spec and config violations, pass or fail, no score.                                                                      |
+| [`maintain`](_autosummary/opsward.maintain.html.md#opsward.maintain)(scan_result, \*[, previous_report, ...]) | Detect maintenance issues and return suggestions.                                                                                                         |
+| [`memory_audit`](_autosummary/opsward.memory_audit.html.md#module-opsward.memory_audit)                           | Memory audit: fleet-wide rules stranded in project-local auto-memory, and who should own them.                                                            |
+| [`portability`](_autosummary/opsward.portability.html.md#module-opsward.portability)                             | Multi-host portability: which agent hosts a repo satisfies, and canonical↔render drift.                                                                   |
+| [`publication`](_autosummary/opsward.publication.html.md#module-opsward.publication)                             | Publication projects: a book or report repository run by agents (opsward#114).                                                                            |
+| [`reach`](_autosummary/opsward.reach.html.md#module-opsward.reach)                                         | Which user-level skills a session can get to from what it always sees, and which nothing names.                                                           |
+| [`recommend`](_autosummary/opsward.recommend.html.md#module-opsward.recommend)                                 | Recommend skills from the ecosystem based on project tech stack.                                                                                          |
+| [`roster`](_autosummary/opsward.roster.html.md#module-opsward.roster)                                       | A team roster generated from `metadata.equerry` (opsward#82, part 1).                                                                                     |
+| [`scan`](_autosummary/opsward.scan.html.md#opsward.scan)(project_root, \*[, claude_config_dir, ...])      | Scan *project_root* and return a ScanResult.                                                                                                              |
+| [`scheduled`](_autosummary/opsward.scheduled.html.md#module-opsward.scheduled)                                 | `opsward weekly` and `memory-audit` as a scheduled job that speaks only when it must (opsward#95).                                                        |
+| [`score`](_autosummary/opsward.score.html.md#module-opsward.score)                                         | Pure scoring functions.                                                                                                                                   |
+| [`security`](_autosummary/opsward.security.html.md#module-opsward.security)                                   | Security advisories (opsward#17, gap 5): "valid" is not "safe to ship".                                                                                   |
+| [`subagents`](_autosummary/opsward.subagents.html.md#module-opsward.subagents)                                 | Reuse a skill as a subagent: declare it in the skill, generate the twin, check the sync.                                                                  |
+| [`svgcard`](_autosummary/opsward.svgcard.html.md#module-opsward.svgcard)                                     | Draw a primitive card as one self-contained SVG, with [`opsward.svgkit`](_autosummary/opsward.svgkit.html.md#module-opsward.svgkit).              |
+| [`svgkit`](_autosummary/opsward.svgkit.html.md#module-opsward.svgkit)                                       | A small kit for self-contained, phone-first SVG infographics, in light and dark.                                                                          |
+| [`trend`](_autosummary/opsward.trend.html.md#module-opsward.trend)                                         | The weekly look's numbers, week by week, as far back as the transcripts go.                                                                               |
+| [`trend_cost`](_autosummary/opsward.trend_cost.html.md#module-opsward.trend_cost)                               | What the weeks cost in tokens and what set the work off: context for [`opsward.trend`](_autosummary/opsward.trend.html.md#module-opsward.trend). |
+| [`triage`](_autosummary/opsward.triage.html.md#module-opsward.triage)                                       | Skill triage: which skill should have caught a noted problem, and what to propose.                                                                        |
+| [`triggers`](_autosummary/opsward.triggers.html.md#module-opsward.triggers)                                   | Trigger eval (opsward#130): does a skill load when it should, and stay unloaded otherwise?                                                                |
+| [`util`](_autosummary/opsward.util.html.md#module-opsward.util)                                           | Shared helpers for opsward.                                                                                                                               |
+| [`weekly`](_autosummary/opsward.weekly.html.md#module-opsward.weekly)                                       | The weekly look: the agent setup's five numbers, against last week, and one proposed change.                                                              |
 
 
 # _autosummary/opsward.base.html.md
@@ -4237,7 +4240,8 @@ How a past week differs from [`opsward.weekly.weekly()`](_autosummary/opsward.we
   last ([`retired_skills()`](_autosummary/opsward.trend.html.md#opsward.trend.retired_skills)), so that retiring skills does not change the past;
 - “corrections that held” looks back 30 days too, and has no value while that reaches before the
   first event of the hook’s log;
-- a session a program started (`claude -p`) is left out, as [`opsward.weekly.weekly()`](_autosummary/opsward.weekly.html.md#opsward.weekly.weekly) does;
+- a session a program started (`claude -p`) is left out, as [`opsward.weekly.weekly()`](_autosummary/opsward.weekly.html.md#opsward.weekly.weekly) does, but
+  for what the weeks cost ([`opsward.trend_cost`](_autosummary/opsward.trend_cost.html.md#module-opsward.trend_cost));
 - a package counts for “CLAUDE.md before edit” only from the day its `CLAUDE.md` was committed.
 
 ```pycon
@@ -4265,6 +4269,7 @@ How a past week differs from [`opsward.weekly.weekly()`](_autosummary/opsward.we
 | [`FIVE`](_autosummary/opsward.trend.html.md#opsward.trend.FIVE)                | The five numbers, in order; everything else on the page is context.                                                            |
 | [`BESIDE`](_autosummary/opsward.trend.html.md#opsward.trend.BESIDE)              | Series drawn in another's chart.                                                                                               |
 | [`SOURCES`](_autosummary/opsward.trend.html.md#opsward.trend.SOURCES)             | Where a number comes from, as its figure says it.                                                                              |
+| [`MAX_LINES`](_autosummary/opsward.trend.html.md#opsward.trend.MAX_LINES)           | How many lines one chart can tell apart.                                                                                       |
 
 ### Functions
 
@@ -4289,10 +4294,11 @@ How a past week differs from [`opsward.weekly.weekly()`](_autosummary/opsward.we
 
 ### Classes
 
-| [`Series`](_autosummary/opsward.trend.html.md#opsward.trend.Series)(key, label, better, points[, cases, ...])   | One number over the weeks: `points` is `{week: value or None}`, `cases` how many things each value was counted over.   |
-|-----------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------|
-| [`Sources`](_autosummary/opsward.trend.html.md#opsward.trend.Sources)(sessions, listings, issues, events, ...)   | Everything [`trend()`](_autosummary/opsward.trend.html.md#opsward.trend.trend) reads, already loaded.                             |
-| [`Verdict`](_autosummary/opsward.trend.html.md#opsward.trend.Verdict)(word[, before, now, weeks])                | `better`, `worse`, `no change` or `cannot tell`, and the two means it rests on.                                        |
+| [`IndexedUsage`](_autosummary/opsward.trend.html.md#opsward.trend.IndexedUsage)([db, homes])                        | What every transcript spent, read from astern's index each time it is iterated: a million messages are too many to keep.   |
+|---------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------|
+| [`Series`](_autosummary/opsward.trend.html.md#opsward.trend.Series)(key, label, better, points[, cases, ...]) | One number over the weeks: `points` is `{week: value or None}`, `cases` how many things each value was counted over.       |
+| [`Sources`](_autosummary/opsward.trend.html.md#opsward.trend.Sources)(sessions, listings, issues, events, ...) | Everything [`trend()`](_autosummary/opsward.trend.html.md#opsward.trend.trend) reads, already loaded.                                 |
+| [`Verdict`](_autosummary/opsward.trend.html.md#opsward.trend.Verdict)(word[, before, now, weeks])              | `better`, `worse`, `no change` or `cannot tell`, and the two means it rests on.                                            |
 
 ### opsward.trend.BESIDE *= {'search_before_write': ('search_before_write_first',), 'skill_use': ('skill_use_same',)}*
 
@@ -4324,6 +4330,17 @@ a glyph and its word, never a colour alone.
 * **Type:**
   How a verdict is shown
 
+### *class* opsward.trend.IndexedUsage(db=None, homes=None)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+What every transcript spent, read from astern’s index each time it is iterated: a million
+messages are too many to keep.
+
+### opsward.trend.MAX_LINES *= 3*
+
+How many lines one chart can tell apart.
+
 ### opsward.trend.MIN_CASES *= 10*
 
 A week with fewer cases than this gives a share too shaky to draw.
@@ -4344,14 +4361,14 @@ How many sessions skill use is also counted at, so that a busier month is not a 
 
 Where a number comes from, as its figure says it.
 
-### *class* opsward.trend.Series(key, label, better, points, cases=dict(), share=True, source='transcripts', until='', uneven=list(), verdict=None, since_start=None)
+### *class* opsward.trend.Series(key, label, better, points, cases=dict(), share=True, source='transcripts', until='', uneven=list(), verdict=None, since_start=None, section='', within='', title='', misleads=list())
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 One number over the weeks: `points` is `{week: value or None}`, `cases` how many
 things each value was counted over.
 
-### *class* opsward.trend.Sources(sessions, listings, issues, events, installed, retired=list(), imports=list(), own=list(), leave_out=list(), opened=dict())
+### *class* opsward.trend.Sources(sessions, listings, issues, events, installed, retired=list(), imports=list(), own=list(), leave_out=list(), opened=dict(), usage=())
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -4547,6 +4564,118 @@ Every week’s Monday from `first`’s to `last`’s.
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+
+# _autosummary/opsward.trend_cost.html.md
+
+# opsward.trend_cost
+
+What the weeks cost in tokens and what set the work off: context for [`opsward.trend`](_autosummary/opsward.trend.html.md#module-opsward.trend).
+
+None of these series has a good side. They explain the numbers of the page, they do not score it,
+and each says what can mislead in it (`Series.misleads`, shown under its figure):
+
+- **token units** of a week: its tokens weighted by [`WEIGHTS`](_autosummary/opsward.trend_cost.html.md#opsward.trend_cost.WEIGHTS), what each kind costs beside
+  a new input token. The unit is comparable within one model, not across models;
+- the share of those units **by model family** and **by effort**;
+- in main sessions, the share **set off by** the person, a finished background task, another
+  session or a schedule: the units spent after each message, until the next one;
+- **the longest run of messages from other sessions** with no person in between.
+
+The rows come from astern’s index (`messages` and `prompts` of `astern.facts`), one
+[`Usage`](_autosummary/opsward.trend_cost.html.md#opsward.trend_cost.Usage) per transcript, subagents included. A resumed session’s transcript repeats the
+messages of the one it goes on from, so a message id counts once, where it is met first.
+
+```pycon
+>>> units([ "", "", "", "", 100, 20, 1000, 10])  # input, cache write, cache read, output
+275.0
+>>> model_family("claude-opus-4-8"), model_family("claude-3-5-sonnet-20241022"), model_family("")
+('Opus', 'Sonnet', 'Not recorded')
+```
+
+### Module Attributes
+
+| [`WEIGHTS`](_autosummary/opsward.trend_cost.html.md#opsward.trend_cost.WEIGHTS)        | What a token of each kind costs beside a new input token.                                   |
+|-----------------------------------------------------------------|---------------------------------------------------------------------------------------------|
+| [`SECTION`](_autosummary/opsward.trend_cost.html.md#opsward.trend_cost.SECTION)        | The section of the page these series are drawn under.                                       |
+| [`MAX_NAMED`](_autosummary/opsward.trend_cost.html.md#opsward.trend_cost.MAX_NAMED)      | How many values of a share (families, efforts) are named; the others are one line, "Other". |
+| [`SET_OFF`](_autosummary/opsward.trend_cost.html.md#opsward.trend_cost.SET_OFF)        | Who set work off, by astern's word for the writer of a message.                             |
+| [`GO_ON`](_autosummary/opsward.trend_cost.html.md#opsward.trend_cost.GO_ON)          | what follows still belongs to the message before.                                           |
+| [`MAYBE_A_PERSON`](_autosummary/opsward.trend_cost.html.md#opsward.trend_cost.MAYBE_A_PERSON) | Writers after whom nobody can say that no person came in between.                           |
+
+### Functions
+
+| [`cost_series`](_autosummary/opsward.trend_cost.html.md#opsward.trend_cost.cost_series)(usage, weeks, \*[, weights])   | The series of this module, for each of `weeks`.                                |
+|---------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------|
+| [`model_family`](_autosummary/opsward.trend_cost.html.md#opsward.trend_cost.model_family)(model)                        | The family of a model id, whoever serves it; the id itself when it names none. |
+| [`units`](_autosummary/opsward.trend_cost.html.md#opsward.trend_cost.units)(message[, weights])                  | The tokens of one `messages` row, weighted.                                    |
+
+### Classes
+
+| [`Usage`](_autosummary/opsward.trend_cost.html.md#opsward.trend_cost.Usage)([messages, prompts, main, headless, ...])   | What one transcript spent: astern's `messages` rows (`[time, id, model, effort, input, cache write, cache read, output]`) and `prompts` rows (`[time, id, writer, characters]`).   |
+|----------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+
+### opsward.trend_cost.GO_ON *= ('harness',)*
+
+what follows still belongs to the message before.
+
+* **Type:**
+  Writers that start nothing
+
+### opsward.trend_cost.MAX_NAMED *= 4*
+
+How many values of a share (families, efforts) are named; the others are one line, “Other”.
+
+### opsward.trend_cost.MAYBE_A_PERSON *= ('person', 'connector', 'unknown')*
+
+Writers after whom nobody can say that no person came in between.
+
+### opsward.trend_cost.SECTION *= 'What the weeks cost, and what set the work off'*
+
+The section of the page these series are drawn under.
+
+### opsward.trend_cost.SET_OFF *= {'connector': 'The person', 'person': 'The person', 'schedule': 'A schedule', 'session': 'Another session', 'task': 'A finished background task'}*
+
+Who set work off, by astern’s word for the writer of a message. A connector is a person
+writing through an app.
+
+### *class* opsward.trend_cost.Usage(messages=(), prompts=(), main=True, headless=False, session='')
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+What one transcript spent: astern’s `messages` rows (`[time, id, model, effort, input,
+cache write, cache read, output]`) and `prompts` rows (`[time, id, writer, characters]`).
+
+### opsward.trend_cost.WEIGHTS *: [Mapping](https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [float](https://docs.python.org/3/builtins/functions.html#float)]* *= {'cache_read': 0.1, 'cache_write': 1.25, 'input': 1.0, 'output': 5.0}*
+
+What a token of each kind costs beside a new input token. A cache write kept for an hour
+costs 2, not 1.25; astern’s row does not say which it was, though the transcript does.
+
+### opsward.trend_cost.cost_series(usage, weeks, `*`, weights={'cache_read': 0.1, 'cache_write': 1.25, 'input': 1.0, 'output': 5.0})
+
+The series of this module, for each of `weeks`. `usage` is read once, in its order.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Series`](_autosummary/opsward.trend.html.md#opsward.trend.Series)]
+
+### opsward.trend_cost.model_family(model)
+
+The family of a model id, whoever serves it; the id itself when it names none.
+
+```pycon
+>>> [model_family(m) for m in ("us.anthropic.claude-opus-4-1-v1:0", "claude-2.1", "gpt5", "us.meta.llama3-1-70b", "o3")]
+['Opus', 'Claude', 'Gpt', 'Llama', 'o3']
+```
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### opsward.trend_cost.units(message, weights={'cache_read': 0.1, 'cache_write': 1.25, 'input': 1.0, 'output': 5.0})
+
+The tokens of one `messages` row, weighted.
+
+* **Return type:**
+  [`float`](https://docs.python.org/3/builtins/functions.html#float)
 
 
 # _autosummary/opsward.triage.html.md
@@ -6118,7 +6247,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-24 14:46 UTC** from commit b539e7f on branch main, for **opsward 0.0.81** (from pyproject.toml).
+This documentation was built on **2026-12-24 14:51 UTC** from commit 6d5d1f4 on branch main, for **opsward 0.0.82** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -6127,7 +6256,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | b539e7f505092d10f35fec8347359e064924186d |
+| Commit              | 6d5d1f4e1584932326555f02af058e1366d8c995 |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -6138,9 +6267,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/opsward                                                                |
-| Run          | 51607340624                                                                   |
+| Run          | 51608234854                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | b539e7f505092d10f35fec8347359e064924186d (in the history of the built commit) |
+| Event commit | 6d5d1f4e1584932326555f02af058e1366d8c995 (in the history of the built commit) |
 
 ## Tools
 
@@ -6165,13 +6294,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.81, the same as the documented version.
+Latest release: 0.0.82, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/opsward && cd opsward
-git checkout b539e7f505092d10f35fec8347359e064924186d
+git checkout 6d5d1f4e1584932326555f02af058e1366d8c995
 pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

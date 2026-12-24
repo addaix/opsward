@@ -19,7 +19,8 @@ How a past week differs from [`opsward.weekly.weekly()`](opsward.weekly.html.md#
   last ([`retired_skills()`](#opsward.trend.retired_skills)), so that retiring skills does not change the past;
 - “corrections that held” looks back 30 days too, and has no value while that reaches before the
   first event of the hook’s log;
-- a session a program started (`claude -p`) is left out, as [`opsward.weekly.weekly()`](opsward.weekly.html.md#opsward.weekly.weekly) does;
+- a session a program started (`claude -p`) is left out, as [`opsward.weekly.weekly()`](opsward.weekly.html.md#opsward.weekly.weekly) does, but
+  for what the weeks cost ([`opsward.trend_cost`](opsward.trend_cost.html.md#module-opsward.trend_cost));
 - a package counts for “CLAUDE.md before edit” only from the day its `CLAUDE.md` was committed.
 
 ```pycon
@@ -47,6 +48,7 @@ How a past week differs from [`opsward.weekly.weekly()`](opsward.weekly.html.md#
 | [`FIVE`](#opsward.trend.FIVE)                | The five numbers, in order; everything else on the page is context.                                                            |
 | [`BESIDE`](#opsward.trend.BESIDE)              | Series drawn in another's chart.                                                                                               |
 | [`SOURCES`](#opsward.trend.SOURCES)             | Where a number comes from, as its figure says it.                                                                              |
+| [`MAX_LINES`](#opsward.trend.MAX_LINES)           | How many lines one chart can tell apart.                                                                                       |
 
 ### Functions
 
@@ -71,10 +73,11 @@ How a past week differs from [`opsward.weekly.weekly()`](opsward.weekly.html.md#
 
 ### Classes
 
-| [`Series`](#opsward.trend.Series)(key, label, better, points[, cases, ...])   | One number over the weeks: `points` is `{week: value or None}`, `cases` how many things each value was counted over.   |
-|-----------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------|
-| [`Sources`](#opsward.trend.Sources)(sessions, listings, issues, events, ...)   | Everything [`trend()`](#opsward.trend.trend) reads, already loaded.                             |
-| [`Verdict`](#opsward.trend.Verdict)(word[, before, now, weeks])                | `better`, `worse`, `no change` or `cannot tell`, and the two means it rests on.                                        |
+| [`IndexedUsage`](#opsward.trend.IndexedUsage)([db, homes])                        | What every transcript spent, read from astern's index each time it is iterated: a million messages are too many to keep.   |
+|---------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------|
+| [`Series`](#opsward.trend.Series)(key, label, better, points[, cases, ...]) | One number over the weeks: `points` is `{week: value or None}`, `cases` how many things each value was counted over.       |
+| [`Sources`](#opsward.trend.Sources)(sessions, listings, issues, events, ...) | Everything [`trend()`](#opsward.trend.trend) reads, already loaded.                                 |
+| [`Verdict`](#opsward.trend.Verdict)(word[, before, now, weeks])              | `better`, `worse`, `no change` or `cannot tell`, and the two means it rests on.                                            |
 
 ### opsward.trend.BESIDE *= {'search_before_write': ('search_before_write_first',), 'skill_use': ('skill_use_same',)}*
 
@@ -106,6 +109,17 @@ a glyph and its word, never a colour alone.
 * **Type:**
   How a verdict is shown
 
+### *class* opsward.trend.IndexedUsage(db=None, homes=None)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+What every transcript spent, read from astern’s index each time it is iterated: a million
+messages are too many to keep.
+
+### opsward.trend.MAX_LINES *= 3*
+
+How many lines one chart can tell apart.
+
 ### opsward.trend.MIN_CASES *= 10*
 
 A week with fewer cases than this gives a share too shaky to draw.
@@ -126,14 +140,14 @@ How many sessions skill use is also counted at, so that a busier month is not a 
 
 Where a number comes from, as its figure says it.
 
-### *class* opsward.trend.Series(key, label, better, points, cases=dict(), share=True, source='transcripts', until='', uneven=list(), verdict=None, since_start=None)
+### *class* opsward.trend.Series(key, label, better, points, cases=dict(), share=True, source='transcripts', until='', uneven=list(), verdict=None, since_start=None, section='', within='', title='', misleads=list())
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 One number over the weeks: `points` is `{week: value or None}`, `cases` how many
 things each value was counted over.
 
-### *class* opsward.trend.Sources(sessions, listings, issues, events, installed, retired=list(), imports=list(), own=list(), leave_out=list(), opened=dict())
+### *class* opsward.trend.Sources(sessions, listings, issues, events, installed, retired=list(), imports=list(), own=list(), leave_out=list(), opened=dict(), usage=())
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 

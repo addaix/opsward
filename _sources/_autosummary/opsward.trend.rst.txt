@@ -21,6 +21,7 @@ opsward.trend
       FIVE
       BESIDE
       SOURCES
+      MAX_LINES
    
    .. rubric:: Functions
 
@@ -48,6 +49,7 @@ opsward.trend
 
    .. autosummary::
    
+      IndexedUsage
       Series
       Sources
       Verdict

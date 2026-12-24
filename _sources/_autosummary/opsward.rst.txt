@@ -37,6 +37,7 @@
    svgcard
    svgkit
    trend
+   trend_cost
    triage
    triggers
    util
