@@ -6,6 +6,12 @@ The format is inspired by [Keep a Changelog](https://keepachangelog.com/);
 each section corresponds to a git version tag (which is also the release
 published to PyPI). Entries are commit subjects and PR titles, verbatim.
 
+## [0.0.82] - 2026-12-24
+
+### Added
+
+- feat(weekly): the fifth number is the corrections that held ([#152](https://github.com/addaix/opsward/pull/152))
+
 ## [0.0.81] - 2026-12-24
 
 ### Fixed
