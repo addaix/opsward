@@ -101,7 +101,7 @@ opsward fleet --manifest ~/.local/share/opsward/fleet.json   # re-run the rememb
 
 ### Weekly look
 
-Where `diagnose` scores a package's static setup, `opsward weekly` reads how agents actually behaved, from this machine's Claude Code transcripts, and prints five numbers over the last 30 days with last run's values beside them: new source files written after a fleet search, skills never invoked, package CLAUDE.md loaded before edit, `Component:` issues filed per week (through `gh`; beside it, of those closed as completed, how many a later session imported, ran or loaded as a skill, and how many cannot be told), and corrections written back (the fix-at-source hook's event log). It ends with one proposed target condition, the number that got worse the most. Report-only: you pick the change.
+Where `diagnose` scores a package's static setup, `opsward weekly` reads how agents actually behaved, from this machine's Claude Code transcripts, and prints five numbers over the last 30 days with last run's values beside them, each a share that is better higher: new source files written after a fleet search, installed skills used, package CLAUDE.md loaded before edit, `Component:` issues a week old or more since resolved (through `gh`; beside it, how many are filed a week, and of those closed as completed, how many a later session imported, ran or loaded as a skill, and how many cannot be told), and corrections written back (the fix-at-source hook's event log). It ends with one proposed target condition, the number that got worse the most. Report-only: you pick the change.
 
 ```bash
 opsward weekly                  # a markdown page; records this run under ~/.local/share/opsward/weekly
@@ -109,6 +109,19 @@ opsward weekly --days 7 --format json --no-save
 ```
 
 Only metadata is read (tool names, paths, skill names, times), never prompt or file text. In Python, `opsward.weekly.weekly(...)` takes every source as a keyword argument.
+
+Sessions a program started (`claude -p`, the SDK) are counted apart and left out of the numbers, so one batch of evals does not decide a week.
+
+**Week by week.** `opsward.trend` computes the same numbers for every past week, as far back as the transcripts go, and says of each whether it is better, worse, or cannot be told: a difference counts only when it is larger than the weeks differ among themselves. `refresh_page` draws the page (one chart per number, a letter where the setup changed) and hands it to your publisher. It reads [astern](https://github.com/addaix/astern)'s metadata-only index, so months of transcripts take seconds after the first scan (`pip install "opsward[trend]"`).
+
+```python
+from opsward import trend
+
+result = trend.trend(trend.load_sources(), since="2026-07-06")
+html = trend.render_page(result, marks=[{"date": "2026-10-03", "letter": "A", "label": "a new rule"}])
+```
+
+More sessions use more skills whatever the setup, so skill use is also counted at a fixed number of sessions, and is called better only when that rises too.
 
 **A team roster from the primitives.** `opsward roster PROJECT` writes `roster.yaml` from the `metadata.equerry` of the skills and agents under `.claude/` (a flow map: `equerry: {team: legal, class: mechanic, origin: agent, version: "2", status: active}`, plus optional `origin_ask`, `author_model`, `sources`), one entry per primitive with id `team/name`, so the roster is derived and never hand-kept. It writes nothing and exits 2 when a declaration is malformed; `--check` writes nothing either and exits 1 when the file on disk is not what the primitives declare. Part 2 of [#82](https://github.com/addaix/opsward/issues/82) (a with/without eval of one primitive) is not built.
 
@@ -118,6 +131,8 @@ Only metadata is read (tool names, paths, skill names, times), never prompt or f
 {"repo": "owner/name", "days": 30, "homes": ["~/.claude"],
  "thresholds": {"search_before_write": {"min": 0.6}, "stranded_rules": {"max": 3}}}
 ```
+
+With a `page` section the job also republishes the week-by-week page: `{"page": {"since": "2026-07-06", "publish": ["my-publisher", "{file}"], "marks": [...], "notes": {...}, "worry": {...}, "own_packages": ["my-lib", "~/my_packages.pth"], "appendix": "~/more.html"}}`, every key optional. `notes` says what can mislead in a number, `worry` how much it matters; with `own_packages` the page also shows how many new source files import a package of yours (not counting tests, scratch files and folders named in `leave_out`). `fixes` (beside `page`) maps a number to what to do about it, and the issue says it when that number crosses its line. Every threshold but `stranded_rules` is a `min`.
 
 In Python, `opsward.scheduled.run(update_issue=...)` takes the issue update as a seam, so a test or another tracker can stand in for `gh`.
 

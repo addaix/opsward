@@ -38,6 +38,7 @@ from opsward.weekly import (
     DFLT_CLAUDE_HOME,
     Session,
     installed_skills,
+    is_headless,
     skill_use,
     transcripts,
 )
@@ -426,7 +427,8 @@ def reach(
     if days is not None or sessions is not None:
         if sessions is None:
             sessions = transcripts(home, days=float(days))
-        out["never_loaded"] = skill_use(sessions, installed=names)["never_invoked"]
+        started = (s for s in sessions if not is_headless(s[1]))  # as weekly counts
+        out["never_loaded"] = skill_use(started, installed=names)["never_invoked"]
     return out
 
 

@@ -21,6 +21,10 @@ The scheduled job keeps its own history (``<history>/scheduled``), so a manual `
 weekly`` with another window or home never becomes its comparison point, and a run is
 recorded only after its report went out: a failed post is retried next week.
 
+5. with a ``page`` in the config, republishes the week-by-week page
+   (:func:`opsward.trend.refresh_page`; needs ``astern``), news or not. A page that fails does
+   not undo the run: it is recorded, and the job exits 1 saying why.
+
 The standing-issue update is the seam ``update_issue(repo, marker, title, body) -> str``
 (default :func:`gh_update_issue`, which calls ``gh``); tests pass a fake.
 
@@ -28,7 +32,10 @@ Config (JSON; ``$OPSWARD_WEEKLY_CONFIG`` or ``~/.config/opsward/weekly.json``)::
 
     {"repo": "owner/name", "days": 30, "homes": ["~/.claude"],
      "thresholds": {"search_before_write": {"min": 0.6}, "stranded_rules": {"max": 3}},
-     "candidates": {"open_prs": false, "repo": "owner/private-name"}}
+     "candidates": {"open_prs": false, "repo": "owner/private-name"},
+     "fixes": {"search_before_write": "what the issue says to do when this number crosses its line"},
+     "page": {"since": "2026-07-06", "publish": ["my-publisher", "{file}"],
+              "marks": [{"date": "2026-10-03", "letter": "A", "label": "a new rule"}]}}
 
 ``candidates.open_prs`` (off by default) opens each stranded rule as an unmerged PR in
 ``candidates.repo`` (:mod:`opsward.candidates`); the standing issue lists them either way.
@@ -59,10 +66,10 @@ MAX_LISTED = 30
 #: ``max``: at or below. ``stranded_rules`` comes from the memory audit.
 DFLT_THRESHOLDS: dict[str, dict[str, float]] = {
     "search_before_write": {"min": 0.5},
-    "skill_use": {"max": 0.5},
+    "skill_use": {"min": 0.5},
     "claude_md_before_edit": {"min": 0.5},
     "corrections": {"min": 0.5},
-    "component_issues": {"min": 1},
+    "component_issues": {"min": 0.5},
     "stranded_rules": {"max": 5},
 }
 
@@ -178,6 +185,58 @@ def stranded_rules(homes: Iterable[Path]) -> int:
 _REPO = re.compile(r"\w[\w.-]*/[\w.-]+")
 
 
+def _texts(value: object) -> bool:
+    return isinstance(value, dict) and all(isinstance(v, str) for v in value.values())
+
+
+def _validate_page(page: object, bad: Callable[[str], None]) -> None:
+    from datetime import date
+
+    known = {
+        "since",
+        "marks",
+        "notes",
+        "worry",
+        "appendix",
+        "publish",
+        "own_packages",
+        "leave_out",
+    }
+    if not isinstance(page, dict) or set(page) - known:
+        bad(f"page may hold only {', '.join(sorted(known))}")
+    for key in ("own_packages", "leave_out"):
+        given = page.get(key, [])
+        if not isinstance(given, list) or not all(isinstance(x, str) for x in given):
+            bad(f"page.{key} must be a list of texts")
+    if not isinstance(page.get("appendix", ""), str):
+        bad("page.appendix must be the path of an html file")
+    worry, notes = page.get("worry", {}), page.get("notes", {})
+    if not _texts(worry):
+        bad("page.worry must map a number to a text")
+    if not isinstance(notes, dict) or not all(
+        isinstance(v, list) and all(isinstance(x, str) for x in v)
+        for v in notes.values()
+    ):
+        bad("page.notes must map a number to a list of texts")
+    command = page.get("publish", ["{file}"])
+    if not (
+        isinstance(command, list)
+        and all(isinstance(x, str) for x in command)
+        and any("{file}" in x for x in command)
+    ):
+        bad("page.publish must be a list of words, one of them holding {file}")
+    marks = page.get("marks", [])
+    if not isinstance(marks, list) or not all(
+        _texts(m) and set(m) == {"date", "letter", "label"} for m in marks
+    ):
+        bad("page.marks must be a list of {date, letter, label}, each a text")
+    for day in [m["date"] for m in marks] + [page.get("since", "2026-01-01")]:
+        try:
+            date.fromisoformat(day)
+        except (TypeError, ValueError):
+            bad(f"page: {day!r} is not a date (YYYY-MM-DD)")
+
+
 def _validate(cfg: object, where: str) -> dict:
     """The config as a dict, or a ``ValueError`` naming what is wrong with it."""
     from opsward.weekly import NUMBERS
@@ -213,6 +272,9 @@ def _validate(cfg: object, where: str) -> dict:
         bad("candidates.repo must look like owner/name")
     if cand.get("open_prs") and "repo" not in cand:
         bad("candidates.open_prs needs candidates.repo (a private repository)")
+    _validate_page(cfg.get("page", {}), bad)
+    if not _texts(cfg.get("fixes", {})) or set(cfg.get("fixes", {})) - known:
+        bad("fixes must map a number to what to do when it crosses its line")
     for key, bounds in (cfg.get("thresholds") or {}).items():
         if key not in known:
             bad(
@@ -225,6 +287,17 @@ def _validate(cfg: object, where: str) -> dict:
             for v in bounds.values()
         ):
             bad(f"thresholds.{key} bounds must be numbers")
+        if key == "stranded_rules":
+            continue
+        if "max" in bounds:
+            bad(
+                f"thresholds.{key}: every share is better higher, so its bound is a 'min'"
+            )
+        if "min" in bounds and not 0 <= bounds["min"] < 1:
+            bad(
+                f"thresholds.{key}: its 'min' is a share, from 0 to below 1"
+                " (component_issues was a count per week in older versions)"
+            )
     return cfg
 
 
@@ -283,11 +356,17 @@ def gh_update_issue(repo: str, marker: str, title: str, body: str) -> str:
     return mine[0].get("url") or ""
 
 
-def issue_body(result: Mapping, found: list[Trip], names: Iterable = ()) -> str:
+def issue_body(
+    result: Mapping,
+    found: list[Trip],
+    names: Iterable = (),
+    *,
+    fixes: Mapping[str, str] | None = None,
+) -> str:
     """The standing issue's body: the marker, what crossed, the stranded rules, then the weekly page.
 
     ``names`` are the stranded-rule candidates to list; pass none unless the issue's repository
-    is private (a rule's name can name a client).
+    is private (a rule's name can name a client). ``fixes`` says, for a number, what to do about it.
     """
     from opsward.candidates import candidate_names
     from opsward.weekly import render
@@ -296,6 +375,8 @@ def issue_body(result: Mapping, found: list[Trip], names: Iterable = ()) -> str:
     for t in found:
         word = "below" if t.bound == "min" else "above"
         lines.append(f"- `{t.key}` is {t.value:g}, {word} its {t.bound} of {t.limit:g}")
+        if (fixes or {}).get(t.key):
+            lines.append(f"  - **What to do:** {fixes[t.key]}")
     listed = candidate_names(names)
     if listed:
         total = (result.get("numbers") or {}).get("stranded_rules")
@@ -328,6 +409,7 @@ def run(
     weekly_kwargs: Mapping | None = None,
     open_candidates: Callable[..., object] | None = None,
     is_private: Callable[[str], bool] | None = None,
+    refresh_page: Callable[[Mapping, Path], object] | None = None,
 ) -> dict:
     """One scheduled run: ``{"spoke": bool, "news": [keys], "issue": url or None}``.
 
@@ -371,11 +453,18 @@ def run(
     except (OSError, ValueError, KeyError) as e:
         result["numbers"]["stranded_rules"] = None
         result["stranded_rules_error"] = str(e)[:200]
-    stored = _previous(folder, str(result["at"])[:10]) or {}
+    day = str(result["at"])[:10]
+    # a second run on the same day goes on from the first: what that one reported is not news
+    stored = _previous(folder, day + "~") or {}
     last = comparable(stored, result) or {}
     reported = dict(last.get("reported") or {})
     found = news(result, reported, thresholds)
     still = {t.key: t.value for t in trips(result, thresholds)}
+    # a reported number that has no value this time is neither past its line nor back from it
+    unknown = {
+        k: v for k, v in {**(stored.get("reported") or {}), **reported}.items()
+        if thresholds.get(k) and result["numbers"].get(k) is None
+    }  # fmt: skip
     basis = corrections_basis(result)
     if "corrections" in reported:
         held = last.get("reported_basis")
@@ -392,7 +481,9 @@ def run(
     repo = config.get("repo")
     if found:
         private = bool(repo) and _private(repo, is_private)
-        body = issue_body(result, found, listing if private else ())
+        body = issue_body(
+            result, found, listing if private else (), fixes=config.get("fixes")
+        )
         if repo:
             out["issue"] = update_issue(repo, MARKER, TITLE, body)
         else:
@@ -401,12 +492,13 @@ def run(
         if cand.get("open_prs") and listing:
             _open_candidates(out, listing, cand["repo"], open_candidates)
         reported = {
+            **unknown,
             **{k: reported.get(k, v) for k, v in still.items()},
             **{t.key: t.value for t in found},
         }
     elif (
-        reported or stored.get("reported")
-    ) and not still:  # a report on another basis still stands
+        (reported or stored.get("reported")) and not still and not unknown
+    ):  # a report on another basis still stands
         out["spoke"], out["cleared"] = True, True
         body = f"{MARKER}\n\nAll clear: no number is past a threshold now.\n"
         if repo:
@@ -415,12 +507,33 @@ def run(
             out["report"] = body
         reported = {}
     else:
-        reported = {k: v for k, v in reported.items() if k in still}
+        reported = {**unknown, **{k: v for k, v in reported.items() if k in still}}
     result["reported"] = reported
     if "corrections" in reported:
         result["reported_basis"] = basis
     _save(result, folder)
+    if config.get("page"):
+        given = (
+            chosen if homes or config.get("homes") else None
+        )  # None: all astern knows
+        _republish(out, config["page"], folder.parent / "page", refresh_page, given)
     return out
+
+
+def _republish(
+    out: dict,
+    page: Mapping,
+    folder: Path,
+    refresh: Callable | None,
+    homes: Iterable[Path] | None,
+) -> None:
+    """Refresh the page; a failure is recorded in ``out``, never raised: the run is saved."""
+    from opsward.trend import refresh_page
+
+    try:
+        out["page"] = str((refresh or refresh_page)(page, folder, homes=homes))
+    except Exception as e:  # whatever it is, the report of the run must still go out
+        out["page_error"] = f"{type(e).__name__}: {e}"[:300]
 
 
 def _may_reach(corrections: Mapping, ratio: float) -> bool:
@@ -498,6 +611,11 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     if out["spoke"]:
         print(out.get("report") or f"weekly numbers past a threshold: {out['issue']}")
+    if "page_error" in out:
+        print(
+            f"opsward weekly page not republished: {out['page_error']}", file=sys.stderr
+        )
+        return 1
     return 0
 
 
