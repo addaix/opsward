@@ -74,7 +74,7 @@ def test_a_package_counts_from_the_day_its_claude_md_was_committed():
     roots = [f"/w/p{i}" for i in range(12)]
     edits = [_call(WEEK, "Edit", f"{root}/a.py", cwd="/elsewhere") for root in roots]
     read = [_call(WEEK, "Read", f"{root}/CLAUDE.md", cwd="/elsewhere", hour=8) for root in roots[:6]]
-    kw = {"is_file": lambda p: p.name == "CLAUDE.md" and str(p.parent) in roots, "stop": "/nowhere"}
+    kw = {"is_file": lambda p: p.name == "CLAUDE.md" and p.parent.as_posix() in roots, "stop": "/nowhere"}
     r = _trend(_sources(read + edits), **kw)
     assert _points(r, "claude_md_before_edit")[WEEK] == 0.5
     late = lambda p: "2026-11-24" if p.parent.name in ("p10", "p11") else "2026-01-01"
