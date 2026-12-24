@@ -17,8 +17,8 @@ The five numbers, over the last `days` (30 by default), each a share whose good 
    tool or by reading its SKILL.md (with the count per skill and per way). Never-invoked skills are candidates for name-only or
    deletion, not for a longer description.
 3. **CLAUDE.md before edit**: of the packages a session edited, the share whose nearest
-   `CLAUDE.md` the session had loaded first (its cwd is inside the package, or it read the
-   file before the first edit).
+   `CLAUDE.md` the session had loaded first (it started or sits in the package, read the
+   file, or opened another file there from a folder above: [`package_first_edits()`](#opsward.weekly.package_first_edits)).
 4. **Component issues resolved**: of the issues titled `Component: ...` the owner filed in the
    window and at least a week old, the share since closed. How many are filed a week is its guard,
    not the number: more of them can mean more gaps or better reporting. Beside it,
@@ -261,8 +261,8 @@ opsward does not depend on it.
 
 Number 3: (session, package) pairs whose nearest `CLAUDE.md` was loaded before the first edit.
 
-Loaded means the session’s cwd is inside the package (Claude Code loads it), or the session
-read the file. `stop` is where the search for a `CLAUDE.md` ends (default: home).
+Loaded as [`package_first_edits()`](#opsward.weekly.package_first_edits) says. `stop` is where the search for a `CLAUDE.md`
+ends (default: home).
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
@@ -281,8 +281,8 @@ so a mixed ratio is never above the resolvable one); a basis that flips back and
 is posted again only below what the last run held it to. It is left out only for a record from before the
 basis was recorded. `current` `None` stands for a
 run on [`CORRECTIONS_BASIS`](#opsward.weekly.CORRECTIONS_BASIS). A record of a version whose skill number was the share
-*never* invoked, whose component number was a count per week, or whose search number counted scratch files,
-loses that number too.
+*never* invoked, whose component number was a count per week, whose search number counted scratch files,
+or whose CLAUDE.md number did not count a nested one loaded by a file call, loses that number too.
 
 ```pycon
 >>> comparable({"numbers": {"corrections": 0.2, "x": 1}, "reported": {"corrections": 0.2}})
@@ -528,6 +528,12 @@ reader marks it.
 The first edit one session makes in each package: `(the edit, the package's folder,
 its CLAUDE.md was loaded before)`. `root_of` says which folder holds a file’s nearest
 `CLAUDE.md` (`None`: none does).
+
+Loaded: the session started in the package or its cwd is inside it, the session read the file, or it had made
+a file call in the package, below the folder it started in or its cwd: Claude Code then loads
+the CLAUDE.md of each folder on the way down. The read of a file before its edit is such a
+call. Not seen here: a file read through Bash (`cat`), which loads it too, and a compaction,
+after which it is gone until the next file call there.
 
 * **Return type:**
   [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`Use`](#opsward.weekly.Use), [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path), [`bool`](https://docs.python.org/3/builtins/functions.html#bool)]]
