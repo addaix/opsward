@@ -257,3 +257,11 @@ def test_each_file_keeps_its_own_ignore_markers(tmp_path):
     assert _stale_in(tmp_path, files) == [
         'AGENTS.md references `src/gone.py` but it does not exist'
     ]
+
+
+def test_a_claude_md_that_is_the_agents_md_is_judged_once(tmp_path):
+    text = "Read by other hosts too, through\n@AGENTS.md\nSee `docs/gone.md`.\n"
+    for name in ("CLAUDE.md", "AGENTS.md"):
+        (tmp_path / name).write_text(text)
+    found = [s for s in maintain(scan(tmp_path, claude_config_dir=None)) if s.category == "stale_path"]
+    assert [s.description for s in found] == ["CLAUDE.md references `docs/gone.md` but it does not exist"]

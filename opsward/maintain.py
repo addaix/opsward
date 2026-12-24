@@ -102,6 +102,8 @@ def _files_claude_reads(sr: ScanResult) -> Iterable[tuple[str, str]]:
     if not sr.claude_md_content:
         return
     yield "CLAUDE.md", sr.claude_md_content
+    if sr.claude_md_content == sr.agents_md_content:
+        return  # one a link to, or a copy of, the other: each path is reported once
     if claude_md_as_read(sr) != sr.claude_md_content.lstrip("\ufeff"):
         yield "AGENTS.md", sr.agents_md_content
 
