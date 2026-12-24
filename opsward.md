@@ -1,4 +1,4 @@
-> built 2026-12-24 15:26 UTC from a8ad365 (main) · opsward 0.0.84. Details: build_info.json
+> built 2026-12-24 19:46 UTC from 98de2d1 (main) · opsward 0.0.85. Details: build_info.json
 
 # index.html.md
 
@@ -6403,7 +6403,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-24 15:26 UTC** from commit a8ad365 on branch main, for **opsward 0.0.84** (from pyproject.toml).
+This documentation was built on **2026-12-24 19:46 UTC** from commit 98de2d1 on branch main, for **opsward 0.0.85** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -6412,7 +6412,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | a8ad365e2665411179ec1d854f896e1eae31b4aa |
+| Commit              | 98de2d104930cd71c8ffe72c038d838dff055b77 |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -6423,9 +6423,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/opsward                                                                |
-| Run          | 51614137582                                                                   |
+| Run          | 51655208005                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | a8ad365e2665411179ec1d854f896e1eae31b4aa (in the history of the built commit) |
+| Event commit | 98de2d104930cd71c8ffe72c038d838dff055b77 (in the history of the built commit) |
 
 ## Tools
 
@@ -6450,13 +6450,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.84, the same as the documented version.
+Latest release: 0.0.85, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/opsward && cd opsward
-git checkout a8ad365e2665411179ec1d854f896e1eae31b4aa
+git checkout 98de2d104930cd71c8ffe72c038d838dff055b77
 pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

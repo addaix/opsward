@@ -1,32 +1,32 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-24T15:26:28Z",
+  "built_at": "2026-12-24T19:46:17Z",
   "package": {
     "name": "opsward",
-    "version": "0.0.84",
+    "version": "0.0.85",
     "display_name": "opsward",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "a8ad365e2665411179ec1d854f896e1eae31b4aa",
-    "short_commit": "a8ad365",
+    "commit": "98de2d104930cd71c8ffe72c038d838dff055b77",
+    "short_commit": "98de2d1",
     "branch": "main",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/addaix/opsward",
-    "commit_url": "https://github.com/addaix/opsward/commit/a8ad365e2665411179ec1d854f896e1eae31b4aa",
+    "commit_url": "https://github.com/addaix/opsward/commit/98de2d104930cd71c8ffe72c038d838dff055b77",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "addaix/opsward",
-    "sha": "a8ad365e2665411179ec1d854f896e1eae31b4aa",
+    "sha": "98de2d104930cd71c8ffe72c038d838dff055b77",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "51614137582",
-    "run_url": "https://github.com/addaix/opsward/actions/runs/51614137582",
+    "run_id": "51655208005",
+    "run_url": "https://github.com/addaix/opsward/actions/runs/51655208005",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -60,11 +60,11 @@
   },
   "pypi": {
     "checked": true,
-    "latest": "0.0.84",
+    "latest": "0.0.85",
     "relation": "same",
     "error": null
   },
-  "reproduce": "git clone https://github.com/addaix/opsward && cd opsward\ngit checkout a8ad365e2665411179ec1d854f896e1eae31b4aa\npip install \"epythet==0.2.32\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/addaix/opsward && cd opsward\ngit checkout 98de2d104930cd71c8ffe72c038d838dff055b77\npip install \"epythet==0.2.32\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
     "aligned": true,
