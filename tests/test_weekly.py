@@ -1210,6 +1210,15 @@ def test_a_file_below_the_folder_the_session_started_in_counts_after_it_moved():
     assert _loaded_first(*calls[1:]) == {"/w/pkg": False}
 
 
+def test_a_session_that_started_in_the_package_has_its_claude_md_also_after_it_moved():
+    assert _loaded_first(("Bash", "", "/w/pkg"), ("Edit", "/w/pkg/a.py", "/else")) == {"/w/pkg": True}
+
+
+def test_one_package_is_one_package_however_its_path_is_written():
+    calls = [("Read", "/w/other/a.py", "/w"), ("Edit", "/w/pkg/../other/a.py", "/w"), ("Edit", "/w/other/b.py", "/w")]
+    assert _loaded_first(*calls) == {"/w/other": True}
+
+
 def test_a_claude_md_stays_loaded_when_the_session_moves():
     assert _loaded_first(("Read", "/w/pkg/a.py", "/w"), ("Edit", "/w/pkg/b.py", "/else")) == {"/w/pkg": True}
 

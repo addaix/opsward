@@ -15,8 +15,8 @@ The five numbers, over the last ``days`` (30 by default), each a share whose goo
    tool or by reading its SKILL.md (with the count per skill and per way). Never-invoked skills are candidates for name-only or
    deletion, not for a longer description.
 3. **CLAUDE.md before edit**: of the packages a session edited, the share whose nearest
-   ``CLAUDE.md`` the session had loaded first (its cwd is inside the package, or it read the
-   file before the first edit).
+   ``CLAUDE.md`` the session had loaded first (it started or sits in the package, read the
+   file, or opened another file there from a folder above: :func:`package_first_edits`).
 4. **Component issues resolved**: of the issues titled ``Component: ...`` the owner filed in the
    window and at least a week old, the share since closed. How many are filed a week is its guard,
    not the number: more of them can mean more gaps or better reporting. Beside it,
@@ -843,7 +843,7 @@ def package_first_edits(
     its CLAUDE.md was loaded before)``. ``root_of`` says which folder holds a file's nearest
     ``CLAUDE.md`` (``None``: none does).
 
-    Loaded: the session's cwd is inside the package, the session read the file, or it had made
+    Loaded: the session started in the package or its cwd is inside it, the session read the file, or it had made
     a file call in the package, below the folder it started in or its cwd: Claude Code then loads
     the CLAUDE.md of each folder on the way down. The read of a file before its edit is such a
     call. Not seen here: a file read through Bash (``cat``), which loads it too, and a compaction,
@@ -857,14 +857,16 @@ def package_first_edits(
         path = str(use.args.get("file_path") or use.args.get("notebook_path") or "")
         if not path:
             continue
+        path = os.path.normpath(path)
         if use.name == "Read":
             read.add(PurePath(path).as_posix())
         elif use.name not in EDIT_TOOLS:
             continue
         elif (root := root_of(path)) is not None and root not in done:
             done.add(root)
-            inside = bool(use.cwd) and (
-                Path(use.cwd) == root or root in Path(use.cwd).parents
+            inside = any(
+                cwd and root in (Path(cwd), *Path(cwd).parents)
+                for cwd in (start, use.cwd)
             )
             opened = (root / "CLAUDE.md").as_posix() in read
             yield use, root, inside or opened or root in entered
