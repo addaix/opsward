@@ -189,9 +189,9 @@ def _is_prompt(record: Mapping) -> bool:
 
     >>> at = {"type": "user", "timestamp": "2026-11-20T10:00:00Z"}
     >>> [_is_prompt({**at, "message": {"content": text}}) for text in (
-    ...     "do it", "<command-name>/clear</command-name><command-args></command-args>",
-    ...     "<command-name>/go</command-name><command-args>do it</command-args>")]
-    [True, False, True]
+    ...     "do it", "<command-name>/clear</command-name>", "<command-name>/review</command-name>",
+    ...     "<bash-input>ls</bash-input>")]
+    [True, False, True, False]
     """
     if (
         record.get("type") != "user"
@@ -206,12 +206,16 @@ def _is_prompt(record: Mapping) -> bool:
         return False
     text = " ".join(str(b.get("text") or "") for b in blocks).lstrip()
     if text.startswith("<command-"):
-        return bool(_COMMAND_ARGS.search(text))
-    return not text.startswith("<local-command")
+        named = re.search(r"<command-name>/?([\w:-]+)", text)
+        return not named or named[1] not in ASK_NOTHING
+    return not text.startswith(("<local-command", "<bash-"))
 
 
-#: What a slash command was given, when it was given something.
-_COMMAND_ARGS = re.compile(r"<command-args>\s*[^<\s]")
+#: Commands that set up a session and ask nothing of it. Any other command is a prompt.
+ASK_NOTHING = frozenset(
+    "clear compact config context cost effort exit fast help hooks ide login logout mcp memory model "
+    "permissions plugin remote-control rename resume status statusline theme usage vim".split()
+)
 
 
 def subagent_transcripts(
