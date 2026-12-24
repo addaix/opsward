@@ -20,14 +20,16 @@ What counts, and what does not:
   out by name (:data:`ROUTINE_FILES`) and by how often it is changed (``common_share``);
 - a file that was renamed in between is another file.
 
-**A checkout knows only what it last fetched.** A week is read from a checkout only when it was fetched
-after the days a repair may take (:func:`known_until`), so an old one gives fewer cases, not a good share.
+**A checkout knows only what it last fetched.** A week is read from a checkout only when its default
+branch was fetched after the days a repair may take (:func:`known_until`), so an old one gives fewer
+cases, not a good share. Fetch the checkouts first.
 
 **It is not on the trend page, because most of what it flags is not a repair.** A file changed again
 by a fix is no proof that the first change was wrong: the fix is often about something else in the same
-file. In December 2026 one reader read 20 flagged pairs drawn at random: 4 were true repairs (between 8%
-and 42% of all pairs, at 95%). Of 20 other pairs, whose fix also replaced a line the first one wrote, 7
-were (18% to 57%): too few to say that this second rule is better. Read the pairs (:func:`repairs`) for
+file. In December 2026 one reader read 20 flagged pairs drawn at random, and 4 were true repairs. The
+rule was made stricter since and still flags 16 of them, the 4 true ones included: 10% to 49% of the
+pairs of those repositories, at 95%. Of 20 other pairs, whose fix also replaced a line the first one
+wrote, 7 were (18% to 57%): too few to say that this second rule is better. Read the pairs (:func:`repairs`) for
 what they are, and do not read the share as a rate of failure.
 
 >>> says_fix("fix(cli): the exit code"), says_fix("Fixing the clock"), says_fix("feat: a fixed prefix")
@@ -57,8 +59,8 @@ COMMON_SHARE = 0.2
 COMMON_FROM = 20
 #: What says "fix" in a title that has no conventional type.
 FIX_TITLE = re.compile(
-    r"\b(hot|bug)?fix(e[sd]|ing|up)?\b(?!-)|\brepair(s|ed|ing)?\b|\brevert(s|ed|ing)?\b"
-    r"|^(correct|resolve)[sd]?\b",
+    r"\b(hot|bug)?fix(e[sd]|ing|up)?\b(?!-)|\brevert(s|ed|ing)?\b"
+    r"|^(correct|repair)(s|ed|ing)?\b|^resolv(e[sd]?|ing)\b(?!.*\bconflicts?\b)",
     re.IGNORECASE,
 )
 _TYPE = re.compile(r"^(\w+)(?:\([^)]*\))?!?:")
@@ -73,7 +75,7 @@ _FIX_COMMIT = re.compile(
 _SQUASHED = re.compile(r"\(#(\d+)\)\s*$")
 _MERGED = re.compile(r"^Merge pull request #(\d+) ")
 ROUTINE_FILES = re.compile(
-    r"(^|/)((changelog|changes|history|version)(\.(md|rst|txt|py|json|ts|js))?|_version\.py"
+    r"(^|/)((changelog|changes|history)(\.(md|rst|txt))?|version(\.(md|txt|py|json|ts|js))?|_version\.py"
     r"|pyproject\.toml|cargo\.toml|setup\.(cfg|py)|package\.json|[^/]*\.lockb?|[^/]*-lock\.(json|yaml)"
     r"|go\.sum)$",
     re.IGNORECASE,
@@ -121,7 +123,7 @@ _ELSEWHERE = frozenset(
 
 def _git(repo: Path, *args: str) -> str:
     """What a git command that only reads prints. In a partial clone, what is missing is not
-    fetched: the command fails instead."""
+    fetched: the command fails instead (git 2.45 and later)."""
     env = {k: v for k, v in os.environ.items() if k not in _ELSEWHERE}
     done = subprocess.run(
         ["git", "-C", str(repo), *args], env={**env, "GIT_NO_LAZY_FETCH": "1", "GIT_OPTIONAL_LOCKS": "0"},
@@ -148,7 +150,7 @@ def _log(repo: Path, branch: str) -> Iterator[tuple[list[str], list[str]]]:
     """``([commit, time, parents, title, body], files)`` for each commit of the first-parent line,
     oldest first. The separator is NUL, which neither a message nor a path can hold."""
     out = _git(
-        repo, "log", "--first-parent", "--diff-merges=first-parent", "--name-only", "--no-renames",
+        repo, "-c", "log.showRoot=true", "log", "--first-parent", "--diff-merges=first-parent", "--name-only", "--no-renames",
         "--no-relative", "--no-show-signature", "--reverse", "-z",
         "--format=%x00%H%x00%cI%x00%P%x00%s%x00%b%x00", branch, "--",
     )  # fmt: skip
@@ -173,6 +175,19 @@ def _time(text: str) -> datetime:
     return datetime.fromisoformat(text.replace("Z", "+00:00")).astimezone(timezone.utc)
 
 
+def _commits(repo: Path, main: str, side: str, *, shallow: bool) -> str:
+    """The titles of the commits a merge brought to ``main``; none when a cut history does not
+    say where ``side`` left it."""
+    if shallow:
+        try:
+            _git(repo, "merge-base", main, side)
+        except RuntimeError:
+            return ""
+    return _git(
+        repo, "log", "--no-show-signature", "--format=%s", f"{main}..{side}", "--"
+    )
+
+
 def merged_prs(
     repo: str | Path, *, since: str = "", branch: str | None = None
 ) -> list[MergedPR]:
@@ -193,7 +208,7 @@ def merged_prs(
         if merged:  # the title of the pull request is the body's first line
             title = (body.strip().splitlines() or [""])[0]
         if len(parents.split()) == 2:  # its commits are the other parent's
-            body = _git(repo, "log", "--format=%s", "..".join(parents.split()), "--")
+            body = _commits(repo, *parents.split(), shallow=shallow)
         found.append(
             MergedPR(
                 repo.name, int((squashed or merged)[1]), commit, _time(at), title,
@@ -204,25 +219,68 @@ def merged_prs(
 
 
 def known_until(repo: str | Path) -> datetime | None:
-    """Up to when a checkout knows what was merged: its last fetch, or its last commit when that
-    is later. None when it has no remote: it is the repository itself, and knows everything."""
+    """Up to when a checkout knows what was merged. None when it has no remote: it is the
+    repository itself, and knows everything.
+
+    That is when the branch that is read was last brought from its remote, or its last commit's
+    time when that is later or nothing better is known. ``FETCH_HEAD`` alone proves nothing: a fetch
+    that failed writes it too, and so does one of another branch or another remote."""
     repo = Path(repo).expanduser()
     if not _git(repo, "remote").strip():
         return None
+    branch = _default_branch(repo)
+    if branch is None:
+        return datetime.min.replace(tzinfo=timezone.utc)
+    tip, committed = _git(
+        repo, "log", "-1", "--no-show-signature", "--format=%H %cI", branch, "--"
+    ).split()
+    ref = _git(repo, "rev-parse", "--symbolic-full-name", branch).strip()
+    times = [_time(committed)]
+    if ref.startswith("refs/remotes/origin/"):
+        times += _fetched(repo, ref.removeprefix("refs/remotes/origin/"), tip)
+        times += _logged(repo, ref, tip)
+    return max(times)
+
+
+def _fetched(repo: Path, branch: str, tip: str) -> Iterator[datetime]:
+    """When a fetch found ``tip`` at the end of origin's ``branch``, by ``FETCH_HEAD``."""
+    home = _address(_git(repo, "remote", "get-url", "origin").strip())
     folders = _git(
         repo, "rev-parse", "--path-format=absolute", "--git-dir", "--git-common-dir"
     )
-    fetched = [Path(folder) / "FETCH_HEAD" for folder in folders.splitlines()]
-    times = [
-        datetime.fromtimestamp(f.stat().st_mtime, timezone.utc)
-        for f in fetched
-        if f.exists()
-    ]
-    if branch := _default_branch(repo):
-        times.append(
-            _time(_git(repo, "log", "-1", "--format=%cI", branch, "--").strip())
-        )
-    return max(times, default=datetime.min.replace(tzinfo=timezone.utc))
+    for folder in set(folders.splitlines()):
+        file = Path(folder) / "FETCH_HEAD"
+        if not file.exists():
+            continue
+        for line in file.read_text(encoding="utf-8", errors="replace").splitlines():
+            found, _, what = line.partition("\t")
+            name, _, url = what.rpartition("\t")[2].partition(" of ")
+            if (found, name, _address(url)) == (tip, f"branch '{branch}'", home):
+                yield datetime.fromtimestamp(file.stat().st_mtime, timezone.utc)
+
+
+def _address(url: str) -> str:
+    """A remote's address as ``FETCH_HEAD`` writes it: no user, no ``.git``.
+
+    >>> _address("git@example.com:a/b.git") == _address("example.com:a/b")
+    True
+    """
+    url = re.sub(r"^(\w+://)?[^/@]*@", lambda m: m[1] or "", url)
+    return url.rstrip("/").removesuffix(".git").rstrip("/")
+
+
+def _logged(repo: Path, ref: str, tip: str) -> Iterator[datetime]:
+    """When ``ref`` was last moved to ``tip`` (a fetch or a push), or cloned, by git's own log."""
+    for name, said in ((ref, ""), ("refs/remotes/origin/HEAD", "clone:")):
+        try:
+            last = _git(
+                repo, "log", "-g", "-1", "--no-show-signature", "--date=unix", "--format=%H %gd %gs", name, "--"
+            )  # fmt: skip
+        except RuntimeError:  # it has no log
+            continue
+        found = re.match(r"(\w+) \S+@\{(\d+)\} (.*)", last)
+        if found and found[1] == tip and found[3].startswith(said):
+            yield datetime.fromtimestamp(int(found[2]), timezone.utc)
 
 
 def _common_files(prs: list[MergedPR], share: float) -> set[str]:
@@ -237,7 +295,7 @@ def repairs(
     common_share: float = COMMON_SHARE,
 ) -> Iterator[Repair]:
     """Each pull request of one repository that was repaired, with the first one that did it.
-    ``prs`` are in the order they were merged, which their times may not follow."""
+    ``prs`` are in the order they were merged, which their times may not quite follow."""
     routine = _common_files(prs, common_share)
     kept = [
         {f for f in pr.files if f not in routine and not ROUTINE_FILES.search(f)}
@@ -247,7 +305,7 @@ def repairs(
     for i, first in enumerate(prs):
         for j in fixes[bisect_right(fixes, i) :]:
             fix, again = prs[j], kept[i] & kept[j]
-            soon = fix.at - first.at <= timedelta(days=within_days)
+            soon = abs(fix.at - first.at) <= timedelta(days=within_days)
             if soon and again and fix.number != first.number:
                 yield Repair(first, fix, tuple(sorted(again)))
                 break
@@ -276,6 +334,7 @@ def repair_rate(
     from opsward.trend import Series, _last_day, _shares, week_of, weeks_between
 
     now = now or datetime.now(timezone.utc)
+    now = now if now.tzinfo else now.replace(tzinfo=timezone.utc)
     ended = (now - timedelta(days=now.weekday() + 1)).date().isoformat()
     weeks = weeks_between(since, ended)
     # the day after which every repair of a week has been merged

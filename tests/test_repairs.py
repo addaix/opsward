@@ -9,6 +9,7 @@ import pytest
 from opsward import repairs as r
 
 DAY = datetime(2026, 9, 7, 12, tzinfo=timezone.utc)  # a Monday
+LATER = DAY + timedelta(days=29)
 
 
 class Repo:
@@ -140,10 +141,31 @@ def test_the_order_of_merging_counts_not_the_dates(repo):
     repo.pr("fix: the clock", "clock.py", day=1.9)
     assert repo.pairs() == [(1, 2, ("clock.py",))]
     assert [p.number for p in r.merged_prs(repo.path, since="2026-09-10")] == [1]
+    repo.pr("fix: the clock", "clock.py", day=-300)  # its date says nothing
+    assert repo.pairs() == [(1, 2, ("clock.py",))]
+
+
+def test_a_time_is_read_in_utc(repo):
+    repo.pr("feat: a clock", "clock.py")
+    east = datetime(2026, 9, 14, 1, tzinfo=timezone(timedelta(hours=5)))  # still Sunday in UTC
+    repo.change("bell.py")
+    repo.git("commit", "-q", "-m", "feat: a bell (#2)", at=east)
+    assert r.merged_prs(repo.path)[1].at.isoformat() == "2026-09-13T20:00:00+00:00"
+
+
+def test_a_pull_request_does_not_repair_itself_and_a_new_name_is_another_file(repo):
+    repo.pr("feat: a clock (#1)", "clock.py", number=False)
+    repo.pr("fix: a clock (#1)", "clock.py", number=False, day=1)
+    assert repo.pairs() == []
+    repo.git("mv", "clock.py", "watch.py")
+    repo.git("commit", "-q", "-m", "refactor: a watch (#5)", at=DAY + timedelta(days=2))
+    assert r.merged_prs(repo.path)[-1].files == {"clock.py", "watch.py"}
 
 
 def test_any_byte_a_message_or_a_path_can_hold(repo):
-    odd = ("a file.py", "\u00e9t\u00e9.py", 'quo"te.py', "two\nlines.py")
+    odd = ("a file.py", "\u00e9t\u00e9.py")
+    if os.name != "nt":  # Windows has no such names
+        odd += ('quo"te.py', "two\nlines.py")
     repo.pr("feat: odd \x1e names \x1f", *odd, body="one\x1etwo\x1fthree\n\nfour")
     repo.git("commit", "-q", "--allow-empty", "-m", "chore: empty (#9)", at=DAY)
     first, *_, empty = r.merged_prs(repo.path)
@@ -155,7 +177,7 @@ def test_a_merge_under_the_title_of_the_pull_request_is_read_by_its_commits(repo
     repo.pr("fix: long ago", "old.py")
     repo.git("checkout", "-q", "-b", "side")
     repo.change("clock.py")
-    repo.git("commit", "-q", "-m", "fix: the hour")
+    repo.git("commit", "-q", "-m", "fix: the hour (#30)")  # merged into the branch, not into main
     repo.git("checkout", "-q", "main")
     repo.git("merge", "-q", "--no-ff", "side", "-m", "Better hours (#7)")
     repo.pr("Merge pull request #8 from a/b", "clock.py", number=False)  # one parent: a squash
@@ -164,7 +186,7 @@ def test_a_merge_under_the_title_of_the_pull_request_is_read_by_its_commits(repo
 
 @pytest.mark.parametrize("title", [
     "fix: x", "Bugfix: crash on start", "BUG: wrong hour", "Reverting the clock", "Correct the hour",
-    "Resolve crash when empty", 'Revert "feat: a clock"', "Hotfix the bell", "Repair the clock", "fix(clock)!: x",
+    "Resolve crash when empty", "Corrected the hour", 'Revert "feat: a clock"', "Hotfix the bell", "Repair the clock", "fix(clock)!: x",
 ])  # fmt: skip
 def test_titles_that_say_a_fix(title):
     assert r.says_fix(title)
@@ -173,7 +195,7 @@ def test_titles_that_say_a_fix(title):
 @pytest.mark.parametrize("title", [
     "feat(repairs): which were repaired", "feat(fix-at-source): a hook", "feat: fixed-width columns",
     "test: regression tests for the parser", "docs: how to fix a broken install", "A fixed-width font",
-    "Linear regression model", "Prefix the names", "The correct hour",
+    "Linear regression model", "Prefix the names", "The correct hour", "Resolve merge conflicts", "Add a repair command",
 ])  # fmt: skip
 def test_titles_that_do_not(title):
     assert not r.says_fix(title)
@@ -182,16 +204,21 @@ def test_titles_that_do_not(title):
 # --- what a checkout knows ------------------------------------------------------------------------
 
 
-def _clone(repo, to, *options):
-    url = repo.path.as_uri()
-    subprocess.run(["git", "clone", "-q", *options, url, str(to)], check=True, capture_output=True)
+def _clone(repo, to, *options, at=DAY):
+    """A clone made at ``at``."""
+    env = {**os.environ, "GIT_COMMITTER_DATE": at.isoformat()}
+    subprocess.run(["git", "clone", "-q", *options, repo.path.as_uri(), str(to)], check=True, capture_output=True, env=env)
     return to
 
 
-def _fetched(clone, at):
+def _fetch(clone, at, *what):
+    """``git fetch`` at ``at``; whether it worked."""
+    env = {**os.environ, "GIT_COMMITTER_DATE": at.isoformat()}
+    done = subprocess.run(["git", "-C", str(clone), "fetch", "-q", *what], check=False, capture_output=True, env=env)
     head = clone / ".git" / "FETCH_HEAD"
-    head.touch()
-    os.utime(head, (at.timestamp(), at.timestamp()))
+    if head.exists():
+        os.utime(head, (at.timestamp(), at.timestamp()))
+    return done.returncode == 0
 
 
 def _twelve(repo):
@@ -201,14 +228,14 @@ def _twelve(repo):
 
 
 def _week(*repos, **kw):
-    s = r.repair_rate(repos, since="2026-09-07", now=DAY + timedelta(days=30), **kw)
+    s = r.repair_rate(repos, **{"since": "2026-09-07", "now": DAY + timedelta(days=30), **kw})
     return s.points["2026-09-07"], s.cases["2026-09-07"]
 
 
 def test_one_repository_in_several_checkouts_counts_once(repo, tmp_path):
     _twelve(repo).pr("fix: part", "part0.py", day=1)
     clone = _clone(repo, tmp_path / "clone")
-    _fetched(clone, DAY + timedelta(days=29))
+    assert _fetch(clone, LATER)
     assert _week(repo.path) == _week(repo.path, clone, repo.path) == (0.077, 13)
 
 
@@ -216,9 +243,44 @@ def test_a_checkout_that_was_not_fetched_since_says_nothing(repo, tmp_path):
     clone = _clone(_twelve(repo), tmp_path / "clone")
     repo.pr("fix: parts", *(f"part{i}.py" for i in range(6)), day=8)
     assert _week(clone) == (None, 0)  # its last word is of the first day
-    _fetched(clone, DAY + timedelta(days=5))
-    assert _week(clone) == (None, 0)
     assert _week(clone, repo.path) == (0.5, 12)
+    assert _fetch(clone, DAY + timedelta(days=13)) and _week(clone) == (None, 0)
+    assert _fetch(clone, LATER) and _week(clone) == (0.5, 12)  # nothing new came: only the time says so
+    linked = tmp_path / "linked"
+    subprocess.run(["git", "-C", str(clone), "worktree", "add", "-q", str(linked)], check=True, capture_output=True)
+    assert _week(linked) == (0.5, 12)
+    assert _week(clone, now=DAY.replace(tzinfo=None) + timedelta(days=15)) == (None, 0)
+
+
+def test_a_new_clone_knows_everything_and_a_quiet_one_too(repo, tmp_path):
+    assert _week(_clone(_twelve(repo), tmp_path / "late", at=LATER)) == (0.0, 12)
+
+
+@pytest.mark.parametrize("how", ["failed", "another branch", "another remote", "by address", "renamed", "not origin"])
+def test_a_fetch_that_did_not_bring_the_branch_proves_nothing(repo, tmp_path, how):
+    git = lambda *a: subprocess.run(["git", "-C", str(clone), *a], check=True, capture_output=True)
+    _twelve(repo).git("branch", "topic")
+    fork = _clone(repo, tmp_path / "fork")
+    clone = _clone(repo, tmp_path / "clone")
+    repo.pr("fix: parts", *(f"part{i}.py" for i in range(6)), day=8)
+    worked, what = True, []
+    if how == "failed":
+        git("remote", "set-url", "origin", (tmp_path / "gone").as_uri())
+        worked = False
+    elif how == "another branch":
+        what = ["origin", "topic"]
+    elif how == "another remote":
+        git("remote", "add", "fork", fork.as_uri())
+        what = ["fork"]
+    elif how == "by address":  # it is fetched, and origin/main stays where it was
+        what = [repo.path.as_uri(), "main"]
+    elif how == "renamed":
+        repo.git("branch", "-m", "main", "trunk")
+    else:
+        git("remote", "rename", "origin", "github")
+        what = ["github"]
+    assert _fetch(clone, LATER, *what) is worked
+    assert _week(clone) == (None, 0)
 
 
 def test_a_folder_that_cannot_be_read_does_not_lose_the_others(repo, tmp_path):
@@ -226,6 +288,9 @@ def test_a_folder_that_cannot_be_read_does_not_lose_the_others(repo, tmp_path):
     (tmp_path / "none").mkdir()
     got = _week(_twelve(repo).path, tmp_path / "none", empty.path, on_error=lambda p, e: lost.append(p.name))
     assert got == (0.0, 12) and lost == ["none"] and r.merged_prs(empty.path) == []
+    repo.pr("fix: part", "part0.py", day=3)
+    assert _week(repo.path) == (0.077, 13)
+    assert _week(repo.path, within_days=2) == (0.0, 13) == _week(repo.path, common_share=0.01)
     with pytest.warns(UserWarning, match="left out"):
         _week(tmp_path / "none")
 
@@ -236,6 +301,16 @@ def test_where_a_shallow_history_was_cut_is_not_read(repo, tmp_path):
     repo.pr("feat: c", "c.py")
     repo.pr("fix: a", "a.py", day=1)
     assert [p.number for p in r.merged_prs(_clone(repo, tmp_path / "cut", "--depth", "2"))] == [4]
+    # a side branch that left main before the cut: nobody can say which commits it brought
+    repo.git("checkout", "-q", "-b", "side")
+    repo.change("d.py")
+    repo.git("commit", "-q", "-m", "feat: d", at=DAY + timedelta(days=2))
+    repo.git("checkout", "-q", "main")
+    for i in range(5, 8):
+        repo.pr(f"feat: {i}", f"{i}.py", day=2)
+    repo.git("merge", "-q", "--no-ff", "side", "-m", "Merge pull request #20 from a/side\n\nD", at=DAY + timedelta(days=3))
+    cut = r.merged_prs(_clone(repo, tmp_path / "side", "--depth", "3"))
+    assert (cut[-1].number, cut[-1].fixes) == (20, False)
 
 
 def test_a_partial_clone_is_not_fetched_into(repo, tmp_path):
@@ -263,6 +338,7 @@ def test_the_callers_git_settings_change_nothing(repo, tmp_path, monkeypatch):
     monkeypatch.setenv("GIT_DIR", str(other.path / ".git"))
     repo.git("config", "log.showSignature", "true")
     repo.git("config", "diff.relative", "true")
+    repo.git("config", "log.showRoot", "false")
     assert r.merged_prs(repo.path) == clean
     assert r.merged_prs(repo.path / "docs")[0].files == clean[0].files
     repo.git("branch", "docs")  # a branch and a folder of one name
