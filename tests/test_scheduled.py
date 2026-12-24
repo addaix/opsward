@@ -410,6 +410,29 @@ def test_unrated_prompts_alone_do_not_make_the_held_share_news_again(tmp_path, m
     assert (last["reported"], last["held_reported_basis"]) == ({"corrections_held": 0.6}, "resolvable")
 
 
+def test_a_share_over_too_few_folders_crosses_no_line(tmp_path, monkeypatch):
+    fakes, last = _held_weeks(tmp_path, monkeypatch, _folders(4, 1), _folders(5, 2))
+    assert [len(f.calls) for f in fakes] == [0, 1] and last["numbers"]["corrections_held"] == 0.6
+
+
+def test_a_week_without_a_value_keeps_the_basis_of_what_was_reported(tmp_path, monkeypatch):
+    mixed = _folders(20, 0) + _folders(20, 10, rated=False)
+    fakes, last = _held_weeks(tmp_path, monkeypatch, mixed, [], _folders(20, 8), _folders(20, 9))
+    assert [len(f.calls) for f in fakes] == [1, 0, 0, 1]  # 0.6 takes the mixed 0.5's place, so 0.55 is news
+    assert last["reported"] == {"corrections_held": 0.55}
+
+
+def test_a_number_without_a_threshold_any_more_is_not_said_to_be_back(tmp_path, monkeypatch):
+    history = tmp_path / "history" / "scheduled"
+    history.mkdir(parents=True)
+    old = {"at": "2026-11-15T12:00:00", "numbers": {"corrections": 0.2}, "reported": {"corrections": 0.2},
+           "reported_basis": "resolvable", "corrections": {"basis": "resolvable"}}  # fmt: skip
+    (history / "2026-11-15.json").write_text(json.dumps(old))
+    (fake, again), last = _held_weeks(tmp_path, monkeypatch, _folders(10, 0), _folders(10, 0))
+    assert "All clear" not in fake.calls[0][3] and "no longer judged" in fake.calls[0][3]
+    assert "`corrections`" in fake.calls[0][3] and last["reported"] == {} and not again.calls
+
+
 def test_a_held_share_with_no_value_for_a_week_keeps_what_was_reported(tmp_path, monkeypatch):
     unrated = [{"ts": "2026-11-20T10:00:00", "event": "trigger-prompt", "cwd": "/x"}]
     fakes, last = _held_weeks(tmp_path, monkeypatch, _folders(10, 3), unrated, _folders(10, 3))

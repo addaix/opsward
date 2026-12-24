@@ -110,8 +110,42 @@ def test_corrections_held_by_week_looks_back_thirty_days():
     r = _trend(_sources([_call(WEEK, "Read", "/a")], events=old + done + again, opened={"a0": "2026-11-10T00:00:01Z"}))
     assert _points(r, "corrections_held") == {"2026-11-02": 1.0, "2026-11-09": 0.7, WEEK: 0.7}
     assert "corrections_held" in t.FIVE and "corrections" not in t.FIVE
+    few = _trend(_sources([_call(WEEK, "Read", "/a")], events=old + done[:9] + again))
+    assert _points(few, "corrections_held")[WEEK] is None and "corrections_held" in t.WINDOWED
     young = _trend(_sources([_call(WEEK, "Read", "/a")], events=done + again))
     assert _points(young, "corrections_held") == {"2026-11-02": None, "2026-11-09": None, WEEK: None}
+
+
+def test_weeks_with_unrated_prompts_are_drawn_and_compared_with_none():
+    """Nothing changes but the hook, which starts to say which prompts are weak."""
+    first, events = datetime(2026, 7, 6), []
+    for i in range(20):
+        day = lambda n: (first + timedelta(days=7 * i + n)).date().isoformat()
+        rated = {"strength": "weak"} if i >= 10 else {}
+        events += [{"ts": f"{day(0)}T{h:02}:00:00", "event": "writeback-seen", "cwd": f"/{i}-{h}"} for h in range(12)]
+        events += [{"ts": f"{day(1)}T{h:02}:00:00", "event": "trigger-prompt", "cwd": f"/{i}-{h}", "session": f"{i}-{h}", **rated}
+                   for h in range(6)]  # fmt: skip
+    r = _trend(_sources([_call("2026-07-06", "Read", "/a")], events=events), since="2026-07-06")
+    s = r["series"]["corrections_held"]
+    known = [v for v in s["points"].values() if v is not None]
+    assert known[0] < 0.55 and known[-1] == 1.0 and s["uneven"]
+    # the last windows are both rated, and the first is not
+    assert (s["verdict"]["word"], s["since_start"]["word"]) == ("no change", "cannot tell")
+    assert "those weeks read low and are compared with none" in t.render_page(r)
+
+
+def test_the_sources_say_when_each_session_opened(monkeypatch):
+    row = lambda at, who: [f"2026-11-12T{at}", at, who, 9]
+    rows = [{"home": "h", "project": "p", "session": "s1", "kind": "session", "about": {},
+             "prompts": [row("10:05:00", "person"), row("09:58:00", "harness"), row("10:00:00", "session")]}]  # fmt: skip
+
+    class Facts:
+        @staticmethod
+        def transcripts(*, tables, **_):
+            return ({k: v for k, v in r.items() if k != "prompts" or k in tables} for r in rows)
+
+    monkeypatch.setattr(t, "_facts", lambda: Facts)
+    assert t.load_sources(issues=list, events=[], skills_dirs=[]).opened == {"s1": "2026-11-12T10:00:00"}
 
 
 def _series(values, **kw):
@@ -197,6 +231,13 @@ def test_a_rolling_number_is_compared_with_a_window_that_shares_no_day():
 def test_a_share_that_rises_only_with_the_number_of_sessions_cannot_be_told():
     s = _windowed([0.3, 0.4, 0.4, 0.45, 0.5, 0.55, 0.6], [0.3, 0.28, 0.27, 0.25, 0.22, 0.21, 0.2])
     assert (s.verdict.word, s.since_start.word) == ("cannot tell", "cannot tell")
+
+
+def test_a_rolling_count_says_its_direction_and_never_better():
+    weeks = [(datetime(2026, 9, 7) + timedelta(days=7 * i)).date().isoformat() for i in range(7)]
+    count = t.Series("skills_same", "K", "higher", dict(zip(weeks, (30, 39, 40, 45, 50, 55, 58))), share=False)
+    s = t.judge_windowed(count, weeks)
+    assert (s.verdict.word, s.since_start.word) == ("up", "up")
 
 
 def test_the_headline_says_the_verdicts(page_result):

@@ -176,20 +176,42 @@ def _tool_records(path: Path) -> list[dict]:
                     if isinstance(b, dict) and b.get("type") == "tool_use"
                 ]
             }  # fmt: skip
+            if opens:
+                kept["opens"] = True
             if opens or starts or kept["message"]["content"]:
                 out.append(kept)
     return out
 
 
 def _is_prompt(record: Mapping) -> bool:
-    """Whether a record is a dated prompt: not a tool's result, nor what the harness added."""
-    if record.get("type") != "user" or record.get("isMeta"):
+    """Whether a record is a dated prompt: not a tool's result, nor what the harness added, nor a
+    command that asks nothing (``/clear``).
+
+    >>> at = {"type": "user", "timestamp": "2026-11-20T10:00:00Z"}
+    >>> [_is_prompt({**at, "message": {"content": text}}) for text in (
+    ...     "do it", "<command-name>/clear</command-name><command-args></command-args>",
+    ...     "<command-name>/go</command-name><command-args>do it</command-args>")]
+    [True, False, True]
+    """
+    if (
+        record.get("type") != "user"
+        or not record.get("timestamp")
+        or record.get("isMeta")
+    ):
         return False
     content = (record.get("message") or {}).get("content")
-    results = isinstance(content, list) and any(
-        isinstance(b, dict) and b.get("type") == "tool_result" for b in content
-    )
-    return bool(record.get("timestamp")) and not results
+    blocks = content if isinstance(content, list) else [{"text": content}]
+    blocks = [b for b in blocks if isinstance(b, dict)]
+    if any(b.get("type") == "tool_result" for b in blocks):
+        return False
+    text = " ".join(str(b.get("text") or "") for b in blocks).lstrip()
+    if text.startswith("<command-"):
+        return bool(_COMMAND_ARGS.search(text))
+    return not text.startswith("<local-command")
+
+
+#: What a slash command was given, when it was given something.
+_COMMAND_ARGS = re.compile(r"<command-args>\s*[^<\s]")
 
 
 def subagent_transcripts(
@@ -293,9 +315,11 @@ def is_headless(records: Iterable[Mapping]) -> bool:
 
 
 def opened_at(sessions: Iterable[Session]) -> dict[str, str]:
-    """When each session's first prompt came (UTC), for the sessions whose records say it."""
+    """When each session's first prompt came (UTC), for the sessions of :func:`transcripts`, whose
+    reader marks it."""
     first = (
-        (sid, next(filter(_is_prompt, records), None)) for sid, records in sessions
+        (sid, next((r for r in records if r.get("opens")), None))
+        for sid, records in sessions
     )
     return {sid: r["timestamp"] for sid, r in first if r}
 
@@ -1040,14 +1064,23 @@ def corrections_recurred(
     >>> corrections_recurred(ev, days=30, now=datetime(2026, 11, 22))["ratio"]
     0.5
     """
-    since = (
-        (now - timedelta(days=days)).replace(tzinfo=None).isoformat(timespec="seconds")
-    )
-    mature = (
-        (now - timedelta(days=RECURRENCE_AFTER_DAYS))
-        .replace(tzinfo=None)
-        .isoformat(timespec="seconds")
-    )
+    judged, last_prompt = _judged_folders(events, days=days, now=now)
+    recurred = sum(last_prompt.get(c, "") > ts for c, ts in judged.items())
+    return {
+        "folders_with_writeback": len(judged),
+        "recurred": recurred,
+        "ratio": _ratio(recurred, len(judged)),
+    }
+
+
+def _judged_folders(
+    events: Iterable[Mapping], *, days: float, now: datetime
+) -> tuple[dict[str, str], dict[str, str]]:
+    """The folders whose first write-back in the window is old enough, with its time, and the last
+    prompt that :func:`resolvable` counts in each folder."""
+    now = now.replace(tzinfo=None)
+    since = (now - timedelta(days=days)).isoformat(timespec="seconds")
+    mature = (now - timedelta(days=RECURRENCE_AFTER_DAYS)).isoformat(timespec="seconds")
     first_writeback: dict[str, str] = {}
     last_prompt: dict[str, str] = {}
     for e in sorted(events, key=lambda e: str(e.get("ts", ""))):
@@ -1058,13 +1091,7 @@ def corrections_recurred(
             first_writeback.setdefault(cwd, ts)
         elif kind == "trigger-prompt" and resolvable(e):
             last_prompt[cwd] = ts
-    judged = {c: ts for c, ts in first_writeback.items() if ts <= mature}
-    recurred = sum(last_prompt.get(c, "") > ts for c, ts in judged.items())
-    return {
-        "folders_with_writeback": len(judged),
-        "recurred": recurred,
-        "ratio": _ratio(recurred, len(judged)),
-    }
+    return {c: ts for c, ts in first_writeback.items() if ts <= mature}, last_prompt
 
 
 #: How far a prompt's time in the hook's log may be from its time in the transcript.
@@ -1074,7 +1101,8 @@ OPENING_SECONDS = 5
 def _same_moment(local: str, utc: str) -> bool:
     """Whether a time in the hook's log is a transcript's. The log writes local time without its
     zone, on a machine that may have travelled since, so whole quarter hours (what zones differ
-    by) are left aside.
+    by) are left aside. A session's first prompt in the log that is not its first prompt, and comes
+    a whole number of quarter hours after it, is taken for it: about one in a hundred of them.
 
     >>> _same_moment("2026-11-20T11:00:02", "2026-11-20T10:00:01.500Z")
     True
@@ -1094,16 +1122,16 @@ def _same_moment(local: str, utc: str) -> bool:
 
 def _without_openings(
     events: Iterable[Mapping], opened: Mapping[str, str]
-) -> tuple[list[Mapping], int]:
-    """``events`` without the prompts that open their session (``opened``: when each did), and how
-    many those were. Only a session's first prompt in the log can be one."""
-    kept, left_out, met = [], 0, set()
+) -> tuple[list[Mapping], list[Mapping]]:
+    """``events`` without the prompts that open their session (``opened``: when each did), and
+    those prompts. Only a session's first prompt in the log can be one."""
+    kept, left_out, met = [], [], set()
     for e in sorted(events, key=lambda e: str(e.get("ts", ""))):
         sid = e.get("session")
         if e.get("event") == "trigger-prompt" and sid and sid not in met:
             met.add(sid)
             if sid in opened and _same_moment(str(e.get("ts", "")), opened[sid]):
-                left_out += 1
+                left_out.append(e)
                 continue
         kept.append(e)
     return kept, left_out
@@ -1121,8 +1149,9 @@ def corrections_held(
 
     A prompt that opens its session is not a correction given again: it is the task, most often
     a brief that says "fix it at the source". It is left out when ``opened`` (:func:`opened_at`)
-    knows when the session's first prompt came; ``opening_prompts`` counts those. The price: a
-    session opened with a repeated correction is not seen either. ``again_for_certain`` leaves out the
+    knows when the session's first prompt came; ``opening_prompts`` counts those that came after a write-back. The price: a
+    session opened with a repeated correction is not seen either, and a session of a Claude home
+    that is not read keeps its opening prompt. ``again_for_certain`` leaves out the
     prompts logged before the hook rated strength, which may be weak ones: in a
     :data:`MIXED_BASIS` window the true share is between the two.
 
@@ -1145,13 +1174,18 @@ def corrections_held(
     found = corrections_recurred(kept, days=days, now=now)
     judged, again = found["folders_with_writeback"], found["recurred"]
     rated = [e for e in kept if not _is_unrated(e)]
+    writebacks, _ = _judged_folders(kept, days=days, now=now)
+    openings = sum(
+        resolvable(e) and str(e["ts"]) > writebacks.get(str(e.get("cwd", "")), "~")
+        for e in left_out
+    )
     return {
         "folders_with_writeback": judged,
         "corrected_again": again,
         "again_for_certain": corrections_recurred(rated, days=days, now=now)[
             "recurred"
         ],
-        "opening_prompts": left_out,
+        "opening_prompts": openings,
         "ratio": _ratio(judged - again, judged),
     }
 
@@ -2313,12 +2347,22 @@ def render(result: Mapping) -> str:
     ]
     held = result.get("corrections_held")
     if held:
+        unsure = held["corrected_again"] - held["again_for_certain"]
         lines += [
             "",
             f"Corrected again: {held['corrected_again']} of the {held['folders_with_writeback']} folders with a "
-            f"write-back {RECURRENCE_AFTER_DAYS} days old or more. Prompts that open a session are left out "
-            f"({held['opening_prompts']}: a task, not a correction given again), and it may have been about another "
-            "rule: read them before acting.",
+            f"write-back {RECURRENCE_AFTER_DAYS} days old or more"
+            + (
+                f" ({unsure} only by unrated prompts, which may be weak)"
+                if unsure
+                else ""
+            )
+            + ". It may have been about another rule: read them before acting."
+            + (
+                f" Prompts after a write-back that only opened a session, left out: {held['opening_prompts']}."
+                if held["opening_prompts"]
+                else ""
+            ),
         ]
     lines += ["", "## One proposed target condition", "", result["proposal"]["text"], "",
               "The change is yours to pick: make one, at the highest rung of the mechanism ladder that fits, and measure it next week."]  # fmt: skip

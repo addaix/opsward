@@ -74,6 +74,11 @@ DFLT_THRESHOLDS: dict[str, dict[str, float]] = {
 }
 
 
+#: With fewer folders than this, one corrected again is enough to cross the default line: the
+#: share is then on the weekly page only.
+MIN_FOLDERS = 5
+
+
 @dataclass(frozen=True)
 class Trip:
     """One number on the wrong side of its bound."""
@@ -451,6 +456,8 @@ def run(
     kwargs["history"] = folder
     result = weekly(homes=chosen, save=False, **kwargs)
     result["numbers"]["corrections"] = result["corrections"]["ratio"]
+    if result["corrections_held"]["folders_with_writeback"] < MIN_FOLDERS:
+        result["numbers"]["corrections_held"] = None
     listing: list = []
     try:
         count, listing = stranded(chosen)
@@ -478,6 +485,9 @@ def run(
         ratio = (stored.get("numbers") or {}).get(key)
         if not held and reported[key] == ratio:  # that run's own number
             held = corrections_basis(stored)
+        if result["numbers"].get(key) is None:  # nothing new to judge it by
+            bases[key] = held or bases[key]
+            continue
         if (held, bases[key]) == (CORRECTIONS_BASIS, MIXED_BASIS) and may_reach(
             result[key], reported[key]
         ):
@@ -507,7 +517,16 @@ def run(
         (reported or stored.get("reported")) and not still and not unknown
     ):  # a report on another basis still stands
         out["spoke"], out["cleared"] = True, True
+        dropped = sorted(
+            k for k in stored.get("reported") or {} if not thresholds.get(k)
+        )
         body = f"{MARKER}\n\nAll clear: no number is past a threshold now.\n"
+        if dropped:  # it did not come back: nobody looks at it any more
+            names = ", ".join(f"`{k}`" for k in dropped)
+            body = (
+                f"{MARKER}\n\nNo number that has a threshold is past it now. Reported before and no "
+                f"longer judged, for want of a threshold: {names}.\n"
+            )
         if repo:
             out["issue"] = update_issue(repo, MARKER, TITLE, body)
         else:
