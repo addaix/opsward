@@ -30,6 +30,7 @@ dependencies = [
     "coact",
     "skill",
     "pyyaml",  # map.yaml and agent front matter (already required by skill)
+    "tomli; python_version < '3.11'",  # recommend: pyproject.toml (already required by skill)
     "svgtype>=0.0.4",  # the SVG style block, text measuring, line_chart(include=)
     "toolery>=0.0.12",  # triage: rules harvester and BM25 (its only dependency is cw, already ours)
 ]

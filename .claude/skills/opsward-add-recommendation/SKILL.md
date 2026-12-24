@@ -13,12 +13,13 @@ ecosystem skills for the detected stack. All logic is in `opsward/recommend.py`.
 `recommend_skills(scan_result)` (`def recommend_skills`) →
 `_iter_recommendations` (`def _iter_recommendations`):
 
-1. `_build_signal_corpus(sr)` concatenates and **lowercases** the text of the
-   project's dependency files — `pyproject.toml`, `setup.py`, `setup.cfg`,
-   `requirements.txt`, `package.json`, `Dockerfile`, `docker-compose.yml/.yaml`
-   (`def _build_signal_corpus`).
-2. For each `(signal_keywords, SkillRecommendation)` entry in `_RECOMMENDATIONS`,
-   if **any** keyword is a substring of the corpus, the recommendation is
+1. `dependency_names(root)` yields the names the project's manifests declare
+   (`pyproject.toml`, `setup.py`, `setup.cfg`, `requirements.txt`, `package.json`,
+   `Dockerfile`, `docker-compose.yml/.yaml`; one reader each, in `_MANIFESTS`).
+   Descriptions, keywords and comments are not read.
+2. For each `(signals, SkillRecommendation)` entry in `_RECOMMENDATIONS`, if
+   **any** signal is a word of one of those names (`_words`: `supabase` is in
+   `@supabase/supabase-js`, `react` is not in `preact`), the recommendation is
    yielded.
 3. Recommendations already installed as skills (`sr.skills`) or already yielded
    are skipped (dedup by `rec.name`).
@@ -30,7 +31,7 @@ Append a tuple to `_RECOMMENDATIONS` (`_RECOMMENDATIONS: list[` in `recommend.py
 ```python
 (
     (
-        ("signal1", "signal2"),  # lowercase substrings to look for in deps
+        ("signal1", "signal2"),  # lower-case words of a dependency's name
         SkillRecommendation(
             name="my-skill",  # also the dedup key
             reason="Foo framework detected",
@@ -42,9 +43,10 @@ Append a tuple to `_RECOMMENDATIONS` (`_RECOMMENDATIONS: list[` in `recommend.py
 
 Guidelines:
 
-- **Signals are lowercase substrings** matched against the corpus. Keep them
-  specific enough to avoid false positives (e.g. `"tailwindcss"` not `"css"`).
-  Provide multiple aliases when a tool has several (`("react", "next", "nextjs")`).
+- **A signal is one lower-case word of a package's name**, so `"tailwindcss"`,
+  not `"tailwind css"` or `"@tailwindcss/vite"` (a test checks it). Avoid words
+  many packages share. Provide multiple aliases when a tool has several
+  (`("react", "next", "nextjs")`).
 - **`name`** doubles as the dedup/existing-skill key — make it the canonical
   skill name.
 - **`reason`** is a short human phrase shown in the report ("X detected").
@@ -54,9 +56,9 @@ Guidelines:
 
 ## If you need a new detection signal
 
-To match on a file not already scanned, add its filename to the tuple in
-`def _build_signal_corpus`. It is read with `read_text_safe`
-(missing files are ignored), keeping the function read-only.
+To match on a file not already read, add its filename and a reader (text in,
+names out) to `_MANIFESTS`. A malformed file may raise `ValueError` or
+`SyntaxError` there: it then declares nothing.
 
 ## Verify
 
@@ -66,7 +68,7 @@ python -m opsward recommend . --format json                  # machine output
 pytest
 ```
 
-Add a test in `tests/`: build a `ScanResult` (or a temp project) whose dep file
-contains the signal and assert your recommendation appears — and that it is
+Add a case to `tests/test_recommend.py`: a project whose manifest declares the
+dependency and assert your recommendation appears — and that it is
 suppressed when an equally-named skill already exists. The doctest on
 `def recommend_skills` shows the empty-project baseline.
