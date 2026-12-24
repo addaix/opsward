@@ -68,10 +68,15 @@ DFLT_THRESHOLDS: dict[str, dict[str, float]] = {
     "search_before_write": {"min": 0.5},
     "skill_use": {"min": 0.5},
     "claude_md_before_edit": {"min": 0.5},
-    "corrections": {"min": 0.5},
+    "corrections_held": {"min": 0.8},
     "component_issues": {"min": 0.5},
     "stranded_rules": {"max": 5},
 }
+
+
+#: With fewer folders than this, one corrected again is enough to cross the default line: a low
+#: share is then on the weekly page only.
+MIN_FOLDERS = 5
 
 
 @dataclass(frozen=True)
@@ -246,7 +251,7 @@ def _validate(cfg: object, where: str) -> dict:
 
     if not isinstance(cfg, dict):
         bad("must be a JSON object")
-    known = {n.key for n in NUMBERS} | {"stranded_rules"}
+    known = {n.key for n in NUMBERS} | {"stranded_rules", "corrections"}
     if "repo" in cfg and not (
         isinstance(cfg["repo"], str) and _REPO.fullmatch(cfg["repo"])
     ):
@@ -415,11 +420,15 @@ def run(
 
     The run is saved to the history only after its report went out (or when there was
     nothing to report), with ``reported``: what the standing issue currently says, and
-    ``reported_basis``: the basis a reported corrections ratio was counted on. A
-    :data:`~opsward.weekly.MIXED_BASIS` ratio counts prompts that may be weak, so it reads
+    ``reported_basis`` (``corrections``) and ``held_reported_basis`` (``corrections_held``):
+    the basis a reported corrections share was counted on. A
+    :data:`~opsward.weekly.MIXED_BASIS` share counts prompts that may be weak, so it reads
     low: below a reported resolvable one it is news only when it would be with every such
-    prompt left out (:func:`_may_reach`), and once the window turns
-    resolvable the reported mixed ratio gives way to the current one, news or not.
+    prompt left out (:func:`_may_reach`, :func:`_held_may_reach`), and once the window turns
+    resolvable the reported mixed share gives way to the current one, news or not.
+
+    The share of corrections written back is a guard of the weekly look; it is judged here only
+    when the config gives ``corrections`` a threshold.
 
     The stranded rules are listed by name in the standing issue only when its repository is
     private (``is_private(repo)``, default :func:`opsward.candidates.repo_is_private`). When a
@@ -446,6 +455,10 @@ def run(
     folder = _history(config, kwargs)
     kwargs["history"] = folder
     result = weekly(homes=chosen, save=False, **kwargs)
+    result["numbers"]["corrections"] = result["corrections"]["ratio"]
+    few = result["corrections_held"]["folders_with_writeback"] < MIN_FOLDERS
+    if few and any(t.key == "corrections_held" for t in trips(result, thresholds)):
+        result["numbers"]["corrections_held"] = None
     listing: list = []
     try:
         count, listing = stranded(chosen)
@@ -465,18 +478,29 @@ def run(
         k: v for k, v in {**(stored.get("reported") or {}), **reported}.items()
         if thresholds.get(k) and result["numbers"].get(k) is None
     }  # fmt: skip
-    basis = corrections_basis(result)
-    if "corrections" in reported:
-        held = last.get("reported_basis")
-        ratio = (stored.get("numbers") or {}).get("corrections")
-        if not held and reported["corrections"] == ratio:  # that run's own number
+    # reported, and nobody looks at it any more: said when the rest is clear
+    dropped = sorted(
+        k
+        for k in {*(stored.get("reported") or ()), *(stored.get("dropped") or ())}
+        if not thresholds.get(k)
+    )
+    bases = dict.fromkeys(_SHARES, corrections_basis(result))
+    for key, (basis_field, may_reach) in _SHARES.items():
+        if key not in reported:
+            continue
+        held = last.get(basis_field)
+        ratio = (stored.get("numbers") or {}).get(key)
+        if not held and reported[key] == ratio:  # that run's own number
             held = corrections_basis(stored)
-        if (held, basis) == (CORRECTIONS_BASIS, MIXED_BASIS) and _may_reach(
-            result["corrections"], reported["corrections"]
+        if result["numbers"].get(key) is None:  # nothing new to judge it by
+            bases[key] = held or bases[key]
+            continue
+        if (held, bases[key]) == (CORRECTIONS_BASIS, MIXED_BASIS) and may_reach(
+            result[key], reported[key]
         ):
-            found, basis = [t for t in found if t.key != "corrections"], held
-        elif (held, basis) == (MIXED_BASIS, CORRECTIONS_BASIS):
-            reported["corrections"] = still.get("corrections", reported["corrections"])
+            found, bases[key] = [t for t in found if t.key != key], held
+        elif (held, bases[key]) == (MIXED_BASIS, CORRECTIONS_BASIS):
+            reported[key] = still.get(key, reported[key])
     out: dict = {"spoke": bool(found), "news": [t.key for t in found], "issue": None}
     repo = config.get("repo")
     if found:
@@ -501,16 +525,25 @@ def run(
     ):  # a report on another basis still stands
         out["spoke"], out["cleared"] = True, True
         body = f"{MARKER}\n\nAll clear: no number is past a threshold now.\n"
+        if dropped:
+            names = ", ".join(f"`{k}`" for k in dropped)
+            body = (
+                f"{MARKER}\n\nNo number that has a threshold is past it now. Reported before and no "
+                f"longer judged, for want of a threshold: {names}.\n"
+            )
         if repo:
             out["issue"] = update_issue(repo, MARKER, TITLE, body)
         else:
             out["report"] = body
-        reported = {}
+        reported, dropped = {}, []
     else:
         reported = {**unknown, **{k: v for k, v in reported.items() if k in still}}
     result["reported"] = reported
-    if "corrections" in reported:
-        result["reported_basis"] = basis
+    if dropped:
+        result["dropped"] = dropped
+    for key, (basis_field, _) in _SHARES.items():
+        if key in reported:
+            result[basis_field] = bases[key]
     _save(result, folder)
     if config.get("page"):
         given = (
@@ -554,6 +587,29 @@ def _may_reach(corrections: Mapping, ratio: float) -> bool:
     if not done:
         return ratio <= 0  # nothing was written back, whatever is counted
     return sure <= 0 or _ratio(min(done, sure), sure) >= ratio
+
+
+def _held_may_reach(held: Mapping, ratio: float) -> bool:
+    """The same for the share of folders not corrected again: whether it could be at ``ratio`` or
+    above, were every unrated prompt weak.
+
+    >>> _held_may_reach({"folders_with_writeback": 10, "again_for_certain": 1}, 0.9)
+    True
+    >>> _held_may_reach({"folders_with_writeback": 10, "again_for_certain": 2}, 0.9)
+    False
+    """
+    from opsward.weekly import _ratio
+
+    judged = held["folders_with_writeback"]
+    return not judged or _ratio(judged - held["again_for_certain"], judged) >= ratio
+
+
+#: The shares counted from the hook's log: where a run stores the basis each was reported on, and
+#: whether a mixed window could still be at a reported value.
+_SHARES = {
+    "corrections": ("reported_basis", _may_reach),
+    "corrections_held": ("held_reported_basis", _held_may_reach),
+}
 
 
 def _private(repo: str, is_private: Callable[[str], bool] | None) -> bool:
