@@ -101,7 +101,7 @@ opsward fleet --manifest ~/.local/share/opsward/fleet.json   # re-run the rememb
 
 ### Weekly look
 
-Where `diagnose` scores a package's static setup, `opsward weekly` reads how agents actually behaved, from this machine's Claude Code transcripts, and prints five numbers over the last 30 days with last run's values beside them, each a share that is better higher: new source files written after a fleet search, installed skills used, package CLAUDE.md loaded before edit, `Component:` issues a week old or more since resolved (through `gh`; beside it, how many are filed a week, and of those closed as completed, how many a later session imported, ran or loaded as a skill, and how many cannot be told), and corrections written back (the fix-at-source hook's event log). It ends with one proposed target condition, the number that got worse the most. Report-only: you pick the change.
+Where `diagnose` scores a package's static setup, `opsward weekly` reads how agents actually behaved, from this machine's Claude Code transcripts, and prints five numbers over the last 30 days with last run's values beside them, each a share that is better higher: new source files written after a fleet search, installed skills used, package CLAUDE.md loaded before edit, `Component:` issues a week old or more since resolved (through `gh`; beside it, how many are filed a week, and of those closed as completed, how many a later session imported, ran or loaded as a skill, and how many cannot be told), and corrections that held: of the folders where a correction was written back at least a week ago, those where none was prompted again (the fix-at-source hook's event log; a prompt that opens a session is a task and does not count; beside it, the share of corrections written back). It ends with one proposed target condition, the number that got worse the most. Report-only: you pick the change.
 
 ```bash
 opsward weekly                  # a markdown page; records this run under ~/.local/share/opsward/weekly
@@ -124,6 +124,8 @@ html = trend.render_page(
 ```
 
 More sessions use more skills whatever the setup, so skill use is also counted at a fixed number of sessions, and is called better only when that rises too.
+
+Under a heading of its own the page says what the weeks cost (`opsward.trend_cost`): token units weighted by price, their share by model family and by effort, what set the main sessions' work off (the person, a finished background task, another session, a schedule), and the longest run of messages from other sessions with no person in between. None of these has a good side, and each says what can mislead in it.
 
 **A team roster from the primitives.** `opsward roster PROJECT` writes `roster.yaml` from the `metadata.equerry` of the skills and agents under `.claude/` (a flow map: `equerry: {team: legal, class: mechanic, origin: agent, version: "2", status: active}`, plus optional `origin_ask`, `author_model`, `sources`), one entry per primitive with id `team/name`, so the roster is derived and never hand-kept. It writes nothing and exits 2 when a declaration is malformed; `--check` writes nothing either and exits 1 when the file on disk is not what the primitives declare. Part 2 of [#82](https://github.com/addaix/opsward/issues/82) (a with/without eval of one primitive) is not built.
 

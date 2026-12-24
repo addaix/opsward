@@ -6,6 +6,24 @@ The format is inspired by [Keep a Changelog](https://keepachangelog.com/);
 each section corresponds to a git version tag (which is also the release
 published to PyPI). Entries are commit subjects and PR titles, verbatim.
 
+## [0.0.83] - 2026-12-24
+
+### Added
+
+- feat(trend): what the weeks cost, and what set the work off ([#154](https://github.com/addaix/opsward/pull/154))
+
+## [0.0.82] - 2026-12-24
+
+### Added
+
+- feat(weekly): the fifth number is the corrections that held ([#152](https://github.com/addaix/opsward/pull/152))
+
+## [0.0.81] - 2026-12-24
+
+### Fixed
+
+- fix(trend): a rolling count says up or down, never better; clearer labels ([#151](https://github.com/addaix/opsward/pull/151))
+
 ## [0.0.80] - 2026-12-24
 
 ### Added

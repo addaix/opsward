@@ -100,6 +100,54 @@ def test_corrections_and_subagents_by_week():
     assert _points(r, "agents_specialist")[WEEK] == 0.5
 
 
+def test_corrections_held_by_week_looks_back_thirty_days():
+    """Ten folders with a write-back; four are corrected again a week later, one of them by a session's first prompt."""
+    done = [{"ts": f"2026-10-26T{h:02}:00:00", "event": "writeback-seen", "cwd": f"/f{h}", "session": f"w{h}"}
+            for h in range(10)]  # fmt: skip
+    again = [{"ts": f"2026-11-10T{h:02}:00:00", "event": "trigger-prompt", "strength": "strong", "cwd": f"/f{h}",
+              "session": f"a{h}"} for h in range(4)]  # fmt: skip
+    old = [{"ts": "2026-10-01T10:00:00", "event": "stop-block"}]  # the log's first day
+    r = _trend(_sources([_call(WEEK, "Read", "/a")], events=old + done + again, opened={"a0": "2026-11-10T00:00:01Z"}))
+    assert _points(r, "corrections_held") == {"2026-11-02": 1.0, "2026-11-09": 0.7, WEEK: 0.7}
+    assert "corrections_held" in t.FIVE and "corrections" not in t.FIVE
+    few = _trend(_sources([_call(WEEK, "Read", "/a")], events=old + done[:9] + again))
+    assert _points(few, "corrections_held")[WEEK] is None and "corrections_held" in t.WINDOWED
+    young = _trend(_sources([_call(WEEK, "Read", "/a")], events=done + again))
+    assert _points(young, "corrections_held") == {"2026-11-02": None, "2026-11-09": None, WEEK: None}
+
+
+def test_weeks_with_unrated_prompts_are_drawn_and_compared_with_none():
+    """Nothing changes but the hook, which starts to say which prompts are weak."""
+    first, events = datetime(2026, 7, 6), []
+    for i in range(20):
+        day = lambda n: (first + timedelta(days=7 * i + n)).date().isoformat()
+        rated = {"strength": "weak"} if i >= 10 else {}
+        events += [{"ts": f"{day(0)}T{h:02}:00:00", "event": "writeback-seen", "cwd": f"/{i}-{h}"} for h in range(12)]
+        events += [{"ts": f"{day(1)}T{h:02}:00:00", "event": "trigger-prompt", "cwd": f"/{i}-{h}", "session": f"{i}-{h}", **rated}
+                   for h in range(6)]  # fmt: skip
+    r = _trend(_sources([_call("2026-07-06", "Read", "/a")], events=events), since="2026-07-06")
+    s = r["series"]["corrections_held"]
+    known = [v for v in s["points"].values() if v is not None]
+    assert known[0] < 0.55 and known[-1] == 1.0 and s["uneven"]
+    # the last windows are both rated, and the first is not
+    assert (s["verdict"]["word"], s["since_start"]["word"]) == ("no change", "cannot tell")
+    assert "those weeks read low and are compared with none" in t.render_page(r)
+
+
+def test_the_sources_say_when_each_session_opened(monkeypatch):
+    row = lambda at, who: [f"2026-11-12T{at}", at, who, 9]
+    rows = [{"home": "h", "project": "p", "session": "s1", "kind": "session", "about": {},
+             "prompts": [row("10:05:00", "person"), row("09:58:00", "harness"), row("10:00:00", "session")]}]  # fmt: skip
+
+    class Facts:
+        @staticmethod
+        def transcripts(*, tables, **_):
+            return ({k: v for k, v in r.items() if k != "prompts" or k in tables} for r in rows)
+
+    monkeypatch.setattr(t, "_facts", lambda: Facts)
+    assert t.load_sources(issues=list, events=[], skills_dirs=[]).opened == {"s1": "2026-11-12T10:00:00"}
+
+
 def _series(values, **kw):
     first = datetime(2026, 9, 7)
     weeks = [(first + timedelta(days=7 * i)).date().isoformat() for i in range(len(values))]

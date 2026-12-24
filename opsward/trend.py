@@ -15,7 +15,10 @@ How a past week differs from :func:`opsward.weekly.weekly`'s window:
 - "skills used" looks back 30 days from the end of the week, and a skill counts as
   installed from the first time a session was shown it to, when it is not installed now, the
   last (:func:`retired_skills`), so that retiring skills does not change the past;
-- a session a program started (``claude -p``) is left out, as :func:`opsward.weekly.weekly` does;
+- "corrections that held" looks back 30 days too, and has no value while that reaches before the
+  first event of the hook's log;
+- a session a program started (``claude -p``) is left out, as :func:`opsward.weekly.weekly` does, but
+  for what the weeks cost (:mod:`opsward.trend_cost`);
 - a package counts for "CLAUDE.md before edit" only from the day its ``CLAUDE.md`` was committed.
 
 >>> week_of("2026-12-24T12:00:00"), week_of("2026-12-21")
@@ -59,7 +62,13 @@ MIN_WEEKS = 3
 SAME_SESSIONS = 60
 USE_DAYS = 30
 #: The numbers whose every point looks back over :data:`USE_DAYS`.
-WINDOWED = ("skill_use", "skill_use_same", "skills_used", "skills_same")
+WINDOWED = (
+    "skill_use",
+    "skill_use_same",
+    "skills_used",
+    "skills_same",
+    "corrections_held",
+)
 #: Issues are compared by whether they were closed this soon: older ones had more time to be closed.
 CLOSED_WITHIN = 14
 #: What "a fleet search" meant when the number was first defined: the search agents and skills
@@ -164,8 +173,17 @@ class Series:
     share: bool = True
     source: str = "transcripts"  # a key of SOURCES
     until: str = ""  # the last week the verdicts read
+    uneven: list[str] = field(
+        default_factory=list
+    )  # weeks counted another way: drawn, compared with none
     verdict: Verdict | None = None
     since_start: Verdict | None = None
+    section: str = (
+        ""  # the heading it is drawn under; "": with the numbers or beside them
+    )
+    within: str = ""  # the name of the figure it is drawn in with others
+    title: str = ""  # the figure's, when it draws several series
+    misleads: list[str] = field(default_factory=list)  # what can mislead in it
 
 
 # --- sources ------------------------------------------------------------------------------------
@@ -454,8 +472,9 @@ def _component_issues(issues, weeks, *, today: str) -> tuple[Series, Series]:
     )  # fmt: skip
 
 
-def _corrections(events, weeks) -> tuple[Series, Series]:
-    points, cases, volume = {}, {}, {}
+def _corrections(events, weeks, *, opened: Mapping[str, str]) -> list[Series]:
+    points, cases, volume, held, folders, uneven = {}, {}, {}, {}, {}, []
+    first = min((str(e["ts"])[:10] for e in events if e.get("ts")), default="")
     for week in weeks:
         end = datetime.fromisoformat(week).replace(tzinfo=timezone.utc) + timedelta(
             days=7
@@ -469,10 +488,18 @@ def _corrections(events, weeks) -> tuple[Series, Series]:
         volume[week] = (
             sum(week_of(e["ts"]) == week for e in events if e.get("ts")) or None
         )
-    return (
+        stayed = w.corrections_held(inside, days=USE_DAYS, now=end, opened=opened)
+        folders[week] = stayed["folders_with_writeback"]
+        full = first and first <= (end - timedelta(days=USE_DAYS)).date().isoformat()
+        held[week] = stayed["ratio"] if full and folders[week] >= MIN_CASES else None
+        if stayed["again_for_certain"] != stayed["corrected_again"]:
+            uneven.append(week)
+    return [
+        Series("corrections_held", "Folders not corrected again after a write-back", "higher", held, folders,
+               source="hook", uneven=uneven),
         Series("corrections", "Corrections written back", "higher", points, cases, source="hook"),
         Series("fix_events", "Events of the fix-at-source hook", "", volume, share=False, source="hook"),
-    )  # fmt: skip
+    ]  # fmt: skip
 
 
 def _calls(sessions, weeks) -> list[Series]:
@@ -564,6 +591,31 @@ class Sources:
     leave_out: list[str] = field(
         default_factory=list
     )  # folders whose files are not kept code
+    opened: dict[str, str] = field(
+        default_factory=dict
+    )  # when each session's first prompt came
+    usage: Iterable[Any] = ()  # a trend_cost.Usage per transcript, subagents' too
+
+
+@dataclass(frozen=True)
+class IndexedUsage:
+    """What every transcript spent, read from astern's index each time it is iterated: a million
+    messages are too many to keep."""
+
+    db: str | None = None
+    homes: frozenset[str] | None = None  # astern's names; None: every one
+
+    def __iter__(self) -> Iterator:
+        from opsward.trend_cost import Usage
+
+        for t in _facts().transcripts(
+            db=self.db, tables=("messages", "prompts", "about")
+        ):
+            if self.homes is None or t["home"] in self.homes:
+                yield Usage(
+                    t.get("messages") or [], t.get("prompts") or [], main=t["kind"] == "session",
+                    headless=w.is_headless([t.get("about") or {}]), session=t["session"],
+                )  # fmt: skip
 
 
 def load_sources(
@@ -578,8 +630,8 @@ def load_sources(
     a folder named in ``leave_out``."""
     facts = _facts()
     names = None if homes is None else _home_names(homes)
-    sessions, shown, headless = [], [], set()
-    tables = ("calls", "listings", "about")
+    sessions, shown, headless, opened = [], [], set(), {}
+    tables = ("calls", "listings", "about", "prompts")
     for t in facts.transcripts(db=db, tables=tables, kinds=("session",)):
         if names is not None and t["home"] not in names:
             continue
@@ -587,6 +639,10 @@ def load_sources(
             headless.add(t["session"])
             continue
         shown += [(t["project"], row) for row in t.get("listings") or []]
+        # as opsward.weekly tells it, but that astern does not say which prompt is a bare command
+        asked = [r[0] for r in t.get("prompts") or [] if r[0] and r[2] != "harness"]
+        if asked:
+            opened[t["session"]] = min(asked)
         rows = [r for r in t.get("calls") or [] if r[0]]
         if rows:
             sessions.append((t["session"], _as_records(rows)))
@@ -604,6 +660,8 @@ def load_sources(
         ] if own else [],
         own_packages(own),
         list(leave_out),
+        opened,
+        IndexedUsage(db, None if names is None else frozenset(names)),
     )  # fmt: skip
 
 
@@ -626,6 +684,8 @@ def trend(
 ) -> dict[str, Any]:  # fmt: skip
     """The numbers for every week from ``since`` (default: the first call) to the last week that
     ended, each with its verdict."""
+    from opsward.trend_cost import cost_series
+
     now = now or datetime.now(timezone.utc)
     first = since or min(r[0]["timestamp"] for _, r in sources.sessions if r)
     last = (now - timedelta(days=now.weekday() + 1)).date().isoformat()
@@ -645,10 +705,11 @@ def trend(
         *_skill_use(sessions, weeks, installed=seen),
         _claude_md_before_edit(sessions, weeks, is_file=is_file, stop=Path(stop).expanduser(), born=born),
         *_component_issues(sources.issues, weeks, today=now.date().isoformat()),
-        *_corrections(sources.events, weeks),
+        *_corrections(sources.events, weeks, opened=sources.opened),
         *_calls(sessions, weeks),
         _listing(sources.listings, weeks),
         *([_reuse(sources.imports, weeks, own=sources.own, leave_out=sources.leave_out)] if sources.own else []),
+        *(cost_series(sources.usage, weeks) if sources.usage else []),
     ]  # fmt: skip
     by_key = {s.key: s for s in series}
     for s in series:
@@ -709,6 +770,10 @@ def judge_windowed(
     def against(other: str) -> Verdict:
         if not other:
             return Verdict("cannot tell", None, series.points.get(now), (0, 1))
+        if other in series.uneven or now in series.uneven:
+            return Verdict(
+                "cannot tell", series.points[other], series.points[now], (1, 1)
+            )
         x, y = series.points[other], series.points[now]
         n, m = series.cases.get(other) or 1, series.cases.get(now) or 1
         error = math.sqrt(x * (1 - x) / n + y * (1 - y) / m) if series.share else 0.0
@@ -800,12 +865,23 @@ def _day(iso: str) -> str:
     return f"{d.day} {d:%b}"
 
 
+#: How many lines one chart can tell apart.
+MAX_LINES = 3
+
+
+def _drawn(series: Mapping[str, Mapping], key: str) -> list[str]:
+    """The series of the figure that ``key`` leads: its own, and those beside it or in the same figure."""
+    if figure := series[key].get("within"):
+        return [k for k, s in series.items() if s.get("within") == figure]
+    return [key, *(k for k in BESIDE.get(key, ()) if k in series)]
+
+
 def chart(result: Mapping, key: str, *, marks: Sequence[Mapping] = ()) -> str:
     """One number over the weeks as an SVG: its own line, the ones beside it, and a labelled rule
     at each mark (``{"date", "letter"}``) inside its span."""
     from svgtype import line_chart
 
-    shown = [k for k in (key, *BESIDE.get(key, ())) if k in result["series"]]
+    shown = _drawn(result["series"], key)[:MAX_LINES]
     lines = {
         result["series"][k]["label"]: _trimmed(result["series"][k]["points"])
         for k in shown
@@ -821,7 +897,7 @@ def chart(result: Mapping, key: str, *, marks: Sequence[Mapping] = ()) -> str:
     share = result["series"][key]["share"]
     return line_chart(
         lines, bands=bands, number=lambda v: _shown(v, share), when=lambda s: _axis_day(s),
-        include=(0, 1) if share else (0,), scope=f"t-{key.replace('_', '-')}", plot_height=150,
+        include=(0, 1) if share else (0,), scope=f"t-{(result['series'][key].get('within') or key).replace('_', '-')}", plot_height=150,
     )  # fmt: skip
 
 
@@ -900,21 +976,44 @@ def render_page(
 
     def figure(key: str) -> str:
         s = series[key]
+        members = _drawn(series, key)
+        # a figure of several has a name of its own: the one that leads it changes with the weeks
+        name = s.get("within") or key
         drawn = chart(result, key, marks=marks)
-        said = "".join(f"<li>{n}</li>" for n in notes.get(key, ()))
+        apart = [k for k in s.get("uneven") or () if s["points"].get(k) is not None]
+        low = (
+            f" Until the week of {_day(apart[-1])} it also counts prompts that may be no correction: those weeks "
+            "read low and are compared with none."
+            if apart
+            else ""
+        )
+        said = "".join(
+            f"<li>{n}</li>"
+            for n in (*map(escape, s.get("misleads") or ()), *notes.get(name, ()))
+        )
         why = (
             f"<details><summary>What can mislead here</summary><ul>{said}</ul></details>"
             if said
             else ""
         )
-        much = f"<p><b>How worried?</b> {worry[key]}</p>" if key in worry else ""
+        much = f"<p><b>How worried?</b> {worry[name]}</p>" if name in worry else ""
         body = drawn or "<p class='mut'>Too few cases in every week to draw.</p>"
         good = {"higher": "Higher is better.", "lower": "Lower is better."}.get(
             s["better"], "No good side: context."
         )
+        now = f"{_word(s['verdict'])} {lately(s)}"
+        if s.get("within"):
+            now = f"The last {VERDICT_WEEKS} weeks: " + "; ".join(
+                f"{escape(series[k]['label'])} {_shown(series[k]['verdict']['now'], s['share'])}"
+                + (" (not drawn)" if k in members[MAX_LINES:] else "")
+                for k in members
+                if k in members[:MAX_LINES]
+                or (series[k]["verdict"]["now"] or 0) >= 0.005
+            )
+        now += "." if s.get("section") else f". {good}"
         return (
-            f'<figure id="{key}"><h3>{escape(s["label"])}</h3><p class="mut">{_word(s["verdict"])} '
-            f'{lately(s)}. {good}</p>{body}<figcaption>Source: {escape(SOURCES[s["source"]])}. Each point is the '
+            f'<figure id="{name}"><h3>{escape(s.get("title") or s["label"])}</h3><p class="mut">{now}{low}'
+            f'</p>{body}<figcaption>Source: {escape(SOURCES[s["source"]])}. Each point is the '
             f'week starting that day, so the one just before a line already holds part of that change.</figcaption>{much}{why}</figure>'
         )  # fmt: skip
 
@@ -953,7 +1052,8 @@ def render_page(
 
     def values() -> str:
         keys = list(series)
-        head = "".join(f"<th>{escape(series[k]['label'])}</th>" for k in keys)
+        name = lambda s: ": ".join(x for x in (s.get("title"), s["label"]) if x)
+        head = "".join(f"<th>{escape(name(series[k]))}</th>" for k in keys)
         body = "".join(
             f"<tr><td class='num'>{_day(week)}</td>"
             + "".join(
@@ -973,7 +1073,20 @@ def render_page(
         f"<tr><td><b>{escape(m['letter'])}</b></td><td class='num'>{_day(m['date'])}</td><td>{m['label']}</td></tr>"
         for m in marks
     )
-    others = [k for k in series if k not in FIVE and k not in sum(BESIDE.values(), ())]
+    leads = [
+        k
+        for k in series
+        if k not in FIVE
+        and k not in sum(BESIDE.values(), ())
+        and _drawn(series, k)[0] == k
+    ]
+    others = [k for k in leads if not series[k].get("section")]
+    sections = dict.fromkeys(filter(None, (series[k].get("section") for k in leads)))
+    apart = "".join(
+        f'<h2>{escape(name)}</h2><p class="mut">None of these has a good side: they explain the numbers above.</p>'
+        f'<div class="grid">{"".join(figure(k) for k in leads if series[k].get("section") == name)}</div>'
+        for name in sections
+    )
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{escape(title)}</title><style>{_CSS}</style></head><body>
@@ -984,6 +1097,7 @@ def render_page(
 {f"<h2>What changed in the setup, and when</h2><div class='wide'><table>{named}</table></div>" if named else ""}
 <h2>The five numbers</h2><div class="grid">{"".join(figure(k) for k in FIVE)}</div>
 <h2>Beside them</h2><div class="grid">{"".join(figure(k) for k in others)}</div>
+{apart}
 {appendix}
 <details><summary>Every value, week by week</summary>{values()}</details>
 <details><summary>How a verdict is reached</summary><p>The mean of the last {VERDICT_WEEKS} weeks with
@@ -991,9 +1105,9 @@ a value is compared with the mean of the {VERDICT_WEEKS} before, and with the fi
 counts when it is larger than {VERDICT_T} times its standard error, computed from how much the weeks differ, and at
 least {100 * MIN_SHIFT:.0f} points for a share or {100 * MIN_SHIFT:.0f}% for a count. "No change": the difference is smaller than that,
 and the weeks are steady enough to have shown one. With fewer than {MIN_WEEKS} weeks on a side nothing is said, and a share over fewer than {MIN_CASES} cases
-in a week is left out.</p><p>Skill use looks back {USE_DAYS} days at every point, so its last window is compared with the
-last one that shares no day with it, and with the first. It is "better" only when any {SAME_SESSIONS} sessions also use a
-larger share: more sessions use more skills whatever the setup. Its standard error comes from the number of skills, and
+in a week is left out.</p><p>Skill use and the folders not corrected again look back {USE_DAYS} days at every point, so their last
+window is compared with the last one that shares no day with it, and with the first. Skill use is "better" only when any {SAME_SESSIONS} sessions also use a
+larger share: more sessions use more skills whatever the setup. Their standard error comes from the number of skills or folders, and
 the difference must exceed 2 of them. Counts over {USE_DAYS} days have no such test: they say up or down, nothing more.</p>
 <p>A point covers the seven days that start on its date. So the point just before a mark already holds part of what the
 mark changed.</p><p>"Better" says the number moved to its good side, not why.</p></details>
