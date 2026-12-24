@@ -62,10 +62,17 @@ _NOT_MONEY = (
 )
 
 
+_OLD_WRITES = (
+    "In older weeks, transcripts deleted since count a cache write kept for an hour at 1.25 instead of 2, which "
+    "lowers the share of whoever kept more of them."
+)
+
+
 @dataclass(frozen=True)
 class Usage:
     """What one transcript spent: astern's ``messages`` rows (``[time, id, model, effort, input,
-    cache write, cache read, output, cache write kept an hour]``) and ``prompts`` rows (``[time, id, writer, characters]``)."""
+    cache write, cache read, output, cache write kept an hour]``) and ``prompts`` rows
+    (``[time, id, writer, characters]``)."""
 
     messages: Sequence[Sequence] = ()
     prompts: Sequence[Sequence] = ()
@@ -84,7 +91,7 @@ def units(message: Sequence, weights: Mapping[str, float] = WEIGHTS) -> float:
     (125.0, 170.0, 125.0)
     """
     new, write, read, out, *more = message[4:]
-    hour = min(more[0], write) if more and "cache_write_hour" in weights else 0
+    hour = max(0, min(more[0], write)) if more and "cache_write_hour" in weights else 0
     kinds = {
         "input": new,
         "cache_write": write - hour,
@@ -222,18 +229,21 @@ def cost_series(
                 "The oldest weeks may read low: a transcript deleted before it was indexed is missing, so part of "
                 "a rise may be only that. Work on a machine not read is missing too.",
                 "Every transcript counts, subagents and the sessions a program started too.",
-                "A cache write kept for an hour costs 2, one kept five minutes 1.25. The index has not always "
-                "told them apart: one of a transcript deleted before that is counted as 1.25.",
+                "A cache write kept for an hour costs 2, one kept five minutes 1.25. Transcripts deleted before "
+                "the index told them apart count every write as 1.25, so older weeks read low, and part of a rise "
+                "may be only that.",
             ],
         ),
         *models.shares(weeks, key="cost_model", title="Share of token units by model family", misleads=[
             _NOT_MONEY,
             "A new model moves the shares by itself.",
+            _OLD_WRITES,
         ]),
         *efforts.shares(weeks, key="cost_effort", title="Share of token units by effort", misleads=[
             "Older versions of Claude Code did not write the effort down: a week in which most of it is not "
             "recorded has no value.",
             "A higher effort also makes more tokens, so its share is larger than its share of the work.",
+            _OLD_WRITES,
         ]),
         *causes.shares(
             weeks, key="cost_set_off", title="Share of main sessions' token units, by what set them off",
@@ -243,6 +253,7 @@ def cost_series(
                 "Units go to the last message before them. Work the person asked for counts under "
                 "background tasks as soon as one of its tasks reports.",
                 "Subagents' own tokens are left out, and so are the sessions a program started.",
+                _OLD_WRITES,
                 f'"{NOT_RECORDED}": who wrote the message is not known, or it came before any message, or a '
                 "program wrote it. A week in which that is most of it has no value.",
             ],
