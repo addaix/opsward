@@ -6,6 +6,12 @@ The format is inspired by [Keep a Changelog](https://keepachangelog.com/);
 each section corresponds to a git version tag (which is also the release
 published to PyPI). Entries are commit subjects and PR titles, verbatim.
 
+## [0.0.85] - 2026-12-24
+
+### Added
+
+- feat(trend): a cache write kept an hour is weighed at 2 ([#155](https://github.com/addaix/opsward/pull/155))
+
 ## [0.0.84] - 2026-12-24
 
 ### Added
