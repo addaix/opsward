@@ -21,9 +21,10 @@ The five numbers, over the last ``days`` (30 by default), each a share whose goo
    window and at least a week old, the share since closed. How many are filed a week is its guard,
    not the number: more of them can mean more gaps or better reporting. Beside it,
    :func:`components_reused`: of those closed as completed, how many a later session used.
-5. **Corrections written back**: ``writeback-seen`` events over the triggers that can be written
-   back (``trigger-fix-commit``, and ``trigger-prompt`` unless the hook rated it ``weak``) in the
-   fix-at-source hook's event log (:func:`resolvable`).
+5. **Corrections that held**: of the folders with a write-back at least a week old, the share where
+   no correction was prompted again (:func:`corrections_held`), from the fix-at-source hook's event
+   log. The share of corrections written back (:func:`corrections`: ``writeback-seen`` events over
+   the triggers that can be written back, :func:`resolvable`) is its guard.
 
 Each number is paired with a **guard**: the figure that moves when the number is gamed
 (:data:`GUARDS`). The page shows them beside the numbers, and the scheduled job
@@ -143,22 +144,27 @@ _INPUTS_READ = ("command", "file_path", "notebook_path", "skill", "subagent_type
 
 def _tool_records(path: Path) -> list[dict]:
     """The records of a transcript that call a tool, with only what the numbers read of them; the
-    first record that says how the session was started comes too."""
-    out, started = [], False
+    first record that says how the session was started comes too, and the first prompt (its time,
+    never its text)."""
+    out, started, asked = [], False, False
     with path.open(encoding="utf-8", errors="replace") as fh:
         for line in fh:
             calls = '"tool_use"' in line
-            if not calls and (started or '"entrypoint"' not in line):
+            opens = not asked and '"user"' in line
+            if not calls and not opens and (started or '"entrypoint"' not in line):
                 continue
             obj = _json_or_none(line)
             if not isinstance(obj, dict):
                 continue
+            opens = opens and _is_prompt(obj)
+            asked = asked or opens
+            starts = not started and bool(obj.get("entrypoint"))
+            started = started or starts
             kept = {
                 k: obj[k]
                 for k in ("type", "timestamp", "cwd", "entrypoint")
                 if k in obj
             }
-            started = started or bool(kept.get("entrypoint"))
             content = (obj.get("message") or {}).get("content") if calls else None
             kept["message"] = {
                 "content": [
@@ -170,9 +176,20 @@ def _tool_records(path: Path) -> list[dict]:
                     if isinstance(b, dict) and b.get("type") == "tool_use"
                 ]
             }  # fmt: skip
-            if kept["message"]["content"] or kept.get("entrypoint"):
+            if opens or starts or kept["message"]["content"]:
                 out.append(kept)
     return out
+
+
+def _is_prompt(record: Mapping) -> bool:
+    """Whether a record is a dated prompt: not a tool's result, nor what the harness added."""
+    if record.get("type") != "user" or record.get("isMeta"):
+        return False
+    content = (record.get("message") or {}).get("content")
+    results = isinstance(content, list) and any(
+        isinstance(b, dict) and b.get("type") == "tool_result" for b in content
+    )
+    return bool(record.get("timestamp")) and not results
 
 
 def subagent_transcripts(
@@ -273,6 +290,14 @@ def is_headless(records: Iterable[Mapping]) -> bool:
     """
     first = next((r["entrypoint"] for r in records if r.get("entrypoint")), "")
     return str(first).startswith("sdk")
+
+
+def opened_at(sessions: Iterable[Session]) -> dict[str, str]:
+    """When each session's first prompt came (UTC), for the sessions whose records say it."""
+    first = (
+        (sid, next(filter(_is_prompt, records), None)) for sid, records in sessions
+    )
+    return {sid: r["timestamp"] for sid, r in first if r}
 
 
 def tool_uses(records: Iterable[Mapping]) -> Iterator[tuple[str, str, Mapping]]:
@@ -862,6 +887,15 @@ def resolvable(event: Mapping) -> bool:
     return kind in TRIGGERS
 
 
+def _is_unrated(event: Mapping) -> bool:
+    """Whether it is a prompt logged before the hook rated strength: counted, and maybe a weak one."""
+    return (
+        event.get("event") == "trigger-prompt"
+        and "strength" not in event
+        and "armed" not in event
+    )
+
+
 def corrections_basis(result: Mapping | None) -> str | None:
     """The basis ``result``'s corrections were counted on; a window with unrated prompts is
     :data:`MIXED_BASIS` whatever its label says (#121's records said ``resolvable`` for it)."""
@@ -878,8 +912,8 @@ def comparable(
 ) -> Mapping | None:
     """``previous`` (a stored result) without what it counted on another basis (#117, #126).
 
-    The corrections number and its guard are compared only between two windows on
-    :data:`CORRECTIONS_BASIS`: they are left out when ``previous`` is not (an older version,
+    The two corrections shares (:func:`corrections_held` and its guard) are compared only between two
+    windows on :data:`CORRECTIONS_BASIS`: they are left out when ``previous`` is not (an older version,
     or a :data:`MIXED_BASIS` window), or ``current`` (this run's result) is not. The value
     the scheduled job last reported is kept whenever ``previous`` says its basis (resolvable
     or mixed), so the same ratio is not posted again each week a window stays mixed, nor when
@@ -924,7 +958,12 @@ def comparable(
         # nor a count per week with a share
         drop += [("numbers", "component_issues"), ("reported", "component_issues")]
     if not (before == now == CORRECTIONS_BASIS):
-        drop += [("numbers", "corrections"), ("guards", "corrections_recurred")]
+        drop += [
+            ("numbers", "corrections"),
+            ("numbers", "corrections_held"),
+            ("guards", "corrections"),
+            ("guards", "corrections_recurred"),  # the guard of an older version
+        ]
     if before is None:
         drop.append(("reported", "corrections"))
     drop = [(part, key) for part, key in drop if key in (previous.get(part) or {})]
@@ -937,8 +976,20 @@ def comparable(
     return out
 
 
+def _has_corrections(stored: Mapping) -> bool:
+    """Whether a stored result holds a corrections share, as a number or as a guard."""
+    return any(
+        key in (stored.get(part) or {})
+        for part, key in (
+            ("numbers", "corrections_held"),
+            ("guards", "corrections"),
+            ("numbers", "corrections"),  # where an older version kept it
+        )
+    )
+
+
 def corrections(events: Iterable[Mapping], *, days: float, now: datetime) -> dict:
-    """Number 5: corrections written back (``writeback-seen``) over the triggers a write-back
+    """Guard of number 5: corrections written back (``writeback-seen``) over the triggers a write-back
     can resolve (:func:`resolvable`), in the window. ``weak`` counts the prompts left out,
     ``unknown_strength`` the others left out (a strength the hook does not write, or one it
     says did not arm its Stop check), ``unrated`` the prompts with neither a strength nor
@@ -952,7 +1003,7 @@ def corrections(events: Iterable[Mapping], *, days: float, now: datetime) -> dic
     kinds = Counter(str(e.get("event")) for e in window)
     prompts = [e for e in window if e.get("event") == "trigger-prompt"]
     triggers = sum(map(resolvable, window))
-    unrated = sum("strength" not in e and "armed" not in e for e in prompts)
+    unrated = sum(map(_is_unrated, prompts))
     return {
         "triggers": triggers, "writebacks": kinds["writeback-seen"], "stop_blocks": kinds["stop-block"],
         "weak": sum(e.get("strength") == WEAK and not resolvable(e) for e in prompts),
@@ -974,12 +1025,12 @@ BUILDER_SPAN = timedelta(days=1)
 def corrections_recurred(
     events: Iterable[Mapping], *, days: float, now: datetime
 ) -> dict:
-    """Guard of number 5: of the folders (``cwd``) whose first write-back in the window is at
+    """What number 5 counts: of the folders (``cwd``) whose first write-back in the window is at
     least :data:`RECURRENCE_AFTER_DAYS` old, the share where the user *prompted a correction*
     (a ``trigger-prompt`` that :func:`resolvable` counts) again afterwards.
 
-    A write-back that holds does not bring the same trigger back; padding the write-back count
-    (the number) with notes that fix nothing does. Fix commits are not counted: they are routine.
+    A write-back that holds does not bring the same trigger back; padding the count of
+    write-backs with notes that fix nothing does. Fix commits are not counted: they are routine.
     ``None`` as the ratio when no write-back is old enough.
 
     >>> ev = [{"ts": "2026-11-01T10:00:00", "event": "writeback-seen", "cwd": "/a"},
@@ -1013,6 +1064,95 @@ def corrections_recurred(
         "folders_with_writeback": len(judged),
         "recurred": recurred,
         "ratio": _ratio(recurred, len(judged)),
+    }
+
+
+#: How far a prompt's time in the hook's log may be from its time in the transcript.
+OPENING_SECONDS = 5
+
+
+def _same_moment(local: str, utc: str) -> bool:
+    """Whether a time in the hook's log is a transcript's. The log writes local time without its
+    zone, on a machine that may have travelled since, so whole quarter hours (what zones differ
+    by) are left aside.
+
+    >>> _same_moment("2026-11-20T11:00:02", "2026-11-20T10:00:01.500Z")
+    True
+    >>> _same_moment("2026-11-20T11:07:00", "2026-11-20T10:00:00Z")
+    False
+    """
+    try:
+        gap = datetime.fromisoformat(local[:19]) - datetime.fromisoformat(utc[:19])
+    except ValueError:
+        return False
+    seconds, quarter = gap.total_seconds(), 15 * 60
+    return (
+        abs(seconds) <= 15 * 3600
+        and abs(seconds - quarter * round(seconds / quarter)) <= OPENING_SECONDS
+    )
+
+
+def _without_openings(
+    events: Iterable[Mapping], opened: Mapping[str, str]
+) -> tuple[list[Mapping], int]:
+    """``events`` without the prompts that open their session (``opened``: when each did), and how
+    many those were. Only a session's first prompt in the log can be one."""
+    kept, left_out, met = [], 0, set()
+    for e in sorted(events, key=lambda e: str(e.get("ts", ""))):
+        sid = e.get("session")
+        if e.get("event") == "trigger-prompt" and sid and sid not in met:
+            met.add(sid)
+            if sid in opened and _same_moment(str(e.get("ts", "")), opened[sid]):
+                left_out += 1
+                continue
+        kept.append(e)
+    return kept, left_out
+
+
+def corrections_held(
+    events: Iterable[Mapping],
+    *,
+    days: float,
+    now: datetime,
+    opened: Mapping[str, str] | None = None,
+) -> dict:
+    """Number 5: of the folders with a write-back at least :data:`RECURRENCE_AFTER_DAYS` old, the
+    share where no correction was prompted again (:func:`corrections_recurred`).
+
+    A prompt that opens its session is not a correction given again: it is the task, most often
+    a brief that says "fix it at the source". It is left out when ``opened`` (:func:`opened_at`)
+    knows when the session's first prompt came; ``opening_prompts`` counts those. The price: a
+    session opened with a repeated correction is not seen either. ``again_for_certain`` leaves out the
+    prompts logged before the hook rated strength, which may be weak ones: in a
+    :data:`MIXED_BASIS` window the true share is between the two.
+
+    **This is the measure of repeated corrections** (opsward#118), because it has a value every week
+    from the log alone. It is approximate: a folder is not a rule, so two unrelated corrections
+    in one folder count as one that came again. ``astern corrections`` is the reading behind it: it
+    groups the typed prompts by subject and dates the rule that covers each, so it says *which*
+    rule came back, not how often that happens. When they disagree, this number says that
+    something moved and that one says what.
+
+    >>> ev = [{"ts": "2026-11-01T10:00:00", "event": "writeback-seen", "cwd": "/a", "session": "s1"},
+    ...       {"ts": "2026-11-10T11:00:00", "event": "trigger-prompt", "cwd": "/a", "session": "s2"}]
+    >>> at = {"days": 30, "now": datetime(2026, 11, 22)}
+    >>> corrections_held(ev, **at)["ratio"]
+    0.0
+    >>> corrections_held(ev, **at, opened={"s2": "2026-11-10T10:00:00Z"})["ratio"]
+    1.0
+    """
+    kept, left_out = _without_openings(events, opened or {})
+    found = corrections_recurred(kept, days=days, now=now)
+    judged, again = found["folders_with_writeback"], found["recurred"]
+    rated = [e for e in kept if not _is_unrated(e)]
+    return {
+        "folders_with_writeback": judged,
+        "corrected_again": again,
+        "again_for_certain": corrections_recurred(rated, days=days, now=now)[
+            "recurred"
+        ],
+        "opening_prompts": left_out,
+        "ratio": _ratio(judged - again, judged),
     }
 
 
@@ -1763,8 +1903,8 @@ NUMBERS = (
            "Raise the share of edited packages whose CLAUDE.md was loaded first from {value} (a hook line naming the package's CLAUDE.md at the first edit outside the cwd)."),
     Number("component_issues", "Component issues resolved (a week old or more)", "resolved_share", "higher",
            "Raise the share of component issues resolved from {value}: build, merge or close with a reason the oldest open ones before new ad hoc code is filed."),
-    Number("corrections", "Corrections written back", "ratio", "higher",
-           "Raise the corrections written back from {value} of the triggers (fix-at-source: the Stop hook's reminder, or the skill's line in the always-loaded CLAUDE.md)."),
+    Number("corrections_held", "Corrections that held (folders not corrected again after a write-back)", "ratio", "higher",
+           "Raise the share of folders not corrected again from {value}: read what came again in the others (`astern corrections` groups it by subject) and move each rule that had to be given twice up a rung, a check or a hook instead of a sentence."),
 )  # fmt: skip
 
 
@@ -1789,8 +1929,8 @@ GUARDS = (
           "packages_edited", "higher", "a ratio over very few packages swings on one session; it cannot see a token read"),
     Guard("component_issues", "component_issues_per_week", "Component issues filed per week",
           "per_week", "stable", "fewer gaps reported, or issues closed with nothing built (see the components reused)"),
-    Guard("corrections", "corrections_recurred", "Folders where a correction was prompted again after a write-back (a week old or more)",
-          "ratio", "lower", "write-backs that fix nothing, so the same correction is given again"),
+    Guard("corrections_held", "corrections", "Corrections written back",
+          "ratio", "higher", "corrections never written back: a folder without a write-back is not judged"),
 )  # fmt: skip
 
 
@@ -1803,9 +1943,9 @@ def guard_values(result: Mapping, previous: Mapping | None = None) -> dict:
 
     >>> r = {"homes": ["/h"], "search_before_write": {"new_source_files": 8, "searched_first": 3, "local_first": 5},
     ...      "skill_use": {"installed": 8}, "claude_md_before_edit": {"packages_edited": 4},
-    ...      "component_issues": {"per_week": 3}, "corrections_recurred": {"ratio": 0.0}}
+    ...      "component_issues": {"per_week": 3}, "corrections": {"ratio": 0.5}}
     >>> guard_values(r, {"homes": ["/h"], "skill_use": {"installed": 10}})
-    {'local_only_share': 0.25, 'skills_installed_change': -2, 'packages_edited': 4, 'component_issues_per_week': 3, 'corrections_recurred': 0.0}
+    {'local_only_share': 0.25, 'skills_installed_change': -2, 'packages_edited': 4, 'component_issues_per_week': 3, 'corrections': 0.5}
     >>> guard_values(r, {"homes": ["/other"], "skill_use": {"installed": 10}})["skills_installed_change"] is None
     True
     """
@@ -1828,7 +1968,7 @@ def guard_values(result: Mapping, previous: Mapping | None = None) -> dict:
         "component_issues_per_week": (result.get("component_issues") or {}).get(
             "per_week"
         ),
-        "corrections_recurred": (result.get("corrections_recurred") or {}).get("ratio"),
+        "corrections": (result.get("corrections") or {}).get("ratio"),
     }
 
 
@@ -1854,14 +1994,14 @@ def propose(result: Mapping, previous: Mapping | None) -> dict:
     :func:`comparable`, or new), and with no history the weakest of all the shares: a share's
     weakness is its distance from its best value.
 
-    >>> r = {"search_before_write": {"ratio": 0.9}, "corrections": {"ratio": 0.4}}
+    >>> r = {"search_before_write": {"ratio": 0.9}, "corrections_held": {"ratio": 0.4}}
     >>> propose(r, None)["key"]
-    'corrections'
-    >>> propose(r, {"numbers": {"search_before_write": 1.0, "corrections": 0.4}})["key"]
+    'corrections_held'
+    >>> propose(r, {"numbers": {"search_before_write": 1.0, "corrections_held": 0.4}})["key"]
     'search_before_write'
     >>> out = propose(r, {"numbers": {"search_before_write": 0.9}})
     >>> out["key"], out["text"].startswith("No number that can be compared got worse.")
-    ('corrections', True)
+    ('corrections_held', True)
     """
     scored, uncompared, weakest = [], [], 0.0
     for num in NUMBERS:
@@ -1983,8 +2123,8 @@ def weekly(
         if e.get("session") not in headless
     ]
     result["corrections"] = corrections(all_events, days=days, now=now)
-    result["corrections_recurred"] = corrections_recurred(
-        all_events, days=days, now=now
+    result["corrections_held"] = corrections_held(
+        all_events, days=days, now=now, opened=opened_at(sessions)
     )
     try:
         result["component_issues_acted_on"] = component_issues_acted_on(
@@ -2035,11 +2175,9 @@ def weekly(
     today = now.date().isoformat()
     stored = _previous(folder, today)
     previous = comparable(stored, result)
-    if stored and "corrections" in (stored.get("numbers") or {}):
+    if stored and _has_corrections(stored):
         # say on the page when last week's ratio was left out for its basis
-        result["corrections"]["compared"] = "corrections" in (
-            previous.get("numbers") or {}
-        )
+        result["corrections"]["compared"] = _has_corrections(previous)
     result["previous"] = (
         {
             "at": previous.get("at"),
@@ -2173,6 +2311,15 @@ def render(result: Mapping) -> str:
             else ""
         ),
     ]
+    held = result.get("corrections_held")
+    if held:
+        lines += [
+            "",
+            f"Corrected again: {held['corrected_again']} of the {held['folders_with_writeback']} folders with a "
+            f"write-back {RECURRENCE_AFTER_DAYS} days old or more. Prompts that open a session are left out "
+            f"({held['opening_prompts']}: a task, not a correction given again), and it may have been about another "
+            "rule: read them before acting.",
+        ]
     lines += ["", "## One proposed target condition", "", result["proposal"]["text"], "",
               "The change is yours to pick: make one, at the highest rung of the mechanism ladder that fits, and measure it next week."]  # fmt: skip
     return "\n".join(lines) + "\n"

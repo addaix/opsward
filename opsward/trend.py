@@ -15,6 +15,8 @@ How a past week differs from :func:`opsward.weekly.weekly`'s window:
 - "skills used" looks back 30 days from the end of the week, and a skill counts as
   installed from the first time a session was shown it to, when it is not installed now, the
   last (:func:`retired_skills`), so that retiring skills does not change the past;
+- "corrections that held" looks back 30 days too, and has no value while that reaches before the
+  first event of the hook's log;
 - a session a program started (``claude -p``) is left out, as :func:`opsward.weekly.weekly` does;
 - a package counts for "CLAUDE.md before edit" only from the day its ``CLAUDE.md`` was committed.
 
@@ -59,7 +61,13 @@ MIN_WEEKS = 3
 SAME_SESSIONS = 60
 USE_DAYS = 30
 #: The numbers whose every point looks back over :data:`USE_DAYS`.
-WINDOWED = ("skill_use", "skill_use_same", "skills_used", "skills_same")
+WINDOWED = (
+    "skill_use",
+    "skill_use_same",
+    "skills_used",
+    "skills_same",
+    "corrections_held",
+)
 #: Issues are compared by whether they were closed this soon: older ones had more time to be closed.
 CLOSED_WITHIN = 14
 #: What "a fleet search" meant when the number was first defined: the search agents and skills
@@ -454,8 +462,9 @@ def _component_issues(issues, weeks, *, today: str) -> tuple[Series, Series]:
     )  # fmt: skip
 
 
-def _corrections(events, weeks) -> tuple[Series, Series]:
-    points, cases, volume = {}, {}, {}
+def _corrections(events, weeks, *, opened: Mapping[str, str]) -> list[Series]:
+    points, cases, volume, held, folders = {}, {}, {}, {}, {}
+    first = min((str(e["ts"])[:10] for e in events if e.get("ts")), default="")
     for week in weeks:
         end = datetime.fromisoformat(week).replace(tzinfo=timezone.utc) + timedelta(
             days=7
@@ -469,10 +478,16 @@ def _corrections(events, weeks) -> tuple[Series, Series]:
         volume[week] = (
             sum(week_of(e["ts"]) == week for e in events if e.get("ts")) or None
         )
-    return (
+        stayed = w.corrections_held(inside, days=USE_DAYS, now=end, opened=opened)
+        folders[week] = stayed["folders_with_writeback"]
+        full = first and first <= (end - timedelta(days=USE_DAYS)).date().isoformat()
+        held[week] = stayed["ratio"] if full and folders[week] >= MIN_CASES else None
+    return [
+        Series("corrections_held", "Folders not corrected again after a write-back", "higher", held, folders,
+               source="hook"),
         Series("corrections", "Corrections written back", "higher", points, cases, source="hook"),
         Series("fix_events", "Events of the fix-at-source hook", "", volume, share=False, source="hook"),
-    )  # fmt: skip
+    ]  # fmt: skip
 
 
 def _calls(sessions, weeks) -> list[Series]:
@@ -564,6 +579,9 @@ class Sources:
     leave_out: list[str] = field(
         default_factory=list
     )  # folders whose files are not kept code
+    opened: dict[str, str] = field(
+        default_factory=dict
+    )  # when each session's first prompt came
 
 
 def load_sources(
@@ -578,8 +596,8 @@ def load_sources(
     a folder named in ``leave_out``."""
     facts = _facts()
     names = None if homes is None else _home_names(homes)
-    sessions, shown, headless = [], [], set()
-    tables = ("calls", "listings", "about")
+    sessions, shown, headless, opened = [], [], set(), {}
+    tables = ("calls", "listings", "about", "prompts")
     for t in facts.transcripts(db=db, tables=tables, kinds=("session",)):
         if names is not None and t["home"] not in names:
             continue
@@ -587,6 +605,9 @@ def load_sources(
             headless.add(t["session"])
             continue
         shown += [(t["project"], row) for row in t.get("listings") or []]
+        asked = [row[0] for row in t.get("prompts") or [] if row[0]]
+        if asked:
+            opened[t["session"]] = min(asked)
         rows = [r for r in t.get("calls") or [] if r[0]]
         if rows:
             sessions.append((t["session"], _as_records(rows)))
@@ -604,6 +625,7 @@ def load_sources(
         ] if own else [],
         own_packages(own),
         list(leave_out),
+        opened,
     )  # fmt: skip
 
 
@@ -645,7 +667,7 @@ def trend(
         *_skill_use(sessions, weeks, installed=seen),
         _claude_md_before_edit(sessions, weeks, is_file=is_file, stop=Path(stop).expanduser(), born=born),
         *_component_issues(sources.issues, weeks, today=now.date().isoformat()),
-        *_corrections(sources.events, weeks),
+        *_corrections(sources.events, weeks, opened=sources.opened),
         *_calls(sessions, weeks),
         _listing(sources.listings, weeks),
         *([_reuse(sources.imports, weeks, own=sources.own, leave_out=sources.leave_out)] if sources.own else []),
@@ -989,8 +1011,8 @@ a value is compared with the mean of the {VERDICT_WEEKS} before, and with the fi
 counts when it is larger than {VERDICT_T} times its standard error, computed from how much the weeks differ, and at
 least {100 * MIN_SHIFT:.0f} points for a share or {100 * MIN_SHIFT:.0f}% for a count. "No change": the difference is smaller than that,
 and the weeks are steady enough to have shown one. With fewer than {MIN_WEEKS} weeks on a side nothing is said, and a share over fewer than {MIN_CASES} cases
-in a week is left out.</p><p>Skill use looks back {USE_DAYS} days at every point, so its last window is compared with the
-last one that shares no day with it, and with the first. It is "better" only when any {SAME_SESSIONS} sessions also use a
+in a week is left out.</p><p>Skill use and the folders not corrected again look back {USE_DAYS} days at every point, so their last
+window is compared with the last one that shares no day with it, and with the first. Skill use is "better" only when any {SAME_SESSIONS} sessions also use a
 larger share: more sessions use more skills whatever the setup.</p><p>"Better" says the number moved to its good side, not why.</p></details>
 <p class="mut"><small>Computed {escape(str(result["at"])[:16].replace("T", " "))} UTC by opsward {escape(result.get("version", ""))}.</small></p>
 </body></html>

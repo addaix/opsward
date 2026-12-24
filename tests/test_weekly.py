@@ -54,7 +54,7 @@ def test_the_five_numbers_and_the_history(tmp_path, monkeypatch):
     first = w.weekly(home=str(_home(tmp_path)), search=search(6, 3), events=events, history=history, now=NOW)
     assert first["numbers"] == {
         "search_before_write": 1.0, "skill_use": 0.5, "claude_md_before_edit": 0.5,
-        "component_issues": 0.5, "corrections": 0.5,
+        "component_issues": 0.5, "corrections_held": None,
     }  # fmt: skip
     assert first["skill_use"]["never_invoked"] == ["unused"] and first["previous"] is None
     assert (history / "2026-11-22.json").is_file()
@@ -279,7 +279,70 @@ def test_a_past_ratio_counted_on_another_basis_is_not_compared(tmp_path, monkeyp
     assert w.comparable({"corrections": 0.25, "numbers": {"corrections": 0.25}})["numbers"] == {}  # not a dict: another basis
     again = w.weekly(home=str(_home(tmp_path / "b")), search=lambda since: 6, events=events, history=history,
                      now=NOW + timedelta(days=7))  # fmt: skip
-    assert again["previous"]["numbers"]["corrections"] == 1.0  # same basis: compared
+    assert again["previous"]["guards"]["corrections"] == 1.0  # same basis: compared
+
+
+def _event(ts, kind, cwd, **more):
+    return {"ts": ts, "event": kind, "cwd": cwd, **more}
+
+
+def _held_events():
+    """/again is corrected again after its write-back, /held is not, /brief only gets a task."""
+    done = [_event("2026-11-05T10:00:00", "writeback-seen", f"/{d}", session=d) for d in ("again", "held", "brief")]
+    return done + [
+        _event("2026-11-12T10:00:00", "trigger-prompt", "/again", strength="strong", session="s1"),
+        _event("2026-11-12T11:00:00", "trigger-prompt", "/again", strength="strong", session="s1"),
+        _event("2026-11-04T10:00:00", "trigger-prompt", "/held", strength="strong", session="s2"),
+        _event("2026-11-12T11:00:01", "trigger-prompt", "/brief", strength="strong", session="s3"),
+    ]
+
+
+def test_corrections_held_is_the_share_of_folders_not_corrected_again():
+    out = w.corrections_held(_held_events(), days=30, now=NOW)
+    assert (out["folders_with_writeback"], out["corrected_again"], out["ratio"]) == (3, 2, 0.333)
+    assert w.corrections_held([], days=30, now=NOW)["ratio"] is None
+
+
+def test_a_prompt_that_opens_its_session_is_a_task_not_a_correction_again():
+    # the log says local time without its zone, an hour ahead here; s1's second prompt still counts
+    opened = {"s1": "2026-11-12T09:00:00.400Z", "s3": "2026-11-12T10:00:00.900Z"}
+    out = w.corrections_held(_held_events(), days=30, now=NOW, opened=opened)
+    assert (out["corrected_again"], out["opening_prompts"], out["ratio"]) == (1, 2, 0.667)
+    later = w.corrections_held(_held_events(), days=30, now=NOW, opened={"s3": "2026-11-12T09:20:00Z"})
+    assert later["opening_prompts"] == 0  # that session had begun before: the prompt is not its first
+
+
+def test_unrated_prompts_are_said_apart_from_the_certain_ones():
+    ev = _held_events() + [_event("2026-11-13T10:00:00", "trigger-prompt", "/held", session="s4")]
+    out = w.corrections_held(ev, days=30, now=NOW)
+    assert (out["corrected_again"], out["again_for_certain"]) == (3, 2)
+
+
+def test_the_weekly_look_reads_when_each_session_opened(tmp_path):
+    proj = tmp_path / "home" / "projects" / "-brief"
+    proj.mkdir(parents=True)
+    hook = {"type": "user", "isMeta": True, "timestamp": "2026-11-12T09:58:00Z", "message": {"content": "PRIVATE"}}
+    brief = {"type": "user", "timestamp": "2026-11-12T10:00:00Z", "message": {"content": "PRIVATE brief"}}
+    (proj / "s3.jsonl").write_text("\n".join(map(json.dumps, [hook, brief, _use("Read", file_path="/a")])))
+    r = w.weekly(home=str(tmp_path / "home"), days=9999, search=lambda **_: 0, events=_held_events(), save=False,
+                 history=tmp_path / "none", now=NOW)  # fmt: skip
+    assert r["corrections_held"]["opening_prompts"] == 1 and r["numbers"]["corrections_held"] == 0.667
+    assert "corrections" not in r["numbers"] and r["guards"]["corrections"] == 0.75
+    page = w.render(r)
+    assert "Corrected again: 1 of the 3 folders" in page and "PRIVATE" not in page + json.dumps(r)
+
+
+def test_a_stored_run_of_the_old_number_is_not_compared_with_the_new_one(tmp_path):
+    history = tmp_path / "hist"
+    history.mkdir()
+    old = {"at": "2026-11-15", "numbers": {"corrections": 0.9}, "corrections": {"ratio": 0.9, "basis": "resolvable"}}
+    (history / "2026-11-15.json").write_text(json.dumps(old))
+    r = w.weekly(home=str(tmp_path), search=lambda **_: 0, events=_held_events(), history=history, now=NOW)
+    line = next(x for x in w.render(r).splitlines() if x.startswith("| 5 |"))
+    assert "| 0.333 |  |" in line  # nothing under "last time", though the old share was 0.9
+    assert "no value to compare" in r["proposal"]["text"]
+    mixed = {"numbers": {"corrections_held": 0.9}, "corrections": {"basis": "mixed"}}
+    assert w.comparable(mixed)["numbers"] == {}
 
 
 def test_a_weak_prompt_after_a_write_back_is_not_a_recurrence():
@@ -336,7 +399,7 @@ def test_the_guards_are_in_the_result_the_page_and_the_history(tmp_path, monkeyp
 
     r = w.weekly(home=str(_home(tmp_path)), search=search, events=events, history=history, now=NOW)
     assert r["numbers"]["component_issues"] == 0.5 and r["guards"]["component_issues_per_week"] == 0.93
-    assert r["guards"]["corrections_recurred"] == 0.0
+    assert r["guards"]["corrections"] == 1.0
     page = w.render(r)
     assert "Caught by" in page and "Gamed by" in page
     saved = json.loads((history / "2026-11-22.json").read_text())
@@ -1015,13 +1078,13 @@ def test_an_armed_prompt_is_a_trigger_whatever_its_strength():
 
 
 def test_a_number_with_no_comparable_value_is_proposed_when_no_other_got_worse():
-    r = {"search_before_write": {"ratio": 0.9}, "corrections": {"ratio": 0.1}}
+    r = {"search_before_write": {"ratio": 0.9}, "corrections_held": {"ratio": 0.1}}
     out = w.propose(r, {"numbers": {"search_before_write": 0.9}})
-    assert out["key"] == "corrections" and "no value to compare" in out["text"]
+    assert out["key"] == "corrections_held" and "no value to compare" in out["text"]
     # a number that did get worse comes first, however weak the other is
     assert w.propose(r, {"numbers": {"search_before_write": 0.95}})["key"] == "search_before_write"
     # nothing is proposed for a number already at its best
-    best = {"search_before_write": {"ratio": 0.9}, "corrections": {"ratio": 1.0}}
+    best = {"search_before_write": {"ratio": 0.9}, "corrections_held": {"ratio": 1.0}}
     assert w.propose(best, {"numbers": {"search_before_write": 0.9}})["key"] is None
 
 
@@ -1044,11 +1107,11 @@ def test_prompts_that_did_not_arm_the_check_are_counted_as_left_out():
 
 
 def test_a_share_with_no_earlier_value_is_proposed_only_when_it_is_the_weakest():
-    r = {"search_before_write": {"ratio": 0.1}, "corrections": {"ratio": 0.9}}
+    r = {"search_before_write": {"ratio": 0.1}, "corrections_held": {"ratio": 0.9}}
     before = {"numbers": {"search_before_write": 0.1}}
     assert w.propose(r, before)["key"] is None  # 0.1 did not move and is weaker
-    r["corrections"]["ratio"] = 0.05
-    assert w.propose(r, before)["key"] == "corrections"
+    r["corrections_held"]["ratio"] = 0.05
+    assert w.propose(r, before)["key"] == "corrections_held"
 
 
 def test_a_number_that_changed_direction_is_not_compared_with_its_old_self():

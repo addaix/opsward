@@ -100,6 +100,20 @@ def test_corrections_and_subagents_by_week():
     assert _points(r, "agents_specialist")[WEEK] == 0.5
 
 
+def test_corrections_held_by_week_looks_back_thirty_days():
+    """Ten folders with a write-back; four are corrected again a week later, one of them by a session's first prompt."""
+    done = [{"ts": f"2026-10-26T{h:02}:00:00", "event": "writeback-seen", "cwd": f"/f{h}", "session": f"w{h}"}
+            for h in range(10)]  # fmt: skip
+    again = [{"ts": f"2026-11-10T{h:02}:00:00", "event": "trigger-prompt", "strength": "strong", "cwd": f"/f{h}",
+              "session": f"a{h}"} for h in range(4)]  # fmt: skip
+    old = [{"ts": "2026-10-01T10:00:00", "event": "stop-block"}]  # the log's first day
+    r = _trend(_sources([_call(WEEK, "Read", "/a")], events=old + done + again, opened={"a0": "2026-11-10T00:00:01Z"}))
+    assert _points(r, "corrections_held") == {"2026-11-02": 1.0, "2026-11-09": 0.7, WEEK: 0.7}
+    assert "corrections_held" in t.FIVE and "corrections" not in t.FIVE
+    young = _trend(_sources([_call(WEEK, "Read", "/a")], events=done + again))
+    assert _points(young, "corrections_held") == {"2026-11-02": None, "2026-11-09": None, WEEK: None}
+
+
 def _series(values, **kw):
     first = datetime(2026, 9, 7)
     weeks = [(first + timedelta(days=7 * i)).date().isoformat() for i in range(len(values))]

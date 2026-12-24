@@ -372,6 +372,60 @@ def test_a_window_turning_resolvable_does_not_post_the_same_ratio_again(tmp_path
     assert len(fake.calls) == 1  # 0.2 throughout: said once, whatever the basis
 
 
+def _folders(n, again, *, rated=True):
+    """``n`` folders with a write-back, ``again`` of them corrected again afterwards."""
+    done = [{"ts": "2026-11-05T10:00:00", "event": "writeback-seen", "cwd": f"/{i}"} for i in range(n)]
+    more = {"strength": "strong"} if rated else {}
+    return done + [
+        {"ts": "2026-11-14T10:00:00", "event": "trigger-prompt", "cwd": f"/{i}", **more} for i in range(again)
+    ]
+
+
+def _held_weeks(tmp_path, monkeypatch, *weeks, thresholds=None):
+    monkeypatch.setenv("OPSWARD_WEEKLY_DIR", str(tmp_path / "history"))
+    monkeypatch.setattr(s, "stranded", lambda h: (0, []))
+    config = {"repo": "o/r", "thresholds": {**QUIET, **(thresholds or {"corrections_held": {"min": 0.8}})}}
+    home, fakes = _home(tmp_path, "h", "s1"), []
+    for i, events in enumerate(weeks):
+        fakes.append(Fake())
+        s.run(config=config, homes=[home], update_issue=fakes[-1], is_private=lambda r: False,
+              weekly_kwargs={"search": lambda **_: 2, "events": events, "now": NOW + timedelta(days=i)})  # fmt: skip
+    last = sorted((tmp_path / "history" / "scheduled").glob("*.json"))[-1]
+    return fakes, json.loads(last.read_text())
+
+
+def test_folders_corrected_again_past_the_threshold_are_said_once(tmp_path, monkeypatch):
+    fine, bad, worse = _folders(10, 1), _folders(10, 3), _folders(10, 5)
+    fakes, last = _held_weeks(tmp_path, monkeypatch, fine, bad, bad, worse)
+    assert [len(f.calls) for f in fakes] == [0, 1, 0, 1]
+    assert "`corrections_held` is 0.7, below its min of 0.8" in fakes[1].calls[0][3]
+    assert last["reported"] == {"corrections_held": 0.5}
+    assert s.DFLT_THRESHOLDS["corrections_held"] == {"min": 0.8} and "corrections" not in s.DFLT_THRESHOLDS
+
+
+def test_unrated_prompts_alone_do_not_make_the_held_share_news_again(tmp_path, monkeypatch):
+    mixed = _folders(10, 3) + _folders(10, 5, rated=False)  # 0.5, though 0.7 for certain
+    fakes, last = _held_weeks(tmp_path, monkeypatch, _folders(10, 3), mixed, _folders(10, 4))
+    assert [len(f.calls) for f in fakes] == [1, 0, 1]
+    assert (last["reported"], last["held_reported_basis"]) == ({"corrections_held": 0.6}, "resolvable")
+
+
+def test_a_held_share_with_no_value_for_a_week_keeps_what_was_reported(tmp_path, monkeypatch):
+    unrated = [{"ts": "2026-11-20T10:00:00", "event": "trigger-prompt", "cwd": "/x"}]
+    fakes, last = _held_weeks(tmp_path, monkeypatch, _folders(10, 3), unrated, _folders(10, 3))
+    assert [len(f.calls) for f in fakes] == [1, 0, 0] and last["reported"] == {"corrections_held": 0.7}
+
+
+def test_the_old_number_in_a_stored_run_is_not_the_new_ones_floor(tmp_path, monkeypatch):
+    history = tmp_path / "history" / "scheduled"
+    history.mkdir(parents=True)
+    old = {"at": "2026-11-15T12:00:00", "numbers": {"corrections": 0.2}, "reported": {"corrections": 0.2},
+           "corrections": {"basis": "resolvable"}}  # fmt: skip
+    (history / "2026-11-15.json").write_text(json.dumps(old))
+    (fake,), last = _held_weeks(tmp_path, monkeypatch, _folders(10, 3))
+    assert len(fake.calls) == 1 and last["reported"]["corrections_held"] == 0.7
+
+
 def _events(prompts, writebacks, *, rated):
     prompt = {"ts": "2026-11-20T10:00:00", "event": "trigger-prompt"}
     prompt |= {"strength": "strong"} if rated else {}
