@@ -6,6 +6,12 @@ The format is inspired by [Keep a Changelog](https://keepachangelog.com/);
 each section corresponds to a git version tag (which is also the release
 published to PyPI). Entries are commit subjects and PR titles, verbatim.
 
+## [0.0.87] - 2026-12-24
+
+### Fixed
+
+- fix(weekly): a package's CLAUDE.md counts as loaded once a file in it was opened ([#157](https://github.com/addaix/opsward/pull/157))
+
 ## [0.0.86] - 2026-12-24
 
 ### Fixed
