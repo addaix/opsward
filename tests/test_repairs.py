@@ -77,7 +77,7 @@ def test_a_commit_that_is_no_pull_request_does_not_count(repo):
 
 
 def test_a_file_most_pull_requests_change_links_nothing(repo):
-    routine = ("CHANGELOG.md", "pyproject.toml", "web/pnpm-lock.yaml", "app/registry.py")
+    routine = ("CHANGELOG.md", "pyproject.toml", "web/pnpm-lock.yaml", "bun.lockb", "Cargo.toml", "app/registry.py")
     for i in range(12):
         repo.pr(f"{'fix' if i % 2 else 'feat'}: part {i}", f"part{i}.py", *routine, day=i / 10)
     assert repo.pairs() == []
@@ -102,9 +102,9 @@ def test_the_share_per_week_over_several_repositories(tmp_path):
     one, two = Repo(tmp_path / "one"), Repo(tmp_path / "two")
     for i in range(6):
         one.pr(f"feat: part {i}", f"part{i}.py")
-        two.pr(f"feat: part {i}", f"part{i}.py")
+        two.pr(f"feat: piece {i}", f"piece{i}.py")
     one.pr("fix: parts", "part0.py", "part1.py", day=8)
-    two.pr("fix: part", "part0.py", day=20)  # too late
+    two.pr("fix: piece", "piece0.py", day=20)  # too late
     s = r.repair_rate([one.path, two.path], since="2026-09-07", now=DAY + timedelta(days=30))
     assert s.points == {"2026-09-07": 0.167, "2026-09-14": None, "2026-09-21": None, "2026-09-28": None}
     assert (s.cases["2026-09-07"], s.cases["2026-09-14"], s.better) == (12, 1, "lower")
@@ -115,6 +115,165 @@ def test_the_share_per_week_over_several_repositories(tmp_path):
 def test_a_folder_that_is_no_repository_is_said(tmp_path):
     with pytest.raises(RuntimeError, match="git could not read"):
         r.merged_prs(tmp_path)
+
+
+def test_a_file_a_few_pull_requests_change_links_them_whatever_their_number(repo):
+    repo.pr("feat: core", "core.py", "versioning.py")
+    repo.pr("fix: core", "core.py", "versioning.py", day=1)
+    for i in range(12):
+        repo.pr(f"feat: part {i}", f"part{i}.py", day=2)
+        if i in (7, 11):  # the tenth pull request changed the answer once
+            assert repo.pairs() == [(1, 2, ("core.py", "versioning.py"))]
+
+
+def test_two_weeks_to_the_second_is_still_within(repo):
+    repo.pr("feat: a clock", "clock.py")
+    repo.pr("fix: the clock", "clock.py", day=14)
+    assert len(repo.pairs()) == 1
+    repo.pr("feat: a bell", "bell.py", day=20)
+    repo.pr("fix: the bell", "bell.py", day=34 + 1 / 86400)
+    assert len(repo.pairs()) == 1
+
+
+def test_the_order_of_merging_counts_not_the_dates(repo):
+    repo.pr("feat: a clock", "clock.py", day=3)
+    repo.pr("fix: the clock", "clock.py", day=1.9)
+    assert repo.pairs() == [(1, 2, ("clock.py",))]
+    assert [p.number for p in r.merged_prs(repo.path, since="2026-09-10")] == [1]
+
+
+def test_any_byte_a_message_or_a_path_can_hold(repo):
+    odd = ("a file.py", "\u00e9t\u00e9.py", 'quo"te.py', "two\nlines.py")
+    repo.pr("feat: odd \x1e names \x1f", *odd, body="one\x1etwo\x1fthree\n\nfour")
+    repo.git("commit", "-q", "--allow-empty", "-m", "chore: empty (#9)", at=DAY)
+    first, *_, empty = r.merged_prs(repo.path)
+    assert first.files == set(odd) and first.number == 1
+    assert (empty.number, empty.files) == (9, frozenset())
+
+
+def test_a_merge_under_the_title_of_the_pull_request_is_read_by_its_commits(repo):
+    repo.pr("fix: long ago", "old.py")
+    repo.git("checkout", "-q", "-b", "side")
+    repo.change("clock.py")
+    repo.git("commit", "-q", "-m", "fix: the hour")
+    repo.git("checkout", "-q", "main")
+    repo.git("merge", "-q", "--no-ff", "side", "-m", "Better hours (#7)")
+    repo.pr("Merge pull request #8 from a/b", "clock.py", number=False)  # one parent: a squash
+    assert [(p.number, p.fixes) for p in r.merged_prs(repo.path)] == [(1, True), (7, True), (8, False)]
+
+
+@pytest.mark.parametrize("title", [
+    "fix: x", "Bugfix: crash on start", "BUG: wrong hour", "Reverting the clock", "Correct the hour",
+    "Resolve crash when empty", 'Revert "feat: a clock"', "Hotfix the bell", "Repair the clock", "fix(clock)!: x",
+])  # fmt: skip
+def test_titles_that_say_a_fix(title):
+    assert r.says_fix(title)
+
+
+@pytest.mark.parametrize("title", [
+    "feat(repairs): which were repaired", "feat(fix-at-source): a hook", "feat: fixed-width columns",
+    "test: regression tests for the parser", "docs: how to fix a broken install", "A fixed-width font",
+    "Linear regression model", "Prefix the names", "The correct hour",
+])  # fmt: skip
+def test_titles_that_do_not(title):
+    assert not r.says_fix(title)
+
+
+# --- what a checkout knows ------------------------------------------------------------------------
+
+
+def _clone(repo, to, *options):
+    url = repo.path.as_uri()
+    subprocess.run(["git", "clone", "-q", *options, url, str(to)], check=True, capture_output=True)
+    return to
+
+
+def _fetched(clone, at):
+    head = clone / ".git" / "FETCH_HEAD"
+    head.touch()
+    os.utime(head, (at.timestamp(), at.timestamp()))
+
+
+def _twelve(repo):
+    for i in range(12):
+        repo.pr(f"feat: part {i}", f"part{i}.py")
+    return repo
+
+
+def _week(*repos, **kw):
+    s = r.repair_rate(repos, since="2026-09-07", now=DAY + timedelta(days=30), **kw)
+    return s.points["2026-09-07"], s.cases["2026-09-07"]
+
+
+def test_one_repository_in_several_checkouts_counts_once(repo, tmp_path):
+    _twelve(repo).pr("fix: part", "part0.py", day=1)
+    clone = _clone(repo, tmp_path / "clone")
+    _fetched(clone, DAY + timedelta(days=29))
+    assert _week(repo.path) == _week(repo.path, clone, repo.path) == (0.077, 13)
+
+
+def test_a_checkout_that_was_not_fetched_since_says_nothing(repo, tmp_path):
+    clone = _clone(_twelve(repo), tmp_path / "clone")
+    repo.pr("fix: parts", *(f"part{i}.py" for i in range(6)), day=8)
+    assert _week(clone) == (None, 0)  # its last word is of the first day
+    _fetched(clone, DAY + timedelta(days=5))
+    assert _week(clone) == (None, 0)
+    assert _week(clone, repo.path) == (0.5, 12)
+
+
+def test_a_folder_that_cannot_be_read_does_not_lose_the_others(repo, tmp_path):
+    empty, lost = Repo(tmp_path / "empty"), []
+    (tmp_path / "none").mkdir()
+    got = _week(_twelve(repo).path, tmp_path / "none", empty.path, on_error=lambda p, e: lost.append(p.name))
+    assert got == (0.0, 12) and lost == ["none"] and r.merged_prs(empty.path) == []
+    with pytest.warns(UserWarning, match="left out"):
+        _week(tmp_path / "none")
+
+
+def test_where_a_shallow_history_was_cut_is_not_read(repo, tmp_path):
+    repo.pr("feat: a", "a.py")
+    repo.pr("feat: b", "b.py")
+    repo.pr("feat: c", "c.py")
+    repo.pr("fix: a", "a.py", day=1)
+    assert [p.number for p in r.merged_prs(_clone(repo, tmp_path / "cut", "--depth", "2"))] == [4]
+
+
+def test_a_partial_clone_is_not_fetched_into(repo, tmp_path):
+    repo.git("config", "uploadpack.allowFilter", "true")
+    clone = _clone(_twelve(repo), tmp_path / "part", "--filter=tree:0", "--no-checkout")
+    before = sorted(p.name for p in (clone / ".git" / "objects").rglob("*"))
+    try:
+        r.merged_prs(clone)
+    except RuntimeError:  # what is missing is said, by a git that knows how to refuse
+        pass
+    if _git_version() >= (2, 45):
+        assert before == sorted(p.name for p in (clone / ".git" / "objects").rglob("*"))
+
+
+def _git_version():
+    said = subprocess.run(["git", "--version"], capture_output=True, text=True, check=True).stdout
+    return tuple(int(n) for n in said.split()[2].split(".")[:2])
+
+
+def test_the_callers_git_settings_change_nothing(repo, tmp_path, monkeypatch):
+    repo.pr("feat: a clock", "docs/clock.md")
+    clean = r.merged_prs(repo.path)
+    other = Repo(tmp_path / "other")
+    other.pr("feat: elsewhere", "x.py")
+    monkeypatch.setenv("GIT_DIR", str(other.path / ".git"))
+    repo.git("config", "log.showSignature", "true")
+    repo.git("config", "diff.relative", "true")
+    assert r.merged_prs(repo.path) == clean
+    assert r.merged_prs(repo.path / "docs")[0].files == clean[0].files
+    repo.git("branch", "docs")  # a branch and a folder of one name
+    assert r.merged_prs(repo.path, branch="docs") == clean
+
+
+def test_without_the_remotes_head_its_main_is_read(repo, tmp_path):
+    clone = _clone(_twelve(repo), tmp_path / "clone")
+    for args in (["remote", "set-head", "origin", "--delete"], ["checkout", "-q", "HEAD~5"]):
+        subprocess.run(["git", "-C", str(clone), *args], check=True, capture_output=True)
+    assert len(r.merged_prs(clone)) == 12
 
 
 def test_the_remotes_default_branch_is_read_not_the_one_checked_out(tmp_path):
