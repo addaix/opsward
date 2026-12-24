@@ -22,14 +22,15 @@ messages of the one it goes on from, so a message id counts once, where it is me
 
 from __future__ import annotations
 
+import re
 from collections import Counter, defaultdict
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 
-from opsward.trend import MIN_CASES, Series, week_of
+from opsward.trend import MIN_CASES, VERDICT_WEEKS, Series, week_of
 
 #: What a token of each kind costs beside a new input token. A cache write kept for an hour
-#: costs 2, not 1.25; the transcript's row does not say which it was.
+#: costs 2, not 1.25; astern's row does not say which it was, though the transcript does.
 WEIGHTS: Mapping[str, float] = {
     "input": 1.0,
     "cache_write": 1.25,
@@ -79,9 +80,19 @@ def units(message: Sequence, weights: Mapping[str, float] = WEIGHTS) -> float:
 
 
 def model_family(model: str) -> str:
-    """The family of a model id: its first part that is a word, but for the maker's name."""
-    words = (w for w in model.split("-") if w.isalpha() and w != "claude")
-    return next(words, "").capitalize() or NOT_RECORDED
+    """The family of a model id, whoever serves it; the id itself when it names none.
+
+    >>> [model_family(m) for m in ("us.anthropic.claude-opus-4-1-v1:0", "claude-2.1", "gpt5", "llama3.1:8b", "o3")]
+    ['Opus', 'Claude', 'Gpt', 'Llama', 'o3']
+    """
+    name = model.lower().rsplit("/", 1)[-1]
+    if not name or name.startswith("<"):  # "<synthetic>": no model answered
+        return NOT_RECORDED
+    if "claude" in name:
+        words = re.findall(r"[a-z]{2,}", name.split("claude", 1)[1])
+        return (words or ["claude"])[0].capitalize()
+    word = re.match(r"[a-z]{2,}", name)
+    return word[0].capitalize() if word else name
 
 
 @dataclass
@@ -99,29 +110,41 @@ class _Tally:
         self, weeks: Sequence[str], *, key: str, title: str, misleads: Sequence[str],
         names: Sequence[str] = (),
     ) -> list[Series]:  # fmt: skip
-        """One series per name, the largest first, and in the last one ("Other") those past the
-        first :data:`MAX_NAMED`; ``names`` are always given a series of their own."""
-        total = Counter()
+        """One series per name, and in the last one ("Other") those past the first :data:`MAX_NAMED`.
+        First comes the name with the largest share, of the last weeks or of them all: so a new one
+        shows as soon as it counts, and one that is gone still says what the others replaced. ``names`` are always given a series of their own.
+        A week in which most is not recorded has no value."""
+        total, lately = Counter(), Counter()
         for week in weeks:
             total.update(self.by[week])
-        ranked = [n for n, _ in total.most_common() if n not in names]
+        for week in weeks[-VERDICT_WEEKS:]:
+            lately.update(self.by[week])
+        part = lambda of, name: of[name] / (sum(of.values()) or 1)
+        size = lambda name: (-max(part(lately, name), part(total, name)), name)
+        ranked = sorted((n for n in total if n not in names), key=size)
         room = max(0, MAX_NAMED - len(names))
-        named = sorted([*names, *ranked[:room]], key=lambda n: -total[n])
+        named = sorted([*names, *ranked[:room]], key=size)
         rest = ranked[room:]
         lines = [(n, (n,)) for n in named] + ([("Other", rest)] if rest else [])
 
         def share(week: str, of: Iterable[str]) -> float | None:
             spent = sum(self.by[week].values())
-            if self.cases[week] < MIN_CASES or not spent:
+            unsaid = self.by[week][NOT_RECORDED]
+            if self.cases[week] < MIN_CASES or not spent or unsaid > spent / 2:
                 return None
             return round(sum(self.by[week][n] for n in of) / spent, 3)
 
         cases = {k: self.cases[k] for k in weeks}
-        slug = lambda name: name.lower().replace(" ", "_")
-        keys = [f"{key}_{slug(name)}" for name, _ in lines]
+        keys: list[str] = []
+        for name, _ in lines:
+            slug = re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_") or "x"
+            again = sum(
+                k == f"{key}_{slug}" or k.startswith(f"{key}_{slug}__") for k in keys
+            )
+            keys.append(f"{key}_{slug}" + (f"__{again + 1}" if again else ""))
         return [
             Series(k, name, "", {week: share(week, of) for week in weeks}, cases, title=title,
-                   section=SECTION, within=keys[0] if i else "", misleads=[] if i else list(misleads))
+                   section=SECTION, within=key, misleads=[] if i else list(misleads))
             for i, (k, (name, of)) in enumerate(zip(keys, lines))
         ]  # fmt: skip
 
@@ -133,7 +156,7 @@ def cost_series(
     weights: Mapping[str, float] = WEIGHTS,
 ) -> list[Series]:
     """The series of this module, for each of ``weeks``. ``usage`` is read once, in its order."""
-    spent, seen = Counter(), set()
+    spent, seen, set_off = Counter(), set(), set()
     models, efforts, causes = _Tally(), _Tally(), _Tally()
     longest: Counter = Counter()
     wanted = set(weeks)
@@ -146,20 +169,23 @@ def cost_series(
                 longest[week] = max(longest[week], run)
         i, cause = 0, ""
         for m in sorted((m for m in transcript.messages if m[0]), key=lambda m: m[0]):
+            # a message in the very second of a prompt goes to that prompt: the rows say no more
             while i < len(prompts) and prompts[i][0] <= m[0]:
                 if prompts[i][2] not in GO_ON:
                     cause = prompts[i][2]
                 i += 1
             week = week_of(m[0])
-            if m[1] in seen or week not in wanted:
+            if week not in wanted:
                 continue
-            if m[1]:
-                seen.add(m[1])
             cost = units(m, weights)
-            spent[week] += cost
-            models.add(week, model_family(m[2] or ""), cost)
-            efforts.add(week, (m[3] or NOT_RECORDED).capitalize(), cost)
-            if typed:
+            if m[1] not in seen:
+                seen.update(m[1:2] if m[1] else ())
+                spent[week] += cost
+                models.add(week, model_family(m[2] or ""), cost)
+                efforts.add(week, str(m[3] or NOT_RECORDED).capitalize(), cost)
+            # apart: a subagent's transcript may repeat it, and be read first
+            if typed and m[1] not in set_off:
+                set_off.update(m[1:2] if m[1] else ())
                 causes.add(week, SET_OFF.get(cause, NOT_RECORDED), cost)
     cases = {k: models.cases[k] for k in weeks}
     return [
@@ -169,8 +195,11 @@ def cost_series(
             section=SECTION, misleads=[
                 _NOT_MONEY,
                 "More units is not worse: a week with more work done costs more.",
-                "Every transcript counts, subagents and the sessions a program started too. One "
-                "deleted before it was indexed is missing, and so is work done on a machine not read.",
+                "The oldest weeks read low. A transcript deleted before it was indexed is missing, and most "
+                "old ones are, so part of the rise is only that. Work on a machine not read is missing too.",
+                "Every transcript counts, subagents and the sessions a program started too.",
+                "A cache write kept for an hour costs 2 and is counted as 1.25, since the index does not say which "
+                "it was. Main sessions keep most of theirs for an hour, subagents hardly any: main sessions read low.",
             ],
         ),
         *models.shares(weeks, key="cost_model", title="Share of token units by model family", misleads=[
@@ -178,16 +207,20 @@ def cost_series(
             "A new model moves the shares by itself.",
         ]),
         *efforts.shares(weeks, key="cost_effort", title="Share of token units by effort", misleads=[
-            f'"{NOT_RECORDED}": older versions of Claude Code did not write the effort down.',
+            "Older versions of Claude Code did not write the effort down: a week in which most of it is not "
+            "recorded has no value.",
             "A higher effort also makes more tokens, so its share is larger than its share of the work.",
         ]),
         *causes.shares(
             weeks, key="cost_set_off", title="Share of main sessions' token units, by what set them off",
             names=(*dict.fromkeys(SET_OFF.values()), NOT_RECORDED), misleads=[
+                "Most units are context read again, so a message that comes late in a long session weighs more, "
+                "whatever work it asked for.",
                 "Units go to the last message before them. Work the person asked for counts under "
                 "background tasks as soon as one of its tasks reports.",
                 "Subagents' own tokens are left out, and so are the sessions a program started.",
-                f'"{NOT_RECORDED}": older transcripts do not say who wrote a message.',
+                f'"{NOT_RECORDED}": who wrote the message is not known, or it came before any message, or a '
+                "program wrote it.",
             ],
         ),
         Series(

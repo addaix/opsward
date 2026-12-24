@@ -17,7 +17,8 @@ How a past week differs from :func:`opsward.weekly.weekly`'s window:
   last (:func:`retired_skills`), so that retiring skills does not change the past;
 - "corrections that held" looks back 30 days too, and has no value while that reaches before the
   first event of the hook's log;
-- a session a program started (``claude -p``) is left out, as :func:`opsward.weekly.weekly` does;
+- a session a program started (``claude -p``) is left out, as :func:`opsward.weekly.weekly` does, but
+  for what the weeks cost (:mod:`opsward.trend_cost`);
 - a package counts for "CLAUDE.md before edit" only from the day its ``CLAUDE.md`` was committed.
 
 >>> week_of("2026-12-24T12:00:00"), week_of("2026-12-21")
@@ -180,7 +181,7 @@ class Series:
     section: str = (
         ""  # the heading it is drawn under; "": with the numbers or beside them
     )
-    within: str = ""  # the key of the series whose figure draws this one too
+    within: str = ""  # the name of the figure it is drawn in with others
     title: str = ""  # the figure's, when it draws several series
     misleads: list[str] = field(default_factory=list)  # what can mislead in it
 
@@ -868,12 +869,10 @@ MAX_LINES = 3
 
 
 def _drawn(series: Mapping[str, Mapping], key: str) -> list[str]:
-    """The series of ``key``'s figure: its own, those beside it, those that say they belong there."""
-    return [
-        key,
-        *(k for k in BESIDE.get(key, ()) if k in series),
-        *(k for k, s in series.items() if s.get("within") == key),
-    ]
+    """The series of the figure that ``key`` leads: its own, and those beside it or in the same figure."""
+    if figure := series[key].get("within"):
+        return [k for k, s in series.items() if s.get("within") == figure]
+    return [key, *(k for k in BESIDE.get(key, ()) if k in series)]
 
 
 def chart(result: Mapping, key: str, *, marks: Sequence[Mapping] = ()) -> str:
@@ -897,7 +896,7 @@ def chart(result: Mapping, key: str, *, marks: Sequence[Mapping] = ()) -> str:
     share = result["series"][key]["share"]
     return line_chart(
         lines, bands=bands, number=lambda v: _shown(v, share), when=lambda s: _axis_day(s),
-        include=(0, 1) if share else (0,), scope=f"t-{key.replace('_', '-')}", plot_height=150,
+        include=(0, 1) if share else (0,), scope=f"t-{(result['series'][key].get('within') or key).replace('_', '-')}", plot_height=150,
     )  # fmt: skip
 
 
@@ -976,6 +975,9 @@ def render_page(
 
     def figure(key: str) -> str:
         s = series[key]
+        members = _drawn(series, key)
+        # a figure of several has a name of its own: the one that leads it changes with the weeks
+        name = s.get("within") or key
         drawn = chart(result, key, marks=marks)
         apart = [k for k in s.get("uneven") or () if s["points"].get(k) is not None]
         low = (
@@ -984,24 +986,22 @@ def render_page(
             if apart
             else ""
         )
-        parts = [k for k in _drawn(series, key) if series[k].get("within") == key]
         said = "".join(
             f"<li>{n}</li>"
-            for n in (*map(escape, s.get("misleads") or ()), *notes.get(key, ()))
+            for n in (*map(escape, s.get("misleads") or ()), *notes.get(name, ()))
         )
         why = (
             f"<details><summary>What can mislead here</summary><ul>{said}</ul></details>"
             if said
             else ""
         )
-        much = f"<p><b>How worried?</b> {worry[key]}</p>" if key in worry else ""
+        much = f"<p><b>How worried?</b> {worry[name]}</p>" if name in worry else ""
         body = drawn or "<p class='mut'>Too few cases in every week to draw.</p>"
         good = {"higher": "Higher is better.", "lower": "Lower is better."}.get(
             s["better"], "No good side: context."
         )
         now = f"{_word(s['verdict'])} {lately(s)}"
-        if parts:
-            members = [key, *parts]
+        if s.get("within"):
             now = f"The last {VERDICT_WEEKS} weeks: " + "; ".join(
                 f"{escape(series[k]['label'])} {_shown(series[k]['verdict']['now'], s['share'])}"
                 + (" (not drawn)" if k in members[MAX_LINES:] else "")
@@ -1011,7 +1011,7 @@ def render_page(
             )
         now += "." if s.get("section") else f". {good}"
         return (
-            f'<figure id="{key}"><h3>{escape(s.get("title") or s["label"])}</h3><p class="mut">{now}{low}'
+            f'<figure id="{name}"><h3>{escape(s.get("title") or s["label"])}</h3><p class="mut">{now}{low}'
             f'</p>{body}<figcaption>Source: {escape(SOURCES[s["source"]])}. Each point is the '
             f'week starting that day, so the one just before a line already holds part of that change.</figcaption>{much}{why}</figure>'
         )  # fmt: skip
@@ -1074,8 +1074,10 @@ def render_page(
     )
     leads = [
         k
-        for k, s in series.items()
-        if k not in FIVE and k not in sum(BESIDE.values(), ()) and not s.get("within")
+        for k in series
+        if k not in FIVE
+        and k not in sum(BESIDE.values(), ())
+        and _drawn(series, k)[0] == k
     ]
     others = [k for k in leads if not series[k].get("section")]
     sections = dict.fromkeys(filter(None, (series[k].get("section") for k in leads)))

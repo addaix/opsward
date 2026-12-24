@@ -73,8 +73,56 @@ def test_models_and_efforts_past_the_first_few_are_one_line():
     models = [s for k, s in r.items() if k.startswith("cost_model")]
     assert [s.label for s in models] == ["Opus", "Sonnet", "Haiku", "Fable", "Other"]
     assert sum(s.points[WEEK] for s in models) == pytest.approx(1, abs=0.003)
-    assert [s.within for s in models] == ["", *["cost_model_opus"] * 4]
+    assert {s.within for s in models} == {"cost_model"}
     assert r["cost_effort_not_recorded"].points[WEEK] == 0.3
+
+
+def _month(*weeks):
+    """One transcript with ten messages for each ``(model, thousands of tokens)`` of each week."""
+    days = ["2026-10-05", "2026-10-12", "2026-10-19", "2026-10-26", "2026-11-02", "2026-11-09"][-len(weeks) :]
+    rows = [m for day, spent in zip(days, weeks) for model, n in spent.items()
+            for m in _ten(f"{day}{model}", day=day, model=model, tokens=(1000 * n, 0, 0, 0))]  # fmt: skip
+    return days, c.Usage(messages=rows)
+
+
+def test_a_new_family_that_takes_over_is_drawn():
+    old = {"opus-1": 400, "fable-1": 300, "sonnet-1": 200, "haiku-1": 100}
+    days, usage = _month(old, old, *[{"opus-1": 3, "haiku-1": 1, "newer-1": 9}] * 4)
+    models = [s for s in c.cost_series([usage], days) if s.key.startswith("cost_model")]
+    assert [s.label for s in models][:3] == ["Newer", "Opus", "Fable"]  # Fable is gone, and was much of it
+
+
+def test_a_week_in_which_most_is_not_recorded_has_no_value():
+    rows = _ten("a", effort="", tokens=(3000, 0, 0, 0)) + _ten("b", effort="high", tokens=(1000, 0, 0, 0))
+    r = _series(c.Usage(messages=rows))
+    assert r["cost_effort_high"].points[WEEK] is None is r["cost_effort_not_recorded"].points[WEEK]
+    assert r["cost_model_opus"].points[WEEK] == 1.0
+
+
+def test_names_of_any_shape_have_keys_of_their_own():
+    names = ["very.high", "\u00e9lev\u00e9", "very high", 'x"y', 3, "other", "low"]
+    rows = [m for i, n in enumerate(names) for m in _ten(f"{n}", effort=n, tokens=(1000 * (9 - i), 0, 0, 0))]
+    efforts = [s for s in c.cost_series([c.Usage(messages=rows)], WEEKS) if s.key.startswith("cost_effort")]
+    assert len({s.key for s in efforts}) == 5 and sum(s.points[WEEK] for s in efforts) == pytest.approx(1, abs=0.003)
+    rows = [m for n in ("other", "a", "b", "c", "d") for m in _ten(n, effort=n, tokens=(9000 if n == "other" else 1000, 0, 0, 0))]
+    both = [s for s in c.cost_series([c.Usage(messages=rows)], WEEKS) if s.label == "Other"]
+    assert [s.key for s in both] == ["cost_effort_other", "cost_effort_other__2"]
+
+
+def test_a_message_first_met_in_a_subagents_transcript_is_still_set_off_by_someone():
+    main, sub = c.Usage(messages=_ten("m"), prompts=[_prompt(0, "person")]), c.Usage(messages=_ten("m"), main=False)
+    for order in ((main, sub), (sub, main)):
+        r = _series(*order)
+        assert r["cost_units"].points[WEEK] == 0.01 and r["cost_set_off_the_person"].points[WEEK] == 1.0
+
+
+def test_who_set_work_off_when_nobody_can_say_and_through_an_app():
+    messages = [*_ten("a", 1), *_ten("b", 3), *_ten("c", 5), *_ten("d", 7, tokens=(9000, 0, 0, 0)), ["", "x", "", "", 9, 9, 9, 9]]
+    prompts = [_prompt(6, "connector"), _prompt(4, "program"), _prompt(2, "unknown")]
+    r = _series(c.Usage(messages=messages, prompts=prompts))
+    assert (r["cost_set_off_not_recorded"].points[WEEK], r["cost_set_off_the_person"].points[WEEK]) == (0.25, 0.75)
+    few = _series(c.Usage(messages=_ten("a")[:9], prompts=[_prompt(0, "person")]))
+    assert few["cost_set_off_the_person"].points[WEEK] is None and few["cost_units"].points[WEEK] == 0.009
 
 
 def test_the_longest_run_ends_at_a_person_and_goes_on_over_a_task_and_a_new_week():
@@ -98,20 +146,27 @@ def test_the_page_draws_them_under_a_heading_of_their_own_with_what_can_mislead(
     messages = [m for i in range(4) for m in _ten(f"m{i}", i, tokens=(1_000_000 * (4 - i), 0, 0, 0))]
     sources = _sources([_call(WEEK, "Read", "/a")], usage=[c.Usage(messages=messages, prompts=prompts)])
     result = t.trend(sources, now=NOW, since="2026-11-02", is_file=lambda p: False, born=lambda p: "")
-    page = t.render_page(result, notes={"cost_units": ["a <b>caveat</b> of the caller"]})
+    result["series"]["cost_model_opus"]["label"] = "Opus <&>"
+    page = t.render_page(result, notes={"cost_units": ["a <b>caveat</b> of the caller"], "cost_model": ["on models"]},
+                         worry={"cost_effort": "not at all"})  # fmt: skip
     before, apart = page.split(f"<h2>{c.SECTION}</h2>")
     apart = apart.split("<details><summary>Every value")[0]
     assert 'id="cost_' not in before and 'id="session_run"' in apart
     assert apart.count("<figure") == 5 == apart.count("What can mislead here")
     assert "a <b>caveat</b> of the caller" in apart and "better" not in apart
+    assert "on models" in apart and "not at all" in apart and "<&>" not in page and 'id="cost_model"' in apart
     assert "The person 40%" in apart and "A schedule 10% (not drawn)" in apart
-    assert "<figure" in before and "Share of token units by model family: Opus" in page  # the table of values
+    assert "<figure" in before and "Share of token units by model family: Opus" in page.replace("&lt;&amp;&gt;", "")  # the table of values
 
 
 def test_a_page_with_no_usage_has_no_such_heading():
     result = t.trend(_sources([_call(WEEK, "Read", "/a")]), now=NOW, since="2026-11-02",
                      is_file=lambda p: False, born=lambda p: "")  # fmt: skip
     assert c.SECTION not in t.render_page(result)
+    for s in result["series"].values():  # as an older version stored it
+        for k in ("section", "within", "title", "misleads", "uneven"):
+            del s[k]
+    assert "<figure" in t.render_page(result)
 
 
 def test_the_index_is_read_again_each_time_and_only_for_the_homes_asked(monkeypatch):
@@ -125,3 +180,8 @@ def test_the_index_is_read_again_each_time_and_only_for_the_homes_asked(monkeypa
     usage = t.IndexedUsage(homes=frozenset("ab"))
     for _ in range(2):
         assert [(u.session, u.main, u.headless) for u in usage] == [("a", True, True), ("b", False, False)]
+    monkeypatch.setattr(t, "_home_names", lambda homes: {"c"})
+    everything = t.load_sources(db="x", issues=list, events=[], skills_dirs=[]).usage
+    assert (everything.db, len(list(everything))) == ("x", 3)
+    one = t.load_sources(homes=["/c"], issues=list, events=[], skills_dirs=[]).usage
+    assert [u.session for u in one] == ["c"]
