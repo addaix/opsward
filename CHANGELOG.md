@@ -6,6 +6,12 @@ The format is inspired by [Keep a Changelog](https://keepachangelog.com/);
 each section corresponds to a git version tag (which is also the release
 published to PyPI). Entries are commit subjects and PR titles, verbatim.
 
+## [0.0.84] - 2026-12-24
+
+### Added
+
+- feat(repairs): which merged pull requests were repaired, from the local history ([#153](https://github.com/addaix/opsward/pull/153))
+
 ## [0.0.83] - 2026-12-24
 
 ### Added

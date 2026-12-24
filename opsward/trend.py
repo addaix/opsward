@@ -826,6 +826,7 @@ SOURCES = {
     "transcripts": "session transcripts, reduced to times, tools, paths and token counts",
     "issues": "the dates of the issues on GitHub",
     "hook": "the event log of the fix-at-source hook",
+    "git": "the history of the local checkouts, as last fetched",
 }
 
 _CSS = """
