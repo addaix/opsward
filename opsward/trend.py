@@ -17,7 +17,8 @@ How a past week differs from :func:`opsward.weekly.weekly`'s window:
   last (:func:`retired_skills`), so that retiring skills does not change the past;
 - "corrections that held" looks back 30 days too, and has no value while that reaches before the
   first event of the hook's log;
-- a session a program started (``claude -p``) is left out, as :func:`opsward.weekly.weekly` does;
+- a session a program started (``claude -p``) is left out, as :func:`opsward.weekly.weekly` does, but
+  for what the weeks cost (:mod:`opsward.trend_cost`);
 - a package counts for "CLAUDE.md before edit" only from the day its ``CLAUDE.md`` was committed.
 
 >>> week_of("2026-12-24T12:00:00"), week_of("2026-12-21")
@@ -177,6 +178,12 @@ class Series:
     )  # weeks counted another way: drawn, compared with none
     verdict: Verdict | None = None
     since_start: Verdict | None = None
+    section: str = (
+        ""  # the heading it is drawn under; "": with the numbers or beside them
+    )
+    within: str = ""  # the name of the figure it is drawn in with others
+    title: str = ""  # the figure's, when it draws several series
+    misleads: list[str] = field(default_factory=list)  # what can mislead in it
 
 
 # --- sources ------------------------------------------------------------------------------------
@@ -587,6 +594,28 @@ class Sources:
     opened: dict[str, str] = field(
         default_factory=dict
     )  # when each session's first prompt came
+    usage: Iterable[Any] = ()  # a trend_cost.Usage per transcript, subagents' too
+
+
+@dataclass(frozen=True)
+class IndexedUsage:
+    """What every transcript spent, read from astern's index each time it is iterated: a million
+    messages are too many to keep."""
+
+    db: str | None = None
+    homes: frozenset[str] | None = None  # astern's names; None: every one
+
+    def __iter__(self) -> Iterator:
+        from opsward.trend_cost import Usage
+
+        for t in _facts().transcripts(
+            db=self.db, tables=("messages", "prompts", "about")
+        ):
+            if self.homes is None or t["home"] in self.homes:
+                yield Usage(
+                    t.get("messages") or [], t.get("prompts") or [], main=t["kind"] == "session",
+                    headless=w.is_headless([t.get("about") or {}]), session=t["session"],
+                )  # fmt: skip
 
 
 def load_sources(
@@ -632,6 +661,7 @@ def load_sources(
         own_packages(own),
         list(leave_out),
         opened,
+        IndexedUsage(db, None if names is None else frozenset(names)),
     )  # fmt: skip
 
 
@@ -654,6 +684,8 @@ def trend(
 ) -> dict[str, Any]:  # fmt: skip
     """The numbers for every week from ``since`` (default: the first call) to the last week that
     ended, each with its verdict."""
+    from opsward.trend_cost import cost_series
+
     now = now or datetime.now(timezone.utc)
     first = since or min(r[0]["timestamp"] for _, r in sources.sessions if r)
     last = (now - timedelta(days=now.weekday() + 1)).date().isoformat()
@@ -677,6 +709,7 @@ def trend(
         *_calls(sessions, weeks),
         _listing(sources.listings, weeks),
         *([_reuse(sources.imports, weeks, own=sources.own, leave_out=sources.leave_out)] if sources.own else []),
+        *(cost_series(sources.usage, weeks) if sources.usage else []),
     ]  # fmt: skip
     by_key = {s.key: s for s in series}
     for s in series:
@@ -831,12 +864,23 @@ def _day(iso: str) -> str:
     return f"{d.day} {d:%b}"
 
 
+#: How many lines one chart can tell apart.
+MAX_LINES = 3
+
+
+def _drawn(series: Mapping[str, Mapping], key: str) -> list[str]:
+    """The series of the figure that ``key`` leads: its own, and those beside it or in the same figure."""
+    if figure := series[key].get("within"):
+        return [k for k, s in series.items() if s.get("within") == figure]
+    return [key, *(k for k in BESIDE.get(key, ()) if k in series)]
+
+
 def chart(result: Mapping, key: str, *, marks: Sequence[Mapping] = ()) -> str:
     """One number over the weeks as an SVG: its own line, the ones beside it, and a labelled rule
     at each mark (``{"date", "letter"}``) inside its span."""
     from svgtype import line_chart
 
-    shown = [k for k in (key, *BESIDE.get(key, ())) if k in result["series"]]
+    shown = _drawn(result["series"], key)[:MAX_LINES]
     lines = {
         result["series"][k]["label"]: _trimmed(result["series"][k]["points"])
         for k in shown
@@ -852,7 +896,7 @@ def chart(result: Mapping, key: str, *, marks: Sequence[Mapping] = ()) -> str:
     share = result["series"][key]["share"]
     return line_chart(
         lines, bands=bands, number=lambda v: _shown(v, share), when=lambda s: _axis_day(s),
-        include=(0, 1) if share else (0,), scope=f"t-{key.replace('_', '-')}", plot_height=150,
+        include=(0, 1) if share else (0,), scope=f"t-{(result['series'][key].get('within') or key).replace('_', '-')}", plot_height=150,
     )  # fmt: skip
 
 
@@ -931,6 +975,9 @@ def render_page(
 
     def figure(key: str) -> str:
         s = series[key]
+        members = _drawn(series, key)
+        # a figure of several has a name of its own: the one that leads it changes with the weeks
+        name = s.get("within") or key
         drawn = chart(result, key, marks=marks)
         apart = [k for k in s.get("uneven") or () if s["points"].get(k) is not None]
         low = (
@@ -939,20 +986,33 @@ def render_page(
             if apart
             else ""
         )
-        said = "".join(f"<li>{n}</li>" for n in notes.get(key, ()))
+        said = "".join(
+            f"<li>{n}</li>"
+            for n in (*map(escape, s.get("misleads") or ()), *notes.get(name, ()))
+        )
         why = (
             f"<details><summary>What can mislead here</summary><ul>{said}</ul></details>"
             if said
             else ""
         )
-        much = f"<p><b>How worried?</b> {worry[key]}</p>" if key in worry else ""
+        much = f"<p><b>How worried?</b> {worry[name]}</p>" if name in worry else ""
         body = drawn or "<p class='mut'>Too few cases in every week to draw.</p>"
         good = {"higher": "Higher is better.", "lower": "Lower is better."}.get(
             s["better"], "No good side: context."
         )
+        now = f"{_word(s['verdict'])} {lately(s)}"
+        if s.get("within"):
+            now = f"The last {VERDICT_WEEKS} weeks: " + "; ".join(
+                f"{escape(series[k]['label'])} {_shown(series[k]['verdict']['now'], s['share'])}"
+                + (" (not drawn)" if k in members[MAX_LINES:] else "")
+                for k in members
+                if k in members[:MAX_LINES]
+                or (series[k]["verdict"]["now"] or 0) >= 0.005
+            )
+        now += "." if s.get("section") else f". {good}"
         return (
-            f'<figure id="{key}"><h3>{escape(s["label"])}</h3><p class="mut">{_word(s["verdict"])} '
-            f'{lately(s)}. {good}{low}</p>{body}<figcaption>Source: {escape(SOURCES[s["source"]])}. Each point is the '
+            f'<figure id="{name}"><h3>{escape(s.get("title") or s["label"])}</h3><p class="mut">{now}{low}'
+            f'</p>{body}<figcaption>Source: {escape(SOURCES[s["source"]])}. Each point is the '
             f'week starting that day, so the one just before a line already holds part of that change.</figcaption>{much}{why}</figure>'
         )  # fmt: skip
 
@@ -991,7 +1051,8 @@ def render_page(
 
     def values() -> str:
         keys = list(series)
-        head = "".join(f"<th>{escape(series[k]['label'])}</th>" for k in keys)
+        name = lambda s: ": ".join(x for x in (s.get("title"), s["label"]) if x)
+        head = "".join(f"<th>{escape(name(series[k]))}</th>" for k in keys)
         body = "".join(
             f"<tr><td class='num'>{_day(week)}</td>"
             + "".join(
@@ -1011,7 +1072,20 @@ def render_page(
         f"<tr><td><b>{escape(m['letter'])}</b></td><td class='num'>{_day(m['date'])}</td><td>{m['label']}</td></tr>"
         for m in marks
     )
-    others = [k for k in series if k not in FIVE and k not in sum(BESIDE.values(), ())]
+    leads = [
+        k
+        for k in series
+        if k not in FIVE
+        and k not in sum(BESIDE.values(), ())
+        and _drawn(series, k)[0] == k
+    ]
+    others = [k for k in leads if not series[k].get("section")]
+    sections = dict.fromkeys(filter(None, (series[k].get("section") for k in leads)))
+    apart = "".join(
+        f'<h2>{escape(name)}</h2><p class="mut">None of these has a good side: they explain the numbers above.</p>'
+        f'<div class="grid">{"".join(figure(k) for k in leads if series[k].get("section") == name)}</div>'
+        for name in sections
+    )
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{escape(title)}</title><style>{_CSS}</style></head><body>
@@ -1022,6 +1096,7 @@ def render_page(
 {f"<h2>What changed in the setup, and when</h2><div class='wide'><table>{named}</table></div>" if named else ""}
 <h2>The five numbers</h2><div class="grid">{"".join(figure(k) for k in FIVE)}</div>
 <h2>Beside them</h2><div class="grid">{"".join(figure(k) for k in others)}</div>
+{apart}
 {appendix}
 <details><summary>Every value, week by week</summary>{values()}</details>
 <details><summary>How a verdict is reached</summary><p>The mean of the last {VERDICT_WEEKS} weeks with
