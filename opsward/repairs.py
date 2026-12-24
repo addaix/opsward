@@ -22,13 +22,13 @@ What counts, and what does not:
 
 **A checkout knows only what it last fetched.** A week is read from a checkout only when its default
 branch was fetched after the days a repair may take (:func:`known_until`), so an old one gives fewer
-cases, not a good share. Fetch the checkouts first.
+cases, not a good share, but for three odd cases it names. Fetch the checkouts first.
 
 **It is not on the trend page, because most of what it flags is not a repair.** A file changed again
 by a fix is no proof that the first change was wrong: the fix is often about something else in the same
 file. In December 2026 one reader read 20 flagged pairs drawn at random, and 4 were true repairs. The
 rule was made stricter since and still flags 16 of them, the 4 true ones included: 10% to 49% of the
-pairs of those repositories, at 95%. Of 20 other pairs, whose fix also replaced a line the first one
+pairs that both rules flag in those repositories, at 95%. Of 20 other pairs, whose fix also replaced a line the first one
 wrote, 7 were (18% to 57%): too few to say that this second rule is better. Read the pairs (:func:`repairs`) for
 what they are, and do not read the share as a rate of failure.
 
@@ -224,22 +224,30 @@ def known_until(repo: str | Path) -> datetime | None:
 
     That is when the branch that is read was last brought from its remote, or its last commit's
     time when that is later or nothing better is known. ``FETCH_HEAD`` alone proves nothing: a fetch
-    that failed writes it too, and so does one of another branch or another remote."""
+    that failed writes it too, and so does one of another branch or another remote. A checkout whose
+    remote is not called ``origin``, and a bare one, never count.
+
+    Three cases look current and are not: a new clone of a checkout that was itself behind, a remote
+    whose default branch was renamed while the old one stayed (``git remote set-head origin -a``
+    cures it), and a checkout copied without the times of its files."""
     repo = Path(repo).expanduser()
     if not _git(repo, "remote").strip():
         return None
+    never = datetime.min.replace(tzinfo=timezone.utc)
     branch = _default_branch(repo)
     if branch is None:
-        return datetime.min.replace(tzinfo=timezone.utc)
+        return never
+    ref = _git(repo, "rev-parse", "--symbolic-full-name", branch).strip()
+    if not ref.startswith("refs/remotes/origin/"):
+        return never  # a local branch: one's own late commit says nothing of the remote
     tip, committed = _git(
         repo, "log", "-1", "--no-show-signature", "--format=%H %cI", branch, "--"
     ).split()
-    ref = _git(repo, "rev-parse", "--symbolic-full-name", branch).strip()
-    times = [_time(committed)]
-    if ref.startswith("refs/remotes/origin/"):
-        times += _fetched(repo, ref.removeprefix("refs/remotes/origin/"), tip)
-        times += _logged(repo, ref, tip)
-    return max(times)
+    return max([
+        _time(committed),
+        *_fetched(repo, ref.removeprefix("refs/remotes/origin/"), tip),
+        *_logged(repo, ref, tip),
+    ])  # fmt: skip
 
 
 def _fetched(repo: Path, branch: str, tip: str) -> Iterator[datetime]:
@@ -264,14 +272,17 @@ def _address(url: str) -> str:
 
     >>> _address("git@example.com:a/b.git") == _address("example.com:a/b")
     True
+    >>> _address("git+ssh://git@example.com/a/")
+    'git+ssh://example.com/a'
     """
-    url = re.sub(r"^(\w+://)?[^/@]*@", lambda m: m[1] or "", url)
+    url = re.sub(r"^([\w+.-]+://)?[^/@]*@", lambda m: m[1] or "", url)
     return url.rstrip("/").removesuffix(".git").rstrip("/")
 
 
 def _logged(repo: Path, ref: str, tip: str) -> Iterator[datetime]:
     """When ``ref`` was last moved to ``tip`` (a fetch or a push), or cloned, by git's own log."""
-    for name, said in ((ref, ""), ("refs/remotes/origin/HEAD", "clone:")):
+    moved = ("fetch", "pull", "update by push")  # and not "remote: renamed"
+    for name, said in ((ref, moved), ("refs/remotes/origin/HEAD", "clone:")):
         try:
             last = _git(
                 repo, "log", "-g", "-1", "--no-show-signature", "--date=unix", "--format=%H %gd %gs", name, "--"

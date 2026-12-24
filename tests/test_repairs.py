@@ -3,6 +3,7 @@
 import os
 import subprocess
 from datetime import datetime, timedelta, timezone
+from types import SimpleNamespace
 
 import pytest
 
@@ -256,7 +257,7 @@ def test_a_new_clone_knows_everything_and_a_quiet_one_too(repo, tmp_path):
     assert _week(_clone(_twelve(repo), tmp_path / "late", at=LATER)) == (0.0, 12)
 
 
-@pytest.mark.parametrize("how", ["failed", "another branch", "another remote", "by address", "renamed", "not origin"])
+@pytest.mark.parametrize("how", ["failed", "another branch", "another remote", "by address", "renamed", "not origin", "called origin since"])
 def test_a_fetch_that_did_not_bring_the_branch_proves_nothing(repo, tmp_path, how):
     git = lambda *a: subprocess.run(["git", "-C", str(clone), *a], check=True, capture_output=True)
     _twelve(repo).git("branch", "topic")
@@ -279,7 +280,13 @@ def test_a_fetch_that_did_not_bring_the_branch_proves_nothing(repo, tmp_path, ho
     else:
         git("remote", "rename", "origin", "github")
         what = ["github"]
-    assert _fetch(clone, LATER, *what) is worked
+    if how == "called origin since":  # git writes the rename in its log, and nothing was fetched
+        env = {**os.environ, "GIT_COMMITTER_DATE": LATER.isoformat()}
+        subprocess.run(["git", "-C", str(clone), "remote", "rename", "github", "origin"], check=True, env=env)
+    else:
+        assert _fetch(clone, LATER, *what) is worked
+    if how == "not origin":  # nor does one's own late commit prove anything
+        Repo.git(SimpleNamespace(path=clone), "commit", "-q", "--allow-empty", "-m", "wip", at=LATER)
     assert _week(clone) == (None, 0)
 
 
