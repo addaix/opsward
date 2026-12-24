@@ -1159,8 +1159,8 @@ def corrections_held(
     prompts logged before the hook rated strength, which may be weak ones: in a
     :data:`MIXED_BASIS` window the true share is between the two.
 
-    **This is the measure of repeated corrections** (opsward#118), because it has a value every week
-    from the log alone. It is approximate: a folder is not a rule, so two unrelated corrections
+    **This is the measure of repeated corrections** (opsward#118), because it needs the log alone and
+    has a value for every week with enough folders. It is approximate: a folder is not a rule, so two unrelated corrections
     in one folder count as one that came again. ``astern corrections`` is the reading behind it: it
     groups the typed prompts by subject and dates the rule that covers each, so it says *which*
     rule came back, not how often that happens. When they disagree, this number says that
