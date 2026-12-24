@@ -15,8 +15,8 @@ The five numbers, over the last ``days`` (30 by default), each a share whose goo
    tool or by reading its SKILL.md (with the count per skill and per way). Never-invoked skills are candidates for name-only or
    deletion, not for a longer description.
 3. **CLAUDE.md before edit**: of the packages a session edited, the share whose nearest
-   ``CLAUDE.md`` the session had loaded first (its cwd is inside the package, or it read the
-   file before the first edit).
+   ``CLAUDE.md`` the session had loaded first (it started or sits in the package, read the
+   file, or opened another file there from a folder above: :func:`package_first_edits`).
 4. **Component issues resolved**: of the issues titled ``Component: ...`` the owner filed in the
    window and at least a week old, the share since closed. How many are filed a week is its guard,
    not the number: more of them can mean more gaps or better reporting. Beside it,
@@ -49,7 +49,7 @@ import subprocess
 from collections import Counter
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from dataclasses import dataclass
-from functools import partial
+from functools import lru_cache, partial
 from datetime import datetime, timedelta, timezone
 from pathlib import Path, PurePath, PurePosixPath
 
@@ -824,30 +824,54 @@ def _nearest_claude_md(
     return None
 
 
+@lru_cache(maxsize=4096)
+def _folders_down_to(folder: str, cwd: str) -> tuple[Path, ...]:
+    """The folders from ``folder`` up to ``cwd``, ``cwd`` left out; none if it is not below it.
+
+    >>> [p.as_posix() for p in _folders_down_to("/w/pkg/sub", "/w")], _folders_down_to("/x", "/w")
+    (['/w/pkg/sub', '/w/pkg'], ())
+    """
+    path, top = Path(os.path.normpath(folder)), Path(os.path.normpath(cwd or "."))
+    chain = (path, *path.parents)
+    return chain[: chain.index(top)] if top in chain else ()
+
+
 def package_first_edits(
     records: Iterable[Mapping], *, root_of: Callable[[str], Path | None]
 ) -> Iterator[tuple[Use, Path, bool]]:
     """The first edit one session makes in each package: ``(the edit, the package's folder,
     its CLAUDE.md was loaded before)``. ``root_of`` says which folder holds a file's nearest
-    ``CLAUDE.md`` (``None``: none does)."""
+    ``CLAUDE.md`` (``None``: none does).
+
+    Loaded: the session started in the package or its cwd is inside it, the session read the file, or it had made
+    a file call in the package, below the folder it started in or its cwd: Claude Code then loads
+    the CLAUDE.md of each folder on the way down. The read of a file before its edit is such a
+    call. Not seen here: a file read through Bash (``cat``), which loads it too, and a compaction,
+    after which it is gone until the next file call there."""
     read, done = set(), set()
+    # the folders whose CLAUDE.md a file call below cwd loaded
+    entered: set[Path] = set()
+    start = ""  # the cwd of the first call
     for use in timed_tool_uses(records):
+        start = start or use.cwd
         path = str(use.args.get("file_path") or use.args.get("notebook_path") or "")
         if not path:
             continue
+        path = os.path.normpath(path)
         if use.name == "Read":
             read.add(PurePath(path).as_posix())
+        elif use.name not in EDIT_TOOLS:
             continue
-        if use.name not in EDIT_TOOLS:
-            continue
-        root = root_of(path)
-        if root is None or root in done:
-            continue
-        done.add(root)
-        inside = bool(use.cwd) and (
-            Path(use.cwd) == root or root in Path(use.cwd).parents
-        )
-        yield use, root, inside or (root / "CLAUDE.md").as_posix() in read
+        elif (root := root_of(path)) is not None and root not in done:
+            done.add(root)
+            inside = any(
+                cwd and root in (Path(cwd), *Path(cwd).parents)
+                for cwd in (start, use.cwd)
+            )
+            opened = (root / "CLAUDE.md").as_posix() in read
+            yield use, root, inside or opened or root in entered
+        for top in {start, use.cwd}:
+            entered.update(_folders_down_to(os.path.dirname(path), top))
 
 
 def claude_md_before_edit(
@@ -858,8 +882,8 @@ def claude_md_before_edit(
 ) -> dict:
     """Number 3: (session, package) pairs whose nearest ``CLAUDE.md`` was loaded before the first edit.
 
-    Loaded means the session's cwd is inside the package (Claude Code loads it), or the session
-    read the file. ``stop`` is where the search for a ``CLAUDE.md`` ends (default: home).
+    Loaded as :func:`package_first_edits` says. ``stop`` is where the search for a ``CLAUDE.md``
+    ends (default: home).
     """
     stop = Path(stop).expanduser()
     is_file = is_file or Path.is_file
@@ -875,7 +899,10 @@ def claude_md_before_edit(
         for _, _, loaded in package_first_edits(records, root_of=root_of):
             n += 1
             k += loaded
-    return {"packages_edited": n, "claude_md_first": k, "ratio": _ratio(k, n)}
+    return {
+        "packages_edited": n, "claude_md_first": k, "ratio": _ratio(k, n),
+        "nested": "counted",  # tells this record from an older version's
+    }  # fmt: skip
 
 
 def component_issues(
@@ -950,8 +977,8 @@ def comparable(
     is posted again only below what the last run held it to. It is left out only for a record from before the
     basis was recorded. ``current`` ``None`` stands for a
     run on :data:`CORRECTIONS_BASIS`. A record of a version whose skill number was the share
-    *never* invoked, whose component number was a count per week, or whose search number counted scratch files,
-    loses that number too.
+    *never* invoked, whose component number was a count per week, whose search number counted scratch files,
+    or whose CLAUDE.md number did not count a nested one loaded by a file call, loses that number too.
 
     >>> comparable({"numbers": {"corrections": 0.2, "x": 1}, "reported": {"corrections": 0.2}})
     {'numbers': {'x': 1}, 'reported': {}}
@@ -981,6 +1008,12 @@ def comparable(
         drop += [
             ("numbers", "search_before_write"),
             ("reported", "search_before_write"),
+        ]
+    if "nested" not in (previous.get("claude_md_before_edit") or {"nested": None}):
+        # an older version did not count a CLAUDE.md that a file call below cwd loaded
+        drop += [
+            ("numbers", "claude_md_before_edit"),
+            ("reported", "claude_md_before_edit"),
         ]
     if "resolved_share" not in (previous.get("component_issues") or {}):
         # nor a count per week with a share
