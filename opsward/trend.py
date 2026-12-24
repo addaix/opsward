@@ -333,7 +333,7 @@ def _claude_md_before_edit(sessions, weeks, *, is_file, stop, born) -> Series:
             if once(use.id) and use.ts[:10] >= born(root / "CLAUDE.md"):
                 n[week_of(use.ts)] += 1
                 k[week_of(use.ts)] += loaded
-    return Series("claude_md_before_edit", "Packages whose CLAUDE.md was loaded before the first edit",
+    return Series("claude_md_before_edit", "First edits of a package in a session, made with its CLAUDE.md loaded",
                   "higher", _shares(k, n, weeks), {x: n[x] for x in weeks})  # fmt: skip
 
 
@@ -494,7 +494,7 @@ def _calls(sessions, weeks) -> list[Series]:
     return [
         Series("skill_calls", "Skill calls in the week", "", {k: skills[k] for k in weeks}, share=False),
         Series("agent_calls", "Subagents started in the week", "", {k: agents[k] for k in weeks}, share=False),
-        Series("agents_specialist", "Subagents started as a named specialist", "higher",
+        Series("agents_specialist", "Subagents started as a named specialist", "",
                _shares(typed, agents, weeks), {k: agents[k] for k in weeks}),
     ]  # fmt: skip
 
@@ -695,7 +695,8 @@ def judge_windowed(
     points share most of their days, so weeks are no measure of its noise: the last window is
     compared with the last one that shares no day with it, and with the first. ``same`` is the
     number at a fixed number of sessions: when it does not move the same way, the change may be
-    the number of sessions, and nothing can be told."""
+    the number of sessions, and nothing can be told. A count has no known noise over such a window,
+    so it says which way it went and never that this is better."""
     known = [k for k in weeks if series.points.get(k) is not None]
     now = known[-1] if known else ""
     apart = math.ceil(USE_DAYS / 7)
@@ -725,7 +726,7 @@ def judge_windowed(
                 or abs(b - a) < MIN_SHIFT
             ):
                 return Verdict("cannot tell", x, y, ends)
-        if not series.better:
+        if not series.better or not series.share:
             return Verdict("up" if y > x else "down", x, y, ends)
         return Verdict(
             "better" if (y > x) == (series.better == "higher") else "worse", x, y, ends
@@ -913,7 +914,7 @@ def render_page(
         return (
             f'<figure id="{key}"><h3>{escape(s["label"])}</h3><p class="mut">{_word(s["verdict"])} '
             f'{lately(s)}. {good}</p>{body}<figcaption>Source: {escape(SOURCES[s["source"]])}. Each point is the '
-            f'week starting that day.</figcaption>{much}{why}</figure>'
+            f'week starting that day, so the one just before a line already holds part of that change.</figcaption>{much}{why}</figure>'
         )  # fmt: skip
 
     def moved(s: Mapping, v: Mapping) -> str:
@@ -991,7 +992,10 @@ least {100 * MIN_SHIFT:.0f} points for a share or {100 * MIN_SHIFT:.0f}% for a c
 and the weeks are steady enough to have shown one. With fewer than {MIN_WEEKS} weeks on a side nothing is said, and a share over fewer than {MIN_CASES} cases
 in a week is left out.</p><p>Skill use looks back {USE_DAYS} days at every point, so its last window is compared with the
 last one that shares no day with it, and with the first. It is "better" only when any {SAME_SESSIONS} sessions also use a
-larger share: more sessions use more skills whatever the setup.</p><p>"Better" says the number moved to its good side, not why.</p></details>
+larger share: more sessions use more skills whatever the setup. Its standard error comes from the number of skills, and
+the difference must exceed 2 of them. Counts over {USE_DAYS} days have no such test: they say up or down, nothing more.</p>
+<p>A point covers the seven days that start on its date. So the point just before a mark already holds part of what the
+mark changed.</p><p>"Better" says the number moved to its good side, not why.</p></details>
 <p class="mut"><small>Computed {escape(str(result["at"])[:16].replace("T", " "))} UTC by opsward {escape(result.get("version", ""))}.</small></p>
 </body></html>
 """

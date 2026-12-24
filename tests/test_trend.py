@@ -185,6 +185,13 @@ def test_a_share_that_rises_only_with_the_number_of_sessions_cannot_be_told():
     assert (s.verdict.word, s.since_start.word) == ("cannot tell", "cannot tell")
 
 
+def test_a_rolling_count_says_its_direction_and_never_better():
+    weeks = [(datetime(2026, 9, 7) + timedelta(days=7 * i)).date().isoformat() for i in range(7)]
+    count = t.Series("skills_same", "K", "higher", dict(zip(weeks, (30, 39, 40, 45, 50, 55, 58))), share=False)
+    s = t.judge_windowed(count, weeks)
+    assert (s.verdict.word, s.since_start.word) == ("up", "up")
+
+
 def test_the_headline_says_the_verdicts(page_result):
     title, opening = t.headline(page_result)
     assert "five of the five numbers clearly better, none clearly worse" in title
