@@ -13,7 +13,8 @@ How a past week differs from :func:`opsward.weekly.weekly`'s window:
 - a call belongs to the week it was made in, not to the last time its transcript changed, and a
   call repeated in a resumed session's transcript counts once;
 - "skills used" looks back 30 days from the end of the week, and a skill counts as
-  installed from the first time a session was shown it;
+  installed from the first time a session was shown it to, when it is not installed now, the
+  last (:func:`retired_skills`), so that retiring skills does not change the past;
 - a session a program started (``claude -p``) is left out, as :func:`opsward.weekly.weekly` does;
 - a package counts for "CLAUDE.md before edit" only from the day its ``CLAUDE.md`` was committed.
 
@@ -29,6 +30,8 @@ from __future__ import annotations
 
 import json
 import math
+import re
+import shutil
 import subprocess
 from collections import Counter, defaultdict
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
@@ -119,7 +122,7 @@ def verdict(
     error = math.sqrt(stdev(a) ** 2 / len(a) + stdev(b) ** 2 / len(b))
     least = MIN_SHIFT if share else MIN_SHIFT * max(abs(m0), 1e-9)
     if abs(m1 - m0) < max(least, VERDICT_T * error):
-        still = error * VERDICT_T <= 2 * least
+        still = abs(m1 - m0) < least and VERDICT_T * error <= least
         return Verdict("no change" if still else "cannot tell", m0, m1, n)
     rose = m1 > m0
     if not better:
@@ -212,20 +215,29 @@ def committed_on(path: Path) -> str:
 
 _ISSUE_DATES_QUERY = """
 query($q: String!, $n: Int!, $after: String) { search(query: $q, type: ISSUE, first: $n, after: $after) {
-  pageInfo { hasNextPage endCursor } nodes { ... on Issue { title createdAt closedAt } } } }
+  issueCount pageInfo { hasNextPage endCursor } nodes { ... on Issue { title createdAt closedAt } } } }
 """
 
 
 def gh_issue_dates(*, title: str = w.COMPONENT_TITLE) -> list[dict]:
     """The ``gh`` user's ``title`` issues: ``{created, closed}`` (dates, ``""`` when open).
-    GitHub's search answers at most 1000."""
+    ``RuntimeError`` when GitHub did not give them all (its search answers at most 1000): a part
+    of them would be drawn as if it were the whole."""
+    total = 0
 
     def page(after):
+        nonlocal total
         q = f'"{title}" in:title author:@me is:issue'
         data, failed = w._graphql(_ISSUE_DATES_QUERY, q=q, n=100, after=after)
-        return data.get("search") or {}, failed
+        answer = data.get("search") or {}
+        total = answer.get("issueCount") or total
+        return answer, failed
 
-    found, _ = w._walk(page)
+    found, cut = w._walk(page)
+    if cut or len(found) < total:
+        raise RuntimeError(
+            f"GitHub gave {len(found)} of {total} issues titled {title!r}"
+        )
     return [
         {"created": i["createdAt"][:10], "closed": (i.get("closedAt") or "")[:10]}
         for i in found
@@ -254,6 +266,11 @@ def _last_day(monday: str) -> str:
 
 
 # --- the numbers, week by week --------------------------------------------------------------------
+
+
+_TEST_FILE = re.compile(
+    r"(^|[\\/])(tests?|__tests__)[\\/]|(^|[\\/])(test_|conftest\.)|\.(test|spec)\."
+)
 
 
 class _Once:
@@ -327,8 +344,43 @@ def _may_load_a_skill(record: Mapping) -> bool:
     )
 
 
-def _skill_use(sessions, weeks, *, installed: Mapping[str, str]) -> list[Series]:
-    """``installed`` maps each skill to the first day a session was shown it."""
+def retired_skills(
+    shown: Iterable[tuple[str, Sequence]],
+    *,
+    installed: Iterable[str],
+    min_share: float = 0.5,
+) -> list[str]:
+    """The skills a home had and has no more, told from the lists sessions were shown
+    (``(project, listing row)``): not ``installed``, not shown in the last two weeks, and shown in
+    at least ``min_share`` of the projects that had a list between their first day and their last.
+    A project's own skill is shown in that project only. A skill that came with Claude Code and
+    went cannot be told from one of the home's.
+    """
+    rows = [(project, r[0][:10], r[5]) for project, r in shown]
+    now = max((day for _, day, _ in rows), default="")
+    if not now:
+        return []
+    recent = (date.fromisoformat(now) - timedelta(days=14)).isoformat()
+    have, days, where = set(installed), defaultdict(list), defaultdict(set)
+    for project, day, names in rows:
+        for name in names:
+            if name not in have and ":" not in name:  # "a:b" is a plugin's
+                days[name].append(day)
+                where[name].add(project)
+    out = []
+    for name, seen in days.items():
+        first, last = min(seen), max(seen)
+        if last < recent:
+            open_then = {p for p, day, _ in rows if first <= day <= last}
+            if len(where[name]) >= max(2, min_share * len(open_then)):
+                out.append(name)
+    return sorted(out)
+
+
+def _skill_use(
+    sessions, weeks, *, installed: Mapping[str, tuple[str, str]]
+) -> list[Series]:
+    """``installed`` maps each skill to the first and the last day it was there."""
     share, have, used, same, same_share = {}, {}, {}, {}, {}
     span = {
         sid: (r[0]["timestamp"][:10], r[-1]["timestamp"][:10])
@@ -340,7 +392,7 @@ def _skill_use(sessions, weeks, *, installed: Mapping[str, str]) -> list[Series]
     for week in weeks:
         end = _last_day(week)
         start = (date.fromisoformat(end) - timedelta(days=USE_DAYS - 1)).isoformat()
-        there = [s for s, day in installed.items() if day <= end]
+        there = [s for s, (first, gone) in installed.items() if first <= end <= gone]
         active = sum(first <= end and last >= start for first, last in span.values())
         window = [
             (sid, [r for r in records if start <= r["timestamp"][:10] <= end])
@@ -447,6 +499,44 @@ def _calls(sessions, weeks) -> list[Series]:
     ]  # fmt: skip
 
 
+def own_packages(given: Iterable[str]) -> list[str]:
+    """Package names, from names and files: a line of a file (a ``.pth``, say) is a name or the
+    path of a package's folder, whose last part is its name."""
+    out = set()
+    for item in given:
+        path = Path(item).expanduser()
+        lines = (
+            path.read_text(encoding="utf-8").splitlines() if path.is_file() else [item]
+        )
+        names = (line.strip() for line in lines)
+        out.update(
+            n if n.startswith("@") else Path(n).name
+            for n in names
+            if n and not n.startswith("#")
+        )
+    return sorted(out)
+
+
+def _reuse(rows, weeks, *, own: Iterable[str], leave_out: Iterable[str] = ()) -> Series:
+    """The share of new source files that import a package of ``own`` other than the one they
+    are in. Left out: tests (they import what they test), scratch files, and any file with a
+    folder of ``leave_out`` in its path."""
+    own, skip, n, k, once = set(own), set(leave_out), Counter(), Counter(), _Once()
+    for ts, ident, path, _, names in rows:
+        parts = set(re.split(r"[\\/]", path))
+        if (
+            not once(ident)
+            or _TEST_FILE.search(path)
+            or w.SCRATCH.search(path)
+            or parts & skip
+        ):
+            continue
+        n[week_of(ts)] += 1
+        k[week_of(ts)] += any(x in own and x.split("/")[-1] not in parts for x in names)
+    return Series("reuse", "New source files that import another of your own packages", "higher",
+                  _shares(k, n, weeks), {x: n[x] for x in weeks})  # fmt: skip
+
+
 def _listing(rows, weeks) -> Series:
     sizes = defaultdict(list)
     for ts, _, _, chars, initial, _ in rows:
@@ -466,30 +556,67 @@ class Sources:
     issues: list[dict]
     events: list[Mapping]
     installed: list[str]
+    retired: list[str] = field(default_factory=list)
+    imports: list[Sequence] = field(
+        default_factory=list
+    )  # astern's rows, subagents' too
+    own: list[str] = field(default_factory=list)  # the names of the owner's packages
+    leave_out: list[str] = field(
+        default_factory=list
+    )  # folders whose files are not kept code
 
 
 def load_sources(
     *, db: str | None = None, skills_dirs: Iterable[str | Path] | None = None,
     issues: Callable[[], list[dict]] = gh_issue_dates, events: Iterable[Mapping] | None = None,
+    homes: Iterable[str | Path] | None = None, own: Iterable[str] = (),
+    leave_out: Iterable[str] = (),
 ) -> Sources:  # fmt: skip
     """The default sources: astern's index (main sessions), GitHub, the hook's log, the homes'
-    skills folders."""
+    skills folders. ``homes`` keeps only the sessions and skills of these (default: every one).
+    ``own`` are the owner's packages (:func:`own_packages`), for the reuse number, which passes over the files under
+    a folder named in ``leave_out``."""
     facts = _facts()
-    sessions, listings = [], []
+    names = None if homes is None else _home_names(homes)
+    sessions, shown, headless = [], [], set()
     tables = ("calls", "listings", "about")
     for t in facts.transcripts(db=db, tables=tables, kinds=("session",)):
-        if w.is_headless([t.get("about") or {}]):
+        if names is not None and t["home"] not in names:
             continue
-        listings += t.get("listings") or []
+        if w.is_headless([t.get("about") or {}]):
+            headless.add(t["session"])
+            continue
+        shown += [(t["project"], row) for row in t.get("listings") or []]
         rows = [r for r in t.get("calls") or [] if r[0]]
         if rows:
             sessions.append((t["session"], _as_records(rows)))
     if skills_dirs is None:
-        skills_dirs = [h / "skills" for h in w.all_homes()]
+        skills_dirs = [Path(h) / "skills" for h in (homes or w.all_homes())]
+    installed = w.installed_skills(skills_dirs)
+    events = w.read_events() if events is None else events
     return Sources(
-        sessions, listings, issues(),
-        list(w.read_events() if events is None else events), w.installed_skills(skills_dirs),
+        sessions, [row for _, row in shown], issues(),
+        [e for e in events if e.get("session") not in headless], installed,
+        retired_skills(shown, installed=installed),
+        [
+            row for t in facts.transcripts(db=db, tables=("imports",))
+            if names is None or t["home"] in names for row in t.get("imports") or []
+        ] if own else [],
+        own_packages(own),
+        list(leave_out),
     )  # fmt: skip
+
+
+def _home_names(homes: Iterable[str | Path]) -> set[str]:
+    """What astern calls each of these Claude homes; ``ValueError`` for one it does not know."""
+    from astern.sources import homes as known
+
+    named = {Path(h.path).expanduser().resolve(): h.name for h in known("all")}
+    wanted = [Path(h).expanduser().resolve() for h in homes]
+    unknown = [str(h) for h in wanted if h not in named]
+    if unknown:
+        raise ValueError(f"astern knows no Claude home at {', '.join(unknown)}")
+    return {named[h] for h in wanted}
 
 
 def trend(
@@ -503,12 +630,15 @@ def trend(
     first = since or min(r[0]["timestamp"] for _, r in sources.sessions if r)
     last = (now - timedelta(days=now.weekday() + 1)).date().isoformat()
     weeks = weeks_between(first, last)
-    seen: dict[str, str] = {}
-    wanted = set(sources.installed)
+    if not weeks:
+        raise ValueError(f"no week has ended since {first[:10]}")
+    seen: dict[str, tuple[str, str]] = {}
+    gone, wanted = set(sources.retired), {*sources.installed, *sources.retired}
     for row in sources.listings:
-        for name in row[5]:
-            if name in wanted and row[0][:10] < seen.get(name, "9"):
-                seen[name] = row[0][:10]
+        day = row[0][:10]
+        for name in wanted.intersection(row[5]):
+            a, b = seen.get(name, (day, day))
+            seen[name] = (min(a, day), max(b, day) if name in gone else "9999")
     sessions = sources.sessions
     series = [
         *_search_before_write(sessions, weeks),
@@ -518,6 +648,7 @@ def trend(
         *_corrections(sources.events, weeks),
         *_calls(sessions, weeks),
         _listing(sources.listings, weeks),
+        *([_reuse(sources.imports, weeks, own=sources.own, leave_out=sources.leave_out)] if sources.own else []),
     ]  # fmt: skip
     by_key = {s.key: s for s in series}
     for s in series:
@@ -583,9 +714,8 @@ def judge_windowed(
         least = MIN_SHIFT if series.share else MIN_SHIFT * max(abs(x), 1e-9)
         ends = (1, 1)
         if abs(y - x) < max(least, 2 * error):
-            return Verdict(
-                "no change" if 2 * error <= 2 * least else "cannot tell", x, y, ends
-            )
+            still = abs(y - x) < least and 2 * error <= least
+            return Verdict("no change" if still else "cannot tell", x, y, ends)
         if same is not None:
             a, b = same.points.get(other), same.points.get(now)
             if (
@@ -857,8 +987,8 @@ def render_page(
 <details><summary>How a verdict is reached</summary><p>The mean of the last {VERDICT_WEEKS} weeks with
 a value is compared with the mean of the {VERDICT_WEEKS} before, and with the first {VERDICT_WEEKS} known. A difference
 counts when it is larger than {VERDICT_T} times its standard error, computed from how much the weeks differ, and at
-least {100 * MIN_SHIFT:.0f} points for a share or {100 * MIN_SHIFT:.0f}% for a count. "No change": the weeks are steady enough to
-have shown one. With fewer than {MIN_WEEKS} weeks on a side nothing is said, and a share over fewer than {MIN_CASES} cases
+least {100 * MIN_SHIFT:.0f} points for a share or {100 * MIN_SHIFT:.0f}% for a count. "No change": the difference is smaller than that,
+and the weeks are steady enough to have shown one. With fewer than {MIN_WEEKS} weeks on a side nothing is said, and a share over fewer than {MIN_CASES} cases
 in a week is left out.</p><p>Skill use looks back {USE_DAYS} days at every point, so its last window is compared with the
 last one that shares no day with it, and with the first. It is "better" only when any {SAME_SESSIONS} sessions also use a
 larger share: more sessions use more skills whatever the setup.</p><p>"Better" says the number moved to its good side, not why.</p></details>
@@ -869,8 +999,8 @@ larger share: more sessions use more skills whatever the setup.</p><p>"Better" s
 
 def refresh_page(
     page: Mapping[str, Any], folder: Path, *, scan: Callable[[], Any] | None = None,
-    sources: Callable[[], Sources] = load_sources, publish: Callable[[Sequence[str]], Any] | None = None,
-    now: datetime | None = None, **kwargs,
+    sources: Callable[..., Sources] = load_sources, publish: Callable[[Sequence[str]], Any] | None = None,
+    now: datetime | None = None, homes: Iterable[str | Path] | None = None, **kwargs,
 ) -> Path:  # fmt: skip
     """Bring the index up to date, compute the trend, write its page and values in ``folder``,
     and publish it. Returns the page's path.
@@ -878,24 +1008,48 @@ def refresh_page(
     ``page`` is the ``page`` section of the scheduled job's config, every key optional: ``since``
     (the first week), ``marks``, ``notes`` and ``worry`` (see :func:`render_page`), ``appendix``
     (the path of an html fragment) and ``publish``, the command that republishes the page as a
-    list of words, ``{file}`` standing for its path.
+    list of words, ``{file}`` standing for its path; ``own_packages`` (names, or files that list
+    them) adds the share of new files that import one of them, but for the files under a folder named
+    in ``leave_out``. ``homes`` is given to ``sources``.
     """
-    (scan or _facts().scan)()
-    result = trend(sources(), since=page.get("since"), now=now, **kwargs)
+    if scan is None:
+        # astern keeps the name of a program only when it is on PATH: a scan without them
+        # would lose the searches of the transcripts it reads
+        if not shutil.which("gh"):
+            raise RuntimeError("gh is not on PATH: run the job with your shell's PATH")
+        scan = _facts().scan
+    scan()
+    result = trend(
+        sources(
+            homes=homes,
+            own=page.get("own_packages") or (),
+            leave_out=page.get("leave_out") or (),
+        ),
+        since=page.get("since"),
+        now=now,
+        **kwargs,
+    )
     result["version"] = _version()
     appendix = page.get("appendix")
     html = render_page(
         result, marks=page.get("marks") or (), notes=page.get("notes"), worry=page.get("worry"),
         appendix=Path(appendix).expanduser().read_text(encoding="utf-8") if appendix else "",
     )  # fmt: skip
-    folder.mkdir(parents=True, exist_ok=True)
-    (folder / "trend.json").write_text(json.dumps(result, indent=1), encoding="utf-8")
     path = folder / "agent-setup-trend.html"
-    path.write_text(html, encoding="utf-8")
+    _write(folder / "trend.json", json.dumps(result, indent=1))
+    _write(path, html)
     if page.get("publish"):
         words = [str(x).replace("{file}", str(path)) for x in page["publish"]]
         (publish or _run_command)(words)
     return path
+
+
+def _write(path: Path, text: str) -> None:
+    """Write ``path`` whole or not at all."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    part = path.with_name(path.name + ".part")
+    part.write_text(text, encoding="utf-8")
+    part.replace(path)
 
 
 def _run_command(words: Sequence[str]) -> None:

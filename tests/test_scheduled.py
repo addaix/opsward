@@ -491,22 +491,78 @@ def test_a_bound_on_the_wrong_side_of_a_share_is_refused(tmp_path):
 def test_the_page_is_refreshed_and_its_failure_does_not_lose_the_run(tmp_path, monkeypatch):
     home, seen = _home(tmp_path, ".claude", "s1"), []
     cfg = {"thresholds": QUIET, "page": {"since": "2026-07-06"}}
-    out = _run(tmp_path, [home], cfg, Fake(), monkeypatch, refresh_page=lambda p, f: seen.append((p, f)) or f / "x.html")
+    out = _run(tmp_path, [home], cfg, Fake(), monkeypatch, refresh_page=lambda p, f, homes: seen.append((p, f)) or f / "x.html")
     assert out["page"].endswith("x.html") and seen[0][0] == cfg["page"] and not out["spoke"]
 
-    def broken(page, folder):
-        raise RuntimeError("no index")
+    def broken(page, folder, homes):
+        raise KeyError("no index")  # whatever it is
 
     out = _run(tmp_path, [home], cfg, Fake(), monkeypatch, now=NOW + timedelta(days=7), refresh_page=broken)
-    assert out["page_error"] == "no index"
+    assert out["page_error"] == "KeyError: 'no index'"
     assert len(list((tmp_path / "history" / "scheduled").glob("*.json"))) == 2
 
 
 @pytest.mark.parametrize("page", [
     {"publish": ["annals"]}, {"publish": "annals {file}"}, {"marks": [{"date": "2026-01-01"}]}, {"since": "July"}, {"x": 1},
+    {"notes": ["a"]}, {"notes": {"skill_use": "abc"}}, {"worry": {"skill_use": 1}}, {"appendix": 3},
+    {"marks": [{"date": "2026-01-01", "letter": 1, "label": "x"}]},
 ])  # fmt: skip
 def test_a_bad_page_section_is_refused(tmp_path, page):
     path = tmp_path / "weekly.json"
     path.write_text(json.dumps({"page": page}))
     with pytest.raises(ValueError, match="page"):
+        s.load_config(path)
+
+
+@pytest.mark.parametrize("bound", [1, 1.5, -0.1])
+def test_a_line_left_from_the_count_per_week_is_refused(tmp_path, bound):
+    path = tmp_path / "weekly.json"
+    path.write_text(json.dumps({"thresholds": {"component_issues": {"min": bound}}}))
+    with pytest.raises(ValueError, match="share"):
+        s.load_config(path)
+
+
+def _component_weeks(tmp_path, monkeypatch, *filed, step=7):
+    """Runs the job once per ``(filed, closed)`` pair and gives what each run said."""
+    home, said = _home(tmp_path, ".claude", "s1"), []
+    monkeypatch.setenv("OPSWARD_WEEKLY_DIR", str(tmp_path / "history"))
+    monkeypatch.setattr(s, "stranded", lambda h: (0, []))
+    cfg = {"repo": "o/r", "thresholds": {**QUIET, "component_issues": {"min": 0.5}},
+           "fixes": {"component_issues": "read the oldest"}}  # fmt: skip
+    for i, (n, closed) in enumerate(filed):
+        fake = Fake()
+        search = lambda *, state=None, **_: closed if state else n
+        out = s.run(config=cfg, homes=[home], update_issue=fake, is_private=lambda r: True,
+                    weekly_kwargs={"search": search, "events": [], "now": NOW + timedelta(days=step * i)})  # fmt: skip
+        said.append((out["spoke"], out.get("cleared", False), fake.calls[0][3] if fake.calls else ""))
+    return said
+
+
+def test_a_reported_number_without_a_value_is_not_all_clear(tmp_path, monkeypatch):
+    runs = _component_weeks(tmp_path, monkeypatch, (10, 2), (0, 0), (10, 2), (10, 8))
+    assert [r[:2] for r in runs] == [(True, False), (False, False), (False, False), (True, True)]
+
+
+def test_the_issue_says_what_to_do_about_the_number(tmp_path, monkeypatch):
+    ((_, _, body),) = _component_weeks(tmp_path, monkeypatch, (10, 2))
+    assert "**What to do:** read the oldest" in body
+
+
+def test_a_second_run_on_the_same_day_does_not_say_it_again(tmp_path, monkeypatch):
+    runs = _component_weeks(tmp_path, monkeypatch, (10, 2), (10, 2), step=0)
+    assert [r[0] for r in runs] == [True, False]
+
+
+def test_the_page_reads_the_homes_the_config_names(tmp_path, monkeypatch):
+    home, seen = _home(tmp_path, ".claude", "s1"), []
+    cfg = {"thresholds": QUIET, "page": {}, "homes": [str(home)]}
+    refresh = lambda p, f, homes: seen.append(homes) or f
+    _run(tmp_path, None, {**cfg, "page": {"since": "2026-07-06"}}, Fake(), monkeypatch, refresh_page=refresh)
+    assert seen == [[home]]
+
+
+def test_fixes_are_checked(tmp_path):
+    path = tmp_path / "weekly.json"
+    path.write_text(json.dumps({"fixes": {"no_such_number": "x"}}))
+    with pytest.raises(ValueError, match="fixes"):
         s.load_config(path)

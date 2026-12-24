@@ -132,7 +132,7 @@ More sessions use more skills whatever the setup, so skill use is also counted a
  "thresholds": {"search_before_write": {"min": 0.6}, "stranded_rules": {"max": 3}}}
 ```
 
-With a `page` section the job also republishes the week-by-week page: `{"page": {"since": "2026-07-06", "publish": ["my-publisher", "{file}"], "marks": [...], "notes": {...}, "worry": {...}, "appendix": "~/more.html"}}`, every key optional. `notes` says what can mislead in a number, `worry` how much it matters. Every threshold but `stranded_rules` is a `min`.
+With a `page` section the job also republishes the week-by-week page: `{"page": {"since": "2026-07-06", "publish": ["my-publisher", "{file}"], "marks": [...], "notes": {...}, "worry": {...}, "own_packages": ["my-lib", "~/my_packages.pth"], "appendix": "~/more.html"}}`, every key optional. `notes` says what can mislead in a number, `worry` how much it matters; with `own_packages` the page also shows how many new source files import a package of yours (not counting tests, scratch files and folders named in `leave_out`). `fixes` (beside `page`) maps a number to what to do about it, and the issue says it when that number crosses its line. Every threshold but `stranded_rules` is a `min`.
 
 In Python, `opsward.scheduled.run(update_issue=...)` takes the issue update as a seam, so a test or another tracker can stand in for `gh`.
 

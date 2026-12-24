@@ -515,6 +515,13 @@ def _search_kind(
     return None
 
 
+#: A file under one of these folders is thrown away, not kept.
+SCRATCH = re.compile(
+    r"(^|[\\/])(tmp|temp|scratch|scratchpad)[\\/]|[\\/]var[\\/]folders[\\/]",
+    re.IGNORECASE,
+)
+
+
 def new_source_files(
     records: Iterable[Mapping],
     *,
@@ -522,7 +529,8 @@ def new_source_files(
     kind_of: Callable[[str, Mapping], str | None] = _search_kind,
 ) -> Iterator[tuple[Use, bool, bool]]:
     """Each new source file one session writes: ``(the Write, after a fleet search, after any
-    search)``. New: the session had not read or edited it. ``kind_of`` says which calls are a
+    search)``. New: the session had not read or edited it. A scratch file (:data:`SCRATCH`) is not
+    counted: it is thrown away, and needs no search. ``kind_of`` says which calls are a
     search."""
     fleet = near = False
     touched: set[str] = set()
@@ -531,7 +539,8 @@ def new_source_files(
         fleet = fleet or kind == "fleet"
         near = near or kind is not None
         path = str(use.args.get("file_path") or use.args.get("notebook_path") or "")
-        if use.name == "Write" and path.endswith(suffixes) and path not in touched:
+        new = use.name == "Write" and path.endswith(suffixes) and path not in touched
+        if new and not SCRATCH.search(path):
             yield use, fleet, near
         if path and use.name in ("Read", *EDIT_TOOLS):
             touched.add(path)
@@ -549,7 +558,7 @@ def search_before_write(
     >>> s = [use("Write", file_path="/a.py"), use("Grep", pattern="x"), use("Write", file_path="/b.py"),
     ...      use("Bash", command="projreg find x"), use("Write", file_path="/c.py"), use("Write", file_path="/c.py")]
     >>> search_before_write([("s", s)])
-    {'new_source_files': 3, 'searched_first': 1, 'ratio': 0.333, 'local_first': 2}
+    {'new_source_files': 3, 'searched_first': 1, 'ratio': 0.333, 'local_first': 2, 'scratch': 'left out'}
     """
     n = k = local = 0
     for _, records in sessions:
@@ -562,6 +571,7 @@ def search_before_write(
         "searched_first": k,
         "ratio": _ratio(k, n),
         "local_first": local,
+        "scratch": "left out",  # tells this record from an older version's
     }
 
 
@@ -878,7 +888,8 @@ def comparable(
     is posted again only below what the last run held it to. It is left out only for a record from before the
     basis was recorded. ``current`` ``None`` stands for a
     run on :data:`CORRECTIONS_BASIS`. A record of a version whose skill number was the share
-    *never* invoked, or whose component number was a count per week, loses that number too.
+    *never* invoked, whose component number was a count per week, or whose search number counted scratch files,
+    loses that number too.
 
     >>> comparable({"numbers": {"corrections": 0.2, "x": 1}, "reported": {"corrections": 0.2}})
     {'numbers': {'x': 1}, 'reported': {}}
@@ -903,6 +914,12 @@ def comparable(
     if "used_share" not in (previous.get("skill_use") or {"used_share": None}):
         # an older version stored the share never invoked, whose good side was the other one
         drop += [("numbers", "skill_use"), ("reported", "skill_use")]
+    if "scratch" not in (previous.get("search_before_write") or {"scratch": None}):
+        # an older version counted scratch files, and fewer tools as a search
+        drop += [
+            ("numbers", "search_before_write"),
+            ("reported", "search_before_write"),
+        ]
     if "resolved_share" not in (previous.get("component_issues") or {}):
         # nor a count per week with a share
         drop += [("numbers", "component_issues"), ("reported", "component_issues")]
@@ -1937,9 +1954,9 @@ def weekly(
                     seen.add(sid)
                     sessions.append((sid, records))
     sessions = list(sessions)
-    headless = sum(is_headless(records) for _, records in sessions)
+    headless = {sid for sid, records in sessions if is_headless(records)}
     if headless:  # counted, and left out of every number
-        sessions = [s for s in sessions if not is_headless(s[1])]
+        sessions = [s for s in sessions if s[0] not in headless]
     skills_dirs = (
         list(skills_dirs)
         if skills_dirs is not None
@@ -1951,7 +1968,7 @@ def weekly(
         **({"homes_error": homes_note} if homes_note else {}),
         "at": now.isoformat(timespec="seconds"),
         "sessions": len(sessions),
-        "headless_sessions": headless,
+        "headless_sessions": len(headless),
         "search_before_write": search_before_write(sessions),
         "skill_use": skill_use(sessions, installed=installed_skills(skills_dirs)),
         "claude_md_before_edit": claude_md_before_edit(sessions),
@@ -1960,7 +1977,11 @@ def weekly(
         result["component_issues"] = component_issues(days=days, now=now, search=search)
     except (RuntimeError, OSError, subprocess.SubprocessError, ValueError) as e:
         result["component_issues"] = {"error": str(e)[:300]}
-    all_events = list(read_events() if events is None else events)
+    all_events = [
+        e
+        for e in (read_events() if events is None else events)
+        if e.get("session") not in headless
+    ]
     result["corrections"] = corrections(all_events, days=days, now=now)
     result["corrections_recurred"] = corrections_recurred(
         all_events, days=days, now=now

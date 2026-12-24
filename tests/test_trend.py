@@ -93,11 +93,10 @@ def test_requests_are_judged_only_once_they_had_time_to_be_resolved():
 def test_corrections_and_subagents_by_week():
     ts = lambda h: f"{WEEK}T{h:02}:00:00Z"
     events = [{"ts": ts(h), "event": "trigger-prompt", "strength": "strong", "session": f"s{h}"} for h in range(10)]
-    events += [{"ts": ts(h), "event": "writeback", "session": f"s{h}"} for h in range(4)]
+    events += [{"ts": ts(h), "event": "writeback-seen", "session": f"s{h}"} for h in range(4)]
     agents = [_call(WEEK, "Agent", kind, ident=f"{kind}{i}") for kind in ("general-purpose", "Explore|haiku") for i in range(5)]
     r = _trend(_sources(agents, events=events))
-    expected = w.corrections(events, days=7, now=datetime(2026, 11, 23, tzinfo=timezone.utc))["ratio"]
-    assert _points(r, "corrections")[WEEK] == expected
+    assert _points(r, "corrections")[WEEK] == 0.4
     assert _points(r, "agents_specialist")[WEEK] == 0.5
 
 
@@ -115,6 +114,8 @@ def _series(values, **kw):
         ([0.1] * 4 + [0.3] * 4 + [0.6, 0.62, 0.61, 0.6], "lower", "worse", "worse"),
         ([0.1] * 4 + [0.3] * 4 + [0.6, 0.62, 0.61, 0.6], "", "up", "up"),
         ([0.5] * 4 + [0.5] * 4 + [0.51] * 4, "higher", "no change", "no change"),
+        # eight points more, in weeks that differ by ten: not told, and not "no change"
+        ([0.45, 0.55, 0.46, 0.54] * 2 + [0.53, 0.63, 0.54, 0.62], "higher", "cannot tell", "cannot tell"),
         ([0.5] * 4 + [0.1, 0.9, 0.2, 0.8] + [0.6] * 4, "higher", "cannot tell", "better"),
         ([None] * 8 + [0.6] * 4, "higher", "cannot tell", "cannot tell"),
         # a number that is known late is judged on the weeks it has
@@ -196,7 +197,72 @@ def test_refresh_page_scans_writes_and_publishes(tmp_path):
     page = {"since": "2026-11-02", "appendix": str(tmp_path / "more.html"), "publish": ["pub", "{file}", "--x"]}
     path = t.refresh_page(
         page, tmp_path / "out", scan=lambda: done.append("scan"), publish=done.append, now=NOW,
-        sources=lambda: _sources([_call(WEEK, "Read", "/a")]), is_file=lambda p: False, born=lambda p: "",
+        sources=lambda homes, own, leave_out: _sources([_call(WEEK, "Read", "/a")]), is_file=lambda p: False, born=lambda p: "",
     )  # fmt: skip
     assert done == ["scan", ["pub", str(path), "--x"]]
     assert "an appendix" in path.read_text(encoding="utf-8") and (tmp_path / "out" / "trend.json").exists()
+
+
+def test_retiring_skills_does_not_change_the_past():
+    names = [f"k{i}" for i in range(20)]
+    listings = [["2026-10-01T09:00:00", "a", 20, 100, True, names], ["2026-11-15T09:00:00", "b", 20, 100, True, names]]
+    calls = [_call("2026-10-01", "Read", "/x"), *(_call("2026-11-04", "Skill", f"k{i}") for i in range(4))]
+    r = _trend(_sources(calls, listings=listings, installed=names[:10], retired=names[10:]))
+    assert _points(r, "skill_use") == {"2026-11-02": 0.2, "2026-11-09": 0.2, WEEK: 0.4}
+    assert _points(r, "skills_installed")[WEEK] == 10
+
+
+def test_a_retired_skill_is_one_most_projects_were_shown():
+    row = lambda day, *names: [f"{day}T09:00:00", "", 1, 9, True, list(names)]
+    shown = [("p1", row("2026-10-01", "kept", "old", "p1-only", "a:b")), ("p2", row("2026-10-02", "kept", "old", "a:b")),
+             ("p3", row("2026-10-03", "kept", "old")), ("p1", row("2026-10-04", "kept", "p1-only")),
+             ("p2", row("2026-11-20", "kept", "built-in"))]  # fmt: skip
+    assert t.retired_skills(shown, installed=["kept"]) == ["old"]
+    assert t.retired_skills([], installed=[]) == []
+
+
+def _pages(*answers):
+    answers = iter(answers)
+    return lambda *a, **kw: next(answers)
+
+
+def test_a_part_of_the_issues_is_never_drawn_as_all_of_them(monkeypatch):
+    issue = {"title": w.COMPONENT_TITLE, "createdAt": "2026-11-03T00:00:00Z", "closedAt": None}
+    page = lambda n, more: {"search": {"issueCount": 2, "nodes": [issue] * n,
+                                       "pageInfo": {"hasNextPage": more, "endCursor": "c" if more else None}}}  # fmt: skip
+    monkeypatch.setattr(w, "_graphql", _pages((page(1, True), ""), (page(1, False), "")))
+    assert t.gh_issue_dates() == [{"created": "2026-11-03", "closed": ""}] * 2
+    monkeypatch.setattr(w, "_graphql", _pages((page(1, True), ""), ({}, "HTTP 502")))
+    with pytest.raises(RuntimeError, match="1 of 2"):
+        t.gh_issue_dates()
+    monkeypatch.setattr(w, "_graphql", _pages((page(1, False), "")))  # the search's own limit
+    with pytest.raises(RuntimeError, match="1 of 2"):
+        t.gh_issue_dates()
+
+
+def test_no_week_yet_is_said(tmp_path):
+    with pytest.raises(ValueError, match="no week has ended"):
+        _trend(_sources([_call("2026-11-24", "Read", "/a")]), since="2026-11-23")
+
+
+def test_an_index_is_not_scanned_without_the_shells_path(tmp_path, monkeypatch):
+    monkeypatch.setattr(t.shutil, "which", lambda name: None)
+    with pytest.raises(RuntimeError, match="PATH"):
+        t.refresh_page({}, tmp_path)
+
+
+def test_reuse_is_the_share_of_new_files_that_import_another_own_package():
+    row = lambda i, path, *names: [f"{WEEK}T10:00:00", f"i{i}", path, 9, list(names)]
+    rows = [row(i, f"/w/app/m{i}.py", "os", "mylib") for i in range(3)]
+    rows += [row(9, "/w/mylib/mylib/b.py", "mylib"), row(10, "/w/ui/a.ts", "@me/kit", "react")]  # itself; reuse
+    rows += [row(20 + i, f"/w/app/n{i}.py", "json") for i in range(5)]
+    rows += [row(0, "/w/app/m0.py", "mylib"), row(40, "/w/app/tests/test_a.py", "mylib")]  # repeated; a test
+    rows += [row(41, "/private/tmp/x.py", "mylib"), row(42, "/w/notes/y.py", "mylib")]  # not kept
+    r = _trend(_sources([_call(WEEK, "Read", "/a")], imports=rows, own=["mylib", "@me/kit"], leave_out=["notes"]))
+    assert _points(r, "reuse") == {"2026-11-02": None, "2026-11-09": None, WEEK: 0.4}
+    assert "reuse" not in _trend(_sources([_call(WEEK, "Read", "/a")]))["series"]
+
+
+def test_own_packages_are_names_or_the_lines_of_a_file(tmp_path):
+    (tmp_path / "all.pth").write_text("# mine\n/w/i/mylib\n\n/w/t/other\n")
+    assert t.own_packages(["@me/kit", str(tmp_path / "all.pth")]) == ["@me/kit", "mylib", "other"]

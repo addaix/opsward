@@ -1084,3 +1084,11 @@ def test_a_transcript_that_goes_away_while_being_read_is_passed_over(tmp_path):
     (proj / "gone.jsonl").symlink_to(proj / "nowhere")
     (proj / "s1.jsonl").write_text(json.dumps(_use("Read", file_path="/a")))
     assert [sid for sid, _ in w.transcripts(tmp_path, days=9999)] == ["s1"]
+
+
+def test_scratch_files_need_no_search_and_are_not_counted():
+    paths = ["/w/a.py", "/private/tmp/x/b.py", "/w/scratch/c.py", "/var/folders/z/d.py", "/w/template/e.py"]
+    r = w.search_before_write([("s", [_use("Write", file_path=p) for p in paths])])
+    assert r["new_source_files"] == 2
+    old = {"search_before_write": {"ratio": 0.3}, "numbers": {"search_before_write": 0.3}}
+    assert w.comparable(old)["numbers"] == {}  # counted otherwise: not compared
