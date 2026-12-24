@@ -6,6 +6,12 @@ The format is inspired by [Keep a Changelog](https://keepachangelog.com/);
 each section corresponds to a git version tag (which is also the release
 published to PyPI). Entries are commit subjects and PR titles, verbatim.
 
+## [0.0.88] - 2026-12-24
+
+### Fixed
+
+- fix(recommend): match declared dependencies, not words anywhere in a manifest ([#158](https://github.com/addaix/opsward/pull/158))
+
 ## [0.0.87] - 2026-12-24
 
 ### Fixed
