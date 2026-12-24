@@ -47,20 +47,24 @@ def test_the_five_numbers_and_the_history(tmp_path, monkeypatch):
         {"ts": "2026-09-01T10:00:00", "event": "trigger-prompt"},  # outside the window
     ]
     history = tmp_path / "hist"
-    first = w.weekly(home=str(_home(tmp_path)), search=lambda since: 6, events=events, history=history, now=NOW)
+
+    def search(filed, closed):
+        return lambda since, until=None, state=None: closed if state else filed
+
+    first = w.weekly(home=str(_home(tmp_path)), search=search(6, 3), events=events, history=history, now=NOW)
     assert first["numbers"] == {
         "search_before_write": 1.0, "skill_use": 0.5, "claude_md_before_edit": 0.5,
-        "component_issues": 1.4, "corrections": 0.5,
+        "component_issues": 0.5, "corrections": 0.5,
     }  # fmt: skip
     assert first["skill_use"]["never_invoked"] == ["unused"] and first["previous"] is None
     assert (history / "2026-11-22.json").is_file()
 
     later = datetime(2026, 11, 29, 12, tzinfo=timezone.utc)
-    second = w.weekly(home=str(_home(tmp_path / "b")), search=lambda since: 2, events=events, history=history, now=later)
-    assert second["previous"]["numbers"]["component_issues"] == 1.4
-    assert second["proposal"]["key"] == "component_issues"  # fell from 1.4 to about 0.47 a week
+    second = w.weekly(home=str(_home(tmp_path / "b")), search=search(10, 2), events=events, history=history, now=later)
+    assert second["previous"]["numbers"]["component_issues"] == 0.5
+    assert second["proposal"]["key"] == "component_issues"  # fell from 0.5 to 0.2
     page = w.render(second)
-    assert "| 4 | Component issues per week | 0.47 | 1.4 | higher |" in page and "proposed target condition" in page
+    assert "| 4 | Component issues resolved (a week old or more) | 0.2 | 0.5 | higher |" in page and "proposed target condition" in page
 
 
 def test_a_failing_issue_search_is_reported_not_raised(tmp_path):
@@ -265,12 +269,12 @@ def test_a_past_ratio_counted_on_another_basis_is_not_compared(tmp_path, monkeyp
     monkeypatch.setattr(w.Path, "is_file", lambda self: _claude_md(self) or Path.exists(self))
     history = tmp_path / "hist"
     history.mkdir()
-    old = {"at": "2026-11-15", "numbers": {"corrections": 0.25, "component_issues": 1.0}, "corrections": {"ratio": 0.25}}
+    old = {"at": "2026-11-15", "numbers": {"corrections": 0.25, "claude_md_before_edit": 1.0}, "corrections": {"ratio": 0.25}}
     (history / "2026-11-15.json").write_text(json.dumps(old))
     events = [{"ts": "2026-11-20T10:00:00", "event": "trigger-prompt", "strength": "strong"},
               {"ts": "2026-11-20T10:01:00", "event": "writeback-seen"}]  # fmt: skip
     r = w.weekly(home=str(_home(tmp_path)), search=lambda since: 6, events=events, history=history, now=NOW)
-    assert "corrections" not in r["previous"]["numbers"] and r["previous"]["numbers"]["component_issues"] == 1.0
+    assert "corrections" not in r["previous"]["numbers"] and r["previous"]["numbers"]["claude_md_before_edit"] == 1.0
     assert w.comparable({"guards": {"corrections_recurred": 0.5, "x": 1}})["guards"] == {"x": 1}
     assert w.comparable({"corrections": 0.25, "numbers": {"corrections": 0.25}})["numbers"] == {}  # not a dict: another basis
     again = w.weekly(home=str(_home(tmp_path / "b")), search=lambda since: 6, events=events, history=history,
@@ -331,7 +335,7 @@ def test_the_guards_are_in_the_result_the_page_and_the_history(tmp_path, monkeyp
         return 2 if state == "closed" else 4
 
     r = w.weekly(home=str(_home(tmp_path)), search=search, events=events, history=history, now=NOW)
-    assert r["guards"]["component_issues_acted_on"] == 0.5
+    assert r["numbers"]["component_issues"] == 0.5 and r["guards"]["component_issues_per_week"] == 0.93
     assert r["guards"]["corrections_recurred"] == 0.0
     page = w.render(r)
     assert "Caught by" in page and "Gamed by" in page
@@ -1045,3 +1049,38 @@ def test_a_share_with_no_earlier_value_is_proposed_only_when_it_is_the_weakest()
     assert w.propose(r, before)["key"] is None  # 0.1 did not move and is weaker
     r["corrections"]["ratio"] = 0.05
     assert w.propose(r, before)["key"] == "corrections"
+
+
+def test_a_number_that_changed_direction_is_not_compared_with_its_old_self():
+    old = {"skill_use": {"never_share": 0.4}, "component_issues": {"per_week": 3},
+           "numbers": {"skill_use": 0.4, "component_issues": 3, "x": 1}, "reported": {"skill_use": 0.6}}  # fmt: skip
+    kept = w.comparable(old)
+    assert kept["numbers"] == {"x": 1} and kept["reported"] == {}
+    new = {"skill_use": {"used_share": 0.6}, "component_issues": {"resolved_share": 0.5},
+           "numbers": {"skill_use": 0.6, "component_issues": 0.5}}  # fmt: skip
+    assert w.comparable(new)["numbers"] == new["numbers"]
+
+
+def test_of_a_transcript_only_the_tool_calls_are_kept_and_no_text(tmp_path):
+    proj = tmp_path / "projects" / "-w"
+    proj.mkdir(parents=True)
+    lines = [
+        {"type": "user", "entrypoint": "cli", "message": {"content": "PRIVATE"}},
+        {"type": "user", "entrypoint": "cli", "message": {"content": "PRIVATE again"}},
+        {**_use("Write", file_path="/w/a.py", content="PRIVATE"), "timestamp": "2026-11-20T10:00:00Z"},
+        {"type": "user", "message": {"content": [{"type": "tool_result", "content": "PRIVATE tool_use"}]}},
+        {"type": "assistant", "message": {"content": "about a \"tool_use\""}},
+    ]
+    (proj / "s1.jsonl").write_text("\n".join(map(json.dumps, lines)))
+    ((sid, records),) = w.transcripts(tmp_path, days=9999)
+    assert sid == "s1" and "PRIVATE" not in json.dumps(records) and len(records) == 2
+    assert w.is_headless(records) is False
+    assert [(u.name, u.args) for u in w.timed_tool_uses(records)] == [("Write", {"file_path": "/w/a.py"})]
+
+
+def test_a_transcript_that_goes_away_while_being_read_is_passed_over(tmp_path):
+    proj = tmp_path / "projects" / "-w"
+    proj.mkdir(parents=True)
+    (proj / "gone.jsonl").symlink_to(proj / "nowhere")
+    (proj / "s1.jsonl").write_text(json.dumps(_use("Read", file_path="/a")))
+    assert [sid for sid, _ in w.transcripts(tmp_path, days=9999)] == ["s1"]

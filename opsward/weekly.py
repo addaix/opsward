@@ -4,20 +4,22 @@ The ``setup-self-improvement`` loop asks for one improvement a week, chosen from
 and passed through a human gate. This module prints the numbers; the user picks the change.
 It only reads, and the only thing it writes is its own history (one JSON file per run).
 
-The five numbers, over the last ``days`` (30 by default):
+The five numbers, over the last ``days`` (30 by default), each a share whose good side is up:
 
 1. **Search before write**: of the new source files an agent wrote, the share written after
-   the session had searched what the fleet already has (an Explore agent, a search skill
+   the session had searched what the fleet already has (an Explore or prior-art agent, a search skill
    such as ``fleet-protocol``, or ``ir``/``projreg``/``priv find``/``gh search`` in Bash).
    Local greps are counted beside it as context: agents run them in nearly every session.
    A file counts as new when the session writes it without having read or edited it first.
-2. **Skills never invoked**: the share of installed skills no session loaded, by the Skill
+2. **Installed skills used**: the share of installed skills a session loaded, by the Skill
    tool or by reading its SKILL.md (with the count per skill and per way). Never-invoked skills are candidates for name-only or
    deletion, not for a longer description.
 3. **CLAUDE.md before edit**: of the packages a session edited, the share whose nearest
    ``CLAUDE.md`` the session had loaded first (its cwd is inside the package, or it read the
    file before the first edit).
-4. **Component issues per week**: issues titled ``Component: ...`` the owner filed. Beside it,
+4. **Component issues resolved**: of the issues titled ``Component: ...`` the owner filed in the
+   window and at least a week old, the share since closed. How many are filed a week is its guard,
+   not the number: more of them can mean more gaps or better reporting. Beside it,
    :func:`components_reused`: of those closed as completed, how many a later session used.
 5. **Corrections written back**: ``writeback-seen`` events over the triggers that can be written
    back (``trigger-fix-commit``, and ``trigger-prompt`` unless the hook rated it ``weak``) in the
@@ -31,8 +33,8 @@ Only metadata is read: tool names, file paths, skill names, timestamps, and Bash
 matched and never stored. Never prompt or file text. Every source is a keyword argument (``sessions``, ``skills_dirs``, ``search``,
 ``events``, ``history``), so a caller or a test can point it elsewhere.
 
->>> NUMBERS[0].key, NUMBERS[1].better
-('search_before_write', 'lower')
+>>> NUMBERS[0].key, {n.better for n in NUMBERS}
+('search_before_write', {'higher'})
 """
 
 from __future__ import annotations
@@ -62,16 +64,20 @@ SOURCE_SUFFIXES = (
 )  # fmt: skip
 #: A search of what the fleet already has (the fleet-protocol meaning): an Explore agent, a
 #: search skill, or a fleet search command at the start of a Bash command (not after a pipe).
-SEARCH_AGENTS = ("Explore",)
+SEARCH_AGENTS = ("Explore", "prior-art", "pkg-gate", "fleet-navigator", "navigator")
 SEARCH_SKILLS = (
     "fleet-protocol",
     "do-research",
     "components-and-combinators",
     "my-packages",
     "projreg",
+    "fleet-search",
+    "ir-search",
+    "prior-art",
+    "pkg-gate",
 )
 FLEET_SEARCH_COMMAND = re.compile(
-    r"(?:^|[;&(]|&&)\s*(?:ir|projreg|gh\s+search|priv\s+(?:find|where|show-dependents))(?:\s|$)"
+    r"(?:^|[;&(]|&&)\s*(?:ir|projreg|portulan|gh\s+search|priv\s+(?:find|where|show-dependents))(?:\s|$)"
 )
 #: A local search: Grep and Glob, or rg/grep/find/fd starting a Bash command. Agents do this
 #: in nearly every session, so it is reported as context, not as the number.
@@ -103,28 +109,70 @@ def transcripts(
     home: str | os.PathLike | None = None, *, days: float = DFLT_DAYS
 ) -> Iterator[Session]:
     """Top-level Claude Code transcripts under ``home`` (default ``~/.claude``) modified within
-    ``days``, as ``(session_id, records)``; a session found twice is read once."""
+    ``days``, as ``(session_id, records)``; a session found twice is read once. Of the records,
+    only the tool calls are kept (:func:`_tool_records`)."""
     base = Path(home or DFLT_CLAUDE_HOME).expanduser() / "projects"
     if not base.is_dir():
         return
     cutoff = datetime.now().timestamp() - days * 86400
     seen: set[str] = set()
-    for path in sorted(
-        base.glob("*/*.jsonl"), key=lambda p: p.stat().st_mtime, reverse=True
-    ):
-        if path.stat().st_mtime < cutoff or path.stem in seen:
+    dated = [(_mtime(p), p) for p in base.glob("*/*.jsonl")]
+    for mtime, path in sorted(dated, reverse=True):
+        if mtime < cutoff or path.stem in seen:
+            continue
+        try:
+            records = _tool_records(path)
+        except OSError:  # gone since it was listed: a mirror being synced
             continue
         seen.add(path.stem)
-        records = []
-        with path.open(encoding="utf-8", errors="replace") as fh:
-            for line in fh:
-                try:
-                    obj = json.loads(line)
-                except ValueError:
-                    continue
-                if isinstance(obj, dict):
-                    records.append(obj)
         yield path.stem, records
+
+
+def _mtime(path: Path) -> float:
+    """When ``path`` last changed (0.0 when it is gone)."""
+    try:
+        return path.stat().st_mtime
+    except OSError:
+        return 0.0
+
+
+#: What the numbers read of a tool call's input. The rest (the text written, the prompts) is most
+#: of a transcript, and is dropped at once: a month of them does not fit in memory.
+_INPUTS_READ = ("command", "file_path", "notebook_path", "skill", "subagent_type")
+
+
+def _tool_records(path: Path) -> list[dict]:
+    """The records of a transcript that call a tool, with only what the numbers read of them; the
+    first record that says how the session was started comes too."""
+    out, started = [], False
+    with path.open(encoding="utf-8", errors="replace") as fh:
+        for line in fh:
+            calls = '"tool_use"' in line
+            if not calls and (started or '"entrypoint"' not in line):
+                continue
+            obj = _json_or_none(line)
+            if not isinstance(obj, dict):
+                continue
+            kept = {
+                k: obj[k]
+                for k in ("type", "timestamp", "cwd", "entrypoint")
+                if k in obj
+            }
+            started = started or bool(kept.get("entrypoint"))
+            content = (obj.get("message") or {}).get("content") if calls else None
+            kept["message"] = {
+                "content": [
+                    {
+                        **{k: b.get(k) for k in ("type", "id", "name")},
+                        "input": {k: v for k, v in (b.get("input") or {}).items() if k in _INPUTS_READ},
+                    }
+                    for b in (content if isinstance(content, list) else ())
+                    if isinstance(b, dict) and b.get("type") == "tool_use"
+                ]
+            }  # fmt: skip
+            if kept["message"]["content"] or kept.get("entrypoint"):
+                out.append(kept)
+    return out
 
 
 def subagent_transcripts(
@@ -141,10 +189,7 @@ def subagent_transcripts(
         try:
             if path.stat().st_mtime < cutoff:
                 continue
-            with path.open(encoding="utf-8", errors="replace") as fh:
-                records = [
-                    obj for obj in map(_json_or_none, fh) if isinstance(obj, dict)
-                ]
+            records = _tool_records(path)
         except OSError:
             continue
         yield path.parent.parent.name, records
@@ -188,14 +233,19 @@ def all_homes() -> list[Path]:
         ) from e
 
 
-def tool_uses(records: Iterable[Mapping]) -> Iterator[tuple[str, str, Mapping]]:
-    """``(cwd, tool name, input)`` for every tool call in a transcript, in order.
+@dataclass(frozen=True)
+class Use:
+    """One tool call: when (ISO, UTC), its id, the session's cwd, the tool, its input."""
 
-    >>> rec = {"type": "assistant", "cwd": "/w", "message": {"content": [
-    ...     {"type": "tool_use", "name": "Grep", "input": {"pattern": "x"}}]}}
-    >>> list(tool_uses([rec]))
-    [('/w', 'Grep', {'pattern': 'x'})]
-    """
+    ts: str
+    id: str
+    cwd: str
+    name: str
+    args: Mapping
+
+
+def timed_tool_uses(records: Iterable[Mapping]) -> Iterator[Use]:
+    """Every tool call in a transcript, in order, with its time and id (``""`` when absent)."""
     for r in records:
         if r.get("type") != "assistant":
             continue
@@ -204,11 +254,37 @@ def tool_uses(records: Iterable[Mapping]) -> Iterator[tuple[str, str, Mapping]]:
             continue
         for block in content:
             if isinstance(block, dict) and block.get("type") == "tool_use":
-                yield (
+                yield Use(
+                    str(r.get("timestamp") or ""),
+                    str(block.get("id") or ""),
                     str(r.get("cwd") or ""),
                     str(block.get("name") or ""),
                     block.get("input") or {},
                 )
+
+
+def is_headless(records: Iterable[Mapping]) -> bool:
+    """Whether a program started the session (``claude -p``, the SDK), not a person or another
+    session: an exam, an eval or a job that starts hundreds of short runs would otherwise decide
+    the week's numbers.
+
+    >>> is_headless([{"type": "mode"}, {"type": "user", "entrypoint": "sdk-cli"}]), is_headless([{}])
+    (True, False)
+    """
+    first = next((r["entrypoint"] for r in records if r.get("entrypoint")), "")
+    return str(first).startswith("sdk")
+
+
+def tool_uses(records: Iterable[Mapping]) -> Iterator[tuple[str, str, Mapping]]:
+    """``(cwd, tool name, input)`` for every tool call in a transcript, in order.
+
+    >>> rec = {"type": "assistant", "cwd": "/w", "message": {"content": [
+    ...     {"type": "tool_use", "name": "Grep", "input": {"pattern": "x"}}]}}
+    >>> list(tool_uses([rec]))
+    [('/w', 'Grep', {'pattern': 'x'})]
+    """
+    for use in timed_tool_uses(records):
+        yield use.cwd, use.name, use.args
 
 
 def installed_skills(dirs: Iterable[str | os.PathLike]) -> list[str]:
@@ -410,7 +486,13 @@ def _ratio(k: int, n: int) -> float | None:
     return round(k / n, 3) if n else None
 
 
-def _search_kind(name: str, args: Mapping) -> str | None:
+def _search_kind(
+    name: str,
+    args: Mapping,
+    *,
+    agents: tuple[str, ...] = SEARCH_AGENTS,
+    skills: tuple[str, ...] = SEARCH_SKILLS,
+) -> str | None:
     """``'fleet'``, ``'local'`` or ``None``.
 
     >>> _search_kind("Bash", {"command": "cd x && projreg find dol"}), _search_kind("Bash", {"command": "rg foo"})
@@ -419,13 +501,9 @@ def _search_kind(name: str, args: Mapping) -> str | None:
     True
     """
     if name in ("Agent", "Task"):
-        return "fleet" if args.get("subagent_type") in SEARCH_AGENTS else None
+        return "fleet" if args.get("subagent_type") in agents else None
     if name == "Skill":
-        return (
-            "fleet"
-            if str(args.get("skill", "")).split(":")[-1] in SEARCH_SKILLS
-            else None
-        )
+        return "fleet" if str(args.get("skill", "")).split(":")[-1] in skills else None
     if name in LOCAL_SEARCH_TOOLS:
         return "local"
     if name == "Bash":
@@ -435,6 +513,28 @@ def _search_kind(name: str, args: Mapping) -> str | None:
         if LOCAL_SEARCH_COMMAND.search(command):
             return "local"
     return None
+
+
+def new_source_files(
+    records: Iterable[Mapping],
+    *,
+    suffixes: tuple[str, ...] = SOURCE_SUFFIXES,
+    kind_of: Callable[[str, Mapping], str | None] = _search_kind,
+) -> Iterator[tuple[Use, bool, bool]]:
+    """Each new source file one session writes: ``(the Write, after a fleet search, after any
+    search)``. New: the session had not read or edited it. ``kind_of`` says which calls are a
+    search."""
+    fleet = near = False
+    touched: set[str] = set()
+    for use in timed_tool_uses(records):
+        kind = kind_of(use.name, use.args)
+        fleet = fleet or kind == "fleet"
+        near = near or kind is not None
+        path = str(use.args.get("file_path") or use.args.get("notebook_path") or "")
+        if use.name == "Write" and path.endswith(suffixes) and path not in touched:
+            yield use, fleet, near
+        if path and use.name in ("Read", *EDIT_TOOLS):
+            touched.add(path)
 
 
 def search_before_write(
@@ -453,19 +553,10 @@ def search_before_write(
     """
     n = k = local = 0
     for _, records in sessions:
-        fleet = near = False
-        touched: set[str] = set()
-        for _, name, args in tool_uses(records):
-            kind = _search_kind(name, args)
-            fleet = fleet or kind == "fleet"
-            near = near or kind is not None
-            path = str(args.get("file_path") or args.get("notebook_path") or "")
-            if name == "Write" and path.endswith(suffixes) and path not in touched:
-                n += 1
-                k += fleet
-                local += near
-            if path and name in ("Read", *EDIT_TOOLS):
-                touched.add(path)
+        for _, fleet, near in new_source_files(records, suffixes=suffixes):
+            n += 1
+            k += fleet
+            local += near
     return {
         "new_source_files": n,
         "searched_first": k,
@@ -655,7 +746,7 @@ def skill_use(
         "read": dict(read.most_common()), "census_sessions": found.census_sessions,
         "never_invoked": never,
         "never_by_skill_tool": [s for s in installed if not counts_[s]],
-        "never_share": _ratio(len(never), len(installed)),
+        "used_share": _ratio(len(installed) - len(never), len(installed)),
     }  # fmt: skip
 
 
@@ -668,6 +759,32 @@ def _nearest_claude_md(
         if is_file(parent / "CLAUDE.md"):
             return parent
     return None
+
+
+def package_first_edits(
+    records: Iterable[Mapping], *, root_of: Callable[[str], Path | None]
+) -> Iterator[tuple[Use, Path, bool]]:
+    """The first edit one session makes in each package: ``(the edit, the package's folder,
+    its CLAUDE.md was loaded before)``. ``root_of`` says which folder holds a file's nearest
+    ``CLAUDE.md`` (``None``: none does)."""
+    read, done = set(), set()
+    for use in timed_tool_uses(records):
+        path = str(use.args.get("file_path") or use.args.get("notebook_path") or "")
+        if not path:
+            continue
+        if use.name == "Read":
+            read.add(PurePath(path).as_posix())
+            continue
+        if use.name not in EDIT_TOOLS:
+            continue
+        root = root_of(path)
+        if root is None or root in done:
+            continue
+        done.add(root)
+        inside = bool(use.cwd) and (
+            Path(use.cwd) == root or root in Path(use.cwd).parents
+        )
+        yield use, root, inside or (root / "CLAUDE.md").as_posix() in read
 
 
 def claude_md_before_edit(
@@ -684,34 +801,24 @@ def claude_md_before_edit(
     stop = Path(stop).expanduser()
     is_file = is_file or Path.is_file
     roots: dict[str, Path | None] = {}
+
+    def root_of(path: str) -> Path | None:
+        if path not in roots:
+            roots[path] = _nearest_claude_md(path, is_file=is_file, stop=stop)
+        return roots[path]
+
     n = k = 0
     for _, records in sessions:
-        read, done = set(), set()
-        for cwd, name, args in tool_uses(records):
-            path = str(args.get("file_path") or args.get("notebook_path") or "")
-            if not path:
-                continue
-            if name == "Read":
-                read.add(PurePath(path).as_posix())
-                continue
-            if name not in EDIT_TOOLS:
-                continue
-            if path not in roots:
-                roots[path] = _nearest_claude_md(path, is_file=is_file, stop=stop)
-            root = roots[path]
-            if root is None or root in done:
-                continue
-            done.add(root)
+        for _, _, loaded in package_first_edits(records, root_of=root_of):
             n += 1
-            inside = bool(cwd) and (Path(cwd) == root or root in Path(cwd).parents)
-            k += inside or (root / "CLAUDE.md").as_posix() in read
+            k += loaded
     return {"packages_edited": n, "claude_md_first": k, "ratio": _ratio(k, n)}
 
 
 def component_issues(
     *, days: float, now: datetime, search: Callable[..., int] = gh_component_issues
 ) -> dict:
-    """Number 4: ``Component:`` issues filed in the window, and per week."""
+    """``Component:`` issues filed in the window, and per week: the guard of number 4."""
     since = (now - timedelta(days=days)).date().isoformat()
     filed = search(since=since)
     return {"filed": filed, "per_week": round(filed / (days / 7), 2)}
@@ -770,7 +877,8 @@ def comparable(
     so a mixed ratio is never above the resolvable one); a basis that flips back and forth
     is posted again only below what the last run held it to. It is left out only for a record from before the
     basis was recorded. ``current`` ``None`` stands for a
-    run on :data:`CORRECTIONS_BASIS`.
+    run on :data:`CORRECTIONS_BASIS`. A record of a version whose skill number was the share
+    *never* invoked, or whose component number was a count per week, loses that number too.
 
     >>> comparable({"numbers": {"corrections": 0.2, "x": 1}, "reported": {"corrections": 0.2}})
     {'numbers': {'x': 1}, 'reported': {}}
@@ -792,10 +900,17 @@ def comparable(
     before = corrections_basis(previous)
     now = CORRECTIONS_BASIS if current is None else corrections_basis(current)
     drop = []
+    if "used_share" not in (previous.get("skill_use") or {"used_share": None}):
+        # an older version stored the share never invoked, whose good side was the other one
+        drop += [("numbers", "skill_use"), ("reported", "skill_use")]
+    if "resolved_share" not in (previous.get("component_issues") or {}):
+        # nor a count per week with a share
+        drop += [("numbers", "component_issues"), ("reported", "component_issues")]
     if not (before == now == CORRECTIONS_BASIS):
         drop += [("numbers", "corrections"), ("guards", "corrections_recurred")]
     if before is None:
         drop.append(("reported", "corrections"))
+    drop = [(part, key) for part, key in drop if key in (previous.get(part) or {})]
     if not drop:
         return previous
     out = dict(previous)
@@ -890,11 +1005,10 @@ def component_issues_acted_on(
     now: datetime,
     search: Callable[..., int] = gh_component_issues,
 ) -> dict:
-    """Guard of number 4: of the ``Component:`` issues filed in the window and at least
+    """Number 4: of the ``Component:`` issues filed in the window and at least
     :data:`RECURRENCE_AFTER_DAYS` old, the share since closed (completed, or closed as a
     duplicate or not planned because the component already existed).
 
-    Filing many issues that nobody acts on raises the number and leaves this one at zero.
     ``search`` must take ``state`` and ``until`` as :func:`gh_component_issues` does.
     """
     since = (now - timedelta(days=days)).date().isoformat()
@@ -1626,12 +1740,12 @@ class Number:
 NUMBERS = (
     Number("search_before_write", "Search before write (new source files)", "ratio", "higher",
            "Raise the share of new source files written after a search from {value} (a rung-2 hook line at the first Write of a new source file, per setup-self-improvement section 1)."),
-    Number("skill_use", "Skills never invoked", "never_share", "lower",
-           "Cut the never-invoked skills from {value} of those installed: make the unused ones name-only or retire them, rather than lengthen their descriptions."),
+    Number("skill_use", "Installed skills used", "used_share", "higher",
+           "Raise the share of installed skills a session used from {value}: make the unused ones name-only or retire them, rather than lengthen their descriptions."),
     Number("claude_md_before_edit", "Package CLAUDE.md loaded before edit", "ratio", "higher",
            "Raise the share of edited packages whose CLAUDE.md was loaded first from {value} (a hook line naming the package's CLAUDE.md at the first edit outside the cwd)."),
-    Number("component_issues", "Component issues per week", "per_week", "higher",
-           "Component issues are at {value} a week: check that new ad hoc code is turned into a component issue (gap-to-issue) before the session ends."),
+    Number("component_issues", "Component issues resolved (a week old or more)", "resolved_share", "higher",
+           "Raise the share of component issues resolved from {value}: build, merge or close with a reason the oldest open ones before new ad hoc code is filed."),
     Number("corrections", "Corrections written back", "ratio", "higher",
            "Raise the corrections written back from {value} of the triggers (fix-at-source: the Stop hook's reminder, or the skill's line in the always-loaded CLAUDE.md)."),
 )  # fmt: skip
@@ -1653,11 +1767,11 @@ GUARDS = (
     Guard("search_before_write", "local_only_share", "New source files whose only prior search was local",
           "local_share", "lower", "a token grep before every Write is not a look at what the fleet has"),
     Guard("skill_use", "skills_installed_change", "Change in installed skills since last time (same homes)",
-          "installed_change", "stable", "skills deleted unread (a drop) lowers the share without retiring anything on purpose"),
+          "installed_change", "stable", "skills deleted unread (a drop) raise the share without retiring anything on purpose"),
     Guard("claude_md_before_edit", "packages_edited", "Packages edited in the window (sample size)",
           "packages_edited", "higher", "a ratio over very few packages swings on one session; it cannot see a token read"),
-    Guard("component_issues", "component_issues_acted_on", "Component issues (a week old or more) since closed",
-          "ratio", "higher", "component issues filed and never acted on"),
+    Guard("component_issues", "component_issues_per_week", "Component issues filed per week",
+          "per_week", "stable", "fewer gaps reported, or issues closed with nothing built (see the components reused)"),
     Guard("corrections", "corrections_recurred", "Folders where a correction was prompted again after a write-back (a week old or more)",
           "ratio", "lower", "write-backs that fix nothing, so the same correction is given again"),
 )  # fmt: skip
@@ -1672,9 +1786,9 @@ def guard_values(result: Mapping, previous: Mapping | None = None) -> dict:
 
     >>> r = {"homes": ["/h"], "search_before_write": {"new_source_files": 8, "searched_first": 3, "local_first": 5},
     ...      "skill_use": {"installed": 8}, "claude_md_before_edit": {"packages_edited": 4},
-    ...      "component_issues_acted_on": {"ratio": 0.5}, "corrections_recurred": {"ratio": 0.0}}
+    ...      "component_issues": {"per_week": 3}, "corrections_recurred": {"ratio": 0.0}}
     >>> guard_values(r, {"homes": ["/h"], "skill_use": {"installed": 10}})
-    {'local_only_share': 0.25, 'skills_installed_change': -2, 'packages_edited': 4, 'component_issues_acted_on': 0.5, 'corrections_recurred': 0.0}
+    {'local_only_share': 0.25, 'skills_installed_change': -2, 'packages_edited': 4, 'component_issues_per_week': 3, 'corrections_recurred': 0.0}
     >>> guard_values(r, {"homes": ["/other"], "skill_use": {"installed": 10}})["skills_installed_change"] is None
     True
     """
@@ -1694,9 +1808,9 @@ def guard_values(result: Mapping, previous: Mapping | None = None) -> dict:
         "packages_edited": (result.get("claude_md_before_edit") or {}).get(
             "packages_edited"
         ),
-        "component_issues_acted_on": (
-            result.get("component_issues_acted_on") or {}
-        ).get("ratio"),
+        "component_issues_per_week": (result.get("component_issues") or {}).get(
+            "per_week"
+        ),
         "corrections_recurred": (result.get("corrections_recurred") or {}).get("ratio"),
     }
 
@@ -1742,15 +1856,11 @@ def propose(result: Mapping, previous: Mapping | None) -> dict:
         if previous:
             before = (previous.get("numbers") or {}).get(num.key)
             if before is None:
-                if num.field != "per_week":
-                    uncompared.append((distance, num, value))
+                uncompared.append((distance, num, value))
                 continue
-            if num.field != "per_week":
-                weakest = max(weakest, distance)
-            worse = sign * (before - value)
-            scale = max(abs(before), 1e-9) if num.field == "per_week" else 1.0
-            scored.append((worse / scale, num, value))
-        elif num.field != "per_week":
+            weakest = max(weakest, distance)
+            scored.append((sign * (before - value), num, value))
+        else:
             scored.append((distance, num, value))
     if not scored and not uncompared:
         return {"key": None, "text": "Nothing to compare yet: no number has a value."}
@@ -1794,6 +1904,8 @@ def weekly(
     Saves this run's numbers to ``history`` (``$OPSWARD_WEEKLY_DIR``, else
     ``~/.local/share/opsward/weekly``) as ``YYYY-MM-DD.json`` unless ``save=False``.
 
+    Sessions a program started (:func:`is_headless`) are counted apart and left out of the numbers.
+
     ``homes`` reads several Claude homes at once (transcripts and skills of each; a session
     found in two is read once), ``"all"`` every home astern knows (:func:`all_homes`); ``home`` is the
     single-home form and ``homes`` wins. The reuse look also reads the homes' subagent transcripts.
@@ -1825,6 +1937,9 @@ def weekly(
                     seen.add(sid)
                     sessions.append((sid, records))
     sessions = list(sessions)
+    headless = sum(is_headless(records) for _, records in sessions)
+    if headless:  # counted, and left out of every number
+        sessions = [s for s in sessions if not is_headless(s[1])]
     skills_dirs = (
         list(skills_dirs)
         if skills_dirs is not None
@@ -1836,6 +1951,7 @@ def weekly(
         **({"homes_error": homes_note} if homes_note else {}),
         "at": now.isoformat(timespec="seconds"),
         "sessions": len(sessions),
+        "headless_sessions": headless,
         "search_before_write": search_before_write(sessions),
         "skill_use": skill_use(sessions, installed=installed_skills(skills_dirs)),
         "claude_md_before_edit": claude_md_before_edit(sessions),
@@ -1846,7 +1962,6 @@ def weekly(
         result["component_issues"] = {"error": str(e)[:300]}
     all_events = list(read_events() if events is None else events)
     result["corrections"] = corrections(all_events, days=days, now=now)
-    result["numbers"] = {num.key: _value(result, num) for num in NUMBERS}
     result["corrections_recurred"] = corrections_recurred(
         all_events, days=days, now=now
     )
@@ -1860,6 +1975,10 @@ def weekly(
         }
     except (RuntimeError, OSError, subprocess.SubprocessError, ValueError) as e:
         result["component_issues_acted_on"] = {"error": str(e)[:300]}
+    result["component_issues"]["resolved_share"] = result[
+        "component_issues_acted_on"
+    ].get("ratio")
+    result["numbers"] = {num.key: _value(result, num) for num in NUMBERS}
     if closed_components is None and search is gh_component_issues:
         closed_components = gh_closed_components
     if (

@@ -30,7 +30,7 @@ dependencies = [
     "coact",
     "skill",
     "pyyaml",  # map.yaml and agent front matter (already required by skill)
-    "svgtype>=0.0.2",  # the SVG style block and text measuring (opsward#113)
+    "svgtype>=0.0.4",  # the SVG style block, text measuring, line_chart(include=)
     "toolery>=0.0.12",  # triage: rules harvester and BM25 (its only dependency is cw, already ours)
 ]
 
@@ -47,6 +47,9 @@ Changelog = "https://github.com/addaix/opsward/blob/main/CHANGELOG.md"
 [project.optional-dependencies]
 lint = [
     "skill",
+]
+trend = [
+    "astern>=0.0.88",  # astern.facts, the index the week-by-week page reads
 ]
 eval = [
     "anthropic",

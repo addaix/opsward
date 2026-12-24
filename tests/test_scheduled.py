@@ -137,9 +137,9 @@ def test_silent_under_the_default_thresholds_when_nothing_crossed(tmp_path, monk
 
 
 def test_loud_once_then_silent_then_all_clear(tmp_path, monkeypatch):
-    home = _home(tmp_path, ".claude", "s1")  # alpha is never invoked: 100% unused
+    home = _home(tmp_path, ".claude", "s1")  # alpha is never invoked: 0% used
     fake = Fake()
-    loud = {"repo": "o/r", "thresholds": {**QUIET, "skill_use": {"max": 0.5}}}
+    loud = {"repo": "o/r", "thresholds": {**QUIET, "skill_use": {"min": 0.5}}}
     out = _run(tmp_path, [home], loud, fake, monkeypatch)
     assert out["spoke"] and out["news"] == ["skill_use"] and out["issue"]
     (repo, marker, _t, body), = fake.calls
@@ -157,7 +157,7 @@ def test_loud_once_then_silent_then_all_clear(tmp_path, monkeypatch):
 
 def test_a_failed_post_is_not_recorded_so_it_is_retried(tmp_path, monkeypatch):
     home = _home(tmp_path, ".claude", "s1")
-    loud = {"repo": "o/r", "thresholds": {**QUIET, "skill_use": {"max": 0.5}}}
+    loud = {"repo": "o/r", "thresholds": {**QUIET, "skill_use": {"min": 0.5}}}
     with pytest.raises(RuntimeError):
         _run(tmp_path, [home], loud, Fake(fail=True), monkeypatch)
     assert not (tmp_path / "history" / "scheduled").exists()
@@ -169,7 +169,7 @@ def test_a_failed_post_is_not_recorded_so_it_is_retried(tmp_path, monkeypatch):
 def test_without_a_repo_the_report_is_returned_not_posted(tmp_path, monkeypatch):
     home = _home(tmp_path, ".claude", "s1")
     fake = Fake()
-    cfg = {"thresholds": {**QUIET, "skill_use": {"max": 0.5}}}
+    cfg = {"thresholds": {**QUIET, "skill_use": {"min": 0.5}}}
     out = _run(tmp_path, [home], cfg, fake, monkeypatch)
     assert out["spoke"] and "report" in out and not fake.calls
 
@@ -276,7 +276,7 @@ def test_the_standing_issue_lists_the_stranded_rules(tmp_path, monkeypatch):
     home = _home(tmp_path, ".claude", "s1")
     monkeypatch.setattr(s, "stranded", lambda h: (2, _stranded("one", "two")))
     fake = Fake()
-    loud = {"repo": "o/r", "thresholds": {**QUIET, "skill_use": {"max": 0.5}}}
+    loud = {"repo": "o/r", "thresholds": {**QUIET, "skill_use": {"min": 0.5}}}
     _run(tmp_path, [home], loud, fake, monkeypatch, stranded=None, is_private=lambda r: True)
     body = fake.calls[0][3]
     assert "Stranded rules (2)" in body and "`one` → `skill:x`" in body
@@ -286,7 +286,7 @@ def test_the_stranded_rules_are_not_listed_in_a_public_issue(tmp_path, monkeypat
     home = _home(tmp_path, ".claude", "s1")
     monkeypatch.setattr(s, "stranded", lambda h: (2, _stranded("one", "two")))
     fake = Fake()
-    loud = {"repo": "o/r", "thresholds": {**QUIET, "skill_use": {"max": 0.5}}}
+    loud = {"repo": "o/r", "thresholds": {**QUIET, "skill_use": {"min": 0.5}}}
     _run(tmp_path, [home], loud, fake, monkeypatch, stranded=None, is_private=lambda r: False)
     assert "each with the owner" not in fake.calls[0][3] and "`one`" not in fake.calls[0][3]
 
@@ -301,7 +301,7 @@ def test_a_failing_candidate_opener_does_not_stop_the_issue_update(tmp_path, mon
 
     fake = Fake()
     out = s.run(
-        config={"repo": "o/r", "thresholds": {**QUIET, "skill_use": {"max": 0.5}},
+        config={"repo": "o/r", "thresholds": {**QUIET, "skill_use": {"min": 0.5}},
                 "candidates": {"open_prs": True, "repo": "o/pub"}},
         homes=[home], update_issue=fake, open_candidates=boom, is_private=lambda r: True,
         weekly_kwargs={"search": lambda **_: 2, "events": [], "now": NOW},
@@ -313,7 +313,7 @@ def test_no_pr_is_opened_unless_the_flag_is_on(tmp_path, monkeypatch):
     home = _home(tmp_path, ".claude", "s1")
     monkeypatch.setattr(s, "stranded", lambda h: (1, _stranded("one")))
     opened = []
-    base = {"repo": "o/r", "thresholds": {**QUIET, "skill_use": {"max": 0.5}}}
+    base = {"repo": "o/r", "thresholds": {**QUIET, "skill_use": {"min": 0.5}}}
 
     def go(config, name):
         monkeypatch.setenv("OPSWARD_WEEKLY_DIR", str(tmp_path / name))
@@ -479,3 +479,34 @@ def test_a_zero_is_said_once_across_a_mixed_week(tmp_path, monkeypatch):
     mixed = none + _events(1, 0, rated=False)
     spoke, _ = _weeks(tmp_path, monkeypatch, none, mixed, some, none)
     assert spoke == [True, False, False, False]
+
+
+def test_a_bound_on_the_wrong_side_of_a_share_is_refused(tmp_path):
+    path = tmp_path / "weekly.json"
+    path.write_text(json.dumps({"thresholds": {"skill_use": {"max": 0.5}}}))
+    with pytest.raises(ValueError, match="better higher"):
+        s.load_config(path)
+
+
+def test_the_page_is_refreshed_and_its_failure_does_not_lose_the_run(tmp_path, monkeypatch):
+    home, seen = _home(tmp_path, ".claude", "s1"), []
+    cfg = {"thresholds": QUIET, "page": {"since": "2026-07-06"}}
+    out = _run(tmp_path, [home], cfg, Fake(), monkeypatch, refresh_page=lambda p, f: seen.append((p, f)) or f / "x.html")
+    assert out["page"].endswith("x.html") and seen[0][0] == cfg["page"] and not out["spoke"]
+
+    def broken(page, folder):
+        raise RuntimeError("no index")
+
+    out = _run(tmp_path, [home], cfg, Fake(), monkeypatch, now=NOW + timedelta(days=7), refresh_page=broken)
+    assert out["page_error"] == "no index"
+    assert len(list((tmp_path / "history" / "scheduled").glob("*.json"))) == 2
+
+
+@pytest.mark.parametrize("page", [
+    {"publish": ["annals"]}, {"publish": "annals {file}"}, {"marks": [{"date": "2026-01-01"}]}, {"since": "July"}, {"x": 1},
+])  # fmt: skip
+def test_a_bad_page_section_is_refused(tmp_path, page):
+    path = tmp_path / "weekly.json"
+    path.write_text(json.dumps({"page": page}))
+    with pytest.raises(ValueError, match="page"):
+        s.load_config(path)

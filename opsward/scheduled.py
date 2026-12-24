@@ -21,6 +21,10 @@ The scheduled job keeps its own history (``<history>/scheduled``), so a manual `
 weekly`` with another window or home never becomes its comparison point, and a run is
 recorded only after its report went out: a failed post is retried next week.
 
+5. with a ``page`` in the config, republishes the week-by-week page
+   (:func:`opsward.trend.refresh_page`; needs ``astern``), news or not. A page that fails does
+   not undo the run: it is recorded, and the job exits 1 saying why.
+
 The standing-issue update is the seam ``update_issue(repo, marker, title, body) -> str``
 (default :func:`gh_update_issue`, which calls ``gh``); tests pass a fake.
 
@@ -28,7 +32,9 @@ Config (JSON; ``$OPSWARD_WEEKLY_CONFIG`` or ``~/.config/opsward/weekly.json``)::
 
     {"repo": "owner/name", "days": 30, "homes": ["~/.claude"],
      "thresholds": {"search_before_write": {"min": 0.6}, "stranded_rules": {"max": 3}},
-     "candidates": {"open_prs": false, "repo": "owner/private-name"}}
+     "candidates": {"open_prs": false, "repo": "owner/private-name"},
+     "page": {"since": "2026-07-06", "publish": ["my-publisher", "{file}"],
+              "marks": [{"date": "2026-10-03", "letter": "A", "label": "a new rule"}]}}
 
 ``candidates.open_prs`` (off by default) opens each stranded rule as an unmerged PR in
 ``candidates.repo`` (:mod:`opsward.candidates`); the standing issue lists them either way.
@@ -59,10 +65,10 @@ MAX_LISTED = 30
 #: ``max``: at or below. ``stranded_rules`` comes from the memory audit.
 DFLT_THRESHOLDS: dict[str, dict[str, float]] = {
     "search_before_write": {"min": 0.5},
-    "skill_use": {"max": 0.5},
+    "skill_use": {"min": 0.5},
     "claude_md_before_edit": {"min": 0.5},
     "corrections": {"min": 0.5},
-    "component_issues": {"min": 1},
+    "component_issues": {"min": 0.5},
     "stranded_rules": {"max": 5},
 }
 
@@ -178,6 +184,31 @@ def stranded_rules(homes: Iterable[Path]) -> int:
 _REPO = re.compile(r"\w[\w.-]*/[\w.-]+")
 
 
+def _validate_page(page: object, bad: Callable[[str], None]) -> None:
+    from datetime import date
+
+    known = {"since", "marks", "notes", "worry", "appendix", "publish"}
+    if not isinstance(page, dict) or set(page) - known:
+        bad(f"page may hold only {', '.join(sorted(known))}")
+    command = page.get("publish", ["{file}"])
+    if not (
+        isinstance(command, list)
+        and all(isinstance(x, str) for x in command)
+        and any("{file}" in x for x in command)
+    ):
+        bad("page.publish must be a list of words, one of them holding {file}")
+    marks = page.get("marks", [])
+    if not isinstance(marks, list) or not all(
+        isinstance(m, dict) and set(m) == {"date", "letter", "label"} for m in marks
+    ):
+        bad("page.marks must be a list of {date, letter, label}")
+    for day in [m["date"] for m in marks] + [page.get("since", "2026-01-01")]:
+        try:
+            date.fromisoformat(day)
+        except (TypeError, ValueError):
+            bad(f"page: {day!r} is not a date (YYYY-MM-DD)")
+
+
 def _validate(cfg: object, where: str) -> dict:
     """The config as a dict, or a ``ValueError`` naming what is wrong with it."""
     from opsward.weekly import NUMBERS
@@ -213,6 +244,7 @@ def _validate(cfg: object, where: str) -> dict:
         bad("candidates.repo must look like owner/name")
     if cand.get("open_prs") and "repo" not in cand:
         bad("candidates.open_prs needs candidates.repo (a private repository)")
+    _validate_page(cfg.get("page", {}), bad)
     for key, bounds in (cfg.get("thresholds") or {}).items():
         if key not in known:
             bad(
@@ -225,6 +257,10 @@ def _validate(cfg: object, where: str) -> dict:
             for v in bounds.values()
         ):
             bad(f"thresholds.{key} bounds must be numbers")
+        if "max" in bounds and key != "stranded_rules":
+            bad(
+                f"thresholds.{key}: every share is better higher, so its bound is a 'min'"
+            )
     return cfg
 
 
@@ -328,6 +364,7 @@ def run(
     weekly_kwargs: Mapping | None = None,
     open_candidates: Callable[..., object] | None = None,
     is_private: Callable[[str], bool] | None = None,
+    refresh_page: Callable[[Mapping, Path], object] | None = None,
 ) -> dict:
     """One scheduled run: ``{"spoke": bool, "news": [keys], "issue": url or None}``.
 
@@ -420,7 +457,21 @@ def run(
     if "corrections" in reported:
         result["reported_basis"] = basis
     _save(result, folder)
+    if config.get("page"):
+        _republish(out, config["page"], folder.parent / "page", refresh_page)
     return out
+
+
+def _republish(
+    out: dict, page: Mapping, folder: Path, refresh: Callable | None
+) -> None:
+    """Refresh the page; a failure is recorded in ``out``, never raised: the run is saved."""
+    from opsward.trend import refresh_page
+
+    try:
+        out["page"] = str((refresh or refresh_page)(page, folder))
+    except (RuntimeError, ValueError, OSError, subprocess.SubprocessError) as e:
+        out["page_error"] = str(e)[:300]
 
 
 def _may_reach(corrections: Mapping, ratio: float) -> bool:
@@ -498,6 +549,11 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     if out["spoke"]:
         print(out.get("report") or f"weekly numbers past a threshold: {out['issue']}")
+    if "page_error" in out:
+        print(
+            f"opsward weekly page not republished: {out['page_error']}", file=sys.stderr
+        )
+        return 1
     return 0
 
 

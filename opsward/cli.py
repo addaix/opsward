@@ -1117,8 +1117,8 @@ def weekly(
 ):
     """Print the agent setup's five numbers over the last DAYS, and one proposed change.
 
-    Search before write, skills never invoked, package CLAUDE.md loaded before edit,
-    component issues per week, corrections written back: read from this machine's Claude
+    Search before write, installed skills used, package CLAUDE.md loaded before edit,
+    component issues resolved, corrections written back: read from this machine's Claude
     Code transcripts, its skills folder, ``gh`` and the fix-at-source event log, compared
     with the last run (kept in ~/.local/share/opsward/weekly). Report-only: the change is
     yours to pick.
