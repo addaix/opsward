@@ -1,4 +1,4 @@
-> built 2026-12-24 13:45 UTC from 0649fd0 (main) · opsward 0.0.79. Details: build_info.json
+> built 2026-12-24 14:10 UTC from 2c36c10 (main) · opsward 0.0.80. Details: build_info.json
 
 # index.html.md
 
@@ -122,7 +122,9 @@ Sessions a program started (`claude -p`, the SDK) are counted apart and left out
 from opsward import trend
 
 result = trend.trend(trend.load_sources(), since="2026-07-06")
-html = trend.render_page(result, marks=[{"date": "2026-10-03", "letter": "A", "label": "a new rule"}])
+html = trend.render_page(
+    result, marks=[{"date": "2026-10-03", "letter": "A", "label": "a new rule"}]
+)
 ```
 
 More sessions use more skills whatever the setup, so skill use is also counted at a fixed number of sessions, and is called better only when that rises too.
@@ -4432,7 +4434,8 @@ before, and against the first ones known.
 points share most of their days, so weeks are no measure of its noise: the last window is
 compared with the last one that shares no day with it, and with the first. `same` is the
 number at a fixed number of sessions: when it does not move the same way, the change may be
-the number of sessions, and nothing can be told.
+the number of sessions, and nothing can be told. A count has no known noise over such a window,
+so it says which way it went and never that this is better.
 
 * **Return type:**
   [`Series`](_autosummary/opsward.trend.html.md#opsward.trend.Series)
@@ -6046,16 +6049,18 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-24 13:45 UTC** from commit 0649fd0 on branch main, for **opsward 0.0.79** (from pyproject.toml).
+This documentation was built on **2026-12-24 14:10 UTC** from commit 2c36c10 on branch main, for **opsward 0.0.80** (from pyproject.toml).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.0.80) is behind the latest release on PyPI (0.0.81): `pip install opsward` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 0649fd04565d36a2ec8af21781da8d34e5a0d74c |
+| Commit              | 2c36c10583ca44bf09d5ae0338a3007eb3c61bc3 |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -6066,9 +6071,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/opsward                                                                |
-| Run          | 51597311997                                                                   |
+| Run          | 51601379434                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 0649fd04565d36a2ec8af21781da8d34e5a0d74c (in the history of the built commit) |
+| Event commit | 2c36c10583ca44bf09d5ae0338a3007eb3c61bc3 (in the history of the built commit) |
 
 ## Tools
 
@@ -6093,13 +6098,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.79, the same as the documented version.
+Latest release: 0.0.81, newer than the documented version (0.0.80).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/opsward && cd opsward
-git checkout 0649fd04565d36a2ec8af21781da8d34e5a0d74c
+git checkout 2c36c10583ca44bf09d5ae0338a3007eb3c61bc3
 pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

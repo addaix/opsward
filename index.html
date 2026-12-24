@@ -273,7 +273,9 @@ skill templates, and agents — only what’s missing, never overwrites existing
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">opsward</span><span class="w"> </span><span class="kn">import</span> <span class="n">trend</span>
 </span><span data-line="2">
 </span><span data-line="3"><span class="n">result</span> <span class="o">=</span> <span class="n">trend</span><span class="o">.</span><span class="n">trend</span><span class="p">(</span><span class="n">trend</span><span class="o">.</span><span class="n">load_sources</span><span class="p">(),</span> <span class="n">since</span><span class="o">=</span><span class="s2">"2026-07-06"</span><span class="p">)</span>
-</span><span data-line="4"><span class="n">html</span> <span class="o">=</span> <span class="n">trend</span><span class="o">.</span><span class="n">render_page</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="n">marks</span><span class="o">=</span><span class="p">[{</span><span class="s2">"date"</span><span class="p">:</span> <span class="s2">"2026-10-03"</span><span class="p">,</span> <span class="s2">"letter"</span><span class="p">:</span> <span class="s2">"A"</span><span class="p">,</span> <span class="s2">"label"</span><span class="p">:</span> <span class="s2">"a new rule"</span><span class="p">}])</span>
+</span><span data-line="4"><span class="n">html</span> <span class="o">=</span> <span class="n">trend</span><span class="o">.</span><span class="n">render_page</span><span class="p">(</span>
+</span><span data-line="5">    <span class="n">result</span><span class="p">,</span> <span class="n">marks</span><span class="o">=</span><span class="p">[{</span><span class="s2">"date"</span><span class="p">:</span> <span class="s2">"2026-10-03"</span><span class="p">,</span> <span class="s2">"letter"</span><span class="p">:</span> <span class="s2">"A"</span><span class="p">,</span> <span class="s2">"label"</span><span class="p">:</span> <span class="s2">"a new rule"</span><span class="p">}]</span>
+</span><span data-line="6"><span class="p">)</span>
 </span></pre></div>
 </div>
 <p>More sessions use more skills whatever the setup, so skill use is also counted at a fixed number of sessions, and is called better only when that rises too.</p>
@@ -604,7 +606,7 @@ known_issues.md, and content quality.</p>
 </section>
 </section>
 
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-24 13:45 UTC from <a href="https://github.com/addaix/opsward/commit/0649fd04565d36a2ec8af21781da8d34e5a0d74c">0649fd0</a> (main) · opsward 0.0.79 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-24 14:10 UTC from <a href="https://github.com/addaix/opsward/commit/2c36c10583ca44bf09d5ae0338a3007eb3c61bc3">2c36c10</a> (main) · opsward 0.0.80 · <a href="about-this-build.html">about this build</a></p>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
     <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
@@ -639,7 +641,7 @@ known_issues.md, and content quality.</p>
     </div>
   </div>
 </footer>
-      <script src="_static/documentation_options.js?v=ae06b2e5"></script>
+      <script src="_static/documentation_options.js?v=5c6fbccc"></script>
       <script src="_static/doctools.js?v=fd6eb6e6"></script>
       <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="_static/clipboard.min.js?v=a7894cd8"></script>

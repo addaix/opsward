@@ -1,15 +1,17 @@
 # About this build
 
-This documentation was built on **2026-12-24 13:45 UTC** from commit 0649fd0 on branch main, for **opsward 0.0.79** (from pyproject.toml).
+This documentation was built on **2026-12-24 14:10 UTC** from commit 2c36c10 on branch main, for **opsward 0.0.80** (from pyproject.toml).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.0.80) is behind the latest release on PyPI (0.0.81): `pip install opsward` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 0649fd04565d36a2ec8af21781da8d34e5a0d74c |
+| Commit              | 2c36c10583ca44bf09d5ae0338a3007eb3c61bc3 |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -20,9 +22,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/opsward                                                                |
-| Run          | 51597311997                                                                   |
+| Run          | 51601379434                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 0649fd04565d36a2ec8af21781da8d34e5a0d74c (in the history of the built commit) |
+| Event commit | 2c36c10583ca44bf09d5ae0338a3007eb3c61bc3 (in the history of the built commit) |
 
 ## Tools
 
@@ -47,13 +49,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.79, the same as the documented version.
+Latest release: 0.0.81, newer than the documented version (0.0.80).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/opsward && cd opsward
-git checkout 0649fd04565d36a2ec8af21781da8d34e5a0d74c
+git checkout 2c36c10583ca44bf09d5ae0338a3007eb3c61bc3
 pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

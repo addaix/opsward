@@ -229,7 +229,8 @@ before, and against the first ones known.
 points share most of their days, so weeks are no measure of its noise: the last window is
 compared with the last one that shares no day with it, and with the first. `same` is the
 number at a fixed number of sessions: when it does not move the same way, the change may be
-the number of sessions, and nothing can be told.
+the number of sessions, and nothing can be told. A count has no known noise over such a window,
+so it says which way it went and never that this is better.
 
 * **Return type:**
   [`Series`](#opsward.trend.Series)
