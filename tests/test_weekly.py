@@ -75,6 +75,7 @@ def test_a_failing_issue_search_is_reported_not_raised(tmp_path):
     out = w.weekly(home=str(tmp_path), search=broken, events=[], history=tmp_path / "h", save=False, now=NOW)
     assert out["component_issues"]["error"].startswith("gh") and out["numbers"]["component_issues"] is None
     assert "not counted" in w.render(out) and not (tmp_path / "h").exists()
+    assert "`component_issues.error`" in w.render(out) and out["component_issues"]["error"] not in w.render(out)
 
 
 def _skill_sessions():
@@ -471,7 +472,10 @@ def test_a_component_counts_as_reused_when_a_later_call_imports_runs_or_loads_it
     assert asked == [{"since": "2026-10-23", "until": "2026-11-15"}]  # closed 7 to 30 days ago
     assert {c["url"]: c["reused"] for c in out["components"]} == {"u/1": True, "u/2": True, "u/3": False}
     assert (out["closed_completed"], out["traceable"], out["reused"], out["cannot_tell"]) == (6, 3, 2, 3)
-    assert abs(out["ratio"] - 2 / 3) < 0.01 and out["components"][0]["days_since_close"] == 17
+    assert out["ratio"] is None and out["traced_share"] == 0.5  # 3 of the 6: too few for a ratio
+    enough = w.components_reused(days=30, now=NOW, sessions=sessions, closed=closed, min_traceable=3)
+    assert abs(enough["ratio"] - 2 / 3) < 0.01
+    assert out["untraced"] == ["u/4", "u/5", "u/6"] and out["components"][0]["days_since_close"] == 17
     assert "truncated" not in out
     listed = w.Listed(CLOSED)
     listed.truncated = True
@@ -515,6 +519,55 @@ def test_the_look_counts_reuse_only_from_a_source_it_was_given(tmp_path, monkeyp
     assert "Components reused: of 1 component issues closed as completed between 2026-10-23 and 2026-11-15" in w.render(r)
 
 
+def _reuse_on_page(tmp_path, monkeypatch, components):
+    """What the look counts of these components, and the page's one line on it."""
+    monkeypatch.setattr(w.Path, "is_file", lambda self: _claude_md(self) or Path.exists(self))
+    r = w.weekly(home=str(_home(tmp_path)), search=lambda since: 3, closed_components=lambda **kw: components,
+                 events=[], history=tmp_path / "h", now=NOW)
+    (line,) = [x for x in w.render(r).splitlines() if x.startswith("Components reused")]
+    return r["components_reused"], line
+
+
+def test_the_page_says_for_how_many_components_a_later_use_could_be_checked(tmp_path, monkeypatch):
+    out, line = _reuse_on_page(tmp_path, monkeypatch, CLOSED)
+    assert out["ratio"] is None and out["traced_share"] == 0.333  # no call shows the module u/1 in use
+    assert "of 6 component issues" in line and "could be checked for 2, and 0 of these 2 were used" in line
+    assert "(no ratio under 5 of them)" in line and " 4 cannot be told" in line
+    assert out["untraced"] == ["u/1", "u/4", "u/5", "u/6"] and "components_reused.untraced" in line
+
+
+def test_the_page_gives_the_reuse_ratio_once_there_are_enough_cases(tmp_path, monkeypatch):
+    enough = [{**CLOSED[2], "url": f"u/{n}"} for n in range(w.MIN_TRACEABLE)]
+    out, line = _reuse_on_page(tmp_path, monkeypatch, enough)
+    assert (out["ratio"], out["traced_share"], out["untraced"]) == (0.0, 1.0, [])
+    assert "0 of these 5 were used" in line and "(a ratio of 0)" in line
+    assert "cannot be told" not in line and "cut short" not in line
+
+
+@pytest.mark.parametrize("n_seen", [0, 5])
+def test_the_page_says_when_the_ratio_can_read_high_and_when_the_list_was_cut(tmp_path, monkeypatch, n_seen):
+    listed = w.Listed([{**CLOSED[2], "url": f"u/{n}"} for n in range(n_seen)] + CLOSED[5:] * bool(n_seen))
+    listed.truncated = True
+    _, line = _reuse_on_page(tmp_path, monkeypatch, listed)
+    assert line.endswith("some issues or files were not read.")
+    assert ("a ratio of 0, which can read high" in line and "1 cannot be told" in line) is bool(n_seen)
+
+
+@pytest.mark.parametrize("components, said", [
+    ([], "no component issue was closed as completed between 2026-10-23 and 2026-11-15."),
+    (CLOSED[3:], "a later use could be checked for none, so their reuse is not known. 3 cannot be told"),
+])  # fmt: skip
+def test_nothing_to_check_does_not_read_as_no_reuse(tmp_path, monkeypatch, components, said):
+    _, line = _reuse_on_page(tmp_path, monkeypatch, components)
+    assert said in line and "ratio" not in line and "were used" not in line
+
+
+def test_the_least_number_of_cases_for_a_reuse_ratio_can_be_set():
+    look = lambda n, closed: w.components_reused(  # noqa: E731
+        days=30, now=NOW, sessions=[], closed=lambda **kw: closed, min_traceable=n)["ratio"]
+    assert (look(2, CLOSED), look(3, CLOSED), look(0, [])) == (0.0, None, None)
+
+
 def test_a_failing_closed_components_source_is_said_so(tmp_path, monkeypatch):
     monkeypatch.setattr(w.Path, "is_file", lambda self: _claude_md(self) or Path.exists(self))
 
@@ -524,6 +577,8 @@ def test_a_failing_closed_components_source_is_said_so(tmp_path, monkeypatch):
     r = w.weekly(home=str(_home(tmp_path)), search=lambda since: 3, closed_components=broken, events=[],
                  history=tmp_path / "h", now=NOW)
     assert r["components_reused"] == {"error": "gh api graphql failed: rate limited"}
+    assert "Components reused: not counted; " in w.render(r) and "`components_reused.error`" in w.render(r)
+    assert "rate limited" not in w.render(r)
 
 
 def test_gh_closed_components_reads_the_closing_pull_requests_added_files(monkeypatch):

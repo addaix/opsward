@@ -291,6 +291,22 @@ def test_the_stranded_rules_are_not_listed_in_a_public_issue(tmp_path, monkeypat
     assert "each with the owner" not in fake.calls[0][3] and "`one`" not in fake.calls[0][3]
 
 
+@pytest.mark.parametrize("added", [None, ["skills/x/SKILL.md"]])
+def test_the_standing_issue_counts_components_and_names_none(tmp_path, monkeypatch, added):
+    url = "https://github.com/some-org/some-repo/issues/12"
+    closed = [{"url": url, "closed_at": "2026-11-05T12:00:00Z", "added": added}]
+    fake = Fake()
+    monkeypatch.setenv("OPSWARD_WEEKLY_DIR", str(tmp_path / "history"))
+    monkeypatch.setattr(s, "stranded", lambda h: (0, []))
+    s.run(
+        config={"repo": "o/r", "thresholds": {**QUIET, "skill_use": {"min": 0.5}}}, homes=[_home(tmp_path, ".claude", "s1")],
+        update_issue=fake, is_private=lambda r: False,
+        weekly_kwargs={"search": lambda **_: 2, "events": [], "closed_components": lambda **kw: closed, "now": NOW},
+    )  # fmt: skip
+    body = fake.calls[0][3]
+    assert "Components reused: of 1 component issues" in body and "some-repo" not in body
+
+
 def test_a_failing_candidate_opener_does_not_stop_the_issue_update(tmp_path, monkeypatch):
     home = _home(tmp_path, ".claude", "s1")
     monkeypatch.setattr(s, "stranded", lambda h: (1, _stranded("one")))

@@ -20,7 +20,8 @@ The five numbers, over the last ``days`` (30 by default), each a share whose goo
 4. **Component issues resolved**: of the issues titled ``Component: ...`` the owner filed in the
    window and at least a week old, the share since closed. How many are filed a week is its guard,
    not the number: more of them can mean more gaps or better reporting. Beside it,
-   :func:`components_reused`: of those closed as completed, how many a later session used.
+   :func:`components_reused`: of those closed as completed, for how many a later use could
+   be checked, and how many of these a later session used.
 5. **Corrections that held**: of the folders with a write-back at least a week old, the share where
    no correction was prompted again (:func:`corrections_held`), from the fix-at-source hook's event
    log. The share of corrections written back (:func:`corrections`: ``writeback-seen`` events over
@@ -1081,6 +1082,8 @@ RECURRENCE_AFTER_DAYS = 7
 #: How long after the close the session that built a component is still finishing it: its calls before
 #: then are not a reuse, its later ones are.
 BUILDER_SPAN = timedelta(days=1)
+#: Under this many components that can be traced, :func:`components_reused` gives no ratio.
+MIN_TRACEABLE = 5
 
 
 def corrections_recurred(
@@ -1873,6 +1876,7 @@ def components_reused(
     sessions: Iterable[Session] | Callable[[], Iterable[Session]],
     closed: Callable[..., list[dict]] = gh_closed_components,
     builder_span: timedelta = BUILDER_SPAN,
+    min_traceable: int = MIN_TRACEABLE,
 ) -> dict:
     """Beside number 4: of the ``Component:`` issues closed as completed between ``days`` and
     :data:`RECURRENCE_AFTER_DAYS` ago, how many a later session used: a tool call made after the close, in
@@ -1887,7 +1891,11 @@ def components_reused(
     skills, no module) and no call used it. So an unused one may have been used where the look does not
     read. The rest cannot be told: closed by a commit or by hand, adding nothing a command names, or adding
     a module no command showed in use (its imports are written in files, which are not read). Each
-    traceable component carries ``days_since_close``.
+    traceable component carries ``days_since_close``, and ``untraced`` lists the others.
+
+    ``ratio`` is ``reused / traceable``, ``None`` under ``min_traceable`` of them, and ``traced_share`` is
+    ``traceable / closed_completed``. The ratio can read high: a component that adds a module is traceable only
+    once a use was seen, so an unused one lowers ``traced_share`` and not the ratio.
     """
     since = (now - timedelta(days=days)).date().isoformat()
     until = (now - timedelta(days=RECURRENCE_AFTER_DAYS)).date().isoformat()
@@ -1900,7 +1908,7 @@ def components_reused(
         _calls(records) for _, records in sessions
     ]  # once, whatever the number of components
     truncated = bool(getattr(listed, "truncated", False))
-    components, cannot_tell = [], 0
+    components, untraced = [], []
     editors = [any(call[2] in EDIT_TOOLS for call in calls) for calls in parsed]
     for c in listed:
         added = c.get("added") or []
@@ -1927,7 +1935,7 @@ def components_reused(
             bool(handles["commands"] or handles["skills"]) and not handles["imports"]
         )
         if closed_at is None or not (used or only_commands):
-            cannot_tell += 1
+            untraced.append(c.get("url"))
             continue
         components.append(
             {
@@ -1937,14 +1945,22 @@ def components_reused(
             }
         )
     reused = sum(1 for c in components if c["reused"])
+    n_closed = len(components) + len(untraced)
     out = {
-        "closed_completed": len(components) + cannot_tell,
+        "closed_completed": n_closed,
         "traceable": len(components),
         "reused": reused,
-        "cannot_tell": cannot_tell,
-        "ratio": _ratio(reused, len(components)),
+        "cannot_tell": len(untraced),
+        "traced_share": _ratio(len(components), n_closed),
+        "ratio": (
+            _ratio(reused, len(components))
+            if len(components) >= min_traceable
+            else None
+        ),
+        "min_traceable": min_traceable,
         "window": [since, until],
         "components": components,
+        "untraced": untraced,
     }
     if truncated:
         out["truncated"] = True
@@ -2268,6 +2284,57 @@ def weekly(
     return result
 
 
+def _not_counted(label: str, key: str) -> str:
+    """The page's line for a count that failed; the reason is in the result."""
+    return (
+        f"{label}: not counted; the JSON result says why, under `{key}.error` "
+        "(`opsward weekly --format json` counts again)."
+    )
+
+
+def _reuse_line(reuse: Mapping) -> str:
+    """What the page says of :func:`components_reused`. It names no issue: the page is also posted
+    in an issue that may be public (:mod:`opsward.scheduled`), and an issue may be of a private repository."""
+    n, traceable, reused = (
+        reuse[k] for k in ("closed_completed", "traceable", "reused")
+    )
+    window = (
+        f"closed as completed between {reuse['window'][0]} and {reuse['window'][1]}"
+    )
+    cut = (
+        " The list was cut short: some issues or files were not read."
+        if reuse.get("truncated")
+        else ""
+    )
+    if not n:
+        return f"Components reused: no component issue was {window}.{cut}"
+    line = f"Components reused: of {n} component issues {window}, "
+    if traceable:
+        ratio = (
+            f"no ratio under {reuse['min_traceable']} of them"
+            if reuse["ratio"] is None
+            else f"a ratio of {reuse['ratio']:g}"
+        )
+        if reuse["ratio"] is not None and reuse["cannot_tell"]:
+            ratio += ", which can read high: a module is left out until a use was seen"
+        line += (
+            f"a later use could be checked for {traceable}, and {reused} of these {traceable} were used "
+            f"afterwards, by another session or by their own more than a day later ({ratio}). A use is a script run from its own "
+            "repository, a module imported in a command, or a skill loaded; an unused one may have been used where "
+            "this look does not read (another home: the Python call weekly(homes='all') reads every one astern knows)."
+        )
+    else:
+        line += "a later use could be checked for none, so their reuse is not known."
+    if reuse["cannot_tell"]:
+        line += (
+            f" {reuse['cannot_tell']} cannot be told (closed by a commit, nothing a command names, or a module no "
+            "command showed in use: imports written into files are not read); `opsward weekly --format json` lists "
+            "this machine's under `components_reused.untraced`. To settle one, search for what imports the module it added: a "
+            "closing comment that names package and function makes that possible when no pull request closed it."
+        )
+    return line + cut
+
+
 def render(result: Mapping) -> str:
     """The weekly look as a markdown page: the numbers, the change since last time, one proposal."""
     prev = ((result.get("previous") or {}).get("numbers")) or {}
@@ -2317,27 +2384,13 @@ def render(result: Mapping) -> str:
     if "error" in result["component_issues"]:
         lines += [
             "",
-            f"Component issues: not counted ({result['component_issues']['error']}).",
+            _not_counted("Component issues", "component_issues"),
         ]
     reuse = result.get("components_reused") or {}
     if "error" in reuse:
-        lines += ["", f"Components reused: not counted ({reuse['error']})."]
+        lines += ["", _not_counted("Components reused", "components_reused")]
     elif reuse:
-        lines += [
-            "",
-            f"Components reused: of {reuse['closed_completed']} component issues closed as completed between "
-            f"{reuse['window'][0]} and {reuse['window'][1]}, {reuse['reused']} of the {reuse['traceable']} that can be "
-            "traced were used afterwards by a session that did not write them (run from their own repository or "
-            "imported in a command, or a skill loaded); an unused one may have been used where this look does not "
-            "read (another home: the Python call weekly(homes='all') reads every one astern knows). "
-            f"{reuse['cannot_tell']} cannot be told (closed by a commit, nothing a command names, or a module no "
-            "command showed in use: imports written into files are not read)."
-            + (
-                " The list was cut short: more issues or files than one page."
-                if reuse.get("truncated")
-                else ""
-            ),
-        ]
+        lines += ["", _reuse_line(reuse)]
     c = result["corrections"]
     notes = [
         f"{label}: {c[key]}"
