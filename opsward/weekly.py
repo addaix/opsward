@@ -20,7 +20,8 @@ The five numbers, over the last ``days`` (30 by default), each a share whose goo
 4. **Component issues resolved**: of the issues titled ``Component: ...`` the owner filed in the
    window and at least a week old, the share since closed. How many are filed a week is its guard,
    not the number: more of them can mean more gaps or better reporting. Beside it,
-   :func:`components_reused`: of those closed as completed, how many a later session used.
+   :func:`components_reused`: of those closed as completed, how many can be traced to a later
+   use, and how many of these a later session used.
 5. **Corrections that held**: of the folders with a write-back at least a week old, the share where
    no correction was prompted again (:func:`corrections_held`), from the fix-at-source hook's event
    log. The share of corrections written back (:func:`corrections`: ``writeback-seen`` events over
@@ -1081,6 +1082,8 @@ RECURRENCE_AFTER_DAYS = 7
 #: How long after the close the session that built a component is still finishing it: its calls before
 #: then are not a reuse, its later ones are.
 BUILDER_SPAN = timedelta(days=1)
+#: Under this many components that can be traced, :func:`components_reused` gives no ratio.
+MIN_TRACEABLE = 5
 
 
 def corrections_recurred(
@@ -1873,6 +1876,7 @@ def components_reused(
     sessions: Iterable[Session] | Callable[[], Iterable[Session]],
     closed: Callable[..., list[dict]] = gh_closed_components,
     builder_span: timedelta = BUILDER_SPAN,
+    min_traceable: int = MIN_TRACEABLE,
 ) -> dict:
     """Beside number 4: of the ``Component:`` issues closed as completed between ``days`` and
     :data:`RECURRENCE_AFTER_DAYS` ago, how many a later session used: a tool call made after the close, in
@@ -1887,7 +1891,10 @@ def components_reused(
     skills, no module) and no call used it. So an unused one may have been used where the look does not
     read. The rest cannot be told: closed by a commit or by hand, adding nothing a command names, or adding
     a module no command showed in use (its imports are written in files, which are not read). Each
-    traceable component carries ``days_since_close``.
+    traceable component carries ``days_since_close``, and ``untraced`` lists the others.
+
+    ``ratio`` is ``reused / traceable``, ``None`` under ``min_traceable`` of them, and ``traced_share`` is
+    ``traceable / closed_completed``: a ratio of 1.0 says "every one we could check", not "every one".
     """
     since = (now - timedelta(days=days)).date().isoformat()
     until = (now - timedelta(days=RECURRENCE_AFTER_DAYS)).date().isoformat()
@@ -1900,7 +1907,7 @@ def components_reused(
         _calls(records) for _, records in sessions
     ]  # once, whatever the number of components
     truncated = bool(getattr(listed, "truncated", False))
-    components, cannot_tell = [], 0
+    components, untraced = [], []
     editors = [any(call[2] in EDIT_TOOLS for call in calls) for calls in parsed]
     for c in listed:
         added = c.get("added") or []
@@ -1927,7 +1934,7 @@ def components_reused(
             bool(handles["commands"] or handles["skills"]) and not handles["imports"]
         )
         if closed_at is None or not (used or only_commands):
-            cannot_tell += 1
+            untraced.append(c.get("url"))
             continue
         components.append(
             {
@@ -1938,13 +1945,20 @@ def components_reused(
         )
     reused = sum(1 for c in components if c["reused"])
     out = {
-        "closed_completed": len(components) + cannot_tell,
+        "closed_completed": len(listed),
         "traceable": len(components),
         "reused": reused,
-        "cannot_tell": cannot_tell,
-        "ratio": _ratio(reused, len(components)),
+        "cannot_tell": len(untraced),
+        "traced_share": _ratio(len(components), len(listed)),
+        "ratio": (
+            _ratio(reused, len(components))
+            if len(components) >= min_traceable
+            else None
+        ),
+        "min_traceable": min_traceable,
         "window": [since, until],
         "components": components,
+        "untraced": untraced,
     }
     if truncated:
         out["truncated"] = True
@@ -2323,7 +2337,15 @@ def render(result: Mapping) -> str:
     if "error" in reuse:
         lines += ["", f"Components reused: not counted ({reuse['error']})."]
     elif reuse:
+        shown = (
+            f"a ratio of {reuse['ratio']:g}"
+            if reuse["ratio"] is not None
+            else f"no ratio under {reuse['min_traceable']} of them"
+        )
         lines += [
+            "",
+            f"Components reused: {reuse['traceable']}/{reuse['closed_completed']} can be traced, "
+            f"{reuse['reused']}/{reuse['traceable']} of these were reused ({shown}).",
             "",
             f"Components reused: of {reuse['closed_completed']} component issues closed as completed between "
             f"{reuse['window'][0]} and {reuse['window'][1]}, {reuse['reused']} of the {reuse['traceable']} that can be "
@@ -2338,6 +2360,15 @@ def render(result: Mapping) -> str:
                 else ""
             ),
         ]
+        if reuse["untraced"]:
+            urls = [str(u) for u in reuse["untraced"] if u]
+            more = f" and {len(urls) - 10} more" if len(urls) > 10 else ""
+            lines += [
+                "",
+                "To settle these, let the comment that closes a component issue name what was added, package and "
+                "function (`package.module.function`), and search for what imports it: "
+                f"{', '.join(urls[:10])}{more}.",
+            ]
     c = result["corrections"]
     notes = [
         f"{label}: {c[key]}"
