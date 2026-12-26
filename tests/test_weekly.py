@@ -472,6 +472,8 @@ def test_a_component_counts_as_reused_when_a_later_call_imports_runs_or_loads_it
     assert {c["url"]: c["reused"] for c in out["components"]} == {"u/1": True, "u/2": True, "u/3": False}
     assert (out["closed_completed"], out["traceable"], out["reused"], out["cannot_tell"]) == (6, 3, 2, 3)
     assert out["ratio"] is None and out["traced_share"] == 0.5  # 3 of the 6: too few for a ratio
+    enough = w.components_reused(days=30, now=NOW, sessions=sessions, closed=closed, min_traceable=3)
+    assert abs(enough["ratio"] - 2 / 3) < 0.01
     assert out["untraced"] == ["u/4", "u/5", "u/6"] and out["components"][0]["days_since_close"] == 17
     assert "truncated" not in out
     listed = w.Listed(CLOSED)
@@ -516,27 +518,38 @@ def test_the_look_counts_reuse_only_from_a_source_it_was_given(tmp_path, monkeyp
     assert "Components reused: of 1 component issues closed as completed between 2026-10-23 and 2026-11-15" in w.render(r)
 
 
-def _reuse_lines(tmp_path, monkeypatch, components):
+def _reuse_on_page(tmp_path, monkeypatch, components):
+    """What the look counts of these components, and the page's one line on it."""
     monkeypatch.setattr(w.Path, "is_file", lambda self: _claude_md(self) or Path.exists(self))
     r = w.weekly(home=str(_home(tmp_path)), search=lambda since: 3, closed_components=lambda **kw: components,
                  events=[], history=tmp_path / "h", now=NOW)
-    return r["components_reused"], [x for x in w.render(r).splitlines() if "reused" in x or "To settle" in x]
+    (line,) = [x for x in w.render(r).splitlines() if x.startswith("Components reused")]
+    return r["components_reused"], line
 
 
-def test_the_page_says_how_many_components_could_be_traced(tmp_path, monkeypatch):
-    out, lines = _reuse_lines(tmp_path, monkeypatch, CLOSED)
+def test_the_page_says_for_how_many_components_a_later_use_could_be_checked(tmp_path, monkeypatch):
+    out, line = _reuse_on_page(tmp_path, monkeypatch, CLOSED)
     assert out["ratio"] is None and out["traced_share"] == 0.333  # no call shows the module u/1 in use
-    assert any("2/6 can be traced, 0/2 of these were reused (no ratio under 5 of them)" in x for x in lines)
-    (settle,) = [x for x in lines if "To settle" in x]
-    assert "package and function" in settle and settle.endswith("u/1, u/4, u/5, u/6.")
+    assert "of 6 component issues" in line and "could be checked for 2, and 0 of these 2 were used" in line
+    assert "(no ratio under 5 of them)" in line and " 4 cannot be told" in line
+    assert out["untraced"] == ["u/1", "u/4", "u/5", "u/6"] and "components_reused.untraced" in line
 
 
 def test_the_page_gives_the_reuse_ratio_once_there_are_enough_cases(tmp_path, monkeypatch):
     enough = [{**CLOSED[2], "url": f"u/{n}"} for n in range(w.MIN_TRACEABLE)]
-    out, lines = _reuse_lines(tmp_path, monkeypatch, enough)
+    out, line = _reuse_on_page(tmp_path, monkeypatch, enough)
     assert (out["ratio"], out["traced_share"], out["untraced"]) == (0.0, 1.0, [])
-    assert any("5/5 can be traced, 0/5 of these were reused (a ratio of 0)" in x for x in lines)
-    assert not [x for x in lines if "To settle" in x]
+    assert "0 of these 5 were used" in line and "a ratio of 0, which reads high" in line
+    assert "cannot be told" not in line
+
+
+@pytest.mark.parametrize("components, said", [
+    ([], "no component issue was closed as completed between 2026-10-23 and 2026-11-15."),
+    (CLOSED[3:], "a later use could be checked for none, so their reuse is not known. 3 cannot be told"),
+])  # fmt: skip
+def test_nothing_to_check_does_not_read_as_no_reuse(tmp_path, monkeypatch, components, said):
+    _, line = _reuse_on_page(tmp_path, monkeypatch, components)
+    assert said in line and "ratio" not in line and "were used" not in line
 
 
 def test_the_least_number_of_cases_for_a_reuse_ratio_can_be_set():
