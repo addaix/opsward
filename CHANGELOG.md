@@ -6,6 +6,12 @@ The format is inspired by [Keep a Changelog](https://keepachangelog.com/);
 each section corresponds to a git version tag (which is also the release
 published to PyPI). Entries are commit subjects and PR titles, verbatim.
 
+## [0.0.89] - 2026-12-26
+
+### Added
+
+- feat(weekly): say for how many closed components a later use could be checked, and give a reuse ratio only from five up ([#159](https://github.com/addaix/opsward/pull/159))
+
 ## [0.0.88] - 2026-12-24
 
 ### Fixed
