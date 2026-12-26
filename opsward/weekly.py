@@ -1894,7 +1894,7 @@ def components_reused(
     traceable component carries ``days_since_close``, and ``untraced`` lists the others.
 
     ``ratio`` is ``reused / traceable``, ``None`` under ``min_traceable`` of them, and ``traced_share`` is
-    ``traceable / closed_completed``. The ratio reads high: a component that adds a module is traceable only
+    ``traceable / closed_completed``. The ratio can read high: a component that adds a module is traceable only
     once a use was seen, so an unused one lowers ``traced_share`` and not the ratio.
     """
     since = (now - timedelta(days=days)).date().isoformat()
@@ -2284,6 +2284,11 @@ def weekly(
     return result
 
 
+def _not_counted(label: str, key: str) -> str:
+    """The page's line for a count that failed; the reason is in the result."""
+    return f"{label}: not counted; `opsward weekly --format json` says why, under `{key}.error`."
+
+
 def _reuse_line(reuse: Mapping) -> str:
     """What the page says of :func:`components_reused`. It names no issue: the page is also posted
     in an issue that may be public (:mod:`opsward.scheduled`), and an issue may be of a private repository."""
@@ -2294,7 +2299,7 @@ def _reuse_line(reuse: Mapping) -> str:
         f"closed as completed between {reuse['window'][0]} and {reuse['window'][1]}"
     )
     cut = (
-        " The list was cut short: more issues or files than one page."
+        " The list was cut short: some issues or files were not read."
         if reuse.get("truncated")
         else ""
     )
@@ -2303,13 +2308,15 @@ def _reuse_line(reuse: Mapping) -> str:
     line = f"Components reused: of {n} component issues {window}, "
     if traceable:
         ratio = (
-            f"no ratio under {reuse.get('min_traceable', MIN_TRACEABLE)} of them"
+            f"no ratio under {reuse['min_traceable']} of them"
             if reuse["ratio"] is None
-            else f"a ratio of {reuse['ratio']:g}, which reads high: a module counts only once a use was seen"
+            else f"a ratio of {reuse['ratio']:g}"
         )
+        if reuse["ratio"] is not None and reuse["cannot_tell"]:
+            ratio += ", which can read high: a module is left out until a use was seen"
         line += (
             f"a later use could be checked for {traceable}, and {reused} of these {traceable} were used "
-            f"afterwards by a session that did not write them ({ratio}). A use is a script run from its own "
+            f"afterwards, by another session or by their own more than a day later ({ratio}). A use is a script run from its own "
             "repository, a module imported in a command, or a skill loaded; an unused one may have been used where "
             "this look does not read (another home: the Python call weekly(homes='all') reads every one astern knows)."
         )
@@ -2319,7 +2326,7 @@ def _reuse_line(reuse: Mapping) -> str:
         line += (
             f" {reuse['cannot_tell']} cannot be told (closed by a commit, nothing a command names, or a module no "
             "command showed in use: imports written into files are not read); `opsward weekly --format json` lists "
-            "them under `components_reused.untraced`. To settle one, search for what imports the module it added: a "
+            "this machine's under `components_reused.untraced`. To settle one, search for what imports the module it added: a "
             "closing comment that names package and function makes that possible when no pull request closed it."
         )
     return line + cut
@@ -2374,11 +2381,11 @@ def render(result: Mapping) -> str:
     if "error" in result["component_issues"]:
         lines += [
             "",
-            f"Component issues: not counted ({result['component_issues']['error']}).",
+            _not_counted("Component issues", "component_issues"),
         ]
     reuse = result.get("components_reused") or {}
     if "error" in reuse:
-        lines += ["", f"Components reused: not counted ({reuse['error']})."]
+        lines += ["", _not_counted("Components reused", "components_reused")]
     elif reuse:
         lines += ["", _reuse_line(reuse)]
     c = result["corrections"]

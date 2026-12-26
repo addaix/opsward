@@ -291,10 +291,10 @@ def test_the_stranded_rules_are_not_listed_in_a_public_issue(tmp_path, monkeypat
     assert "each with the owner" not in fake.calls[0][3] and "`one`" not in fake.calls[0][3]
 
 
-def test_the_components_a_look_could_not_check_are_not_named_in_the_issue(tmp_path, monkeypatch):
-    """They may be issues of a private repository, and the standing issue may be public."""
+@pytest.mark.parametrize("added", [None, ["skills/x/SKILL.md"]])
+def test_the_standing_issue_counts_components_and_names_none(tmp_path, monkeypatch, added):
     url = "https://github.com/some-org/some-repo/issues/12"
-    closed = [{"url": url, "closed_at": "2026-11-05T12:00:00Z", "added": None}]
+    closed = [{"url": url, "closed_at": "2026-11-05T12:00:00Z", "added": added}]
     fake = Fake()
     monkeypatch.setenv("OPSWARD_WEEKLY_DIR", str(tmp_path / "history"))
     monkeypatch.setattr(s, "stranded", lambda h: (0, []))

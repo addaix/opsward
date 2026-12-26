@@ -539,8 +539,17 @@ def test_the_page_gives_the_reuse_ratio_once_there_are_enough_cases(tmp_path, mo
     enough = [{**CLOSED[2], "url": f"u/{n}"} for n in range(w.MIN_TRACEABLE)]
     out, line = _reuse_on_page(tmp_path, monkeypatch, enough)
     assert (out["ratio"], out["traced_share"], out["untraced"]) == (0.0, 1.0, [])
-    assert "0 of these 5 were used" in line and "a ratio of 0, which reads high" in line
-    assert "cannot be told" not in line
+    assert "0 of these 5 were used" in line and "(a ratio of 0)" in line
+    assert "cannot be told" not in line and "cut short" not in line
+
+
+@pytest.mark.parametrize("n_seen", [0, 5])
+def test_the_page_says_when_the_ratio_can_read_high_and_when_the_list_was_cut(tmp_path, monkeypatch, n_seen):
+    listed = w.Listed([{**CLOSED[2], "url": f"u/{n}"} for n in range(n_seen)] + CLOSED[5:] * bool(n_seen))
+    listed.truncated = True
+    _, line = _reuse_on_page(tmp_path, monkeypatch, listed)
+    assert line.endswith("some issues or files were not read.")
+    assert ("a ratio of 0, which can read high" in line and "1 cannot be told" in line) is bool(n_seen)
 
 
 @pytest.mark.parametrize("components, said", [
@@ -567,6 +576,7 @@ def test_a_failing_closed_components_source_is_said_so(tmp_path, monkeypatch):
     r = w.weekly(home=str(_home(tmp_path)), search=lambda since: 3, closed_components=broken, events=[],
                  history=tmp_path / "h", now=NOW)
     assert r["components_reused"] == {"error": "gh api graphql failed: rate limited"}
+    assert "Components reused: not counted; " in w.render(r) and "`components_reused.error`" in w.render(r)
 
 
 def test_gh_closed_components_reads_the_closing_pull_requests_added_files(monkeypatch):
