@@ -128,6 +128,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#opsward.weekly.LOCAL_SEARCH_TOOLS"><code class="docutils literal notranslate"><span class="pre">LOCAL_SEARCH_TOOLS</span></code></a></li>
 <li><a class="reference internal" href="#opsward.weekly.Listed"><code class="docutils literal notranslate"><span class="pre">Listed</span></code></a></li>
 <li><a class="reference internal" href="#opsward.weekly.MAX_PAGES"><code class="docutils literal notranslate"><span class="pre">MAX_PAGES</span></code></a></li>
+<li><a class="reference internal" href="#opsward.weekly.MIN_TRACEABLE"><code class="docutils literal notranslate"><span class="pre">MIN_TRACEABLE</span></code></a></li>
 <li><a class="reference internal" href="#opsward.weekly.MIXED_BASIS"><code class="docutils literal notranslate"><span class="pre">MIXED_BASIS</span></code></a></li>
 <li><a class="reference internal" href="#opsward.weekly.Number"><code class="docutils literal notranslate"><span class="pre">Number</span></code></a></li>
 <li><a class="reference internal" href="#opsward.weekly.OPENING_SECONDS"><code class="docutils literal notranslate"><span class="pre">OPENING_SECONDS</span></code></a></li>
@@ -216,7 +217,7 @@ data-aria-dark="Switch to auto color mode">
 and passed through a human gate. This module prints the numbers; the user picks the change.
 It only reads, and the only thing it writes is its own history (one JSON file per run).</p>
 <p>The five numbers, over the last <code class="docutils literal notranslate"><span class="pre">days</span></code> (30 by default), each a share whose good side is up:</p>
-<ol class="arabic simple">
+<ol class="arabic">
 <li><p><strong>Search before write</strong>: of the new source files an agent wrote, the share written after
 the session had searched what the fleet already has (an Explore or prior-art agent, a search skill
 such as <code class="docutils literal notranslate"><span class="pre">fleet-protocol</span></code>, or <code class="docutils literal notranslate"><span class="pre">ir</span></code>/<code class="docutils literal notranslate"><span class="pre">projreg</span></code>/<code class="docutils literal notranslate"><span class="pre">priv</span> <span class="pre">find</span></code>/<code class="docutils literal notranslate"><span class="pre">gh</span> <span class="pre">search</span></code> in Bash).
@@ -231,7 +232,11 @@ file, or opened another file there from a folder above: <a class="reference inte
 <li><p><strong>Component issues resolved</strong>: of the issues titled <code class="docutils literal notranslate"><span class="pre">Component:</span> <span class="pre">...</span></code> the owner filed in the
 window and at least a week old, the share since closed. How many are filed a week is its guard,
 not the number: more of them can mean more gaps or better reporting. Beside it,
-<a class="reference internal" href="#opsward.weekly.components_reused" title="opsward.weekly.components_reused"><code class="xref py py-func docutils literal notranslate"><span class="pre">components_reused()</span></code></a>: of those closed as completed, how many a later session used.</p></li>
+<a class="reference internal" href="#opsward.weekly.components_reused" title="opsward.weekly.components_reused"><code class="xref py py-func docutils literal notranslate"><span class="pre">components_reused()</span></code></a>: of those closed as completed, for how many a later use could</p>
+<blockquote>
+<div><p>be checked, and how many of these a later session used.</p>
+</div></blockquote>
+</li>
 <li><p><strong>Corrections that held</strong>: of the folders with a write-back at least a week old, the share where
 no correction was prompted again (<a class="reference internal" href="#opsward.weekly.corrections_held" title="opsward.weekly.corrections_held"><code class="xref py py-func docutils literal notranslate"><span class="pre">corrections_held()</span></code></a>), from the fix-at-source hook’s event
 log. The share of corrections written back (<a class="reference internal" href="#opsward.weekly.corrections" title="opsward.weekly.corrections"><code class="xref py py-func docutils literal notranslate"><span class="pre">corrections()</span></code></a>: <code class="docutils literal notranslate"><span class="pre">writeback-seen</span></code> events over
@@ -290,10 +295,13 @@ matched and never stored. Never prompt or file text. Every source is a keyword a
 <tr class="row-odd"><td><p><a class="reference internal" href="#opsward.weekly.BUILDER_SPAN" title="opsward.weekly.BUILDER_SPAN"><code class="xref py py-obj docutils literal notranslate"><span class="pre">BUILDER_SPAN</span></code></a></p></td>
 <td><p>its calls before then are not a reuse, its later ones are.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#opsward.weekly.OPENING_SECONDS" title="opsward.weekly.OPENING_SECONDS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">OPENING_SECONDS</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.weekly.MIN_TRACEABLE" title="opsward.weekly.MIN_TRACEABLE"><code class="xref py py-obj docutils literal notranslate"><span class="pre">MIN_TRACEABLE</span></code></a></p></td>
+<td><p>Under this many components that can be traced, <a class="reference internal" href="#opsward.weekly.components_reused" title="opsward.weekly.components_reused"><code class="xref py py-func docutils literal notranslate"><span class="pre">components_reused()</span></code></a> gives no ratio.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.weekly.OPENING_SECONDS" title="opsward.weekly.OPENING_SECONDS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">OPENING_SECONDS</span></code></a></p></td>
 <td><p>How far a prompt's time in the hook's log may be from its time in the transcript.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.weekly.Call" title="opsward.weekly.Call"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Call</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.weekly.Call" title="opsward.weekly.Call"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Call</span></code></a></p></td>
 <td><p>One tool call, parsed once: <code class="docutils literal notranslate"><span class="pre">(moment,</span> <span class="pre">cwd,</span> <span class="pre">name,</span> <span class="pre">args,</span> <span class="pre">segments,</span> <span class="pre">code)</span></code>.</p></td>
 </tr>
 </tbody>
@@ -498,6 +506,12 @@ in nearly every session, so it is reported as context, not as the number.</p>
 <dd class="field-odd"><p>The most pages read for one search or one pull request’s files</p>
 </dd>
 </dl>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="opsward.weekly.MIN_TRACEABLE">
+<span class="sig-prename descclassname"><span class="pre">opsward.weekly.</span></span><span class="sig-name descname"><span class="pre">MIN_TRACEABLE</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">5</span></span><a class="headerlink" href="#opsward.weekly.MIN_TRACEABLE" title="Link to this definition">#</a></dt>
+<dd><p>Under this many components that can be traced, <a class="reference internal" href="#opsward.weekly.components_reused" title="opsward.weekly.components_reused"><code class="xref py py-func docutils literal notranslate"><span class="pre">components_reused()</span></code></a> gives no ratio.</p>
 </dd></dl>
 
 <dl class="py data">
@@ -744,7 +758,7 @@ duplicate or not planned because the component already existed).</p>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="opsward.weekly.components_reused">
-<span class="sig-prename descclassname"><span class="pre">opsward.weekly.</span></span><span class="sig-name descname"><span class="pre">components_reused</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">*</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">days</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">now</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sessions</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">closed</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;function</span> <span class="pre">gh_closed_components&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">builder_span</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">datetime.timedelta(days=1)</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/weekly.html#components_reused"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.weekly.components_reused" title="Link to this definition">#</a></dt>
+<span class="sig-prename descclassname"><span class="pre">opsward.weekly.</span></span><span class="sig-name descname"><span class="pre">components_reused</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">*</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">days</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">now</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sessions</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">closed</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;function</span> <span class="pre">gh_closed_components&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">builder_span</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">datetime.timedelta(days=1)</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_traceable</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">5</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/weekly.html#components_reused"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.weekly.components_reused" title="Link to this definition">#</a></dt>
 <dd><p>Beside number 4: of the <code class="docutils literal notranslate"><span class="pre">Component:</span></code> issues closed as completed between <code class="docutils literal notranslate"><span class="pre">days</span></code> and
 <a class="reference internal" href="#opsward.weekly.RECURRENCE_AFTER_DAYS" title="opsward.weekly.RECURRENCE_AFTER_DAYS"><code class="xref py py-data docutils literal notranslate"><span class="pre">RECURRENCE_AFTER_DAYS</span></code></a> ago, how many a later session used: a tool call made after the close, in
 a session (with its subagents) ran or imported what the closing pull request added, or loaded the skill
@@ -757,7 +771,10 @@ some component closed.</p>
 skills, no module) and no call used it. So an unused one may have been used where the look does not
 read. The rest cannot be told: closed by a commit or by hand, adding nothing a command names, or adding
 a module no command showed in use (its imports are written in files, which are not read). Each
-traceable component carries <code class="docutils literal notranslate"><span class="pre">days_since_close</span></code>.</p>
+traceable component carries <code class="docutils literal notranslate"><span class="pre">days_since_close</span></code>, and <code class="docutils literal notranslate"><span class="pre">untraced</span></code> lists the others.</p>
+<p><code class="docutils literal notranslate"><span class="pre">ratio</span></code> is <code class="docutils literal notranslate"><span class="pre">reused</span> <span class="pre">/</span> <span class="pre">traceable</span></code>, <code class="docutils literal notranslate"><span class="pre">None</span></code> under <code class="docutils literal notranslate"><span class="pre">min_traceable</span></code> of them, and <code class="docutils literal notranslate"><span class="pre">traced_share</span></code> is
+<code class="docutils literal notranslate"><span class="pre">traceable</span> <span class="pre">/</span> <span class="pre">closed_completed</span></code>. The ratio can read high: a component that adds a module is traceable only
+once a use was seen, so an unused one lowers <code class="docutils literal notranslate"><span class="pre">traced_share</span></code> and not the ratio.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a></span></p>
@@ -1231,7 +1248,7 @@ that replaced the GitHub source is never sent to <code class="docutils literal n
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=97e62c01"></script>
+      <script src="../_static/documentation_options.js?v=7ffc8fc3"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

@@ -1,4 +1,4 @@
-> built 2026-12-24 19:54 UTC from 161c459 (main) · opsward 0.0.87. Details: build_info.json
+> built 2026-12-26 07:54 UTC from 07b5e78 (main) · opsward 0.0.88. Details: build_info.json
 
 # index.html.md
 
@@ -105,7 +105,7 @@ opsward fleet --manifest ~/.local/share/opsward/fleet.json   # re-run the rememb
 
 ### Weekly look
 
-Where `diagnose` scores a package’s static setup, `opsward weekly` reads how agents actually behaved, from this machine’s Claude Code transcripts, and prints five numbers over the last 30 days with last run’s values beside them, each a share that is better higher: new source files written after a fleet search, installed skills used, package CLAUDE.md loaded before edit, `Component:` issues a week old or more since resolved (through `gh`; beside it, how many are filed a week, and of those closed as completed, how many a later session imported, ran or loaded as a skill, and how many cannot be told), and corrections that held: of the folders where a correction was written back at least a week ago, those where none was prompted again (the fix-at-source hook’s event log; a prompt that opens a session is a task and does not count; beside it, the share of corrections written back). It ends with one proposed target condition, the number that got worse the most. Report-only: you pick the change.
+Where `diagnose` scores a package’s static setup, `opsward weekly` reads how agents actually behaved, from this machine’s Claude Code transcripts, and prints five numbers over the last 30 days with last run’s values beside them, each a share that is better higher: new source files written after a fleet search, installed skills used, package CLAUDE.md loaded before edit, `Component:` issues a week old or more since resolved (through `gh`; beside it, how many are filed a week, and of those closed as completed, for how many a later use could be checked, how many of these a later session imported, ran or loaded as a skill (as a ratio from five cases up), and how many cannot be told), and corrections that held: of the folders where a correction was written back at least a week ago, those where none was prompted again (the fix-at-source hook’s event log; a prompt that opens a session is a task and does not count; beside it, the share of corrections written back). It ends with one proposed target condition, the number that got worse the most. Report-only: you pick the change.
 
 ```bash
 opsward weekly                  # a markdown page; records this run under ~/.local/share/opsward/weekly
@@ -5609,7 +5609,8 @@ The five numbers, over the last `days` (30 by default), each a share whose good 
 4. **Component issues resolved**: of the issues titled `Component: ...` the owner filed in the
    window and at least a week old, the share since closed. How many are filed a week is its guard,
    not the number: more of them can mean more gaps or better reporting. Beside it,
-   [`components_reused()`](_autosummary/opsward.weekly.html.md#opsward.weekly.components_reused): of those closed as completed, how many a later session used.
+   [`components_reused()`](_autosummary/opsward.weekly.html.md#opsward.weekly.components_reused): of those closed as completed, for how many a later use could
+   > be checked, and how many of these a later session used.
 5. **Corrections that held**: of the folders with a write-back at least a week old, the share where
    no correction was prompted again ([`corrections_held()`](_autosummary/opsward.weekly.html.md#opsward.weekly.corrections_held)), from the fix-at-source hook’s event
    log. The share of corrections written back ([`corrections()`](_autosummary/opsward.weekly.html.md#opsward.weekly.corrections): `writeback-seen` events over
@@ -5644,6 +5645,7 @@ matched and never stored. Never prompt or file text. Every source is a keyword a
 | [`CENSUS_THRESHOLD`](_autosummary/opsward.weekly.html.md#opsward.weekly.CENSUS_THRESHOLD)      | A session that reads this many distinct SKILL.md files is an audit or census, not a use.                                                                            |
 | [`RECURRENCE_AFTER_DAYS`](_autosummary/opsward.weekly.html.md#opsward.weekly.RECURRENCE_AFTER_DAYS) | a recent one has had no time to recur.                                                                                                                              |
 | [`BUILDER_SPAN`](_autosummary/opsward.weekly.html.md#opsward.weekly.BUILDER_SPAN)          | its calls before then are not a reuse, its later ones are.                                                                                                          |
+| [`MIN_TRACEABLE`](_autosummary/opsward.weekly.html.md#opsward.weekly.MIN_TRACEABLE)         | Under this many components that can be traced, [`components_reused()`](_autosummary/opsward.weekly.html.md#opsward.weekly.components_reused) gives no ratio.                                 |
 | [`OPENING_SECONDS`](_autosummary/opsward.weekly.html.md#opsward.weekly.OPENING_SECONDS)       | How far a prompt's time in the hook's log may be from its time in the transcript.                                                                                   |
 | [`Call`](_autosummary/opsward.weekly.html.md#opsward.weekly.Call)                  | One tool call, parsed once: `(moment, cwd, name, args, segments, code)`.                                                                                            |
 
@@ -5743,6 +5745,10 @@ past it, the list says it was cut.
 
 * **Type:**
   The most pages read for one search or one pull request’s files
+
+### opsward.weekly.MIN_TRACEABLE *= 5*
+
+Under this many components that can be traced, [`components_reused()`](_autosummary/opsward.weekly.html.md#opsward.weekly.components_reused) gives no ratio.
 
 ### opsward.weekly.MIXED_BASIS *= 'mixed'*
 
@@ -5932,7 +5938,7 @@ duplicate or not planned because the component already existed).
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### opsward.weekly.components_reused(\*, days, now, sessions, closed=<function gh_closed_components>, builder_span=datetime.timedelta(days=1))
+### opsward.weekly.components_reused(\*, days, now, sessions, closed=<function gh_closed_components>, builder_span=datetime.timedelta(days=1), min_traceable=5)
 
 Beside number 4: of the `Component:` issues closed as completed between `days` and
 [`RECURRENCE_AFTER_DAYS`](_autosummary/opsward.weekly.html.md#opsward.weekly.RECURRENCE_AFTER_DAYS) ago, how many a later session used: a tool call made after the close, in
@@ -5947,7 +5953,11 @@ A component counts as unused only when all it added is used by commands or skill
 skills, no module) and no call used it. So an unused one may have been used where the look does not
 read. The rest cannot be told: closed by a commit or by hand, adding nothing a command names, or adding
 a module no command showed in use (its imports are written in files, which are not read). Each
-traceable component carries `days_since_close`.
+traceable component carries `days_since_close`, and `untraced` lists the others.
+
+`ratio` is `reused / traceable`, `None` under `min_traceable` of them, and `traced_share` is
+`traceable / closed_completed`. The ratio can read high: a component that adds a module is traceable only
+once a use was seen, so an unused one lowers `traced_share` and not the ratio.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
@@ -6420,18 +6430,16 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-24 19:54 UTC** from commit 161c459 on branch main, for **opsward 0.0.87** (from pyproject.toml).
+This documentation was built on **2026-12-26 07:54 UTC** from commit 07b5e78 on branch main, for **opsward 0.0.88** (from pyproject.toml).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.0.87) is behind the latest release on PyPI (0.0.88): `pip install opsward` gives newer code than these docs describe.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 161c459397beb9e01fba0cb3cae65536dbba3961 |
+| Commit              | 07b5e782f79ef6305366d1ce834083a6a83902e0 |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -6442,9 +6450,9 @@ The documentation and the package may be misaligned:
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/opsward                                                                |
-| Run          | 51656457161                                                                   |
+| Run          | 51918074236                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 161c459397beb9e01fba0cb3cae65536dbba3961 (in the history of the built commit) |
+| Event commit | 07b5e782f79ef6305366d1ce834083a6a83902e0 (in the history of the built commit) |
 
 ## Tools
 
@@ -6469,13 +6477,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: 0.0.88, newer than the documented version (0.0.87).
+Latest release: 0.0.88, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/opsward && cd opsward
-git checkout 161c459397beb9e01fba0cb3cae65536dbba3961
+git checkout 07b5e782f79ef6305366d1ce834083a6a83902e0
 pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

@@ -22,7 +22,8 @@ The five numbers, over the last `days` (30 by default), each a share whose good 
 4. **Component issues resolved**: of the issues titled `Component: ...` the owner filed in the
    window and at least a week old, the share since closed. How many are filed a week is its guard,
    not the number: more of them can mean more gaps or better reporting. Beside it,
-   [`components_reused()`](#opsward.weekly.components_reused): of those closed as completed, how many a later session used.
+   [`components_reused()`](#opsward.weekly.components_reused): of those closed as completed, for how many a later use could
+   > be checked, and how many of these a later session used.
 5. **Corrections that held**: of the folders with a write-back at least a week old, the share where
    no correction was prompted again ([`corrections_held()`](#opsward.weekly.corrections_held)), from the fix-at-source hook’s event
    log. The share of corrections written back ([`corrections()`](#opsward.weekly.corrections): `writeback-seen` events over
@@ -57,6 +58,7 @@ matched and never stored. Never prompt or file text. Every source is a keyword a
 | [`CENSUS_THRESHOLD`](#opsward.weekly.CENSUS_THRESHOLD)      | A session that reads this many distinct SKILL.md files is an audit or census, not a use.                                                                            |
 | [`RECURRENCE_AFTER_DAYS`](#opsward.weekly.RECURRENCE_AFTER_DAYS) | a recent one has had no time to recur.                                                                                                                              |
 | [`BUILDER_SPAN`](#opsward.weekly.BUILDER_SPAN)          | its calls before then are not a reuse, its later ones are.                                                                                                          |
+| [`MIN_TRACEABLE`](#opsward.weekly.MIN_TRACEABLE)         | Under this many components that can be traced, [`components_reused()`](#opsward.weekly.components_reused) gives no ratio.                                 |
 | [`OPENING_SECONDS`](#opsward.weekly.OPENING_SECONDS)       | How far a prompt's time in the hook's log may be from its time in the transcript.                                                                                   |
 | [`Call`](#opsward.weekly.Call)                  | One tool call, parsed once: `(moment, cwd, name, args, segments, code)`.                                                                                            |
 
@@ -156,6 +158,10 @@ past it, the list says it was cut.
 
 * **Type:**
   The most pages read for one search or one pull request’s files
+
+### opsward.weekly.MIN_TRACEABLE *= 5*
+
+Under this many components that can be traced, [`components_reused()`](#opsward.weekly.components_reused) gives no ratio.
 
 ### opsward.weekly.MIXED_BASIS *= 'mixed'*
 
@@ -345,7 +351,7 @@ duplicate or not planned because the component already existed).
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### opsward.weekly.components_reused(\*, days, now, sessions, closed=<function gh_closed_components>, builder_span=datetime.timedelta(days=1))
+### opsward.weekly.components_reused(\*, days, now, sessions, closed=<function gh_closed_components>, builder_span=datetime.timedelta(days=1), min_traceable=5)
 
 Beside number 4: of the `Component:` issues closed as completed between `days` and
 [`RECURRENCE_AFTER_DAYS`](#opsward.weekly.RECURRENCE_AFTER_DAYS) ago, how many a later session used: a tool call made after the close, in
@@ -360,7 +366,11 @@ A component counts as unused only when all it added is used by commands or skill
 skills, no module) and no call used it. So an unused one may have been used where the look does not
 read. The rest cannot be told: closed by a commit or by hand, adding nothing a command names, or adding
 a module no command showed in use (its imports are written in files, which are not read). Each
-traceable component carries `days_since_close`.
+traceable component carries `days_since_close`, and `untraced` lists the others.
+
+`ratio` is `reused / traceable`, `None` under `min_traceable` of them, and `traced_share` is
+`traceable / closed_completed`. The ratio can read high: a component that adds a module is traceable only
+once a use was seen, so an unused one lowers `traced_share` and not the ratio.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)

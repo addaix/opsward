@@ -21,6 +21,7 @@ opsward.weekly
       CENSUS_THRESHOLD
       RECURRENCE_AFTER_DAYS
       BUILDER_SPAN
+      MIN_TRACEABLE
       OPENING_SECONDS
       Call
    
