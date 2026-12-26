@@ -2286,7 +2286,10 @@ def weekly(
 
 def _not_counted(label: str, key: str) -> str:
     """The page's line for a count that failed; the reason is in the result."""
-    return f"{label}: not counted; `opsward weekly --format json` says why, under `{key}.error`."
+    return (
+        f"{label}: not counted; the JSON result says why, under `{key}.error` "
+        "(`opsward weekly --format json` counts again)."
+    )
 
 
 def _reuse_line(reuse: Mapping) -> str:

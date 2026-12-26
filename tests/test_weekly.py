@@ -75,6 +75,7 @@ def test_a_failing_issue_search_is_reported_not_raised(tmp_path):
     out = w.weekly(home=str(tmp_path), search=broken, events=[], history=tmp_path / "h", save=False, now=NOW)
     assert out["component_issues"]["error"].startswith("gh") and out["numbers"]["component_issues"] is None
     assert "not counted" in w.render(out) and not (tmp_path / "h").exists()
+    assert "`component_issues.error`" in w.render(out) and out["component_issues"]["error"] not in w.render(out)
 
 
 def _skill_sessions():
@@ -577,6 +578,7 @@ def test_a_failing_closed_components_source_is_said_so(tmp_path, monkeypatch):
                  history=tmp_path / "h", now=NOW)
     assert r["components_reused"] == {"error": "gh api graphql failed: rate limited"}
     assert "Components reused: not counted; " in w.render(r) and "`components_reused.error`" in w.render(r)
+    assert "rate limited" not in w.render(r)
 
 
 def test_gh_closed_components_reads_the_closing_pull_requests_added_files(monkeypatch):
