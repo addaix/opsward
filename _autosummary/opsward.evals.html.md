@@ -19,6 +19,8 @@ The judge and the agent are injected. [`rubric_judge()`](#opsward.evals.rubric_j
 [`echo_agent()`](#opsward.evals.echo_agent) are free and deterministic – they exercise the harness and anchor the
 scale – while [`anthropic_judge()`](#opsward.evals.anthropic_judge) and [`anthropic_agent()`](#opsward.evals.anthropic_agent) make paid calls through
 the `anthropic` SDK (`pip install 'opsward[eval]'`) and are never used by default.
+[`claude_cli_judge()`](#opsward.evals.claude_cli_judge) asks the same questions through the Claude Code CLI, on a Claude
+subscription and without an API key (`pip install 'opsward[claude-cli]'`).
 
 ```pycon
 >>> report = judge_claude_md("# P\n\n## Commands\n\n```bash\npytest\n```\n")
@@ -45,6 +47,7 @@ the `anthropic` SDK (`pip install 'opsward[eval]'`) and are never used by defaul
 | [`anthropic_agent`](#opsward.evals.anthropic_agent)(\*[, model, client, max_tokens])   | A paid single-call agent: the config is the system prompt, the task the user turn.                                                                                                                       |
 |-----------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | [`anthropic_judge`](#opsward.evals.anthropic_judge)(\*[, model, client, max_tokens])   | A paid judge over the Messages API.                                                                                                                                                                      |
+| [`claude_cli_judge`](#opsward.evals.claude_cli_judge)(\*[, model, complete])            | A judge through the Claude Code CLI (`claude -p`), on a Claude subscription.                                                                                                                             |
 | [`echo_agent`](#opsward.evals.echo_agent)(task, config)                           | The free agent: "does" the task by quoting its config, so a config that states the convention passes and an empty one does not.                                                                          |
 | [`exam_line`](#opsward.evals.exam_line)(golden, \*, subject, exam, model[, ...]) | One machine-readable result of a golden-task run, for a results registry: the field names of equerry's `ExamLine` (`equerry.schema.json`), so that registry takes it as is and any other one can map it. |
 | [`find_primitive`](#opsward.evals.find_primitive)(scan_result, spec)                  | The skill or agent named `spec` (`name`, `skill:name` or `agent:name`).                                                                                                                                  |
@@ -203,6 +206,22 @@ A paid single-call agent: the config is the system prompt, the task the user tur
 
 A paid judge over the Messages API. `client` defaults to `anthropic.Anthropic()`.
 
+* **Return type:**
+  [`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`JudgeRequest`](#opsward.evals.JudgeRequest)], [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+### opsward.evals.claude_cli_judge(`*`, model='claude-opus-5-5', complete=None)
+
+A judge through the Claude Code CLI (`claude -p`), on a Claude subscription.
+
+`model` is a name the CLI takes (`opus`, `haiku` or a full id), with or without
+aix’s `claude-cli/` prefix. `complete` is the seam: `(messages, *, model) ->
+completion` with a `texts` sequence, by default
+`aix.claude_cli.claude_cli_complete`, which drops API credentials from the call’s
+environment. With the default, the login the CLI reports is checked once, here.
+
+* **Raises:**
+  * [**ImportError**](https://docs.python.org/3/builtins/exceptions.html#ImportError) – the default is asked for and aix is not installed.
+  * [**RuntimeError**](https://docs.python.org/3/builtins/exceptions.html#RuntimeError) – the CLI is missing, or is not signed in to a subscription.
 * **Return type:**
   [`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`JudgeRequest`](#opsward.evals.JudgeRequest)], [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 

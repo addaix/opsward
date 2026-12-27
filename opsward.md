@@ -1,4 +1,4 @@
-> built 2026-12-27 05:29 UTC from 5743ceb (main) · opsward 0.0.89. Details: build_info.json
+> built 2026-12-27 11:44 UTC from a101629 (main) · opsward 0.0.90. Details: build_info.json
 
 # index.html.md
 
@@ -361,6 +361,8 @@ opsward eval .                                   # free: the rubric judge and th
 opsward eval . --judge anthropic --samples 3     # paid model calls (pip install 'opsward[eval]')
 opsward eval . --tasks evals.json --runs 5 --format json
 ```
+
+From Python, `judge=claude_cli_judge()` asks the judge’s questions through the Claude Code CLI on a Claude subscription, without an API key (`pip install 'opsward[claude-cli]'`). It first checks that the CLI is signed in to a subscription.
 
 ## CI Integration
 
@@ -1728,6 +1730,8 @@ The judge and the agent are injected. [`rubric_judge()`](_autosummary/opsward.ev
 [`echo_agent()`](_autosummary/opsward.evals.html.md#opsward.evals.echo_agent) are free and deterministic – they exercise the harness and anchor the
 scale – while [`anthropic_judge()`](_autosummary/opsward.evals.html.md#opsward.evals.anthropic_judge) and [`anthropic_agent()`](_autosummary/opsward.evals.html.md#opsward.evals.anthropic_agent) make paid calls through
 the `anthropic` SDK (`pip install 'opsward[eval]'`) and are never used by default.
+[`claude_cli_judge()`](_autosummary/opsward.evals.html.md#opsward.evals.claude_cli_judge) asks the same questions through the Claude Code CLI, on a Claude
+subscription and without an API key (`pip install 'opsward[claude-cli]'`).
 
 ```pycon
 >>> report = judge_claude_md("# P\n\n## Commands\n\n```bash\npytest\n```\n")
@@ -1754,6 +1758,7 @@ the `anthropic` SDK (`pip install 'opsward[eval]'`) and are never used by defaul
 | [`anthropic_agent`](_autosummary/opsward.evals.html.md#opsward.evals.anthropic_agent)(\*[, model, client, max_tokens])   | A paid single-call agent: the config is the system prompt, the task the user turn.                                                                                                                       |
 |-----------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | [`anthropic_judge`](_autosummary/opsward.evals.html.md#opsward.evals.anthropic_judge)(\*[, model, client, max_tokens])   | A paid judge over the Messages API.                                                                                                                                                                      |
+| [`claude_cli_judge`](_autosummary/opsward.evals.html.md#opsward.evals.claude_cli_judge)(\*[, model, complete])            | A judge through the Claude Code CLI (`claude -p`), on a Claude subscription.                                                                                                                             |
 | [`echo_agent`](_autosummary/opsward.evals.html.md#opsward.evals.echo_agent)(task, config)                           | The free agent: "does" the task by quoting its config, so a config that states the convention passes and an empty one does not.                                                                          |
 | [`exam_line`](_autosummary/opsward.evals.html.md#opsward.evals.exam_line)(golden, \*, subject, exam, model[, ...]) | One machine-readable result of a golden-task run, for a results registry: the field names of equerry's `ExamLine` (`equerry.schema.json`), so that registry takes it as is and any other one can map it. |
 | [`find_primitive`](_autosummary/opsward.evals.html.md#opsward.evals.find_primitive)(scan_result, spec)                  | The skill or agent named `spec` (`name`, `skill:name` or `agent:name`).                                                                                                                                  |
@@ -1912,6 +1917,22 @@ A paid single-call agent: the config is the system prompt, the task the user tur
 
 A paid judge over the Messages API. `client` defaults to `anthropic.Anthropic()`.
 
+* **Return type:**
+  [`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`JudgeRequest`](_autosummary/opsward.evals.html.md#opsward.evals.JudgeRequest)], [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+### opsward.evals.claude_cli_judge(`*`, model='claude-opus-5-5', complete=None)
+
+A judge through the Claude Code CLI (`claude -p`), on a Claude subscription.
+
+`model` is a name the CLI takes (`opus`, `haiku` or a full id), with or without
+aix’s `claude-cli/` prefix. `complete` is the seam: `(messages, *, model) ->
+completion` with a `texts` sequence, by default
+`aix.claude_cli.claude_cli_complete`, which drops API credentials from the call’s
+environment. With the default, the login the CLI reports is checked once, here.
+
+* **Raises:**
+  * [**ImportError**](https://docs.python.org/3/builtins/exceptions.html#ImportError) – the default is asked for and aix is not installed.
+  * [**RuntimeError**](https://docs.python.org/3/builtins/exceptions.html#RuntimeError) – the CLI is missing, or is not signed in to a subscription.
 * **Return type:**
   [`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`JudgeRequest`](_autosummary/opsward.evals.html.md#opsward.evals.JudgeRequest)], [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
@@ -6430,7 +6451,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-27 05:29 UTC** from commit 5743ceb on branch main, for **opsward 0.0.89** (from pyproject.toml).
+This documentation was built on **2026-12-27 11:44 UTC** from commit a101629 on branch main, for **opsward 0.0.90** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -6439,7 +6460,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 5743ceb97c4fa573903b3f1cdaa87328f3b3b40b |
+| Commit              | a1016295a23235fc8338a73321093ca5f494ed44 |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -6450,9 +6471,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/opsward                                                                |
-| Run          | 52062719391                                                                   |
+| Run          | 52103192223                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 5743ceb97c4fa573903b3f1cdaa87328f3b3b40b (in the history of the built commit) |
+| Event commit | a1016295a23235fc8338a73321093ca5f494ed44 (in the history of the built commit) |
 
 ## Tools
 
@@ -6477,13 +6498,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.89, the same as the documented version.
+Latest release: 0.0.90, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/opsward && cd opsward
-git checkout 5743ceb97c4fa573903b3f1cdaa87328f3b3b40b
+git checkout a1016295a23235fc8338a73321093ca5f494ed44
 pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

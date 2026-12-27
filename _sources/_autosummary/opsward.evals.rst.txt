@@ -21,6 +21,7 @@ opsward.evals
    
       anthropic_agent
       anthropic_judge
+      claude_cli_judge
       echo_agent
       exam_line
       find_primitive

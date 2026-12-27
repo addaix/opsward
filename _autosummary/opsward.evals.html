@@ -143,6 +143,7 @@ data-aria-dark="Switch to auto color mode">
 </li>
 <li><a class="reference internal" href="#opsward.evals.anthropic_agent"><code class="docutils literal notranslate"><span class="pre">anthropic_agent()</span></code></a></li>
 <li><a class="reference internal" href="#opsward.evals.anthropic_judge"><code class="docutils literal notranslate"><span class="pre">anthropic_judge()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.evals.claude_cli_judge"><code class="docutils literal notranslate"><span class="pre">claude_cli_judge()</span></code></a></li>
 <li><a class="reference internal" href="#opsward.evals.echo_agent"><code class="docutils literal notranslate"><span class="pre">echo_agent()</span></code></a></li>
 <li><a class="reference internal" href="#opsward.evals.exam_line"><code class="docutils literal notranslate"><span class="pre">exam_line()</span></code></a></li>
 <li><a class="reference internal" href="#opsward.evals.find_primitive"><code class="docutils literal notranslate"><span class="pre">find_primitive()</span></code></a></li>
@@ -216,7 +217,9 @@ primitive is flagged as hurting (<code class="docutils literal notranslate"><spa
 <p>The judge and the agent are injected. <a class="reference internal" href="#opsward.evals.rubric_judge" title="opsward.evals.rubric_judge"><code class="xref py py-func docutils literal notranslate"><span class="pre">rubric_judge()</span></code></a> (the default judge) and
 <a class="reference internal" href="#opsward.evals.echo_agent" title="opsward.evals.echo_agent"><code class="xref py py-func docutils literal notranslate"><span class="pre">echo_agent()</span></code></a> are free and deterministic – they exercise the harness and anchor the
 scale – while <a class="reference internal" href="#opsward.evals.anthropic_judge" title="opsward.evals.anthropic_judge"><code class="xref py py-func docutils literal notranslate"><span class="pre">anthropic_judge()</span></code></a> and <a class="reference internal" href="#opsward.evals.anthropic_agent" title="opsward.evals.anthropic_agent"><code class="xref py py-func docutils literal notranslate"><span class="pre">anthropic_agent()</span></code></a> make paid calls through
-the <code class="docutils literal notranslate"><span class="pre">anthropic</span></code> SDK (<code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">'opsward[eval]'</span></code>) and are never used by default.</p>
+the <code class="docutils literal notranslate"><span class="pre">anthropic</span></code> SDK (<code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">'opsward[eval]'</span></code>) and are never used by default.
+<a class="reference internal" href="#opsward.evals.claude_cli_judge" title="opsward.evals.claude_cli_judge"><code class="xref py py-func docutils literal notranslate"><span class="pre">claude_cli_judge()</span></code></a> asks the same questions through the Claude Code CLI, on a Claude
+subscription and without an API key (<code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">'opsward[claude-cli]'</span></code>).</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">report</span> <span class="o">=</span> <span class="n">judge_claude_md</span><span class="p">(</span><span class="s2">"# P</span><span class="se">\n\n</span><span class="s2">## Commands</span><span class="se">\n\n</span><span class="s2">```bash</span><span class="se">\n</span><span class="s2">pytest</span><span class="se">\n</span><span class="s2">```</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
 </span><span data-line="2"><span class="gp">&gt;&gt;&gt; </span><span class="nb">sorted</span><span class="p">(</span><span class="n">report</span><span class="o">.</span><span class="n">scores</span><span class="p">),</span> <span class="n">report</span><span class="o">.</span><span class="n">judge</span>
 </span><span data-line="3"><span class="go">(['actionability', 'conciseness'], 'rubric')</span>
@@ -261,34 +264,37 @@ the <code class="docutils literal notranslate"><span class="pre">anthropic</span
 <tr class="row-even"><td><p><a class="reference internal" href="#opsward.evals.anthropic_judge" title="opsward.evals.anthropic_judge"><code class="xref py py-obj docutils literal notranslate"><span class="pre">anthropic_judge</span></code></a>(*[, model, client, max_tokens])</p></td>
 <td><p>A paid judge over the Messages API.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.evals.echo_agent" title="opsward.evals.echo_agent"><code class="xref py py-obj docutils literal notranslate"><span class="pre">echo_agent</span></code></a>(task, config)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.evals.claude_cli_judge" title="opsward.evals.claude_cli_judge"><code class="xref py py-obj docutils literal notranslate"><span class="pre">claude_cli_judge</span></code></a>(*[, model, complete])</p></td>
+<td><p>A judge through the Claude Code CLI (<code class="docutils literal notranslate"><span class="pre">claude</span> <span class="pre">-p</span></code>), on a Claude subscription.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.evals.echo_agent" title="opsward.evals.echo_agent"><code class="xref py py-obj docutils literal notranslate"><span class="pre">echo_agent</span></code></a>(task, config)</p></td>
 <td><p>The free agent: &quot;does&quot; the task by quoting its config, so a config that states the convention passes and an empty one does not.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#opsward.evals.exam_line" title="opsward.evals.exam_line"><code class="xref py py-obj docutils literal notranslate"><span class="pre">exam_line</span></code></a>(golden, *, subject, exam, model[, ...])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.evals.exam_line" title="opsward.evals.exam_line"><code class="xref py py-obj docutils literal notranslate"><span class="pre">exam_line</span></code></a>(golden, *, subject, exam, model[, ...])</p></td>
 <td><p>One machine-readable result of a golden-task run, for a results registry: the field names of equerry's <code class="docutils literal notranslate"><span class="pre">ExamLine</span></code> (<code class="docutils literal notranslate"><span class="pre">equerry.schema.json</span></code>), so that registry takes it as is and any other one can map it.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.evals.find_primitive" title="opsward.evals.find_primitive"><code class="xref py py-obj docutils literal notranslate"><span class="pre">find_primitive</span></code></a>(scan_result, spec)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.evals.find_primitive" title="opsward.evals.find_primitive"><code class="xref py py-obj docutils literal notranslate"><span class="pre">find_primitive</span></code></a>(scan_result, spec)</p></td>
 <td><p>The skill or agent named <code class="docutils literal notranslate"><span class="pre">spec</span></code> (<code class="docutils literal notranslate"><span class="pre">name</span></code>, <code class="docutils literal notranslate"><span class="pre">skill:name</span></code> or <code class="docutils literal notranslate"><span class="pre">agent:name</span></code>).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#opsward.evals.golden_tasks_path" title="opsward.evals.golden_tasks_path"><code class="xref py py-obj docutils literal notranslate"><span class="pre">golden_tasks_path</span></code></a>(scan_result)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.evals.golden_tasks_path" title="opsward.evals.golden_tasks_path"><code class="xref py py-obj docutils literal notranslate"><span class="pre">golden_tasks_path</span></code></a>(scan_result)</p></td>
 <td><p>The default golden-tasks file of a scanned project (it may not exist).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.evals.judge_claude_md" title="opsward.evals.judge_claude_md"><code class="xref py py-obj docutils literal notranslate"><span class="pre">judge_claude_md</span></code></a>(content, *[, judge, ...])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.evals.judge_claude_md" title="opsward.evals.judge_claude_md"><code class="xref py py-obj docutils literal notranslate"><span class="pre">judge_claude_md</span></code></a>(content, *[, judge, ...])</p></td>
 <td><p>Score CLAUDE.md <code class="docutils literal notranslate"><span class="pre">content</span></code> on each subjective dimension, <code class="docutils literal notranslate"><span class="pre">samples</span></code> times each.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#opsward.evals.load_golden_tasks" title="opsward.evals.load_golden_tasks"><code class="xref py py-obj docutils literal notranslate"><span class="pre">load_golden_tasks</span></code></a>(path)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.evals.load_golden_tasks" title="opsward.evals.load_golden_tasks"><code class="xref py py-obj docutils literal notranslate"><span class="pre">load_golden_tasks</span></code></a>(path)</p></td>
 <td><p>Tasks from a JSON list of <code class="docutils literal notranslate"><span class="pre">{&quot;name&quot;,</span> <span class="pre">&quot;prompt&quot;,</span> <span class="pre">&quot;expect&quot;:</span> <span class="pre">[...],</span> <span class="pre">&quot;forbid&quot;:</span> <span class="pre">[...]}</span></code>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.evals.parse_verdict" title="opsward.evals.parse_verdict"><code class="xref py py-obj docutils literal notranslate"><span class="pre">parse_verdict</span></code></a>(reply, *, max_score)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.evals.parse_verdict" title="opsward.evals.parse_verdict"><code class="xref py py-obj docutils literal notranslate"><span class="pre">parse_verdict</span></code></a>(reply, *, max_score)</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">(score,</span> <span class="pre">reasoning)</span></code> from a judge reply: the <em>last</em> JSON object in it with a <code class="docutils literal notranslate"><span class="pre">score</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#opsward.evals.rubric_judge" title="opsward.evals.rubric_judge"><code class="xref py py-obj docutils literal notranslate"><span class="pre">rubric_judge</span></code></a>(request)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.evals.rubric_judge" title="opsward.evals.rubric_judge"><code class="xref py py-obj docutils literal notranslate"><span class="pre">rubric_judge</span></code></a>(request)</p></td>
 <td><p>The free, deterministic judge: answers with opsward's own rubric score.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.evals.run_golden_tasks" title="opsward.evals.run_golden_tasks"><code class="xref py py-obj docutils literal notranslate"><span class="pre">run_golden_tasks</span></code></a>(tasks, *, agent, config[, ...])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.evals.run_golden_tasks" title="opsward.evals.run_golden_tasks"><code class="xref py py-obj docutils literal notranslate"><span class="pre">run_golden_tasks</span></code></a>(tasks, *, agent, config[, ...])</p></td>
 <td><p>Run every task <code class="docutils literal notranslate"><span class="pre">runs</span></code> times under <code class="docutils literal notranslate"><span class="pre">config</span></code> and under <code class="docutils literal notranslate"><span class="pre">baseline</span></code>; count passes.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#opsward.evals.run_primitive_eval" title="opsward.evals.run_primitive_eval"><code class="xref py py-obj docutils literal notranslate"><span class="pre">run_primitive_eval</span></code></a>(tasks, *, agent, config, ...)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.evals.run_primitive_eval" title="opsward.evals.run_primitive_eval"><code class="xref py py-obj docutils literal notranslate"><span class="pre">run_primitive_eval</span></code></a>(tasks, *, agent, config, ...)</p></td>
 <td><p>Run the golden tasks with <code class="docutils literal notranslate"><span class="pre">primitive</span></code> installed next to <code class="docutils literal notranslate"><span class="pre">config</span></code>, and without it.</p></td>
 </tr>
 </tbody>
@@ -525,6 +531,28 @@ invocation, an agent runs in its own context).</p>
 </dd></dl>
 
 <dl class="py function">
+<dt class="sig sig-object py" id="opsward.evals.claude_cli_judge">
+<span class="sig-prename descclassname"><span class="pre">opsward.evals.</span></span><span class="sig-name descname"><span class="pre">claude_cli_judge</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">model</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'claude-opus-5-5'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">complete</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/evals.html#claude_cli_judge"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.evals.claude_cli_judge" title="Link to this definition">#</a></dt>
+<dd><p>A judge through the Claude Code CLI (<code class="docutils literal notranslate"><span class="pre">claude</span> <span class="pre">-p</span></code>), on a Claude subscription.</p>
+<p><code class="docutils literal notranslate"><span class="pre">model</span></code> is a name the CLI takes (<code class="docutils literal notranslate"><span class="pre">opus</span></code>, <code class="docutils literal notranslate"><span class="pre">haiku</span></code> or a full id), with or without
+aix’s <code class="docutils literal notranslate"><span class="pre">claude-cli/</span></code> prefix. <code class="docutils literal notranslate"><span class="pre">complete</span></code> is the seam: <code class="docutils literal notranslate"><span class="pre">(messages,</span> <span class="pre">*,</span> <span class="pre">model)</span> <span class="pre">-&gt;</span>
+<span class="pre">completion</span></code> with a <code class="docutils literal notranslate"><span class="pre">texts</span></code> sequence, by default
+<code class="docutils literal notranslate"><span class="pre">aix.claude_cli.claude_cli_complete</span></code>, which drops API credentials from the call’s
+environment. With the default, the login the CLI reports is checked once, here.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ImportError" title="(in Python v3.15)"><strong>ImportError</strong></a> – the default is asked for and aix is not installed.</p></li>
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#RuntimeError" title="(in Python v3.15)"><strong>RuntimeError</strong></a> – the CLI is missing, or is not signed in to a subscription.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Callable</span></code></a>[[<a class="reference internal" href="#opsward.evals.JudgeRequest" title="opsward.evals.JudgeRequest"><code class="xref py py-class docutils literal notranslate"><span class="pre">JudgeRequest</span></code></a>], <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
 <dt class="sig sig-object py" id="opsward.evals.echo_agent">
 <span class="sig-prename descclassname"><span class="pre">opsward.evals.</span></span><span class="sig-name descname"><span class="pre">echo_agent</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">task</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">config</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/evals.html#echo_agent"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.evals.echo_agent" title="Link to this definition">#</a></dt>
 <dd><p>The free agent: “does” the task by quoting its config, so a config that states the
@@ -756,7 +784,7 @@ The text goes after a bare <code class="docutils literal notranslate"><span clas
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=db840bda"></script>
+      <script src="../_static/documentation_options.js?v=38a06c88"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
