@@ -123,6 +123,7 @@ def test_this_repos_own_copies_of_the_shipped_skills_are_current():
     for name in _SKILL_NAMES:
         copy = root / ".claude" / "skills" / name / "SKILL.md"
         template = root / "opsward/data/templates/shared" / name / "SKILL.md"
+        assert not copy.parent.is_symlink(), name
         assert copy.read_text(encoding="utf-8") == template.read_text(encoding="utf-8"), name
 
 
