@@ -6,6 +6,10 @@ The format is inspired by [Keep a Changelog](https://keepachangelog.com/);
 each section corresponds to a git version tag (which is also the release
 published to PyPI). Entries are commit subjects and PR titles, verbatim.
 
+## [0.0.90] - 2026-12-27
+
+- opsward-maintain: refresh this repository's copy, and test that the copies match ([#160](https://github.com/addaix/opsward/pull/160))
+
 ## [0.0.89] - 2026-12-26
 
 ### Added
