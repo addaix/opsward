@@ -6,6 +6,12 @@ The format is inspired by [Keep a Changelog](https://keepachangelog.com/);
 each section corresponds to a git version tag (which is also the release
 published to PyPI). Entries are commit subjects and PR titles, verbatim.
 
+## [0.0.91] - 2026-12-27
+
+### Added
+
+- feat(evals): a judge on a Claude subscription, without an API key ([#58](https://github.com/addaix/opsward/issues/58)) ([#161](https://github.com/addaix/opsward/pull/161))
+
 ## [0.0.90] - 2026-12-27
 
 - opsward-maintain: refresh this repository's copy, and test that the copies match ([#160](https://github.com/addaix/opsward/pull/160))
