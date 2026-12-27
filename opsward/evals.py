@@ -17,6 +17,8 @@ The judge and the agent are injected. :func:`rubric_judge` (the default judge) a
 :func:`echo_agent` are free and deterministic -- they exercise the harness and anchor the
 scale -- while :func:`anthropic_judge` and :func:`anthropic_agent` make paid calls through
 the ``anthropic`` SDK (``pip install 'opsward[eval]'``) and are never used by default.
+:func:`claude_cli_judge` asks the same questions through the Claude Code CLI, on a Claude
+subscription and without an API key (``pip install 'opsward[claude-cli]'``).
 
 >>> report = judge_claude_md("# P\\n\\n## Commands\\n\\n```bash\\npytest\\n```\\n")
 >>> sorted(report.scores), report.judge
@@ -181,6 +183,36 @@ def anthropic_judge(
         )
 
     judge.judge_name = model  # type: ignore[attr-defined]
+    return judge
+
+
+def claude_cli_judge(
+    *, model: str = DFLT_JUDGE_MODEL, complete: Callable[..., object] | None = None
+) -> Judge:
+    """A judge through the Claude Code CLI (``claude -p``), on a Claude subscription.
+
+    ``model`` is a name the CLI takes (``opus``, ``haiku`` or a full id). ``complete`` is the
+    seam: ``(messages, *, model) -> completion`` with a ``texts`` sequence, by default
+    ``aix.claude_cli.claude_cli_complete``, which drops API credentials from the call's
+    environment. With the default, the login is checked first.
+
+    :raises RuntimeError: the CLI is missing, or is not signed in to a subscription.
+    """
+    if complete is None:
+        try:
+            from aix.claude_cli import claude_cli_complete, claude_cli_login
+        except ImportError as error:  # pragma: no cover - depends on the environment
+            raise ImportError(
+                "the subscription judge needs aix: pip install 'opsward[claude-cli]'"
+            ) from error
+        claude_cli_login()
+        complete = claude_cli_complete
+
+    def judge(request: JudgeRequest) -> str:
+        messages = [{"role": "user", "content": request.prompt}]
+        return "".join(complete(messages, model=f"claude-cli/{model}").texts)
+
+    judge.judge_name = f"claude-cli/{model}"  # type: ignore[attr-defined]
     return judge
 
 
