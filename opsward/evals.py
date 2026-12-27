@@ -193,9 +193,11 @@ def claude_cli_judge(
 
     ``model`` is a name the CLI takes (``opus``, ``haiku`` or a full id), with or without
     aix's ``claude-cli/`` prefix. ``complete`` is the seam: ``(messages, *, model) ->
-    completion`` with a ``texts`` sequence, by default ``aix.claude_cli.claude_cli_complete``,
-    which drops API credentials from the call's environment. With the default, the login the CLI reports is checked once, here.
+    completion`` with a ``texts`` sequence, by default
+    ``aix.claude_cli.claude_cli_complete``, which drops API credentials from the call's
+    environment. With the default, the login the CLI reports is checked once, here.
 
+    :raises ImportError: the default is asked for and aix is not installed.
     :raises RuntimeError: the CLI is missing, or is not signed in to a subscription.
     """
     if complete is None:
