@@ -336,8 +336,6 @@ print(
 
 `pip install 'opsward[eval]'` for the paid judge and agent. Without them, `judge_claude_md` defaults to `rubric_judge` (opsward's own rubric, free) and `echo_agent` exercises the golden-task harness without a model.
 
-With a Claude subscription and the Claude Code CLI, `judge=claude_cli_judge()` asks the same questions without an API key (`pip install 'opsward[claude-cli]'`). It checks first that the CLI is signed in to a subscription.
-
 From the shell, `opsward eval` runs both and exits 0 whenever it ran (a report, never a gate; 2 on a usage error). It finds a repo's golden tasks at `<docs>/evals/golden_tasks.json` (`misc/docs/` for Python, `docs/` for JS/TS) unless `--tasks` names a file:
 
 **One skill or agent.** `opsward eval PROJECT --primitive NAME` runs the same golden tasks with that primitive's text installed next to CLAUDE.md and without it, and reports both pass rates, the delta, and a `FLAG` when the delta is below `--min-delta` (default 0: the primitive does worse than none). Name a skill and its twin agent as `skill:NAME` or `agent:NAME`. Still a report (exit 0); the free default runs only the harness, and a real model run is `--judge anthropic`, which costs money. In Python: `run_primitive_eval(tasks, agent=..., config=..., primitive=find_primitive(scan_result, name))`.
@@ -358,6 +356,8 @@ opsward eval .                                   # free: the rubric judge and th
 opsward eval . --judge anthropic --samples 3     # paid model calls (pip install 'opsward[eval]')
 opsward eval . --tasks evals.json --runs 5 --format json
 ```
+
+From Python, `judge=claude_cli_judge()` asks the judge's questions through the Claude Code CLI on a Claude subscription, without an API key (`pip install 'opsward[claude-cli]'`). It first checks that the CLI is signed in to a subscription.
 
 ## CI Integration
 

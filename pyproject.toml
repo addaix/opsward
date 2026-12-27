@@ -56,7 +56,7 @@ eval = [
     "anthropic",
 ]
 claude-cli = [
-    "aix>=0.0.88",  # evals.claude_cli_judge: the login check and the call
+    "aix>=0.0.90",  # evals.claude_cli_judge: the login check and the call
 ]
 dev = [
     "pytest>=7.0",

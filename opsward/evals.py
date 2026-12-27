@@ -191,10 +191,10 @@ def claude_cli_judge(
 ) -> Judge:
     """A judge through the Claude Code CLI (``claude -p``), on a Claude subscription.
 
-    ``model`` is a name the CLI takes (``opus``, ``haiku`` or a full id). ``complete`` is the
-    seam: ``(messages, *, model) -> completion`` with a ``texts`` sequence, by default
-    ``aix.claude_cli.claude_cli_complete``, which drops API credentials from the call's
-    environment. With the default, the login is checked first.
+    ``model`` is a name the CLI takes (``opus``, ``haiku`` or a full id), with or without
+    aix's ``claude-cli/`` prefix. ``complete`` is the seam: ``(messages, *, model) ->
+    completion`` with a ``texts`` sequence, by default ``aix.claude_cli.claude_cli_complete``,
+    which drops API credentials from the call's environment. With the default, the login the CLI reports is checked once, here.
 
     :raises RuntimeError: the CLI is missing, or is not signed in to a subscription.
     """
@@ -208,11 +208,13 @@ def claude_cli_judge(
         claude_cli_login()
         complete = claude_cli_complete
 
+    model = f"claude-cli/{model.removeprefix('claude-cli/')}"
+
     def judge(request: JudgeRequest) -> str:
         messages = [{"role": "user", "content": request.prompt}]
-        return "".join(complete(messages, model=f"claude-cli/{model}").texts)
+        return "".join(complete(messages, model=model).texts)
 
-    judge.judge_name = f"claude-cli/{model}"  # type: ignore[attr-defined]
+    judge.judge_name = model  # type: ignore[attr-defined]
     return judge
 
 
