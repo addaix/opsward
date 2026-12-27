@@ -1,6 +1,6 @@
 # About this build
 
-This documentation was built on **2026-12-26 07:54 UTC** from commit 07b5e78 on branch main, for **opsward 0.0.88** (from pyproject.toml).
+This documentation was built on **2026-12-27 05:29 UTC** from commit 5743ceb on branch main, for **opsward 0.0.89** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -9,7 +9,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 07b5e782f79ef6305366d1ce834083a6a83902e0 |
+| Commit              | 5743ceb97c4fa573903b3f1cdaa87328f3b3b40b |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -20,9 +20,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/opsward                                                                |
-| Run          | 51918074236                                                                   |
+| Run          | 52062719391                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 07b5e782f79ef6305366d1ce834083a6a83902e0 (in the history of the built commit) |
+| Event commit | 5743ceb97c4fa573903b3f1cdaa87328f3b3b40b (in the history of the built commit) |
 
 ## Tools
 
@@ -47,13 +47,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.88, the same as the documented version.
+Latest release: 0.0.89, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/opsward && cd opsward
-git checkout 07b5e782f79ef6305366d1ce834083a6a83902e0
+git checkout 5743ceb97c4fa573903b3f1cdaa87328f3b3b40b
 pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
