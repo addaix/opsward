@@ -1,6 +1,7 @@
 """Eval harness (opsward#51): judge + golden tasks, exercised with fakes only (no paid calls)."""
 
 import json
+import sys
 from types import SimpleNamespace
 
 import pytest
@@ -13,6 +14,7 @@ from opsward.evals import (
     JudgeRequest,
     anthropic_agent,
     anthropic_judge,
+    claude_cli_judge,
     echo_agent,
     judge_claude_md,
     load_golden_tasks,
@@ -85,6 +87,51 @@ def test_a_refusal_is_recorded_as_an_error():
     client = FakeClient("", stop_reason="refusal")
     report = judge_claude_md(CLAUDE_MD, judge=anthropic_judge(client=client), dimensions=["conciseness"])
     assert "refusal" in report.scores["conciseness"].errors[0]
+
+
+def _fake_aix(monkeypatch, *, login):
+    """aix's CLI module, replaced: *login* is its login check, the call records and answers."""
+    calls = []
+
+    def complete(messages, *, model):
+        calls.append((messages, model))
+        return SimpleNamespace(texts=('{"reasoning": "tight", ', '"score": 13}'))
+
+    fake = SimpleNamespace(claude_cli_login=login, claude_cli_complete=complete)
+    monkeypatch.setitem(sys.modules, "aix", SimpleNamespace(claude_cli=fake))
+    monkeypatch.setitem(sys.modules, "aix.claude_cli", fake)
+    return calls
+
+
+@pytest.mark.parametrize("model", ["haiku", "claude-cli/haiku"])
+def test_claude_cli_judge_checks_the_login_then_sends_the_prompt(monkeypatch, model):
+    logins = []
+    calls = _fake_aix(monkeypatch, login=lambda: logins.append(1))
+    judge = claude_cli_judge(model=model)
+    assert logins == [1] and calls == []
+    report = judge_claude_md(CLAUDE_MD, judge=judge, dimensions=["conciseness"])
+    assert report.judge == "claude-cli/haiku" and report.scores["conciseness"].samples == [13]
+    prompt = JudgeRequest("conciseness", CLAUDE_MD).prompt
+    assert calls == [([{"role": "user", "content": prompt}], "claude-cli/haiku")]
+
+
+def test_claude_cli_judge_without_a_plan_login_makes_no_judge(monkeypatch):
+    def refuse():
+        raise RuntimeError("not signed in to a plan")
+
+    calls = _fake_aix(monkeypatch, login=refuse)
+    with pytest.raises(RuntimeError, match="not signed in"):
+        claude_cli_judge()
+    assert calls == []
+
+
+def test_claude_cli_judge_with_its_own_complete_checks_no_login(monkeypatch):
+    def refuse():
+        raise RuntimeError("not signed in to a plan")
+
+    _fake_aix(monkeypatch, login=refuse)
+    judge = claude_cli_judge(complete=lambda messages, *, model: SimpleNamespace(texts=('{"score": 4}',)))
+    assert parse_verdict(judge(JudgeRequest("conciseness", CLAUDE_MD)), max_score=15) == (4, "")
 
 
 def test_golden_tasks_measure_what_the_config_changes():

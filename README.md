@@ -357,6 +357,8 @@ opsward eval . --judge anthropic --samples 3     # paid model calls (pip install
 opsward eval . --tasks evals.json --runs 5 --format json
 ```
 
+From Python, `judge=claude_cli_judge()` asks the judge's questions through the Claude Code CLI on a Claude subscription, without an API key (`pip install 'opsward[claude-cli]'`). It first checks that the CLI is signed in to a subscription.
+
 ## CI Integration
 
 Use opsward in CI to enforce AI setup quality:
