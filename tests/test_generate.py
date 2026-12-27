@@ -10,6 +10,7 @@ from opsward.base import ProjectType, ScanResult
 from opsward.generate import (
     generate,
     generate_skills,
+    _SKILL_NAMES,
     _load_template,
     _build_variables,
     _build_starter_hooks,
@@ -114,6 +115,16 @@ def test_generates_ai_artifacts(bare_scan):
     assert "opsward-diagnose" in skill_parents
     assert "opsward-generate" in skill_parents
     assert "opsward-maintain" in skill_parents
+
+
+def test_this_repos_own_copies_of_the_shipped_skills_are_current():
+    """`.claude/skills/<name>` is a real copy: a link would drop the template from the sdist."""
+    root = Path(__file__).parent.parent
+    for name in _SKILL_NAMES:
+        copy = root / ".claude" / "skills" / name / "SKILL.md"
+        template = root / "opsward/data/templates/shared" / name / "SKILL.md"
+        assert not copy.parent.is_symlink(), name
+        assert copy.read_text(encoding="utf-8") == template.read_text(encoding="utf-8"), name
 
 
 def test_generate_skills_without_scan():
