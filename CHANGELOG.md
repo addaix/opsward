@@ -6,6 +6,10 @@ The format is inspired by [Keep a Changelog](https://keepachangelog.com/);
 each section corresponds to a git version tag (which is also the release
 published to PyPI). Entries are commit subjects and PR titles, verbatim.
 
+## [0.0.92] - 2026-12-29
+
+- decision check: a CI gate for links between records and code, and a place for options kept open ([#162](https://github.com/addaix/opsward/pull/162))
+
 ## [0.0.91] - 2026-12-27
 
 ### Added
