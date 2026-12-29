@@ -631,6 +631,34 @@ def note(text: str, write: bool = False, project_root: str = "."):
         )
 
 
+def decision_check(project_root: str = "."):
+    """Check that decision records are linked soundly: pass or fail, for CI (exit 1 on a broken link).
+
+    Fails on two records with one id, a supersession told on one side only, a link in a
+    record that leads nowhere, and a link to, or a path in code of, a record that is gone.
+    A path or id that may belong to another repository is printed as a note and does not
+    fail. Reads tracked files only, writes nothing.
+
+    :param project_root: the repository to check (default: current dir)
+    """
+    import subprocess
+
+    from opsward.decision_check import check
+
+    try:
+        found = check(Path(project_root).resolve())
+    except (OSError, subprocess.CalledProcessError):
+        print(f"Error: {project_root} is not a git repository", file=sys.stderr)
+        sys.exit(2)
+    for finding in found:
+        print(finding)
+    failing = sum(f.fails for f in found)
+    if failing:
+        print(f"\n{failing} broken link(s) in the decision records.")
+        sys.exit(1)
+    print("Decision records: every link resolves.")
+
+
 #: The statuses `decision new` will stamp. Accepting is the operator's act: pass
 #: `--status Accepted` only when the human has said so (ADR 0010 §2).
 _ADR_STATUSES = ("Proposed", "Accepted")
@@ -1674,7 +1702,7 @@ _dispatch_funcs = {
         "add": proposals_add,
         "decide": proposals_decide,
     },
-    "decision": [new, note],
+    "decision": {"new": new, "note": note, "check": decision_check},
     "cards": {
         "ls": cards_ls,
         "check": cards_check,

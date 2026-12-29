@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (2026-10-19). Closes the decision-capture half of [thorwhalen/opsward#16](https://github.com/thorwhalen/opsward/issues/16).
+Accepted (2026-10-19). Amended 2026-12-29 by [0014](0014-amend-what-is-added-supersede-what-is-reversed.md): a dated amendment is allowed for what is added or narrowed. Closes the decision-capture half of [thorwhalen/opsward#16](https://github.com/thorwhalen/opsward/issues/16).
 
 ## Context
 
