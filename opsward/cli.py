@@ -635,28 +635,31 @@ def decision_check(project_root: str = "."):
     """Check that decision records are linked soundly: pass or fail, for CI (exit 1 on a broken link).
 
     Fails on two records with one id, a supersession told on one side only, a link in a
-    record that leads nowhere, and a link to, or a path in code of, a record that is gone.
-    A path or id that may belong to another repository is printed as a note and does not
-    fail. Reads tracked files only, writes nothing.
+    record or to a record that leads nowhere, and a path in code to a record that was here
+    and is gone. A path or id that may belong to another repository is printed as a note and
+    does not fail. A line marked `opsward: ignore-path` is not checked. Reads tracked files
+    only, writes nothing.
 
     :param project_root: the repository to check (default: current dir)
     """
-    import subprocess
-
     from opsward.decision_check import check
 
     try:
         found = check(Path(project_root).resolve())
-    except (OSError, subprocess.CalledProcessError):
-        print(f"Error: {project_root} is not a git repository", file=sys.stderr)
+    except (OSError, ValueError) as e:
+        print(
+            f"Error: cannot read {project_root} as a git repository: {e}",
+            file=sys.stderr,
+        )
         sys.exit(2)
-    for finding in found:
-        print(finding)
+    encoding = getattr(sys.stdout, "encoding", None) or "utf-8"
+    for finding in found:  # a console that cannot show a file name still gets the line
+        print(str(finding).encode(encoding, "replace").decode(encoding))
     failing = sum(f.fails for f in found)
     if failing:
         print(f"\n{failing} broken link(s) in the decision records.")
         sys.exit(1)
-    print("Decision records: every link resolves.")
+    print("Decision records: no broken link.")
 
 
 #: The statuses `decision new` will stamp. Accepting is the operator's act: pass

@@ -8,8 +8,9 @@ because …"); a load-bearing, expensive-to-reverse one is a numbered **MADR** f
 amendment for what is added, a superseding record for what is reversed (ADR 0014).
 
 Pure functions here; the CLI (``opsward decision new|note``) is the only writer, and
-it never overwrites. The pass-or-fail check for CI is :mod:`opsward.decision_check`. ``maintain`` uses :func:`check_decisions` to report an ADR that
+it never overwrites. ``maintain`` uses :func:`check_decisions` to report an ADR that
 cites a path which no longer exists, or that has no Status, which is how rot shows up.
+The pass-or-fail check for CI is :mod:`opsward.decision_check`.
 """
 
 from __future__ import annotations

@@ -96,8 +96,17 @@ def checked_lines(content: str, *, marker: str = IGNORE_PATH_MARKER) -> str:
     >>> checked_lines("Use `<!-- opsward: ignore-path -->` on src/a.py")
     'Use `<!-- opsward: ignore-path -->` on src/a.py'
     """
-    kept, skip_next = [], False
-    for line in content.splitlines():
+    return "\n".join(line for _, line in numbered_checked_lines(content, marker=marker))
+
+
+def numbered_checked_lines(content: str, *, marker: str = IGNORE_PATH_MARKER):
+    """The lines :func:`checked_lines` keeps, each with its number from 1.
+
+    >>> list(numbered_checked_lines("a\\nb  # opsward: ignore-path\\nc"))
+    [(1, 'a'), (3, 'c')]
+    """
+    skip_next = False
+    for number, line in enumerate(content.splitlines(), 1):
         unquoted = _BACKTICKED.sub("", line)
         if marker in unquoted:
             alone = bool(
@@ -110,8 +119,7 @@ def checked_lines(content: str, *, marker: str = IGNORE_PATH_MARKER) -> str:
         if skip_next:
             skip_next = False
             continue
-        kept.append(line)
-    return "\n".join(kept)
+        yield number, line
 
 
 _BACKTICKED = re.compile(r"`[^`\n]*`")

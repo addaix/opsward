@@ -154,7 +154,7 @@ A skill's name counts when it is written as a name: a path, a name of several wo
 
 ### Decision records
 
-`opsward decision new "title"` allocates the next numbered record (ADR) and `opsward decision note "…"` adds one line to the decision log; both are dry runs unless `--write`. `opsward decision check` is a gate for CI: it exits 1 when two records share an id, when "Superseded by 0012" is not answered in 0012, or when a link between a record and a file, or from code to a record, leads nowhere. It reads folders named `decisions`, `adr` or `adrs`, with ids of three or four digits; what may be another repository's record is printed as a note and never fails.
+`opsward decision new "title"` allocates the next numbered record (ADR) and `opsward decision note "…"` adds one line to the decision log; both are dry runs unless `--write`. `opsward decision check` is a gate for CI: it exits 1 when two records share an id, when "Superseded by 0012" is not answered in 0012, when a Markdown link in or to a record leads nowhere, or when code names a record that git's history shows was once here. It reads folders named `decisions`, `adr` or `adrs`, with ids of three or four digits. What may be another repository's record is printed as a note and never fails; `opsward: ignore-path` on a line leaves that line out.
 
 ### Memory audit
 

@@ -42,6 +42,7 @@ Key docs to read before starting work:
   - `maintain.py` — staleness detection, update suggestions, drift analysis
   - `recommend.py` — map detected tech-stack signals (deps, frameworks) to curated ecosystem skill recommendations
   - `decisions.py` — decision capture: the next numbered ADR from the template, the Y-statement log, and the `stale_adr` drift check (ADR 0010)
+  - `decision_check.py` — `opsward decision check`, the pass-or-fail check of the links between records, and from documents and code to them (ADR 0014)
   - `subagents.py` — a skill's declared subagent twin (a `coact:` block, or the deprecated `metadata: subagent: true` alias): spec, the twin rendered by `coact.complete` + `coact.emit_agent` into `.claude/agents/<name>.md` preloading the skill, sync states; used by generate, maintain and the diagnosis note (ADR 0009)
   - `trend.py` — the weekly numbers over time (one `Series` per number, verdicts, the page the weekly job republishes)
   - `repairs.py` — which merged pull requests were repaired within two weeks, from `git log` of local checkouts; not on the trend page, its docstring says why
@@ -79,6 +80,7 @@ python -m opsward eval /path/to/project               # Report-only evals: LLM j
 python -m opsward install-skills --write               # Install Claude Code skills
 python -m opsward decision new "title" --write          # Allocate the next numbered ADR
 python -m opsward decision note "In the context of …" --write   # One-line decision in misc/docs/decisions/log.md
+python -m opsward decision check                        # Are the records linked soundly? (exit 1 on a broken link)
 
 # After pip install (via pyproject.toml [project.scripts]):
 opsward diagnose .
