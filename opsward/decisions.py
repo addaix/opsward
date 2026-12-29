@@ -4,11 +4,13 @@ Two tiers, per ADR 0010 and ``misc/docs/research/adr_and_home_finding.md``: a
 trivial or medium decision is one **Y-statement** line appended to ``decisions/log.md``
 ("In the context of …, facing …, we decided for …, to achieve …, accepting …,
 because …"); a load-bearing, expensive-to-reverse one is a numbered **MADR** file
-``decisions/NNNN-slug.md`` that is never edited once accepted, only superseded.
+``decisions/NNNN-slug.md`` whose Decision is not rewritten once accepted: a dated
+amendment for what is added, a superseding record for what is reversed (ADR 0014).
 
 Pure functions here; the CLI (``opsward decision new|note``) is the only writer, and
 it never overwrites. ``maintain`` uses :func:`check_decisions` to report an ADR that
 cites a path which no longer exists, or that has no Status, which is how rot shows up.
+The pass-or-fail check for CI is :mod:`opsward.decision_check`.
 """
 
 from __future__ import annotations
@@ -275,9 +277,9 @@ def check_decisions(sr: ScanResult) -> Iterable[MaintenanceSuggestion]:
                 category="stale_adr",
                 description=(
                     f"`{rel}` cites path(s) that no longer exist: {', '.join(f'`{p}`' for p in missing[:5])}"
-                    f"{' …' if len(missing) > 5 else ''} — write a superseding ADR (or a log entry) that says where it went "
-                    '("moved from `old` to `new`", or ~~old~~, keeps the old path out of this check); '
-                    "the accepted one is only edited to point at its successor"
+                    f"{' …' if len(missing) > 5 else ''} — add a note beside it that says where it went "
+                    '("moved from `old` to `new`", or ~~old~~, keeps the old path out of this check), '
+                    "or a superseding ADR when the decision itself changed"
                 ),
             )
 

@@ -3,12 +3,14 @@
 <!-- Two tiers: a small or medium decision is one Y-statement line in `log.md`
      (`opsward decision note "…" --write`); a load-bearing, expensive-to-reverse
      one is this file, allocated with `opsward decision new "title" --write`.
-     Accepted ADRs are not edited, except to point their Status at the ADR that
-     supersedes them: write a new one that supersedes the old. -->
+     An accepted Decision is not rewritten. Something added or narrowed: a dated
+     amendment at the end, named in Status, with a note beside each sentence it
+     changes. The decision itself changed (a reader of the title and Decision
+     alone would now act wrongly): a new ADR, each naming the other. -->
 
 ## Status
 
-Proposed | Accepted | Deprecated | Superseded by [NNNN](NNNN-title.md)
+Proposed | Accepted | Deprecated | Superseded by [NNNN](NNNN-title.md) (YYYY-MM-DD)
 
 ## Context
 
@@ -16,7 +18,15 @@ Proposed | Accepted | Deprecated | Superseded by [NNNN](NNNN-title.md)
 
 ## Decision
 
-<!-- What is the change being proposed? Which options were considered? -->
+<!-- What is the change, and why this one? Name the code it governs by file and function, and leave a one-line comment there with this ADR's id and path. -->
+
+## Options considered
+
+<!-- One line each: the option, and why it was not taken. -->
+
+## Kept open
+
+<!-- Options somebody could want later, a line or two each: where it would enter (the argument, the field), or "no seam: needs its own design"; and the sign that it is time. Not a design. Delete this section when there are none. -->
 
 ## Consequences
 

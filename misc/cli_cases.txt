@@ -28,6 +28,7 @@ memory-audit --help
 decision --help
 decision new --help
 decision note --help
+decision check --help
 
 # -- tier 1: one happy path per subcommand (all dry-run / read-only) --
 diagnose tests/fixtures/bare_project

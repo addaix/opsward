@@ -152,6 +152,10 @@ opsward reach --days 30         # and which skills no session loaded, counted as
 
 A skill's name counts when it is written as a name: a path, a name of several words, or a one-word name in backticks or bold, or beside the word "skill". What hooks, plugins or the person typing tell a session is not seen.
 
+### Decision records
+
+`opsward decision new "title"` allocates the next numbered record (ADR) and `opsward decision note "…"` adds one line to the decision log; both are dry runs unless `--write`. `opsward decision check` is a gate for CI: it exits 1 when two records share an id, when "Superseded by 0012" is not answered in 0012, when a Markdown link in or to a record leads nowhere, or when code names a record that git's history shows was once here. It reads folders named `decisions`, `adr` or `adrs`, with ids of three or four digits. What may be another repository's record is printed as a note and never fails; `opsward: ignore-path` on a line leaves that line out.
+
 ### Memory audit
 
 Claude Code's auto-memory is kept per working directory, so a correction that holds for every project, once saved as a `feedback` memory in one folder, loads only there. `opsward memory-audit` lists those memories and, for each one, says whether it reads as project-specific or fleet-wide (and why), which memories in other folders say nearly the same thing, which skill (or `~/.claude/CLAUDE.md`) should own a fleet-wide one, found as `opsward triage` finds an owner, and the line that perhaps says it already (a match of words, for you to compare), and which memories are stubs that only point elsewhere. Report-only: it never moves or deletes a memory.
