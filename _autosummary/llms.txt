@@ -12,6 +12,7 @@
 - [opsward.data](opsward.data.html.md): Bundled package resources for opsward, accessed via importlib.resources.files("opsward.data").
 - [opsward.data.templates](opsward.data.templates.html.md): Generation templates organized by target project type.
 - [opsward.datarules](opsward.datarules.html.md): Rules kept as data: patterns a person reads as sentences and examples, never as regexes.
+- [opsward.decision_check](opsward.decision_check.html.md): Are a repository’s decision records linked soundly? A pass-or-fail check for CI.
 - [opsward.decisions](opsward.decisions.html.md): Decision capture: numbered ADRs, the one-line decision log, and their drift.
 - [opsward.discover](opsward.discover.html.md): Optional cross-repo asset discovery, delegating to the toolery package.
 - [opsward.evals](opsward.evals.html.md): Eval harness (opsward#17, gap 3): opt-in, report-only quality signals beyond the rubric.

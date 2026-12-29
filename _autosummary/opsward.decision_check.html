@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en" data-accent-color="crimson" data-content_root="../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>opsward.decision_check - opsward</title><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="opsward.decisions" href="opsward.decisions.html" /><link rel="prev" title="opsward.datarules" href="opsward.datarules.html" /><script>
+    function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
+    setColorMode(localStorage._theme||"auto");
+  </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=d88b86f9" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx_autodoc_typehints.css?v=057ac668" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+}
+</style>
+    
+  <meta property="og:type" content="website"/><meta property="og:title" content="opsward.decision_check"/>
+    <meta name="twitter:card" content="summary"/>
+  
+<link rel="alternate" type="text/markdown" href="opsward.decision_check.html.md">
+<link rel="describedby" href="../llms.txt" type="text/markdown">
+</head>
+<body><div class="sy-head">
+  <div class="sy-head-blur"></div>
+  <div class="sy-head-inner sy-container mx-auto">
+    <a class="sy-head-brand" href="../index.html">
+      
+      
+      <strong>opsward</strong>
+    </a>
+    <div class="sy-head-nav" id="head-nav">
+      <nav class="sy-head-links"></nav>
+      <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../search.html" method="get">
+  <input type="text" name="q" placeholder="Search" />
+  <kbd>/</kbd>
+</form><div class="sy-head-socials">
+  <a href="https://github.com/addaix/opsward" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div></div>
+    </div>
+    <div class="sy-head-actions flex items-center shrink-0 print:hidden"><button class="js-theme theme-switch flex items-center"
+data-aria-auto="Switch to light color mode"
+data-aria-light="Switch to dark color mode"
+data-aria-dark="Switch to auto color mode">
+<i class="i-lucide theme-icon"></i>
+</button><button class="md:hidden flex items-center js-menu" aria-label="Menu" type="button" aria-controls="head-nav" aria-expanded="false">
+        <div class="hamburger">
+          <span class="hamburger_1"></span>
+          <span class="hamburger_2"></span>
+          <span class="hamburger_3"></span>
+        </div>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="sy-page sy-container flex mx-auto">
+  <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
+    <div class="sy-lside-inner md:sticky">
+      <div class="sy-scrollbar p-6">
+        <div class="globaltoc" data-expand-depth="0"><ul class="current">
+<li class="toctree-l1 current"><a class="reference internal" href="../api.html">API reference</a><ul class="current">
+<li class="toctree-l2 current"><a class="reference internal" href="opsward.html">opsward</a><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="opsward.base.html">opsward.base</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.candidates.html">opsward.candidates</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.cards.html">opsward.cards</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.cli.html">opsward.cli</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.data.html">opsward.data</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="opsward.data.templates.html">opsward.data.templates</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.datarules.html">opsward.datarules</a></li>
+<li class="toctree-l3 current"><a class="current reference internal" href="#">opsward.decision_check</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.decisions.html">opsward.decisions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.discover.html">opsward.discover</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.evals.html">opsward.evals</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.fleet.html">opsward.fleet</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.generate.html">opsward.generate</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.lint.html">opsward.lint</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.maintain.html">opsward.maintain</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.memory_audit.html">opsward.memory_audit</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.portability.html">opsward.portability</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.publication.html">opsward.publication</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.reach.html">opsward.reach</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.recommend.html">opsward.recommend</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.repairs.html">opsward.repairs</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.roster.html">opsward.roster</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.scan.html">opsward.scan</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.scheduled.html">opsward.scheduled</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.score.html">opsward.score</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.security.html">opsward.security</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.subagents.html">opsward.subagents</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.svgcard.html">opsward.svgcard</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.svgkit.html">opsward.svgkit</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.trend.html">opsward.trend</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.trend_cost.html">opsward.trend_cost</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.triage.html">opsward.triage</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.triggers.html">opsward.triggers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.util.html">opsward.util</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.weekly.html">opsward.weekly</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../ai-agents.html">For AI agents</a></li>
+</ul>
+
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="lside-overlay js-menu" role="button" aria-label="Close left sidebar" aria-controls="lside" aria-expanded="false"></div>
+  <aside id="rside" class="sy-rside pb-3 w-64 shrink-0 order-last">
+    <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
+      <i class="i-lucide close"></i>
+    </button>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#opsward.decision_check.CODE_SUFFIXES"><code class="docutils literal notranslate"><span class="pre">CODE_SUFFIXES</span></code></a></li>
+<li><a class="reference internal" href="#opsward.decision_check.EXAMPLE_FOLDERS"><code class="docutils literal notranslate"><span class="pre">EXAMPLE_FOLDERS</span></code></a></li>
+<li><a class="reference internal" href="#opsward.decision_check.FOLDERS"><code class="docutils literal notranslate"><span class="pre">FOLDERS</span></code></a></li>
+<li><a class="reference internal" href="#opsward.decision_check.Finding"><code class="docutils literal notranslate"><span class="pre">Finding</span></code></a></li>
+<li><a class="reference internal" href="#opsward.decision_check.HEAD_LINES"><code class="docutils literal notranslate"><span class="pre">HEAD_LINES</span></code></a></li>
+<li><a class="reference internal" href="#opsward.decision_check.MAX_BYTES"><code class="docutils literal notranslate"><span class="pre">MAX_BYTES</span></code></a></li>
+<li><a class="reference internal" href="#opsward.decision_check.check"><code class="docutils literal notranslate"><span class="pre">check()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.decision_check.check_texts"><code class="docutils literal notranslate"><span class="pre">check_texts()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.decision_check.record_id"><code class="docutils literal notranslate"><span class="pre">record_id()</span></code></a></li>
+</ul>
+</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+  </aside>
+  <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
+  <main class="sy-main w-full max-sm:max-w-full print:pt-6">
+<div class="sy-breadcrumbs" role="navigation">
+  <div class="sy-breadcrumbs-inner flex items-center">
+    <div class="md:hidden mr-3">
+      <button class="js-menu" aria-label="Menu" type="button" aria-controls="lside" aria-expanded="false">
+        <i class="i-lucide menu"></i>
+      </button>
+    </div>
+    <ol class="flex-1" itemscope itemtype="https://schema.org/BreadcrumbList"><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../index.html"><span itemprop="name">opsward</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="1" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../api.html"><span itemprop="name">API reference</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="2" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="opsward.html"><span itemprop="name">opsward</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="3" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <strong itemprop="name">opsward.decision_check</strong>
+        <meta itemprop="position" content="4" />
+      </li></ol>
+    <div class="xl:hidden ml-1">
+      <button class="js-menu" aria-label="Show table of contents" type="button" aria-controls="rside"
+        aria-expanded="false">
+        <i class="i-lucide outdent"></i>
+      </button>
+    </div>
+  </div>
+</div><div class="flex flex-col break-words justify-between">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue dark-code" role="main">
+          <section id="module-opsward.decision_check">
+<span id="opsward-decision-check"></span><h1>opsward.decision_check<a class="headerlink" href="#module-opsward.decision_check" title="Link to this heading">#</a></h1>
+<p>Are a repository’s decision records linked soundly? A pass-or-fail check for CI.</p>
+<p><code class="docutils literal notranslate"><span class="pre">opsward</span> <span class="pre">decision</span> <span class="pre">check</span></code> reads the tracked files and fails on, with file and line:</p>
+<ul class="simple">
+<li><p><strong>two records with one id</strong> in one folder;</p></li>
+<li><p><strong>a supersession told on one side only</strong>: 0007 says “Superseded by [0012](0012-x.md)”, or
+its status is “Superseded by ADR-0012”, and 0012 does not name 0007 (and the same for
+“Supersedes”);</p></li>
+<li><p><strong>a link that leads nowhere</strong>: an inline Markdown link to a file, in a record, or to a
+record, in any document; and a record’s path in code that git’s history shows was once here.</p></li>
+</ul>
+<p>A build that fails for nothing costs more than a missed hint, so a finding fails only when the
+repository itself proves it. What another repository may explain is a <strong>note</strong>, printed and never
+failing: a record’s path or an id (<code class="docutils literal notranslate"><span class="pre">ADR-0042</span></code>) in code that was never here. Not looked at:
+reference-style links, link targets without a file extension, outside the repository, in a
+submodule or ignored by git, fenced blocks, tests, and lines marked <code class="docutils literal notranslate"><span class="pre">opsward:</span> <span class="pre">ignore-path</span></code>.</p>
+<p>Records are the files of folders named <code class="docutils literal notranslate"><span class="pre">decisions</span></code>, <code class="docutils literal notranslate"><span class="pre">adr</span></code> or <code class="docutils literal notranslate"><span class="pre">adrs</span></code> with an id of three or
+four digits (<code class="docutils literal notranslate"><span class="pre">0007-x.md</span></code>, <code class="docutils literal notranslate"><span class="pre">ADR-007-x.md</span></code>). <a class="reference internal" href="opsward.decisions.html#opsward.decisions.check_decisions" title="opsward.decisions.check_decisions"><code class="xref py py-func docutils literal notranslate"><span class="pre">opsward.decisions.check_decisions()</span></code></a> is the
+wider, heuristic look that <code class="docutils literal notranslate"><span class="pre">maintain</span></code> takes.</p>
+<p class="rubric">Module Attributes</p>
+<div class="table-wrapper autosummary longtable docutils container">
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.decision_check.FOLDERS" title="opsward.decision_check.FOLDERS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">FOLDERS</span></code></a></p></td>
+<td><p>Folder names that hold decision records.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.decision_check.EXAMPLE_FOLDERS" title="opsward.decision_check.EXAMPLE_FOLDERS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">EXAMPLE_FOLDERS</span></code></a></p></td>
+<td><p>Folders whose records and references are examples, not the repository's own.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.decision_check.CODE_SUFFIXES" title="opsward.decision_check.CODE_SUFFIXES"><code class="xref py py-obj docutils literal notranslate"><span class="pre">CODE_SUFFIXES</span></code></a></p></td>
+<td><p>Files read for references to a record.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.decision_check.MAX_BYTES" title="opsward.decision_check.MAX_BYTES"><code class="xref py py-obj docutils literal notranslate"><span class="pre">MAX_BYTES</span></code></a></p></td>
+<td><p>A larger file, or a longer line, is generated or data; reading it buys nothing.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.decision_check.HEAD_LINES" title="opsward.decision_check.HEAD_LINES"><code class="xref py py-obj docutils literal notranslate"><span class="pre">HEAD_LINES</span></code></a></p></td>
+<td><p>the status part, not the discussion further down.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p class="rubric">Functions</p>
+<div class="table-wrapper autosummary longtable docutils container">
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.decision_check.check" title="opsward.decision_check.check"><code class="xref py py-obj docutils literal notranslate"><span class="pre">check</span></code></a>(root)</p></td>
+<td><p>The findings for the git repository at <em>root</em>; <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> when git cannot read it.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.decision_check.check_texts" title="opsward.decision_check.check_texts"><code class="xref py py-obj docutils literal notranslate"><span class="pre">check_texts</span></code></a>(texts, *, names[, was_here, ...])</p></td>
+<td><p>The findings for <em>texts</em> (path to content), given every tracked name.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.decision_check.record_id" title="opsward.decision_check.record_id"><code class="xref py py-obj docutils literal notranslate"><span class="pre">record_id</span></code></a>(path)</p></td>
+<td><p>The id of the decision record at <em>path</em>, without leading zeros; <code class="docutils literal notranslate"><span class="pre">None</span></code> for any other file.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p class="rubric">Classes</p>
+<div class="table-wrapper autosummary longtable docutils container">
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.decision_check.Finding" title="opsward.decision_check.Finding"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Finding</span></code></a>(path, line, problem[, fails])</p></td>
+<td><p>One broken link: where, what, and whether a build should fail on it.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<dl class="py data">
+<dt class="sig sig-object py" id="opsward.decision_check.CODE_SUFFIXES">
+<span class="sig-prename descclassname"><span class="pre">opsward.decision_check.</span></span><span class="sig-name descname"><span class="pre">CODE_SUFFIXES</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">frozenset({'.cjs',</span> <span class="pre">'.css',</span> <span class="pre">'.go',</span> <span class="pre">'.html',</span> <span class="pre">'.js',</span> <span class="pre">'.jsx',</span> <span class="pre">'.mjs',</span> <span class="pre">'.py',</span> <span class="pre">'.pyi',</span> <span class="pre">'.rs',</span> <span class="pre">'.sh',</span> <span class="pre">'.toml',</span> <span class="pre">'.ts',</span> <span class="pre">'.tsx',</span> <span class="pre">'.yaml',</span> <span class="pre">'.yml'})</span></span><a class="headerlink" href="#opsward.decision_check.CODE_SUFFIXES" title="Link to this definition">#</a></dt>
+<dd><p>Files read for references to a record. Anything else is data or binary.</p>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="opsward.decision_check.EXAMPLE_FOLDERS">
+<span class="sig-prename descclassname"><span class="pre">opsward.decision_check.</span></span><span class="sig-name descname"><span class="pre">EXAMPLE_FOLDERS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">frozenset({'__tests__',</span> <span class="pre">'examples',</span> <span class="pre">'fixtures',</span> <span class="pre">'templates',</span> <span class="pre">'test',</span> <span class="pre">'testdata',</span> <span class="pre">'tests'})</span></span><a class="headerlink" href="#opsward.decision_check.EXAMPLE_FOLDERS" title="Link to this definition">#</a></dt>
+<dd><p>Folders whose records and references are examples, not the repository’s own.</p>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="opsward.decision_check.FOLDERS">
+<span class="sig-prename descclassname"><span class="pre">opsward.decision_check.</span></span><span class="sig-name descname"><span class="pre">FOLDERS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">('decisions',</span> <span class="pre">'adr',</span> <span class="pre">'adrs')</span></span><a class="headerlink" href="#opsward.decision_check.FOLDERS" title="Link to this definition">#</a></dt>
+<dd><p>Folder names that hold decision records.</p>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="opsward.decision_check.Finding">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">opsward.decision_check.</span></span><span class="sig-name descname"><span class="pre">Finding</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">line</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">problem</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">fails</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/decision_check.html#Finding"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.decision_check.Finding" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
+<p>One broken link: where, what, and whether a build should fail on it.</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="opsward.decision_check.HEAD_LINES">
+<span class="sig-prename descclassname"><span class="pre">opsward.decision_check.</span></span><span class="sig-name descname"><span class="pre">HEAD_LINES</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">30</span></span><a class="headerlink" href="#opsward.decision_check.HEAD_LINES" title="Link to this definition">#</a></dt>
+<dd><p>the status part, not the discussion further down.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Where a record says what it is</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="opsward.decision_check.MAX_BYTES">
+<span class="sig-prename descclassname"><span class="pre">opsward.decision_check.</span></span><span class="sig-name descname"><span class="pre">MAX_BYTES</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">1000000</span></span><a class="headerlink" href="#opsward.decision_check.MAX_BYTES" title="Link to this definition">#</a></dt>
+<dd><p>A larger file, or a longer line, is generated or data; reading it buys nothing.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="opsward.decision_check.check">
+<span class="sig-prename descclassname"><span class="pre">opsward.decision_check.</span></span><span class="sig-name descname"><span class="pre">check</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">root</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/decision_check.html#check"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.decision_check.check" title="Link to this definition">#</a></dt>
+<dd><p>The findings for the git repository at <em>root</em>; <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> when git cannot read it.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference internal" href="#opsward.decision_check.Finding" title="opsward.decision_check.Finding"><code class="xref py py-class docutils literal notranslate"><span class="pre">Finding</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="opsward.decision_check.check_texts">
+<span class="sig-prename descclassname"><span class="pre">opsward.decision_check.</span></span><span class="sig-name descname"><span class="pre">check_texts</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">texts</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">*</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">names</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">was_here</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;function</span> <span class="pre">_nothing&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">is_ignored</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;function</span> <span class="pre">_nothing&gt;</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/decision_check.html#check_texts"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.decision_check.check_texts" title="Link to this definition">#</a></dt>
+<dd><p>The findings for <em>texts</em> (path to content), given every tracked name.</p>
+<p><em>was_here</em> says whether a path was ever tracked, <em>is_ignored</em> whether git ignores it.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference internal" href="#opsward.decision_check.Finding" title="opsward.decision_check.Finding"><code class="xref py py-class docutils literal notranslate"><span class="pre">Finding</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="opsward.decision_check.record_id">
+<span class="sig-prename descclassname"><span class="pre">opsward.decision_check.</span></span><span class="sig-name descname"><span class="pre">record_id</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/decision_check.html#record_id"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.decision_check.record_id" title="Link to this definition">#</a></dt>
+<dd><p>The id of the decision record at <em>path</em>, without leading zeros; <code class="docutils literal notranslate"><span class="pre">None</span></code> for any other file.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">record_id</span><span class="p">(</span><span class="s2">"docs/adr/007-the-seams.md"</span><span class="p">),</span> <span class="n">record_id</span><span class="p">(</span><span class="s2">"misc/docs/decisions/0012-x.md"</span><span class="p">)</span>
+</span><span data-line="2"><span class="go">('7', '12')</span>
+</span><span data-line="3"><span class="gp">&gt;&gt;&gt; </span><span class="n">record_id</span><span class="p">(</span><span class="s2">"docs/adr/0000-template.md"</span><span class="p">),</span> <span class="n">record_id</span><span class="p">(</span><span class="s2">"notes/0007-x.md"</span><span class="p">),</span> <span class="n">record_id</span><span class="p">(</span><span class="s2">"adr/2026-12-28-x.md"</span><span class="p">)</span>
+</span><span data-line="4"><span class="go">(None, None, None)</span>
+</span></pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
+
+        </article><button class="back-to-top" type="button">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+  </svg>
+  <span>Back to top</span>
+</button><div class="navigation flex print:hidden"><div class="navigation-prev">
+    <a href="opsward.datarules.html">
+      <i class="i-lucide chevron-left"></i>
+      <div class="page-info">
+        <span>Previous</span><div class="title">opsward.datarules</div></div>
+    </a>
+  </div><div class="navigation-next">
+    <a href="opsward.decisions.html">
+      <div class="page-info">
+        <span>Next</span>
+        <div class="title">opsward.decisions</div>
+      </div>
+      <i class="i-lucide chevron-right"></i>
+    </a>
+  </div></div></div>
+    </div>
+  </main>
+</div>
+<footer class="sy-foot">
+  <div class="sy-foot-inner sy-container mx-auto">
+    <div class="sy-foot-reserved md:flex justify-between items-center">
+      <div class="sy-foot-copyright">
+  <p>
+    Made with
+    
+    <a href="https://shibuya.lepture.com">Shibuya theme</a>.
+  </p>
+</div>
+      <div class="sy-foot-socials">
+  <a href="https://github.com/addaix/opsward" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
+    </div>
+  </div>
+</footer>
+      <script src="../_static/documentation_options.js?v=9cd8e891"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../_static/copybutton.js?v=fd10adb8"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script></body>
+</html>

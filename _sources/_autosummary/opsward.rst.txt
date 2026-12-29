@@ -16,6 +16,7 @@
    cli
    data
    datarules
+   decision_check
    decisions
    discover
    evals

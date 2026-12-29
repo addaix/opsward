@@ -72,6 +72,7 @@ data-aria-dark="Switch to auto color mode">
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/opsward.datarules.html">opsward.datarules</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../_autosummary/opsward.decision_check.html">opsward.decision_check</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/opsward.decisions.html">opsward.decisions</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/opsward.discover.html">opsward.discover</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/opsward.evals.html">opsward.evals</a></li>
@@ -261,86 +262,97 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="96"><span class="sd">    &gt;&gt;&gt; checked_lines("Use `&lt;!-- opsward: ignore-path --&gt;` on src/a.py")</span>
 </span><span data-line="97"><span class="sd">    'Use `&lt;!-- opsward: ignore-path --&gt;` on src/a.py'</span>
 </span><span data-line="98"><span class="sd">    """</span>
-</span><span data-line="99">    <span class="n">kept</span><span class="p">,</span> <span class="n">skip_next</span> <span class="o">=</span> <span class="p">[],</span> <span class="kc">False</span>
-</span><span data-line="100">    <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">content</span><span class="o">.</span><span class="n">splitlines</span><span class="p">():</span>
-</span><span data-line="101">        <span class="n">unquoted</span> <span class="o">=</span> <span class="n">_BACKTICKED</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="s2">""</span><span class="p">,</span> <span class="n">line</span><span class="p">)</span>
-</span><span data-line="102">        <span class="k">if</span> <span class="n">marker</span> <span class="ow">in</span> <span class="n">unquoted</span><span class="p">:</span>
-</span><span data-line="103">            <span class="n">alone</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span>
-</span><span data-line="104">                <span class="n">re</span><span class="o">.</span><span class="n">fullmatch</span><span class="p">(</span><span class="sa">rf</span><span class="s2">"\s*(&lt;!--|#)?\s*</span><span class="si">{</span><span class="n">re</span><span class="o">.</span><span class="n">escape</span><span class="p">(</span><span class="n">marker</span><span class="p">)</span><span class="si">}</span><span class="s2">\s*(--&gt;)?\s*"</span><span class="p">,</span> <span class="n">line</span><span class="p">)</span>
-</span><span data-line="105">            <span class="p">)</span>
-</span><span data-line="106">            <span class="n">skip_next</span> <span class="o">=</span> <span class="p">(</span>
-</span><span data-line="107">                <span class="n">alone</span>  <span class="c1"># a marker alone on its line covers the next one (and chains)</span>
-</span><span data-line="108">            <span class="p">)</span>
-</span><span data-line="109">            <span class="k">continue</span>
-</span><span data-line="110">        <span class="k">if</span> <span class="n">skip_next</span><span class="p">:</span>
-</span><span data-line="111">            <span class="n">skip_next</span> <span class="o">=</span> <span class="kc">False</span>
-</span><span data-line="112">            <span class="k">continue</span>
-</span><span data-line="113">        <span class="n">kept</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">line</span><span class="p">)</span>
-</span><span data-line="114">    <span class="k">return</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">kept</span><span class="p">)</span></div>
+</span><span data-line="99">    <span class="k">return</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">line</span> <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">numbered_checked_lines</span><span class="p">(</span><span class="n">content</span><span class="p">,</span> <span class="n">marker</span><span class="o">=</span><span class="n">marker</span><span class="p">))</span></div>
 
-</span><span data-line="115">
-</span><span data-line="116">
-</span><span data-line="117"><span class="n">_BACKTICKED</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"`[^`\n]*`"</span><span class="p">)</span>
-</span><span data-line="118">
-</span><span data-line="119"><span class="c1">#: A region a tool regenerates between two marker lines, ``&lt;!-- tool:name:begin --&gt;`` and</span>
-</span><span data-line="120"><span class="c1">#: ``&lt;!-- tool:name:end --&gt;``, each alone on its line (quiresmith's map tables in AGENTS.md</span>
-</span><span data-line="121"><span class="c1">#: are one). Its paths are the generator's to keep right, often relative to a table row,</span>
-</span><span data-line="122"><span class="c1">#: so they are not checked. A marker quoted inside a sentence is not a marker.</span>
-</span><span data-line="123"><span class="n">_REGION_MARKER</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span>
-</span><span data-line="124">    <span class="sa">r</span><span class="s2">"[ \t]*&lt;!--\s*([\w.-]+(?::[\w.-]+)+):(begin|end)\s*--&gt;[ \t\r]*"</span>
-</span><span data-line="125"><span class="p">)</span>
+</span><span data-line="100">
+</span><span data-line="101">
+<div class="viewcode-block" id="numbered_checked_lines">
+<a class="viewcode-back" href="../../_autosummary/opsward.util.html#opsward.util.numbered_checked_lines">[docs]</a>
+</span><span data-line="102"><span class="k">def</span><span class="w"> </span><span class="nf">numbered_checked_lines</span><span class="p">(</span><span class="n">content</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">marker</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">IGNORE_PATH_MARKER</span><span class="p">):</span>
+</span><span data-line="103"><span class="w">    </span><span class="sd">"""The lines :func:`checked_lines` keeps, each with its number from 1.</span>
+</span><span data-line="104">
+</span><span data-line="105"><span class="sd">    &gt;&gt;&gt; list(numbered_checked_lines("a\\nb  # opsward: ignore-path\\nc"))</span>
+</span><span data-line="106"><span class="sd">    [(1, 'a'), (3, 'c')]</span>
+</span><span data-line="107"><span class="sd">    """</span>
+</span><span data-line="108">    <span class="n">skip_next</span> <span class="o">=</span> <span class="kc">False</span>
+</span><span data-line="109">    <span class="k">for</span> <span class="n">number</span><span class="p">,</span> <span class="n">line</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">content</span><span class="o">.</span><span class="n">splitlines</span><span class="p">(),</span> <span class="mi">1</span><span class="p">):</span>
+</span><span data-line="110">        <span class="n">unquoted</span> <span class="o">=</span> <span class="n">_BACKTICKED</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="s2">""</span><span class="p">,</span> <span class="n">line</span><span class="p">)</span>
+</span><span data-line="111">        <span class="k">if</span> <span class="n">marker</span> <span class="ow">in</span> <span class="n">unquoted</span><span class="p">:</span>
+</span><span data-line="112">            <span class="n">alone</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span>
+</span><span data-line="113">                <span class="n">re</span><span class="o">.</span><span class="n">fullmatch</span><span class="p">(</span><span class="sa">rf</span><span class="s2">"\s*(&lt;!--|#)?\s*</span><span class="si">{</span><span class="n">re</span><span class="o">.</span><span class="n">escape</span><span class="p">(</span><span class="n">marker</span><span class="p">)</span><span class="si">}</span><span class="s2">\s*(--&gt;)?\s*"</span><span class="p">,</span> <span class="n">line</span><span class="p">)</span>
+</span><span data-line="114">            <span class="p">)</span>
+</span><span data-line="115">            <span class="n">skip_next</span> <span class="o">=</span> <span class="p">(</span>
+</span><span data-line="116">                <span class="n">alone</span>  <span class="c1"># a marker alone on its line covers the next one (and chains)</span>
+</span><span data-line="117">            <span class="p">)</span>
+</span><span data-line="118">            <span class="k">continue</span>
+</span><span data-line="119">        <span class="k">if</span> <span class="n">skip_next</span><span class="p">:</span>
+</span><span data-line="120">            <span class="n">skip_next</span> <span class="o">=</span> <span class="kc">False</span>
+</span><span data-line="121">            <span class="k">continue</span>
+</span><span data-line="122">        <span class="k">yield</span> <span class="n">number</span><span class="p">,</span> <span class="n">line</span></div>
+
+</span><span data-line="123">
+</span><span data-line="124">
+</span><span data-line="125"><span class="n">_BACKTICKED</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"`[^`\n]*`"</span><span class="p">)</span>
 </span><span data-line="126">
-</span><span data-line="127">
+</span><span data-line="127"><span class="c1">#: A region a tool regenerates between two marker lines, ``&lt;!-- tool:name:begin --&gt;`` and</span>
+</span><span data-line="128"><span class="c1">#: ``&lt;!-- tool:name:end --&gt;``, each alone on its line (quiresmith's map tables in AGENTS.md</span>
+</span><span data-line="129"><span class="c1">#: are one). Its paths are the generator's to keep right, often relative to a table row,</span>
+</span><span data-line="130"><span class="c1">#: so they are not checked. A marker quoted inside a sentence is not a marker.</span>
+</span><span data-line="131"><span class="n">_REGION_MARKER</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span>
+</span><span data-line="132">    <span class="sa">r</span><span class="s2">"[ \t]*&lt;!--\s*([\w.-]+(?::[\w.-]+)+):(begin|end)\s*--&gt;[ \t\r]*"</span>
+</span><span data-line="133"><span class="p">)</span>
+</span><span data-line="134">
+</span><span data-line="135">
 <div class="viewcode-block" id="without_generated_regions">
 <a class="viewcode-back" href="../../_autosummary/opsward.util.html#opsward.util.without_generated_regions">[docs]</a>
-</span><span data-line="128"><span class="k">def</span><span class="w"> </span><span class="nf">without_generated_regions</span><span class="p">(</span><span class="n">content</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-</span><span data-line="129"><span class="w">    </span><span class="sa">r</span><span class="sd">"""``content`` with every generated region (its marker lines included) removed.</span>
-</span><span data-line="130">
-</span><span data-line="131"><span class="sd">    A begin marker with no end marker after it removes nothing. Linear in the lines.</span>
-</span><span data-line="132">
-</span><span data-line="133"><span class="sd">    &gt;&gt;&gt; without_generated_regions("a/b.py\n&lt;!-- q:map:begin --&gt;\nx/y.md\n&lt;!-- q:map:end --&gt;\nc/d.py")</span>
-</span><span data-line="134"><span class="sd">    'a/b.py\nc/d.py'</span>
-</span><span data-line="135"><span class="sd">    &gt;&gt;&gt; without_generated_regions("Between `&lt;!-- q:map:begin --&gt;` and the end\nsrc/real.py")</span>
-</span><span data-line="136"><span class="sd">    'Between `&lt;!-- q:map:begin --&gt;` and the end\nsrc/real.py'</span>
-</span><span data-line="137"><span class="sd">    &gt;&gt;&gt; without_generated_regions("&lt;!-- q:map:begin --&gt;\nkept/a.py")</span>
-</span><span data-line="138"><span class="sd">    '&lt;!-- q:map:begin --&gt;\nkept/a.py'</span>
-</span><span data-line="139"><span class="sd">    """</span>
-</span><span data-line="140">    <span class="n">lines</span> <span class="o">=</span> <span class="n">content</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
-</span><span data-line="141">    <span class="n">markers</span> <span class="o">=</span> <span class="p">[(</span><span class="n">i</span><span class="p">,</span> <span class="n">_REGION_MARKER</span><span class="o">.</span><span class="n">fullmatch</span><span class="p">(</span><span class="n">line</span><span class="p">))</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">line</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">lines</span><span class="p">)]</span>
-</span><span data-line="142">    <span class="n">markers</span> <span class="o">=</span> <span class="p">[(</span><span class="n">i</span><span class="p">,</span> <span class="n">m</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">1</span><span class="p">),</span> <span class="n">m</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">2</span><span class="p">))</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">m</span> <span class="ow">in</span> <span class="n">markers</span> <span class="k">if</span> <span class="n">m</span><span class="p">]</span>
-</span><span data-line="143">    <span class="k">if</span> <span class="ow">not</span> <span class="n">markers</span><span class="p">:</span>
-</span><span data-line="144">        <span class="k">return</span> <span class="n">content</span>
-</span><span data-line="145">    <span class="c1"># the last end line of each name, so a begin knows at once whether it closes</span>
-</span><span data-line="146">    <span class="n">last_end</span> <span class="o">=</span> <span class="p">{</span><span class="n">name</span><span class="p">:</span> <span class="n">i</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">kind</span> <span class="ow">in</span> <span class="n">markers</span> <span class="k">if</span> <span class="n">kind</span> <span class="o">==</span> <span class="s2">"end"</span><span class="p">}</span>
-</span><span data-line="147">    <span class="n">drop</span><span class="p">:</span> <span class="nb">set</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
-</span><span data-line="148">    <span class="n">open_at</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
-</span><span data-line="149">    <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">kind</span> <span class="ow">in</span> <span class="n">markers</span><span class="p">:</span>
-</span><span data-line="150">        <span class="k">if</span> <span class="n">kind</span> <span class="o">==</span> <span class="s2">"begin"</span> <span class="ow">and</span> <span class="n">name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">open_at</span> <span class="ow">and</span> <span class="n">last_end</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">i</span><span class="p">:</span>
-</span><span data-line="151">            <span class="n">open_at</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">i</span>
-</span><span data-line="152">        <span class="k">elif</span> <span class="n">kind</span> <span class="o">==</span> <span class="s2">"end"</span> <span class="ow">and</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">open_at</span><span class="p">:</span>
-</span><span data-line="153">            <span class="n">drop</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="n">open_at</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="n">name</span><span class="p">),</span> <span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">))</span>
-</span><span data-line="154">    <span class="k">return</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">line</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">line</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">lines</span><span class="p">)</span> <span class="k">if</span> <span class="n">i</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">drop</span><span class="p">)</span></div>
+</span><span data-line="136"><span class="k">def</span><span class="w"> </span><span class="nf">without_generated_regions</span><span class="p">(</span><span class="n">content</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span data-line="137"><span class="w">    </span><span class="sa">r</span><span class="sd">"""``content`` with every generated region (its marker lines included) removed.</span>
+</span><span data-line="138">
+</span><span data-line="139"><span class="sd">    A begin marker with no end marker after it removes nothing. Linear in the lines.</span>
+</span><span data-line="140">
+</span><span data-line="141"><span class="sd">    &gt;&gt;&gt; without_generated_regions("a/b.py\n&lt;!-- q:map:begin --&gt;\nx/y.md\n&lt;!-- q:map:end --&gt;\nc/d.py")</span>
+</span><span data-line="142"><span class="sd">    'a/b.py\nc/d.py'</span>
+</span><span data-line="143"><span class="sd">    &gt;&gt;&gt; without_generated_regions("Between `&lt;!-- q:map:begin --&gt;` and the end\nsrc/real.py")</span>
+</span><span data-line="144"><span class="sd">    'Between `&lt;!-- q:map:begin --&gt;` and the end\nsrc/real.py'</span>
+</span><span data-line="145"><span class="sd">    &gt;&gt;&gt; without_generated_regions("&lt;!-- q:map:begin --&gt;\nkept/a.py")</span>
+</span><span data-line="146"><span class="sd">    '&lt;!-- q:map:begin --&gt;\nkept/a.py'</span>
+</span><span data-line="147"><span class="sd">    """</span>
+</span><span data-line="148">    <span class="n">lines</span> <span class="o">=</span> <span class="n">content</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+</span><span data-line="149">    <span class="n">markers</span> <span class="o">=</span> <span class="p">[(</span><span class="n">i</span><span class="p">,</span> <span class="n">_REGION_MARKER</span><span class="o">.</span><span class="n">fullmatch</span><span class="p">(</span><span class="n">line</span><span class="p">))</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">line</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">lines</span><span class="p">)]</span>
+</span><span data-line="150">    <span class="n">markers</span> <span class="o">=</span> <span class="p">[(</span><span class="n">i</span><span class="p">,</span> <span class="n">m</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">1</span><span class="p">),</span> <span class="n">m</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">2</span><span class="p">))</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">m</span> <span class="ow">in</span> <span class="n">markers</span> <span class="k">if</span> <span class="n">m</span><span class="p">]</span>
+</span><span data-line="151">    <span class="k">if</span> <span class="ow">not</span> <span class="n">markers</span><span class="p">:</span>
+</span><span data-line="152">        <span class="k">return</span> <span class="n">content</span>
+</span><span data-line="153">    <span class="c1"># the last end line of each name, so a begin knows at once whether it closes</span>
+</span><span data-line="154">    <span class="n">last_end</span> <span class="o">=</span> <span class="p">{</span><span class="n">name</span><span class="p">:</span> <span class="n">i</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">kind</span> <span class="ow">in</span> <span class="n">markers</span> <span class="k">if</span> <span class="n">kind</span> <span class="o">==</span> <span class="s2">"end"</span><span class="p">}</span>
+</span><span data-line="155">    <span class="n">drop</span><span class="p">:</span> <span class="nb">set</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
+</span><span data-line="156">    <span class="n">open_at</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+</span><span data-line="157">    <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">kind</span> <span class="ow">in</span> <span class="n">markers</span><span class="p">:</span>
+</span><span data-line="158">        <span class="k">if</span> <span class="n">kind</span> <span class="o">==</span> <span class="s2">"begin"</span> <span class="ow">and</span> <span class="n">name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">open_at</span> <span class="ow">and</span> <span class="n">last_end</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">i</span><span class="p">:</span>
+</span><span data-line="159">            <span class="n">open_at</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">i</span>
+</span><span data-line="160">        <span class="k">elif</span> <span class="n">kind</span> <span class="o">==</span> <span class="s2">"end"</span> <span class="ow">and</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">open_at</span><span class="p">:</span>
+</span><span data-line="161">            <span class="n">drop</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="n">open_at</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="n">name</span><span class="p">),</span> <span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">))</span>
+</span><span data-line="162">    <span class="k">return</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">line</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">line</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">lines</span><span class="p">)</span> <span class="k">if</span> <span class="n">i</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">drop</span><span class="p">)</span></div>
 
-</span><span data-line="155">
-</span><span data-line="156">
+</span><span data-line="163">
+</span><span data-line="164">
 <div class="viewcode-block" id="extract_paths">
 <a class="viewcode-back" href="../../_autosummary/opsward.util.html#opsward.util.extract_paths">[docs]</a>
-</span><span data-line="157"><span class="k">def</span><span class="w"> </span><span class="nf">extract_paths</span><span class="p">(</span><span class="n">content</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
-</span><span data-line="158"><span class="w">    </span><span class="sd">"""Plausible repo-relative file paths cited in markdown, minus URLs and ignored lines.</span>
-</span><span data-line="159">
-</span><span data-line="160"><span class="sd">    The one extractor behind the currency score, the cross-reference check, the stale-path</span>
-</span><span data-line="161"><span class="sd">    finding and the ADR drift check, so ``opsward: ignore-path`` silences all of them. Paths</span>
-</span><span data-line="162"><span class="sd">    inside a generated region (:func:`without_generated_regions`) are not cited by hand.</span>
-</span><span data-line="163">
-</span><span data-line="164"><span class="sd">    &gt;&gt;&gt; extract_paths("See `src/a.py`, https://x.io/b.html and ./docs/c.md")</span>
-</span><span data-line="165"><span class="sd">    ['src/a.py', './docs/c.md']</span>
-</span><span data-line="166"><span class="sd">    """</span>
-</span><span data-line="167">    <span class="n">paths</span> <span class="o">=</span> <span class="p">[]</span>
-</span><span data-line="168">    <span class="k">for</span> <span class="n">m</span> <span class="ow">in</span> <span class="n">_PATH_PATTERN</span><span class="o">.</span><span class="n">finditer</span><span class="p">(</span><span class="n">checked_lines</span><span class="p">(</span><span class="n">without_generated_regions</span><span class="p">(</span><span class="n">content</span><span class="p">))):</span>
-</span><span data-line="169">        <span class="n">path</span> <span class="o">=</span> <span class="p">(</span><span class="n">m</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span> <span class="o">+</span> <span class="n">m</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
-</span><span data-line="170">        <span class="k">if</span> <span class="s2">"://"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">path</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">path</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"http"</span><span class="p">):</span>
-</span><span data-line="171">            <span class="n">paths</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
-</span><span data-line="172">    <span class="k">return</span> <span class="n">paths</span></div>
+</span><span data-line="165"><span class="k">def</span><span class="w"> </span><span class="nf">extract_paths</span><span class="p">(</span><span class="n">content</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+</span><span data-line="166"><span class="w">    </span><span class="sd">"""Plausible repo-relative file paths cited in markdown, minus URLs and ignored lines.</span>
+</span><span data-line="167">
+</span><span data-line="168"><span class="sd">    The one extractor behind the currency score, the cross-reference check, the stale-path</span>
+</span><span data-line="169"><span class="sd">    finding and the ADR drift check, so ``opsward: ignore-path`` silences all of them. Paths</span>
+</span><span data-line="170"><span class="sd">    inside a generated region (:func:`without_generated_regions`) are not cited by hand.</span>
+</span><span data-line="171">
+</span><span data-line="172"><span class="sd">    &gt;&gt;&gt; extract_paths("See `src/a.py`, https://x.io/b.html and ./docs/c.md")</span>
+</span><span data-line="173"><span class="sd">    ['src/a.py', './docs/c.md']</span>
+</span><span data-line="174"><span class="sd">    """</span>
+</span><span data-line="175">    <span class="n">paths</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span data-line="176">    <span class="k">for</span> <span class="n">m</span> <span class="ow">in</span> <span class="n">_PATH_PATTERN</span><span class="o">.</span><span class="n">finditer</span><span class="p">(</span><span class="n">checked_lines</span><span class="p">(</span><span class="n">without_generated_regions</span><span class="p">(</span><span class="n">content</span><span class="p">))):</span>
+</span><span data-line="177">        <span class="n">path</span> <span class="o">=</span> <span class="p">(</span><span class="n">m</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span> <span class="o">+</span> <span class="n">m</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+</span><span data-line="178">        <span class="k">if</span> <span class="s2">"://"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">path</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">path</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"http"</span><span class="p">):</span>
+</span><span data-line="179">            <span class="n">paths</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+</span><span data-line="180">    <span class="k">return</span> <span class="n">paths</span></div>
 
 </span></pre></div>
         </article><button class="back-to-top" type="button">
@@ -369,7 +381,7 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </footer>
-      <script src="../../_static/documentation_options.js?v=38a06c88"></script>
+      <script src="../../_static/documentation_options.js?v=9cd8e891"></script>
       <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>

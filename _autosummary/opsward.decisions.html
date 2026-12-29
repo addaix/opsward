@@ -2,7 +2,7 @@
 <html lang="en" data-accent-color="crimson" data-content_root="../">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>opsward.decisions - opsward</title><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="opsward.discover" href="opsward.discover.html" /><link rel="prev" title="opsward.datarules" href="opsward.datarules.html" /><script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>opsward.decisions - opsward</title><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="opsward.discover" href="opsward.discover.html" /><link rel="prev" title="opsward.decision_check" href="opsward.decision_check.html" /><script>
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
   </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=d88b86f9" />
@@ -75,6 +75,7 @@ data-aria-dark="Switch to auto color mode">
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="opsward.datarules.html">opsward.datarules</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.decision_check.html">opsward.decision_check</a></li>
 <li class="toctree-l3 current"><a class="current reference internal" href="#">opsward.decisions</a></li>
 <li class="toctree-l3"><a class="reference internal" href="opsward.discover.html">opsward.discover</a></li>
 <li class="toctree-l3"><a class="reference internal" href="opsward.evals.html">opsward.evals</a></li>
@@ -175,10 +176,12 @@ data-aria-dark="Switch to auto color mode">
 trivial or medium decision is one <strong>Y-statement</strong> line appended to <code class="docutils literal notranslate"><span class="pre">decisions/log.md</span></code>
 (“In the context of …, facing …, we decided for …, to achieve …, accepting …,
 because …”); a load-bearing, expensive-to-reverse one is a numbered <strong>MADR</strong> file
-<code class="docutils literal notranslate"><span class="pre">decisions/NNNN-slug.md</span></code> that is never edited once accepted, only superseded.</p>
+<code class="docutils literal notranslate"><span class="pre">decisions/NNNN-slug.md</span></code> whose Decision is not rewritten once accepted: a dated
+amendment for what is added, a superseding record for what is reversed (ADR 0014).</p>
 <p>Pure functions here; the CLI (<code class="docutils literal notranslate"><span class="pre">opsward</span> <span class="pre">decision</span> <span class="pre">new|note</span></code>) is the only writer, and
 it never overwrites. <code class="docutils literal notranslate"><span class="pre">maintain</span></code> uses <a class="reference internal" href="#opsward.decisions.check_decisions" title="opsward.decisions.check_decisions"><code class="xref py py-func docutils literal notranslate"><span class="pre">check_decisions()</span></code></a> to report an ADR that
-cites a path which no longer exists, or that has no Status, which is how rot shows up.</p>
+cites a path which no longer exists, or that has no Status, which is how rot shows up.
+The pass-or-fail check for CI is <a class="reference internal" href="opsward.decision_check.html#module-opsward.decision_check" title="opsward.decision_check"><code class="xref py py-mod docutils literal notranslate"><span class="pre">opsward.decision_check</span></code></a>.</p>
 <p class="rubric">Functions</p>
 <div class="table-wrapper autosummary longtable docutils container">
 <table class="autosummary longtable docutils align-default">
@@ -401,10 +404,10 @@ MADR front matter; <code class="docutils literal notranslate"><span class="pre">
   </svg>
   <span>Back to top</span>
 </button><div class="navigation flex print:hidden"><div class="navigation-prev">
-    <a href="opsward.datarules.html">
+    <a href="opsward.decision_check.html">
       <i class="i-lucide chevron-left"></i>
       <div class="page-info">
-        <span>Previous</span><div class="title">opsward.datarules</div></div>
+        <span>Previous</span><div class="title">opsward.decision_check</div></div>
     </a>
   </div><div class="navigation-next">
     <a href="opsward.discover.html">
@@ -435,7 +438,7 @@ MADR front matter; <code class="docutils literal notranslate"><span class="pre">
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=38a06c88"></script>
+      <script src="../_static/documentation_options.js?v=9cd8e891"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

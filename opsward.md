@@ -1,4 +1,4 @@
-> built 2026-12-27 11:44 UTC from a101629 (main) · opsward 0.0.90. Details: build_info.json
+> built 2026-12-29 00:40 UTC from c58524c (main) · opsward 0.0.91. Details: build_info.json
 
 # index.html.md
 
@@ -156,6 +156,10 @@ opsward reach --days 30         # and which skills no session loaded, counted as
 
 A skill’s name counts when it is written as a name: a path, a name of several words, or a one-word name in backticks or bold, or beside the word “skill”. What hooks, plugins or the person typing tell a session is not seen.
 
+### Decision records
+
+`opsward decision new "title"` allocates the next numbered record (ADR) and `opsward decision note "…"` adds one line to the decision log; both are dry runs unless `--write`. `opsward decision check` is a gate for CI: it exits 1 when two records share an id, when “Superseded by 0012” is not answered in 0012, when a Markdown link in or to a record leads nowhere, or when code names a record that git’s history shows was once here. It reads folders named `decisions`, `adr` or `adrs`, with ids of three or four digits. What may be another repository’s record is printed as a note and never fails; `opsward: ignore-path` on a line leaves that line out.
+
 ### Memory audit
 
 Claude Code’s auto-memory is kept per working directory, so a correction that holds for every project, once saved as a `feedback` memory in one folder, loads only there. `opsward memory-audit` lists those memories and, for each one, says whether it reads as project-specific or fleet-wide (and why), which memories in other folders say nearly the same thing, which skill (or `~/.claude/CLAUDE.md`) should own a fleet-wide one, found as `opsward triage` finds an owner, and the line that perhaps says it already (a match of words, for you to compare), and which memories are stubs that only point elsewhere. Report-only: it never moves or deletes a memory.
@@ -197,7 +201,7 @@ opsward cards check                           # every card behind ~/.claude's sk
 opsward cards ls --format json
 ```
 
-`check` exits 1 when a card fails: `stale` (the primitive’s description, headings or docstring changed since the last `ack`), `unreviewed`, `unrendered` (the SVG is missing or was drawn from other JSON), `missing-source`, `duplicate-name` or `invalid` (the JSON breaks `opsward/data/card.schema.json`); `re-render` (an older renderer drew it) and `re-ack` (an older fingerprint algorithm) are advice. Prose edits do not flag a card. `--source FILE` limits the check to the cards that list FILE, which is what an editor hook asks after an edit. In Python, `opsward.svgcard.render_card(card)` draws one, and a drawing that should look like the same family builds on `opsward.svgkit` (`KIND_COLOURS`, `TOKENS`, a scoped `style_block`, text measuring and wrapping, icons, chips). Decision record: [0013]().
+`check` exits 1 when a card fails: `stale` (the primitive’s description, headings or docstring changed since the last `ack`), `unreviewed`, `unrendered` (the SVG is missing or was drawn from other JSON), `missing-source`, `duplicate-name` or `invalid` (the JSON breaks `opsward/data/card.schema.json`); `re-render` (an older renderer drew it) and `re-ack` (an older fingerprint algorithm) are advice. Prose edits do not flag a card. `--source FILE` limits the check to the cards that list FILE, which is what an editor hook asks after an edit. In Python, `opsward.svgcard.render_card(card)` draws one, and a drawing that should look like the same family builds on `opsward.svgkit` (`KIND_COLOURS`, `TOKENS`, a scoped `style_block`, text measuring and wrapping, icons, chips). Decision record: [0013](misc/docs/decisions/0013-primitive-cards.md).
 
 ### Output Formats
 
@@ -468,6 +472,7 @@ Diagnose, generate, and maintain the AI agent setup of your projects.
 | [`cli`](_autosummary/opsward.cli.html.md#module-opsward.cli)                                             | CLI dispatch for opsward.                                                                                                                                 |
 | [`data`](_autosummary/opsward.data.html.md#module-opsward.data)                                           | Bundled package resources for opsward, accessed via `importlib.resources.files("opsward.data")`.                                                          |
 | [`datarules`](_autosummary/opsward.datarules.html.md#module-opsward.datarules)                                 | Rules kept as data: patterns a person reads as sentences and examples, never as regexes.                                                                  |
+| [`decision_check`](_autosummary/opsward.decision_check.html.md#module-opsward.decision_check)                       | Are a repository's decision records linked soundly? A pass-or-fail check for CI.                                                                          |
 | [`decisions`](_autosummary/opsward.decisions.html.md#module-opsward.decisions)                                 | Decision capture: numbered ADRs, the one-line decision log, and their drift.                                                                              |
 | [`discover`](_autosummary/opsward.discover.html.md#module-opsward.discover)                                   | Optional cross-repo asset discovery, delegating to the `toolery` package.                                                                                 |
 | [`evals`](_autosummary/opsward.evals.html.md#module-opsward.evals)                                         | Eval harness (opsward#17, gap 3): opt-in, report-only quality signals beyond the rubric.                                                                  |
@@ -954,6 +959,7 @@ CLI dispatch for opsward.
 | [`cards_check`](_autosummary/opsward.cli.html.md#opsward.cli.cards_check)(\*targets[, source, format])          | Report cards out of step with their primitive; exit 1 if any fails.                                                           |
 | [`cards_ls`](_autosummary/opsward.cli.html.md#opsward.cli.cards_ls)(\*targets[, format])                     | List primitive cards: state, kind, name and file.                                                                             |
 | [`cards_render`](_autosummary/opsward.cli.html.md#opsward.cli.cards_render)(\*targets)                           | Write each card's SVG beside its JSON (card.json -> card.svg).                                                                |
+| [`decision_check`](_autosummary/opsward.cli.html.md#opsward.cli.decision_check)([project_root])                    | Check that decision records are linked soundly: pass or fail, for CI (exit 1 on a broken link).                               |
 | [`diagnose`](_autosummary/opsward.cli.html.md#opsward.cli.diagnose)(\*project_roots[, format, verbose, ...]) | Diagnose the AI agent setup of one or more projects.                                                                          |
 | [`eval_`](_autosummary/opsward.cli.html.md#opsward.cli.eval_)(project_root, \*[, judge, samples, ...])    | Report-only evals of a project's agent setup: an LLM judge of CLAUDE.md, and golden tasks.                                    |
 | [`find`](_autosummary/opsward.cli.html.md#opsward.cli.find)(query, \*project_roots[, kinds, ...])        | Find assets (skills, agents, docs) across one or more projects by QUERY.                                                      |
@@ -1021,6 +1027,19 @@ Write each card’s SVG beside its JSON (card.json -> card.svg).
 
 * **Parameters:**
   **targets** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – card files, directories, or card names
+
+### opsward.cli.decision_check(project_root='.')
+
+Check that decision records are linked soundly: pass or fail, for CI (exit 1 on a broken link).
+
+Fails on two records with one id, a supersession told on one side only, a link in a
+record or to a record that leads nowhere, and a path in code to a record that was here
+and is gone. A path or id that may belong to another repository is printed as a note and
+does not fail. A line marked `opsward: ignore-path` is not checked. Reads tracked files
+only, writes nothing.
+
+* **Parameters:**
+  **project_root** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – the repository to check (default: current dir)
 
 ### opsward.cli.diagnose(\*project_roots, format='text', verbose=False, min_score=80)
 
@@ -1507,6 +1526,112 @@ Write rules as JSON (one object per rule, in order).
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
 
+# _autosummary/opsward.decision_check.html.md
+
+# opsward.decision_check
+
+Are a repository’s decision records linked soundly? A pass-or-fail check for CI.
+
+`opsward decision check` reads the tracked files and fails on, with file and line:
+
+- **two records with one id** in one folder;
+- **a supersession told on one side only**: 0007 says “Superseded by [0012](0012-x.md)”, or
+  its status is “Superseded by ADR-0012”, and 0012 does not name 0007 (and the same for
+  “Supersedes”);
+- **a link that leads nowhere**: an inline Markdown link to a file, in a record, or to a
+  record, in any document; and a record’s path in code that git’s history shows was once here.
+
+A build that fails for nothing costs more than a missed hint, so a finding fails only when the
+repository itself proves it. What another repository may explain is a **note**, printed and never
+failing: a record’s path or an id (`ADR-0042`) in code that was never here. Not looked at:
+reference-style links, link targets without a file extension, outside the repository, in a
+submodule or ignored by git, fenced blocks, tests, and lines marked `opsward: ignore-path`.
+
+Records are the files of folders named `decisions`, `adr` or `adrs` with an id of three or
+four digits (`0007-x.md`, `ADR-007-x.md`). [`opsward.decisions.check_decisions()`](_autosummary/opsward.decisions.html.md#opsward.decisions.check_decisions) is the
+wider, heuristic look that `maintain` takes.
+
+### Module Attributes
+
+| [`FOLDERS`](_autosummary/opsward.decision_check.html.md#opsward.decision_check.FOLDERS)         | Folder names that hold decision records.                                        |
+|------------------------------------------------------------------|---------------------------------------------------------------------------------|
+| [`EXAMPLE_FOLDERS`](_autosummary/opsward.decision_check.html.md#opsward.decision_check.EXAMPLE_FOLDERS) | Folders whose records and references are examples, not the repository's own.    |
+| [`CODE_SUFFIXES`](_autosummary/opsward.decision_check.html.md#opsward.decision_check.CODE_SUFFIXES)   | Files read for references to a record.                                          |
+| [`MAX_BYTES`](_autosummary/opsward.decision_check.html.md#opsward.decision_check.MAX_BYTES)       | A larger file, or a longer line, is generated or data; reading it buys nothing. |
+| [`HEAD_LINES`](_autosummary/opsward.decision_check.html.md#opsward.decision_check.HEAD_LINES)      | the status part, not the discussion further down.                               |
+
+### Functions
+
+| [`check`](_autosummary/opsward.decision_check.html.md#opsward.decision_check.check)(root)                                    | The findings for the git repository at *root*; `ValueError` when git cannot read it.       |
+|-------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------|
+| [`check_texts`](_autosummary/opsward.decision_check.html.md#opsward.decision_check.check_texts)(texts, \*, names[, was_here, ...]) | The findings for *texts* (path to content), given every tracked name.                      |
+| [`record_id`](_autosummary/opsward.decision_check.html.md#opsward.decision_check.record_id)(path)                                | The id of the decision record at *path*, without leading zeros; `None` for any other file. |
+
+### Classes
+
+| [`Finding`](_autosummary/opsward.decision_check.html.md#opsward.decision_check.Finding)(path, line, problem[, fails])   | One broken link: where, what, and whether a build should fail on it.   |
+|------------------------------------------------------------------------------------------|------------------------------------------------------------------------|
+
+### opsward.decision_check.CODE_SUFFIXES *= frozenset({'.cjs', '.css', '.go', '.html', '.js', '.jsx', '.mjs', '.py', '.pyi', '.rs', '.sh', '.toml', '.ts', '.tsx', '.yaml', '.yml'})*
+
+Files read for references to a record. Anything else is data or binary.
+
+### opsward.decision_check.EXAMPLE_FOLDERS *= frozenset({'_\_tests_\_', 'examples', 'fixtures', 'templates', 'test', 'testdata', 'tests'})*
+
+Folders whose records and references are examples, not the repository’s own.
+
+### opsward.decision_check.FOLDERS *= ('decisions', 'adr', 'adrs')*
+
+Folder names that hold decision records.
+
+### *class* opsward.decision_check.Finding(path, line, problem, fails=True)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+One broken link: where, what, and whether a build should fail on it.
+
+### opsward.decision_check.HEAD_LINES *= 30*
+
+the status part, not the discussion further down.
+
+* **Type:**
+  Where a record says what it is
+
+### opsward.decision_check.MAX_BYTES *= 1000000*
+
+A larger file, or a longer line, is generated or data; reading it buys nothing.
+
+### opsward.decision_check.check(root)
+
+The findings for the git repository at *root*; `ValueError` when git cannot read it.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Finding`](_autosummary/opsward.decision_check.html.md#opsward.decision_check.Finding)]
+
+### opsward.decision_check.check_texts(texts, \*, names, was_here=<function \_nothing>, is_ignored=<function \_nothing>)
+
+The findings for *texts* (path to content), given every tracked name.
+
+*was_here* says whether a path was ever tracked, *is_ignored* whether git ignores it.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Finding`](_autosummary/opsward.decision_check.html.md#opsward.decision_check.Finding)]
+
+### opsward.decision_check.record_id(path)
+
+The id of the decision record at *path*, without leading zeros; `None` for any other file.
+
+```pycon
+>>> record_id("docs/adr/007-the-seams.md"), record_id("misc/docs/decisions/0012-x.md")
+('7', '12')
+>>> record_id("docs/adr/0000-template.md"), record_id("notes/0007-x.md"), record_id("adr/2026-12-28-x.md")
+(None, None, None)
+```
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+
 # _autosummary/opsward.decisions.html.md
 
 # opsward.decisions
@@ -1517,11 +1642,13 @@ Two tiers, per ADR 0010 and `misc/docs/research/adr_and_home_finding.md`: a
 trivial or medium decision is one **Y-statement** line appended to `decisions/log.md`
 (“In the context of …, facing …, we decided for …, to achieve …, accepting …,
 because …”); a load-bearing, expensive-to-reverse one is a numbered **MADR** file
-`decisions/NNNN-slug.md` that is never edited once accepted, only superseded.
+`decisions/NNNN-slug.md` whose Decision is not rewritten once accepted: a dated
+amendment for what is added, a superseding record for what is reversed (ADR 0014).
 
 Pure functions here; the CLI (`opsward decision new|note`) is the only writer, and
 it never overwrites. `maintain` uses [`check_decisions()`](_autosummary/opsward.decisions.html.md#opsward.decisions.check_decisions) to report an ADR that
 cites a path which no longer exists, or that has no Status, which is how rot shows up.
+The pass-or-fail check for CI is [`opsward.decision_check`](_autosummary/opsward.decision_check.html.md#module-opsward.decision_check).
 
 ### Functions
 
@@ -5504,14 +5631,15 @@ Shared helpers for opsward.
 
 ### Functions
 
-| [`checked_lines`](_autosummary/opsward.util.html.md#opsward.util.checked_lines)(content, \*[, marker])     | `content` without the lines an ignore-path marker covers.                           |
-|-------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------|
-| [`extract_paths`](_autosummary/opsward.util.html.md#opsward.util.extract_paths)(content)                   | Plausible repo-relative file paths cited in markdown, minus URLs and ignored lines. |
-| [`iter_files`](_autosummary/opsward.util.html.md#opsward.util.iter_files)(directory, \*[, suffix, ...]) | Yield files in *directory*, optionally filtered by suffix.                          |
-| [`iter_subdirs`](_autosummary/opsward.util.html.md#opsward.util.iter_subdirs)(directory)                  | Yield immediate subdirectories of *directory*, sorted by name.                      |
-| [`read_json_safe`](_autosummary/opsward.util.html.md#opsward.util.read_json_safe)(path)                     | Read a JSON file, returning None on any failure.                                    |
-| [`read_text_safe`](_autosummary/opsward.util.html.md#opsward.util.read_text_safe)(path)                     | Read a text file, returning '' if it doesn't exist or can't be decoded.             |
-| [`without_generated_regions`](_autosummary/opsward.util.html.md#opsward.util.without_generated_regions)(content)       | `content` with every generated region (its marker lines included) removed.          |
+| [`checked_lines`](_autosummary/opsward.util.html.md#opsward.util.checked_lines)(content, \*[, marker])          | `content` without the lines an ignore-path marker covers.                                                      |
+|------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------|
+| [`extract_paths`](_autosummary/opsward.util.html.md#opsward.util.extract_paths)(content)                        | Plausible repo-relative file paths cited in markdown, minus URLs and ignored lines.                            |
+| [`iter_files`](_autosummary/opsward.util.html.md#opsward.util.iter_files)(directory, \*[, suffix, ...])      | Yield files in *directory*, optionally filtered by suffix.                                                     |
+| [`iter_subdirs`](_autosummary/opsward.util.html.md#opsward.util.iter_subdirs)(directory)                       | Yield immediate subdirectories of *directory*, sorted by name.                                                 |
+| [`numbered_checked_lines`](_autosummary/opsward.util.html.md#opsward.util.numbered_checked_lines)(content, \*[, marker]) | The lines [`checked_lines()`](_autosummary/opsward.util.html.md#opsward.util.checked_lines) keeps, each with its number from 1. |
+| [`read_json_safe`](_autosummary/opsward.util.html.md#opsward.util.read_json_safe)(path)                          | Read a JSON file, returning None on any failure.                                                               |
+| [`read_text_safe`](_autosummary/opsward.util.html.md#opsward.util.read_text_safe)(path)                          | Read a text file, returning '' if it doesn't exist or can't be decoded.                                        |
+| [`without_generated_regions`](_autosummary/opsward.util.html.md#opsward.util.without_generated_regions)(content)            | `content` with every generated region (its marker lines included) removed.                                     |
 
 ### opsward.util.IGNORE_PATH_MARKER *= 'opsward: ignore-path'*
 
@@ -5564,6 +5692,15 @@ cannot be read is skipped rather than raised.
 ### opsward.util.iter_subdirs(directory)
 
 Yield immediate subdirectories of *directory*, sorted by name.
+
+### opsward.util.numbered_checked_lines(content, `*`, marker='opsward: ignore-path')
+
+The lines [`checked_lines()`](_autosummary/opsward.util.html.md#opsward.util.checked_lines) keeps, each with its number from 1.
+
+```pycon
+>>> list(numbered_checked_lines("a\nb  # opsward: ignore-path\nc"))
+[(1, 'a'), (3, 'c')]
+```
 
 ### opsward.util.read_json_safe(path)
 
@@ -6451,16 +6588,18 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-27 11:44 UTC** from commit a101629 on branch main, for **opsward 0.0.90** (from pyproject.toml).
+This documentation was built on **2026-12-29 00:40 UTC** from commit c58524c on branch main, for **opsward 0.0.91** (from pyproject.toml).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.0.91) is behind the latest release on PyPI (0.0.92): `pip install opsward` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | a1016295a23235fc8338a73321093ca5f494ed44 |
+| Commit              | c58524c649ba3842fafa3b59282e59fb0956733e |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -6471,15 +6610,15 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/opsward                                                                |
-| Run          | 52103192223                                                                   |
+| Run          | 52418422853                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | a1016295a23235fc8338a73321093ca5f494ed44 (in the history of the built commit) |
+| Event commit | c58524c649ba3842fafa3b59282e59fb0956733e (in the history of the built commit) |
 
 ## Tools
 
 |          |         |
 |----------|---------|
-| epythet  | 0.2.32  |
+| epythet  | 0.2.36  |
 | Sphinx   | 9.1.1   |
 | docutils | 0.22.4  |
 | Python   | 3.12.16 |
@@ -6498,14 +6637,14 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.90, the same as the documented version.
+Latest release: 0.0.92, newer than the documented version (0.0.91).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/opsward && cd opsward
-git checkout a1016295a23235fc8338a73321093ca5f494ed44
-pip install "epythet==0.2.32"
+git checkout c58524c649ba3842fafa3b59282e59fb0956733e
+pip install "epythet==0.2.36"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
 

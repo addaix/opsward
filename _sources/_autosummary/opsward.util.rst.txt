@@ -18,6 +18,7 @@ opsward.util
       extract_paths
       iter_files
       iter_subdirs
+      numbered_checked_lines
       read_json_safe
       read_text_safe
       without_generated_regions

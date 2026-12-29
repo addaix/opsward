@@ -75,6 +75,7 @@ data-aria-dark="Switch to auto color mode">
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="opsward.datarules.html">opsward.datarules</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.decision_check.html">opsward.decision_check</a></li>
 <li class="toctree-l3"><a class="reference internal" href="opsward.decisions.html">opsward.decisions</a></li>
 <li class="toctree-l3"><a class="reference internal" href="opsward.discover.html">opsward.discover</a></li>
 <li class="toctree-l3"><a class="reference internal" href="opsward.evals.html">opsward.evals</a></li>
@@ -123,6 +124,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#opsward.cli.cards_check"><code class="docutils literal notranslate"><span class="pre">cards_check()</span></code></a></li>
 <li><a class="reference internal" href="#opsward.cli.cards_ls"><code class="docutils literal notranslate"><span class="pre">cards_ls()</span></code></a></li>
 <li><a class="reference internal" href="#opsward.cli.cards_render"><code class="docutils literal notranslate"><span class="pre">cards_render()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.cli.decision_check"><code class="docutils literal notranslate"><span class="pre">decision_check()</span></code></a></li>
 <li><a class="reference internal" href="#opsward.cli.diagnose"><code class="docutils literal notranslate"><span class="pre">diagnose()</span></code></a></li>
 <li><a class="reference internal" href="#opsward.cli.eval_"><code class="docutils literal notranslate"><span class="pre">eval_()</span></code></a></li>
 <li><a class="reference internal" href="#opsward.cli.find"><code class="docutils literal notranslate"><span class="pre">find()</span></code></a></li>
@@ -203,73 +205,76 @@ data-aria-dark="Switch to auto color mode">
 <tr class="row-even"><td><p><a class="reference internal" href="#opsward.cli.cards_render" title="opsward.cli.cards_render"><code class="xref py py-obj docutils literal notranslate"><span class="pre">cards_render</span></code></a>(*targets)</p></td>
 <td><p>Write each card's SVG beside its JSON (card.json -&gt; card.svg).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.cli.diagnose" title="opsward.cli.diagnose"><code class="xref py py-obj docutils literal notranslate"><span class="pre">diagnose</span></code></a>(*project_roots[, format, verbose, ...])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.cli.decision_check" title="opsward.cli.decision_check"><code class="xref py py-obj docutils literal notranslate"><span class="pre">decision_check</span></code></a>([project_root])</p></td>
+<td><p>Check that decision records are linked soundly: pass or fail, for CI (exit 1 on a broken link).</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.cli.diagnose" title="opsward.cli.diagnose"><code class="xref py py-obj docutils literal notranslate"><span class="pre">diagnose</span></code></a>(*project_roots[, format, verbose, ...])</p></td>
 <td><p>Diagnose the AI agent setup of one or more projects.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#opsward.cli.eval_" title="opsward.cli.eval_"><code class="xref py py-obj docutils literal notranslate"><span class="pre">eval_</span></code></a>(project_root, *[, judge, samples, ...])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.cli.eval_" title="opsward.cli.eval_"><code class="xref py py-obj docutils literal notranslate"><span class="pre">eval_</span></code></a>(project_root, *[, judge, samples, ...])</p></td>
 <td><p>Report-only evals of a project's agent setup: an LLM judge of CLAUDE.md, and golden tasks.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.cli.find" title="opsward.cli.find"><code class="xref py py-obj docutils literal notranslate"><span class="pre">find</span></code></a>(query, *project_roots[, kinds, ...])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.cli.find" title="opsward.cli.find"><code class="xref py py-obj docutils literal notranslate"><span class="pre">find</span></code></a>(query, *project_roots[, kinds, ...])</p></td>
 <td><p>Find assets (skills, agents, docs) across one or more projects by QUERY.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#opsward.cli.fleet" title="opsward.cli.fleet"><code class="xref py py-obj docutils literal notranslate"><span class="pre">fleet</span></code></a>(*project_roots[, under, depth, ...])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.cli.fleet" title="opsward.cli.fleet"><code class="xref py py-obj docutils literal notranslate"><span class="pre">fleet</span></code></a>(*project_roots[, under, depth, ...])</p></td>
 <td><p>Diagnose many projects at once and roll the results up into one fleet report.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.cli.generate" title="opsward.cli.generate"><code class="xref py py-obj docutils literal notranslate"><span class="pre">generate</span></code></a>(*project_roots[, write, format, ...])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.cli.generate" title="opsward.cli.generate"><code class="xref py py-obj docutils literal notranslate"><span class="pre">generate</span></code></a>(*project_roots[, write, format, ...])</p></td>
 <td><p>Generate missing AI setup artifacts for one or more projects.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#opsward.cli.install_skills" title="opsward.cli.install_skills"><code class="xref py py-obj docutils literal notranslate"><span class="pre">install_skills</span></code></a>([target, global_install, ...])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.cli.install_skills" title="opsward.cli.install_skills"><code class="xref py py-obj docutils literal notranslate"><span class="pre">install_skills</span></code></a>([target, global_install, ...])</p></td>
 <td><p>Install opsward's Claude Code skills (and agents) into a project or globally.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.cli.lint" title="opsward.cli.lint"><code class="xref py py-obj docutils literal notranslate"><span class="pre">lint</span></code></a>(*project_roots[, validators, format])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.cli.lint" title="opsward.cli.lint"><code class="xref py py-obj docutils literal notranslate"><span class="pre">lint</span></code></a>(*project_roots[, validators, format])</p></td>
 <td><p>Check skill specs and the hooks config: pass or fail, no score (exit 1 on any finding).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#opsward.cli.maintain" title="opsward.cli.maintain"><code class="xref py py-obj docutils literal notranslate"><span class="pre">maintain</span></code></a>(*project_roots[, format])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.cli.maintain" title="opsward.cli.maintain"><code class="xref py py-obj docutils literal notranslate"><span class="pre">maintain</span></code></a>(*project_roots[, format])</p></td>
 <td><p>Check for stale references, out-of-sync docs, and other drift.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.cli.memory_audit" title="opsward.cli.memory_audit"><code class="xref py py-obj docutils literal notranslate"><span class="pre">memory_audit</span></code></a>([kinds, format])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.cli.memory_audit" title="opsward.cli.memory_audit"><code class="xref py py-obj docutils literal notranslate"><span class="pre">memory_audit</span></code></a>([kinds, format])</p></td>
 <td><p>List auto-memories that hold fleet-wide rules, and propose who should own each.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#opsward.cli.new" title="opsward.cli.new"><code class="xref py py-obj docutils literal notranslate"><span class="pre">new</span></code></a>(title[, write, project_root, status, ...])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.cli.new" title="opsward.cli.new"><code class="xref py py-obj docutils literal notranslate"><span class="pre">new</span></code></a>(title[, write, project_root, status, ...])</p></td>
 <td><p>Allocate the next numbered ADR for TITLE (dry run unless --write; never overwrites).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.cli.note" title="opsward.cli.note"><code class="xref py py-obj docutils literal notranslate"><span class="pre">note</span></code></a>(text[, write, project_root])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.cli.note" title="opsward.cli.note"><code class="xref py py-obj docutils literal notranslate"><span class="pre">note</span></code></a>(text[, write, project_root])</p></td>
 <td><p>Append TEXT as a dated one-line decision (a Y-statement) to decisions/log.md (dry run unless --write).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#opsward.cli.overlap" title="opsward.cli.overlap"><code class="xref py py-obj docutils literal notranslate"><span class="pre">overlap</span></code></a>(*roots[, min_share, settings])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.cli.overlap" title="opsward.cli.overlap"><code class="xref py py-obj docutils literal notranslate"><span class="pre">overlap</span></code></a>(*roots[, min_share, settings])</p></td>
 <td><p>Skill pairs whose descriptions share most of their subject words: candidates for routing confusion.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.cli.portability" title="opsward.cli.portability"><code class="xref py py-obj docutils literal notranslate"><span class="pre">portability</span></code></a>(*project_roots[, format])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.cli.portability" title="opsward.cli.portability"><code class="xref py py-obj docutils literal notranslate"><span class="pre">portability</span></code></a>(*project_roots[, format])</p></td>
 <td><p>Show which agent hosts find project instructions, and how renders drift from AGENTS.md.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#opsward.cli.proposals_add" title="opsward.cli.proposals_add"><code class="xref py py-obj docutils literal notranslate"><span class="pre">proposals_add</span></code></a>(kind, target, text, *[, ...])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.cli.proposals_add" title="opsward.cli.proposals_add"><code class="xref py py-obj docutils literal notranslate"><span class="pre">proposals_add</span></code></a>(kind, target, text, *[, ...])</p></td>
 <td><p>Record a proposed change (KIND: content, routing, new-skill, rung-up, pattern) to TARGET, for a person to decide.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.cli.proposals_decide" title="opsward.cli.proposals_decide"><code class="xref py py-obj docutils literal notranslate"><span class="pre">proposals_decide</span></code></a>(pid, status, *[, by, ...])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.cli.proposals_decide" title="opsward.cli.proposals_decide"><code class="xref py py-obj docutils literal notranslate"><span class="pre">proposals_decide</span></code></a>(pid, status, *[, by, ...])</p></td>
 <td><p>Record a person's decision on proposal PID: approved, rejected, withdrawn; or applied (with --applied-in).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#opsward.cli.proposals_ls" title="opsward.cli.proposals_ls"><code class="xref py py-obj docutils literal notranslate"><span class="pre">proposals_ls</span></code></a>(*[, all, store, settings, format])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.cli.proposals_ls" title="opsward.cli.proposals_ls"><code class="xref py py-obj docutils literal notranslate"><span class="pre">proposals_ls</span></code></a>(*[, all, store, settings, format])</p></td>
 <td><p>The proposals waiting on a person's decision (--all: every proposal).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.cli.reach" title="opsward.cli.reach"><code class="xref py py-obj docutils literal notranslate"><span class="pre">reach</span></code></a>(*projects[, home, days, format])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.cli.reach" title="opsward.cli.reach"><code class="xref py py-obj docutils literal notranslate"><span class="pre">reach</span></code></a>(*projects[, home, days, format])</p></td>
 <td><p>Report which user-level skills a session can get to, and which nothing names.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#opsward.cli.recommend" title="opsward.cli.recommend"><code class="xref py py-obj docutils literal notranslate"><span class="pre">recommend</span></code></a>(*project_roots[, format])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.cli.recommend" title="opsward.cli.recommend"><code class="xref py py-obj docutils literal notranslate"><span class="pre">recommend</span></code></a>(*project_roots[, format])</p></td>
 <td><p>Recommend ecosystem skills based on the project's tech stack.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.cli.roster" title="opsward.cli.roster"><code class="xref py py-obj docutils literal notranslate"><span class="pre">roster</span></code></a>(project[, check, out])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.cli.roster" title="opsward.cli.roster"><code class="xref py py-obj docutils literal notranslate"><span class="pre">roster</span></code></a>(project[, check, out])</p></td>
 <td><p>Write (or check) roster.yaml from the metadata.equerry of skills and agents.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#opsward.cli.rules" title="opsward.cli.rules"><code class="xref py py-obj docutils literal notranslate"><span class="pre">rules</span></code></a>(query, *roots[, limit, min_share, ...])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.cli.rules" title="opsward.cli.rules"><code class="xref py py-obj docutils literal notranslate"><span class="pre">rules</span></code></a>(query, *roots[, limit, min_share, ...])</p></td>
 <td><p>Do we have a rule about QUERY? The rules inside the skills and CLAUDE.md files, with owner, layer and <a class="reference external" href="file:line">file:line</a>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.cli.triage" title="opsward.cli.triage"><code class="xref py py-obj docutils literal notranslate"><span class="pre">triage</span></code></a>(note, *roots[, loaded, transcript, ...])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.cli.triage" title="opsward.cli.triage"><code class="xref py py-obj docutils literal notranslate"><span class="pre">triage</span></code></a>(note, *roots[, loaded, transcript, ...])</p></td>
 <td><p>Which skill should have caught NOTE, was it loaded, does it hold the rule; and what to propose.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#opsward.cli.triage_notes" title="opsward.cli.triage_notes"><code class="xref py py-obj docutils literal notranslate"><span class="pre">triage_notes</span></code></a>(notes, *roots[, text_field, ...])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.cli.triage_notes" title="opsward.cli.triage_notes"><code class="xref py py-obj docutils literal notranslate"><span class="pre">triage_notes</span></code></a>(notes, *roots[, text_field, ...])</p></td>
 <td><p>Triage every note in NOTES (a JSON-lines file or a folder) and summarise: verdicts, owners hit, notes nothing covers.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.cli.weekly" title="opsward.cli.weekly"><code class="xref py py-obj docutils literal notranslate"><span class="pre">weekly</span></code></a>([days, format, no_save])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.cli.weekly" title="opsward.cli.weekly"><code class="xref py py-obj docutils literal notranslate"><span class="pre">weekly</span></code></a>([days, format, no_save])</p></td>
 <td><p>Print the agent setup's five numbers over the last DAYS, and one proposed change.</p></td>
 </tr>
 </tbody>
@@ -332,6 +337,22 @@ agents and hooks.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>targets</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – card files, directories, or card names</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="opsward.cli.decision_check">
+<span class="sig-prename descclassname"><span class="pre">opsward.cli.</span></span><span class="sig-name descname"><span class="pre">decision_check</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">project_root</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'.'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/cli.html#decision_check"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.cli.decision_check" title="Link to this definition">#</a></dt>
+<dd><p>Check that decision records are linked soundly: pass or fail, for CI (exit 1 on a broken link).</p>
+<p>Fails on two records with one id, a supersession told on one side only, a link in a
+record or to a record that leads nowhere, and a path in code to a record that was here
+and is gone. A path or id that may belong to another repository is printed as a note and
+does not fail. A line marked <code class="code docutils literal notranslate"><span class="pre">opsward:</span> <span class="pre">ignore-path</span></code> is not checked. Reads tracked files
+only, writes nothing.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>project_root</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – the repository to check (default: current dir)</p>
 </dd>
 </dl>
 </dd></dl>
@@ -828,7 +849,7 @@ yours to pick.</p>
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=38a06c88"></script>
+      <script src="../_static/documentation_options.js?v=9cd8e891"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

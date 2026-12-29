@@ -6,11 +6,13 @@ Two tiers, per ADR 0010 and `misc/docs/research/adr_and_home_finding.md`: a
 trivial or medium decision is one **Y-statement** line appended to `decisions/log.md`
 (“In the context of …, facing …, we decided for …, to achieve …, accepting …,
 because …”); a load-bearing, expensive-to-reverse one is a numbered **MADR** file
-`decisions/NNNN-slug.md` that is never edited once accepted, only superseded.
+`decisions/NNNN-slug.md` whose Decision is not rewritten once accepted: a dated
+amendment for what is added, a superseding record for what is reversed (ADR 0014).
 
 Pure functions here; the CLI (`opsward decision new|note`) is the only writer, and
 it never overwrites. `maintain` uses [`check_decisions()`](#opsward.decisions.check_decisions) to report an ADR that
 cites a path which no longer exists, or that has no Status, which is how rot shows up.
+The pass-or-fail check for CI is [`opsward.decision_check`](opsward.decision_check.html.md#module-opsward.decision_check).
 
 ### Functions
 

@@ -1,0 +1,30 @@
+opsward.decision\_check
+=======================
+
+.. automodule:: opsward.decision_check
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      FOLDERS
+      EXAMPLE_FOLDERS
+      CODE_SUFFIXES
+      MAX_BYTES
+      HEAD_LINES
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      check
+      check_texts
+      record_id
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      Finding
+   

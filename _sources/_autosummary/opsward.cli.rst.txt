@@ -12,6 +12,7 @@ opsward.cli
       cards_check
       cards_ls
       cards_render
+      decision_check
       diagnose
       eval_
       find

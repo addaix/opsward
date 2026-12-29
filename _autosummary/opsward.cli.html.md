@@ -9,6 +9,7 @@ CLI dispatch for opsward.
 | [`cards_check`](#opsward.cli.cards_check)(\*targets[, source, format])          | Report cards out of step with their primitive; exit 1 if any fails.                                                           |
 | [`cards_ls`](#opsward.cli.cards_ls)(\*targets[, format])                     | List primitive cards: state, kind, name and file.                                                                             |
 | [`cards_render`](#opsward.cli.cards_render)(\*targets)                           | Write each card's SVG beside its JSON (card.json -> card.svg).                                                                |
+| [`decision_check`](#opsward.cli.decision_check)([project_root])                    | Check that decision records are linked soundly: pass or fail, for CI (exit 1 on a broken link).                               |
 | [`diagnose`](#opsward.cli.diagnose)(\*project_roots[, format, verbose, ...]) | Diagnose the AI agent setup of one or more projects.                                                                          |
 | [`eval_`](#opsward.cli.eval_)(project_root, \*[, judge, samples, ...])    | Report-only evals of a project's agent setup: an LLM judge of CLAUDE.md, and golden tasks.                                    |
 | [`find`](#opsward.cli.find)(query, \*project_roots[, kinds, ...])        | Find assets (skills, agents, docs) across one or more projects by QUERY.                                                      |
@@ -76,6 +77,19 @@ Write each card’s SVG beside its JSON (card.json -> card.svg).
 
 * **Parameters:**
   **targets** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – card files, directories, or card names
+
+### opsward.cli.decision_check(project_root='.')
+
+Check that decision records are linked soundly: pass or fail, for CI (exit 1 on a broken link).
+
+Fails on two records with one id, a supersession told on one side only, a link in a
+record or to a record that leads nowhere, and a path in code to a record that was here
+and is gone. A path or id that may belong to another repository is printed as a note and
+does not fail. A line marked `opsward: ignore-path` is not checked. Reads tracked files
+only, writes nothing.
+
+* **Parameters:**
+  **project_root** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – the repository to check (default: current dir)
 
 ### opsward.cli.diagnose(\*project_roots, format='text', verbose=False, min_score=80)
 

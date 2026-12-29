@@ -75,6 +75,7 @@ data-aria-dark="Switch to auto color mode">
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/opsward.datarules.html">opsward.datarules</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/opsward.decision_check.html">opsward.decision_check</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/opsward.decisions.html">opsward.decisions</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/opsward.discover.html">opsward.discover</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/opsward.evals.html">opsward.evals</a></li>
@@ -127,6 +128,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#fleet">Fleet</a></li>
 <li><a class="reference internal" href="#weekly-look">Weekly look</a></li>
 <li><a class="reference internal" href="#reach-which-skills-a-session-can-get-to">Reach: which skills a session can get to</a></li>
+<li><a class="reference internal" href="#decision-records">Decision records</a></li>
 <li><a class="reference internal" href="#memory-audit">Memory audit</a></li>
 <li><a class="reference internal" href="#skill-triage-which-skill-should-have-caught-it">Skill triage: which skill should have caught it</a></li>
 <li><a class="reference internal" href="#skills-as-subagents">Skills as subagents</a></li>
@@ -300,6 +302,10 @@ skill templates, and agents — only what’s missing, never overwrites existing
 </span></pre></div>
 </div>
 <p>A skill’s name counts when it is written as a name: a path, a name of several words, or a one-word name in backticks or bold, or beside the word “skill”. What hooks, plugins or the person typing tell a session is not seen.</p>
+</section>
+<section id="decision-records">
+<h3>Decision records<a class="headerlink" href="#decision-records" title="Link to this heading">#</a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">opsward</span> <span class="pre">decision</span> <span class="pre">new</span> <span class="pre">&quot;title&quot;</span></code> allocates the next numbered record (ADR) and <code class="docutils literal notranslate"><span class="pre">opsward</span> <span class="pre">decision</span> <span class="pre">note</span> <span class="pre">&quot;…&quot;</span></code> adds one line to the decision log; both are dry runs unless <code class="docutils literal notranslate"><span class="pre">--write</span></code>. <code class="docutils literal notranslate"><span class="pre">opsward</span> <span class="pre">decision</span> <span class="pre">check</span></code> is a gate for CI: it exits 1 when two records share an id, when “Superseded by 0012” is not answered in 0012, when a Markdown link in or to a record leads nowhere, or when code names a record that git’s history shows was once here. It reads folders named <code class="docutils literal notranslate"><span class="pre">decisions</span></code>, <code class="docutils literal notranslate"><span class="pre">adr</span></code> or <code class="docutils literal notranslate"><span class="pre">adrs</span></code>, with ids of three or four digits. What may be another repository’s record is printed as a note and never fails; <code class="docutils literal notranslate"><span class="pre">opsward:</span> <span class="pre">ignore-path</span></code> on a line leaves that line out.</p>
 </section>
 <section id="memory-audit">
 <h3>Memory audit<a class="headerlink" href="#memory-audit" title="Link to this heading">#</a></h3>
@@ -610,7 +616,7 @@ known_issues.md, and content quality.</p>
 </section>
 </section>
 
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-27 11:44 UTC from <a href="https://github.com/addaix/opsward/commit/a1016295a23235fc8338a73321093ca5f494ed44">a101629</a> (main) · opsward 0.0.90 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-29 00:40 UTC from <a href="https://github.com/addaix/opsward/commit/c58524c649ba3842fafa3b59282e59fb0956733e">c58524c</a> (main) · opsward 0.0.91 · <a href="about-this-build.html">about this build</a></p>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
     <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
@@ -645,7 +651,7 @@ known_issues.md, and content quality.</p>
     </div>
   </div>
 </footer>
-      <script src="_static/documentation_options.js?v=38a06c88"></script>
+      <script src="_static/documentation_options.js?v=9cd8e891"></script>
       <script src="_static/doctools.js?v=fd6eb6e6"></script>
       <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="_static/clipboard.min.js?v=a7894cd8"></script>

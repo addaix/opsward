@@ -9,14 +9,15 @@ Shared helpers for opsward.
 
 ### Functions
 
-| [`checked_lines`](#opsward.util.checked_lines)(content, \*[, marker])     | `content` without the lines an ignore-path marker covers.                           |
-|-------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------|
-| [`extract_paths`](#opsward.util.extract_paths)(content)                   | Plausible repo-relative file paths cited in markdown, minus URLs and ignored lines. |
-| [`iter_files`](#opsward.util.iter_files)(directory, \*[, suffix, ...]) | Yield files in *directory*, optionally filtered by suffix.                          |
-| [`iter_subdirs`](#opsward.util.iter_subdirs)(directory)                  | Yield immediate subdirectories of *directory*, sorted by name.                      |
-| [`read_json_safe`](#opsward.util.read_json_safe)(path)                     | Read a JSON file, returning None on any failure.                                    |
-| [`read_text_safe`](#opsward.util.read_text_safe)(path)                     | Read a text file, returning '' if it doesn't exist or can't be decoded.             |
-| [`without_generated_regions`](#opsward.util.without_generated_regions)(content)       | `content` with every generated region (its marker lines included) removed.          |
+| [`checked_lines`](#opsward.util.checked_lines)(content, \*[, marker])          | `content` without the lines an ignore-path marker covers.                                                      |
+|------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------|
+| [`extract_paths`](#opsward.util.extract_paths)(content)                        | Plausible repo-relative file paths cited in markdown, minus URLs and ignored lines.                            |
+| [`iter_files`](#opsward.util.iter_files)(directory, \*[, suffix, ...])      | Yield files in *directory*, optionally filtered by suffix.                                                     |
+| [`iter_subdirs`](#opsward.util.iter_subdirs)(directory)                       | Yield immediate subdirectories of *directory*, sorted by name.                                                 |
+| [`numbered_checked_lines`](#opsward.util.numbered_checked_lines)(content, \*[, marker]) | The lines [`checked_lines()`](#opsward.util.checked_lines) keeps, each with its number from 1. |
+| [`read_json_safe`](#opsward.util.read_json_safe)(path)                          | Read a JSON file, returning None on any failure.                                                               |
+| [`read_text_safe`](#opsward.util.read_text_safe)(path)                          | Read a text file, returning '' if it doesn't exist or can't be decoded.                                        |
+| [`without_generated_regions`](#opsward.util.without_generated_regions)(content)            | `content` with every generated region (its marker lines included) removed.                                     |
 
 ### opsward.util.IGNORE_PATH_MARKER *= 'opsward: ignore-path'*
 
@@ -69,6 +70,15 @@ cannot be read is skipped rather than raised.
 ### opsward.util.iter_subdirs(directory)
 
 Yield immediate subdirectories of *directory*, sorted by name.
+
+### opsward.util.numbered_checked_lines(content, `*`, marker='opsward: ignore-path')
+
+The lines [`checked_lines()`](#opsward.util.checked_lines) keeps, each with its number from 1.
+
+```pycon
+>>> list(numbered_checked_lines("a\nb  # opsward: ignore-path\nc"))
+[(1, 'a'), (3, 'c')]
+```
 
 ### opsward.util.read_json_safe(path)
 

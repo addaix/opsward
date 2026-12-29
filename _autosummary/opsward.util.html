@@ -75,6 +75,7 @@ data-aria-dark="Switch to auto color mode">
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="opsward.datarules.html">opsward.datarules</a></li>
+<li class="toctree-l3"><a class="reference internal" href="opsward.decision_check.html">opsward.decision_check</a></li>
 <li class="toctree-l3"><a class="reference internal" href="opsward.decisions.html">opsward.decisions</a></li>
 <li class="toctree-l3"><a class="reference internal" href="opsward.discover.html">opsward.discover</a></li>
 <li class="toctree-l3"><a class="reference internal" href="opsward.evals.html">opsward.evals</a></li>
@@ -124,6 +125,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#opsward.util.extract_paths"><code class="docutils literal notranslate"><span class="pre">extract_paths()</span></code></a></li>
 <li><a class="reference internal" href="#opsward.util.iter_files"><code class="docutils literal notranslate"><span class="pre">iter_files()</span></code></a></li>
 <li><a class="reference internal" href="#opsward.util.iter_subdirs"><code class="docutils literal notranslate"><span class="pre">iter_subdirs()</span></code></a></li>
+<li><a class="reference internal" href="#opsward.util.numbered_checked_lines"><code class="docutils literal notranslate"><span class="pre">numbered_checked_lines()</span></code></a></li>
 <li><a class="reference internal" href="#opsward.util.read_json_safe"><code class="docutils literal notranslate"><span class="pre">read_json_safe()</span></code></a></li>
 <li><a class="reference internal" href="#opsward.util.read_text_safe"><code class="docutils literal notranslate"><span class="pre">read_text_safe()</span></code></a></li>
 <li><a class="reference internal" href="#opsward.util.without_generated_regions"><code class="docutils literal notranslate"><span class="pre">without_generated_regions()</span></code></a></li>
@@ -194,13 +196,16 @@ data-aria-dark="Switch to auto color mode">
 <tr class="row-even"><td><p><a class="reference internal" href="#opsward.util.iter_subdirs" title="opsward.util.iter_subdirs"><code class="xref py py-obj docutils literal notranslate"><span class="pre">iter_subdirs</span></code></a>(directory)</p></td>
 <td><p>Yield immediate subdirectories of <em>directory</em>, sorted by name.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.util.read_json_safe" title="opsward.util.read_json_safe"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_json_safe</span></code></a>(path)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.util.numbered_checked_lines" title="opsward.util.numbered_checked_lines"><code class="xref py py-obj docutils literal notranslate"><span class="pre">numbered_checked_lines</span></code></a>(content, *[, marker])</p></td>
+<td><p>The lines <a class="reference internal" href="#opsward.util.checked_lines" title="opsward.util.checked_lines"><code class="xref py py-func docutils literal notranslate"><span class="pre">checked_lines()</span></code></a> keeps, each with its number from 1.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.util.read_json_safe" title="opsward.util.read_json_safe"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_json_safe</span></code></a>(path)</p></td>
 <td><p>Read a JSON file, returning None on any failure.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#opsward.util.read_text_safe" title="opsward.util.read_text_safe"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_text_safe</span></code></a>(path)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.util.read_text_safe" title="opsward.util.read_text_safe"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_text_safe</span></code></a>(path)</p></td>
 <td><p>Read a text file, returning '' if it doesn't exist or can't be decoded.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#opsward.util.without_generated_regions" title="opsward.util.without_generated_regions"><code class="xref py py-obj docutils literal notranslate"><span class="pre">without_generated_regions</span></code></a>(content)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#opsward.util.without_generated_regions" title="opsward.util.without_generated_regions"><code class="xref py py-obj docutils literal notranslate"><span class="pre">without_generated_regions</span></code></a>(content)</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">content</span></code> with every generated region (its marker lines included) removed.</p></td>
 </tr>
 </tbody>
@@ -267,6 +272,18 @@ cannot be read is skipped rather than raised.</p>
 <dt class="sig sig-object py" id="opsward.util.iter_subdirs">
 <span class="sig-prename descclassname"><span class="pre">opsward.util.</span></span><span class="sig-name descname"><span class="pre">iter_subdirs</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">directory</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/util.html#iter_subdirs"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.util.iter_subdirs" title="Link to this definition">#</a></dt>
 <dd><p>Yield immediate subdirectories of <em>directory</em>, sorted by name.</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="opsward.util.numbered_checked_lines">
+<span class="sig-prename descclassname"><span class="pre">opsward.util.</span></span><span class="sig-name descname"><span class="pre">numbered_checked_lines</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">content</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">marker</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'opsward:</span> <span class="pre">ignore-path'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/opsward/util.html#numbered_checked_lines"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#opsward.util.numbered_checked_lines" title="Link to this definition">#</a></dt>
+<dd><p>The lines <a class="reference internal" href="#opsward.util.checked_lines" title="opsward.util.checked_lines"><code class="xref py py-func docutils literal notranslate"><span class="pre">checked_lines()</span></code></a> keeps, each with its number from 1.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="nb">list</span><span class="p">(</span><span class="n">numbered_checked_lines</span><span class="p">(</span><span class="s2">"a</span><span class="se">\n</span><span class="s2">b  # opsward: ignore-path</span><span class="se">\n</span><span class="s2">c"</span><span class="p">))</span>
+</span><span data-line="2"><span class="go">[(1, 'a'), (3, 'c')]</span>
+</span></pre></div>
+</div>
 <dl class="field-list simple">
 </dl>
 </dd></dl>
@@ -360,7 +377,7 @@ cannot be read is skipped rather than raised.</p>
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=38a06c88"></script>
+      <script src="../_static/documentation_options.js?v=9cd8e891"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

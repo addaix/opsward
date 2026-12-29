@@ -14,6 +14,7 @@
 - [opsward.data](_autosummary/opsward.data.html.md): Bundled package resources for opsward, accessed via importlib.resources.files("opsward.data").
 - [opsward.data.templates](_autosummary/opsward.data.templates.html.md): Generation templates organized by target project type.
 - [opsward.datarules](_autosummary/opsward.datarules.html.md): Rules kept as data: patterns a person reads as sentences and examples, never as regexes.
+- [opsward.decision_check](_autosummary/opsward.decision_check.html.md): Are a repository’s decision records linked soundly? A pass-or-fail check for CI.
 - [opsward.decisions](_autosummary/opsward.decisions.html.md): Decision capture: numbered ADRs, the one-line decision log, and their drift.
 - [opsward.discover](_autosummary/opsward.discover.html.md): Optional cross-repo asset discovery, delegating to the toolery package.
 - [opsward.evals](_autosummary/opsward.evals.html.md): Eval harness (opsward#17, gap 3): opt-in, report-only quality signals beyond the rubric.
@@ -42,7 +43,7 @@
 - [opsward.util](_autosummary/opsward.util.html.md): Shared helpers for opsward.
 - [opsward.weekly](_autosummary/opsward.weekly.html.md): The weekly look: the agent setup’s five numbers, against last week, and one proposed change.
 - [For AI agents](ai-agents.html.md): opsward ships artifacts for coding agents alongside its code. This page lists
-- [About this build](about-this-build.html.md): This documentation was built on 2026-12-27 11:44 UTC from commit a101629 on branch main, for opsward...
+- [About this build](about-this-build.html.md): This documentation was built on 2026-12-29 00:40 UTC from commit c58524c on branch main, for opsward...
 
 ## Optional
 
